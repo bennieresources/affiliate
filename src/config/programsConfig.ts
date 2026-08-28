@@ -1,4 +1,4 @@
-import { ProgramConfig } from '../types/index.ts';
+import type { ProgramConfig } from '../types/index.ts';
 
 export const programsRegistry: Record<string, ProgramConfig> = {
   printify: {

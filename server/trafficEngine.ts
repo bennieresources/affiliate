@@ -1,5 +1,5 @@
 import { google } from 'googleapis';
-import { TrafficOpportunity, ContentBrief, PinterestPin } from '../src/types/index.ts';
+import type { TrafficOpportunity, ContentBrief, PinterestPin } from '../src/types/index.ts';
 import { programsRegistry } from '../src/config/programsConfig.ts';
 import { allGuides } from '../src/data/guidesData.ts';
 

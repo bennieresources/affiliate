@@ -1,6 +1,6 @@
 import { programsRegistry } from '../src/config/programsConfig.ts';
 import { serverDataStore } from './dataStore.ts';
-import {
+import type {
   DecisionEngineReport,
   OfferDecision,
   PageDecision,

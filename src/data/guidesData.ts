@@ -1,4 +1,4 @@
-import { GuideArticle, CaseStudyData } from '../types/index.ts';
+import type { GuideArticle, CaseStudyData } from '../types/index.ts';
 
 export const allGuides: GuideArticle[] = [
   {
