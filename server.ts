@@ -16,6 +16,7 @@ import { normalizeNetworkPayload, processConversion } from './server/conversionE
 import { generateDecisionReport } from './server/decisionEngine';
 import { getLiveSearchConsoleData, generateContentBrief, generatePinterestPins } from './server/trafficEngine';
 import { serverDataStore } from './server/dataStore';
+const isVercelRuntime = process.env.VERCEL === '1';
 let firebaseConfig: any = { projectId: 'gen-lang-client-0562766458', firestoreDatabaseId: 'ai-studio-bennietayresourc-1ea48fd5-b913-4794-99ea-c6cca4c2c512' };
 try {
   const configPath = path.join(process.cwd(), 'firebase-applet-config.json');
@@ -35,10 +36,12 @@ if (!getApps().length) {
         credential: cert(serviceAccount),
         projectId: firebaseConfig.projectId
       });
-    } else {
+    } else if (!isVercelRuntime) {
       initializeApp({
         projectId: firebaseConfig.projectId
       });
+    } else {
+      console.warn('[Firebase] FIREBASE_SERVICE_ACCOUNT_KEY is not configured; Firebase Admin features are disabled.');
     }
   } catch (err) {
     console.error('Firebase Admin initialization error:', err);
@@ -105,7 +108,7 @@ export async function startServer() {
   // Check if running from compiled dist bundle or live development server
   // Vercel imports the source entrypoint directly, so process-path detection
   // alone would incorrectly boot the Vite development middleware in prod.
-  const isVercel = process.env.VERCEL === '1';
+  const isVercel = isVercelRuntime;
   const isRunningFromDist = Boolean(isVercel || (process.argv[1] && process.argv[1].includes('dist')));
   const hasDistIndex = fs.existsSync(path.join(process.cwd(), 'dist', 'index.html'));
   const isProd = isRunningFromDist && hasDistIndex;
