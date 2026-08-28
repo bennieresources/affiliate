@@ -1656,47 +1656,5 @@ ${urls}
     });
   }
 
-  if (!isVercel) {
-    app.listen(PORT, '0.0.0.0', () => {
-      console.log(`Server running on http://localhost:${PORT}`);
-
-      // Recurring jobs are for the long-lived local server only. Vercel uses
-      // the external Cron endpoint below because functions are short-lived.
-      setInterval(() => {
-        if (db) {
-          processEmailSequences(db).catch(err => {
-            console.warn('[Scheduler] Background email cycle notice:', err?.message);
-          });
-        }
-      }, 3 * 60 * 1000);
-
-      setInterval(() => {
-        if (db) {
-          generateDecisionReport(db).then(report => {
-            db.collection('decision_engine_snapshots').add({
-              ...report,
-              createdAt: FieldValue.serverTimestamp()
-            }).catch(() => {});
-          }).catch(err => {
-            console.warn('[DecisionEngine] Background evaluation cycle notice:', err?.message);
-          });
-        }
-      }, 12 * 60 * 60 * 1000);
-
-      setTimeout(() => {
-        if (db) {
-          processEmailSequences(db).catch(() => {});
-          generateDecisionReport(db).catch(() => {});
-        }
-      }, 10000);
-    });
-  }
-
   return app;
-}
-
-// Local development/production-server entrypoint. Vercel imports startServer()
-// through api/index.ts and must receive the Express app without listen().
-if (process.env.VERCEL !== '1') {
-  startServer();
 }
