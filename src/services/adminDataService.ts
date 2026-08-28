@@ -1,0 +1,323 @@
+
+import { ToolConfig, GuideArticle, CaseStudyData, ClickTrackingEvent, CategoryId, LeadMagnetItem, CommissionEntry, Sequence, Lead, SiteSettings } from '../types';
+export type { SiteSettings };
+
+import { programsRegistry } from '../config/programsConfig';
+
+const defaultToolsMap: Record<string, ToolConfig> = Object.values(programsRegistry).reduce((acc, p) => {
+  acc[p.slug] = {
+    slug: p.slug,
+    name: p.name,
+    category: p.categorySlug || 'creator-tools',
+    tagline: p.tagline,
+    description: p.description,
+    bestFor: p.bestFor,
+    standardUrl: p.standardUrl,
+    affiliateUrl: p.affiliateUrl,
+    isAffiliate: p.isAffiliate,
+    ctaText: p.primaryCtaText,
+    trackingPrefix: p.slug,
+    logoText: p.name,
+    pricingSummary: p.pricingSummary,
+    badge: p.badge || '',
+    keyFeatures: p.features?.map(f => f.title) || []
+  };
+  return acc;
+}, {} as Record<string, ToolConfig>);
+
+import { auth } from '../App';
+
+export const getAuthHeaders = async (): Promise<Record<string, string>> => {
+  if (!auth.currentUser) return {};
+  const token = await auth.currentUser.getIdToken();
+  return { 'Authorization': `Bearer ${token}` };
+};
+
+export const defaultLeadMagnets: LeadMagnetItem[] = [
+  {
+    id: 'affiliate-conversion-toolkit',
+    title: 'Affiliate Conversion & Compliance Blueprint',
+    tagline: 'FTC Compliance & High-CTR Review Architecture',
+    description: 'Actionable printable reference blueprint covering FTC in-line disclosures, review structure, and EPC attribution tracking.',
+    badge: 'Toolkit',
+    format: 'Printable Reference Blueprint',
+    pages: 1,
+    features: [
+      'FTC compliant in-line disclosure framework',
+      'High-CTR review architecture & comparison table layout',
+      'Automated attribution & cloaked /go/ link tracking checklist'
+    ],
+    downloadUrl: 'https://resources.bennietay.com/downloads/affiliate-conversion-toolkit.pdf',
+    associatedAffiliateProgram: 'printify',
+    sequenceId: 'default-welcome-sequence'
+  },
+  {
+    id: 'pod-launch-checklist',
+    title: 'Print-on-Demand Launch Checklist',
+    tagline: 'Zero to first sale operational roadmap',
+    description: 'Complete 35-point verification checklist covering niche selection, supplier vetting, product mockup creation, and store launch.',
+    badge: 'Checklist',
+    format: 'Printable Verification Checklist',
+    pages: 1,
+    features: [
+      '35-point launch verification process',
+      'Supplier vetting criteria & sample evaluation checklist',
+      'Etsy & Shopify store launch checklist'
+    ],
+    downloadUrl: 'https://resources.bennietay.com/downloads/pod-launch-checklist.pdf',
+    associatedAffiliateProgram: 'printify',
+    sequenceId: 'default-welcome-sequence'
+  },
+  {
+    id: 'ecommerce-profit-calculator-sheet',
+    title: 'Ecommerce Margin & Profit Forecaster',
+    tagline: 'Financial clarity before you launch',
+    description: 'Spreadsheet template with dynamic formulas calculating exact product profit margins, break-even ROAS, and platform fees.',
+    badge: 'Spreadsheet',
+    format: 'Excel Spreadsheet Model (.xlsx)',
+    pages: 2,
+    features: [
+      'Itemized COGS, shipping, and platform fee formulas',
+      'Dynamic Break-Even ROAS calculator for paid traffic',
+      'Multi-product margin forecaster & fee comparison sheet'
+    ],
+    downloadUrl: 'https://resources.bennietay.com/downloads/ecommerce-margin-calculator.xlsx',
+    associatedAffiliateProgram: 'shopify',
+    sequenceId: 'default-welcome-sequence'
+  }
+];
+
+export const defaultSequences: Sequence[] = [
+  {
+    id: 'default-welcome-sequence',
+    name: 'Growth & Monetization Welcome Series',
+    isActive: true,
+    steps: [
+      {
+        delayDays: 1,
+        subject: 'Day 1: The #1 mistake new affiliate builders make',
+        emailContent: `<h2>Hey {{name}},</h2><p>Yesterday you downloaded the guide. Today I want to share the single biggest pitfall I see builders encounter...</p><p>Check out our recommended tools to streamline your process: <a href="{{affiliate_url}}">Get Started Here</a></p>`,
+        affiliateProgram: 'printify'
+      },
+      {
+        delayDays: 2,
+        subject: 'Day 3: How to calculate your unit economics',
+        emailContent: `<h2>Hey {{name}},</h2><p>When scaling traffic, numbers don't lie. Here is how you ensure every visitor counts...</p>`,
+        affiliateProgram: 'shopify'
+      }
+    ]
+  }
+];
+
+class AdminDataService {
+  private isLoaded = false;
+  private state = {
+    settings: {
+      siteName: 'Bennie Tay Resources',
+      siteUrl: 'https://resources.bennietay.com',
+      siteDescription: 'Practical tools, guides and resources for building an online business.',
+      authorName: 'Bennie Tay',
+      authorRole: 'Digital Builder & Ecommerce Experimenter',
+      ga4MeasurementId: '',
+      pinterestTagId: '',
+      googleSearchConsoleCode: '',
+      affiliateDisclosureText: 'Some links on this website may be affiliate links...',
+      showStickyDisclosure: true,
+      serviceCtaUrl: 'https://bennietay.com',
+      leadCaptureUrl: '',
+    } as SiteSettings,
+    tools: { ...defaultToolsMap } as Record<string, ToolConfig>,
+    guides: [] as GuideArticle[],
+    leadMagnets: [...defaultLeadMagnets] as LeadMagnetItem[],
+    sequences: [...defaultSequences] as Sequence[],
+  };
+
+  public async init() {
+    if (this.isLoaded) return;
+    try {
+      const res = await fetch('/api/public-settings');
+      if (res.ok) {
+        const contentType = res.headers.get('content-type');
+        if (!contentType || !contentType.includes('application/json')) return;
+        const data = await res.json();
+        if (data.settings && Object.keys(data.settings).length > 0) this.state.settings = data.settings;
+        if (data.tools && Object.keys(data.tools).length > 0) this.state.tools = { ...this.state.tools, ...data.tools };
+        if (data.guides) this.state.guides = data.guides;
+        if (data.leadMagnets && Array.isArray(data.leadMagnets) && data.leadMagnets.length > 0) {
+          const magnetMap = new Map<string, LeadMagnetItem>();
+          // Seed defaults
+          defaultLeadMagnets.forEach(m => magnetMap.set(m.id, m));
+          // Overlay server/firestore leadMagnets
+          data.leadMagnets.forEach((m: LeadMagnetItem) => {
+            if (m && m.id) {
+              const existing = magnetMap.get(m.id);
+              magnetMap.set(m.id, { ...existing, ...m });
+            }
+          });
+          this.state.leadMagnets = Array.from(magnetMap.values());
+        }
+        if (data.sequences && data.sequences.length > 0) this.state.sequences = data.sequences;
+      }
+    } catch (e) {
+      console.error('Failed to load public settings:', e);
+    }
+    this.isLoaded = true;
+  }
+
+  // Synchronous getters (safe because init is called before rendering)
+  public getSettings(): SiteSettings { return this.state.settings; }
+  public getTools(): Record<string, ToolConfig> { return this.state.tools; }
+  public getTool(slug: string): ToolConfig | undefined { return this.state.tools[slug.toLowerCase()]; }
+  public getGuides(): GuideArticle[] { return this.state.guides; }
+  public getLeadMagnets(): LeadMagnetItem[] { return this.state.leadMagnets; }
+  public getSequences(): Sequence[] { return this.state.sequences; }
+
+  // Fallback for Admin Dashboard direct sync
+
+  public async loadAdminData() {
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/admin-data', { headers });
+      if (res.ok) {
+        const contentType = res.headers.get('content-type');
+        if (!contentType || !contentType.includes('application/json')) return { leads: [], clicks: [], views: {}, commissions: [] };
+        const data = await res.json();
+        return data.data || data;
+      }
+    } catch {}
+    return { leads: [], clicks: [], views: {}, commissions: [] };
+  }
+
+  public async updateTool(tool: ToolConfig): Promise<void> {
+    this.state.tools[tool.slug.toLowerCase()] = tool;
+    this.saveTools(this.state.tools);
+  }
+
+  public async deleteTool(slug: string): Promise<void> {
+    delete this.state.tools[slug.toLowerCase()];
+    this.saveTools(this.state.tools);
+  }
+  
+  public async saveGuide(guide: GuideArticle): Promise<void> {
+    const idx = this.state.guides.findIndex(g => g.id === guide.id || g.slug === guide.slug);
+    if (idx >= 0) {
+      this.state.guides[idx] = guide;
+    } else {
+      this.state.guides.push(guide);
+    }
+    this.saveGuides(this.state.guides);
+  }
+  
+  public async deleteGuide(id: string): Promise<void> {
+    this.state.guides = this.state.guides.filter(g => g.id !== id);
+    this.saveGuides(this.state.guides);
+  }
+  
+    public async saveCommissions(c: CommissionEntry[]): Promise<void> { await fetch('/api/commissions', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify(c) }); }
+  public async clearLeads(): Promise<void> { await fetch('/api/leads/clear', { method: 'POST', headers: { ...(await getAuthHeaders()) } }); }
+  public async clearClickEvents(): Promise<void> { await fetch('/api/clicks/clear', { method: 'POST', headers: { ...(await getAuthHeaders()) } }); }
+  public async unsubscribeLead(email: string): Promise<void> { await fetch('/api/leads/delete', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify({ email }) }); }
+  public async hardDeleteLead(email: string): Promise<void> { await fetch('/api/leads/hard-delete', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify({ email }) }); }
+      
+  public async recordPageView(path: string) {
+    try {
+      const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
+      const utmSource = urlParams.get('utm_source') || '';
+      const utmMedium = urlParams.get('utm_medium') || '';
+      const utmCampaign = urlParams.get('utm_campaign') || '';
+      const referrer = typeof document !== 'undefined' ? document.referrer : '';
+      let trafficSource = utmSource;
+      if (!trafficSource && referrer) {
+        if (referrer.includes('google')) trafficSource = 'google';
+        else if (referrer.includes('pinterest')) trafficSource = 'pinterest';
+        else if (referrer.includes('youtube')) trafficSource = 'youtube';
+        else trafficSource = 'referral';
+      }
+      if (!trafficSource) trafficSource = 'direct';
+
+      const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+      const deviceCategory = isMobile ? 'mobile' : 'desktop';
+
+      let sessionId = '';
+      try {
+        sessionId = sessionStorage.getItem('session_id') || '';
+        if (!sessionId) {
+          sessionId = `s_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+          sessionStorage.setItem('session_id', sessionId);
+        }
+      } catch {}
+
+      await fetch('/api/track-pageview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pagePath: path,
+          timestamp: new Date().toISOString(),
+          referrer,
+          source: deviceCategory,
+          deviceCategory,
+          trafficSource,
+          utmSource,
+          utmMedium,
+          utmCampaign,
+          sessionId,
+          userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : ''
+        })
+      });
+    } catch(e) {
+      // non-blocking
+    }
+  }
+
+  // Mutations
+  public async saveSettings(settings: SiteSettings): Promise<void> {
+    this.state.settings = settings;
+    fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify(settings) }).catch(console.error);
+  }
+  public async saveTools(tools: Record<string, ToolConfig>): Promise<void> {
+    this.state.tools = tools;
+    fetch('/api/tools', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify(tools) }).catch(console.error);
+  }
+  public async saveGuides(guides: GuideArticle[]): Promise<void> {
+    this.state.guides = guides;
+    fetch('/api/guides', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify(guides) }).catch(console.error);
+  }
+  public async saveLeadMagnets(magnets: LeadMagnetItem[]): Promise<void> {
+    this.state.leadMagnets = magnets;
+    fetch('/api/lead-magnets', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify(magnets) }).catch(console.error);
+  }
+  public async saveSequences(seqs: Sequence[]): Promise<void> {
+    this.state.sequences = seqs;
+    fetch('/api/sequences', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify(seqs) }).catch(console.error);
+  }
+
+  // Click Tracking (replaces direct localStorage in trackingService)
+  public async recordClick(event: ClickTrackingEvent) {
+    try {
+      await fetch('/api/track/click', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(event) });
+    } catch (e) {
+      console.error('Failed to track click', e);
+    }
+  }
+  
+  public getGuideBySlug(slug: string): GuideArticle | undefined {
+    return this.state.guides.find(g => g.slug === slug);
+  }
+  
+  public async sendTestEmail(recipientEmail: string): Promise<{ success: boolean; message: string; source?: string; host?: string; port?: number; error?: string }> {
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/test-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...headers },
+        body: JSON.stringify({ recipientEmail })
+      });
+      const data = await res.json();
+      return data;
+    } catch (e: any) {
+      return { success: false, message: e?.message || 'Network error sending test email' };
+    }
+  }
+}
+
+export const adminDataService = new AdminDataService();

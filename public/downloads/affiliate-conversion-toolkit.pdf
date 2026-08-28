@@ -1,0 +1,37 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >> endobj
+5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj
+6 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+4 0 obj << /Length 1491 >> stream
+BT
+/F1 18 Tf 50 730 Td (High-Converting Affiliate Content & Disclosure Toolkit) Tj
+/F2 10 Tf 0 -20 Td (FTC Compliance Framework, High-CTR Call-to-Action Blueprint & Optimization Checklist) Tj
+0 -16 Td (------------------------------------------------------------------------------------------------) Tj
+/F1 12 Tf 0 -24 Td (Part 1: In-Line FTC Compliance Rules) Tj
+/F2 9.5 Tf 0 -18 Td ([x] 1. Place clear & conspicuous disclosures BEFORE or IMMEDIATELY ADJACENT to affiliate links.) Tj
+/F2 9.5 Tf 0 -14 Td ([x] 2. Avoid vague terms like sponsor or partner without explaining financial commissions.) Tj
+/F2 9.5 Tf 0 -14 Td ([x] 3. State truthful first-hand testing experience and exact pricing parameters.) Tj
+/F1 12 Tf 0 -20 Td (Part 2: High-Converting Review Architecture) Tj
+/F2 9.5 Tf 0 -18 Td ([x] 4. Lead with transparent bottom-line verdict and who the tool is NOT suited for.) Tj
+/F2 9.5 Tf 0 -14 Td ([x] 5. Include unit economics comparison tables with real quantitative measurements.) Tj
+/F2 9.5 Tf 0 -14 Td ([x] 6. Position sticky, high-contrast recommendation triggers with network-tracked subIDs.) Tj
+/F1 12 Tf 0 -20 Td (Part 3: EPC & Funnel Optimization) Tj
+/F2 9.5 Tf 0 -18 Td ([x] 7. Route 100% of outbound clicks through cloaked /go/:slug endpoints for attribution.) Tj
+/F2 9.5 Tf 0 -14 Td ([x] 8. Trigger automated multi-step email nurture for lead magnet subscribers.) Tj
+/F2 9.5 Tf 0 -14 Td ([x] 9. Reconcile postback webhooks to measure exact Revenue Per Click EPC.) Tj
+ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000300 00000 n 
+0000000215 00000 n 
+0000000257 00000 n 
+trailer << /Size 7 /Root 1 0 R >>
+%%EOF

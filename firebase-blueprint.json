@@ -1,0 +1,122 @@
+{
+  "entities": {
+    "AdminSettings": {
+      "title": "Admin Settings",
+      "description": "Platform settings, overrides, and tool configurations",
+      "type": "object",
+      "properties": {
+        "settings": { "type": "object", "description": "Platform site settings and secrets" },
+        "tools": { "type": "object", "description": "Affiliate tools and category metadata" },
+        "guides": { "type": "array", "description": "Custom guide overrides" },
+        "leadMagnets": { "type": "array", "description": "Lead magnet resources" },
+        "sequences": { "type": "array", "description": "Automated email sequences" }
+      }
+    },
+    "ContactMessage": {
+      "title": "Contact Message",
+      "description": "User inquiries submitted via the contact form",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 150 },
+        "email": { "type": "string", "maxLength": 254 },
+        "topic": { "type": "string", "maxLength": 100 },
+        "message": { "type": "string", "maxLength": 5000 },
+        "ip": { "type": "string", "maxLength": 100 },
+        "userAgent": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string" },
+        "status": { "type": "string", "enum": ["unread", "read", "replied", "archived"] }
+      },
+      "required": ["email", "message"]
+    },
+    "Lead": {
+      "title": "Lead Subscriber",
+      "description": "Lead magnet subscribers and email nurture contacts",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 254 },
+        "name": { "type": "string", "maxLength": 150 },
+        "source": { "type": "string", "maxLength": 150 },
+        "leadMagnet": { "type": "string", "maxLength": 150 },
+        "downloads": { "type": "array" },
+        "score": { "type": "number" },
+        "status": { "type": "string", "enum": ["subscribed", "unsubscribed", "suppressed"] },
+        "sequenceId": { "type": "string", "maxLength": 100 },
+        "currentStep": { "type": "number" },
+        "nextSendAt": { "type": "string" },
+        "unsubscribeToken": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["email"]
+    },
+    "TrackingClick": {
+      "title": "Tracking Click",
+      "description": "Affiliate redirect outbound clicks",
+      "type": "object",
+      "properties": {
+        "clickId": { "type": "string", "maxLength": 128 },
+        "slug": { "type": "string", "maxLength": 100 },
+        "targetUrl": { "type": "string", "maxLength": 2048 },
+        "ip": { "type": "string", "maxLength": 100 },
+        "referrer": { "type": "string", "maxLength": 2048 },
+        "source": { "type": "string", "maxLength": 100 }
+      },
+      "required": ["clickId", "slug", "targetUrl"]
+    },
+    "TrackingPageview": {
+      "title": "Tracking Pageview",
+      "description": "Anonymous aggregated telemetry pageviews",
+      "type": "object",
+      "properties": {
+        "pagePath": { "type": "string", "maxLength": 500 },
+        "timestamp": { "type": "string", "maxLength": 100 },
+        "referrer": { "type": "string", "maxLength": 2048 },
+        "trafficSource": { "type": "string", "maxLength": 100 },
+        "source": { "type": "string", "maxLength": 100 },
+        "deviceCategory": { "type": "string", "maxLength": 50 },
+        "sessionId": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["pagePath"]
+    },
+    "Commission": {
+      "title": "Commission",
+      "description": "Affiliate conversion records and postbacks",
+      "type": "object",
+      "properties": {
+        "transactionId": { "type": "string", "maxLength": 128 },
+        "network": { "type": "string", "maxLength": 50 },
+        "programSlug": { "type": "string", "maxLength": 100 },
+        "amount": { "type": "number" },
+        "commission": { "type": "number" },
+        "currency": { "type": "string", "maxLength": 10 },
+        "status": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["transactionId", "network", "programSlug"]
+    }
+  },
+  "firestore": {
+    "/admin_settings/{settingId}": {
+      "schema": "AdminSettings",
+      "description": "Global application and admin configuration documents"
+    },
+    "/contacts/{contactId}": {
+      "schema": "ContactMessage",
+      "description": "Public contact form submissions"
+    },
+    "/leads/{leadId}": {
+      "schema": "Lead",
+      "description": "Newsletter and lead magnet subscribers"
+    },
+    "/tracking_clicks/{clickId}": {
+      "schema": "TrackingClick",
+      "description": "Outbound cloaked affiliate clicks"
+    },
+    "/tracking_pageviews/{viewId}": {
+      "schema": "TrackingPageview",
+      "description": "Aggregated visitor telemetry"
+    },
+    "/commissions/{commissionId}": {
+      "schema": "Commission",
+      "description": "Affiliate postback conversion logs"
+    }
+  }
+}

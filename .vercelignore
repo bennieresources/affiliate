@@ -1,0 +1,7 @@
+node_modules
+dist
+.server_data_store.json
+.env*
+README.md
+scripts
+work

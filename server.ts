@@ -1,0 +1,1698 @@
+import express from 'express';
+import path from 'path';
+import fs from 'fs';
+import { createServer as createViteServer } from 'vite';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import nodemailer from 'nodemailer';
+import crypto from 'crypto';
+import { initializeApp, getApps, cert } from 'firebase-admin/app';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import { getAuth } from 'firebase-admin/auth';
+import { programsRegistry } from './src/config/programsConfig';
+import { allGuides, caseStudiesList } from './src/data/guidesData';
+import { resolveOutboundClick, validateProductionAffiliateUrl, validateProductionSecret } from './server/affiliateEngine';
+import { normalizeNetworkPayload, processConversion } from './server/conversionEngine';
+import { generateDecisionReport } from './server/decisionEngine';
+import { getLiveSearchConsoleData, generateContentBrief, generatePinterestPins } from './server/trafficEngine';
+import { serverDataStore } from './server/dataStore';
+let firebaseConfig: any = { projectId: 'gen-lang-client-0562766458', firestoreDatabaseId: 'ai-studio-bennietayresourc-1ea48fd5-b913-4794-99ea-c6cca4c2c512' };
+try {
+  const configPath = path.join(process.cwd(), 'firebase-applet-config.json');
+  if (fs.existsSync(configPath)) {
+    firebaseConfig = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  }
+} catch (e) {
+  console.warn('Failed to parse firebase-applet-config.json:', e);
+}
+
+// Initialize Firebase Admin
+if (!getApps().length) {
+  try {
+    if (process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
+      const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY);
+      initializeApp({
+        credential: cert(serviceAccount),
+        projectId: firebaseConfig.projectId
+      });
+    } else {
+      initializeApp({
+        projectId: firebaseConfig.projectId
+      });
+    }
+  } catch (err) {
+    console.error('Firebase Admin initialization error:', err);
+  }
+}
+
+let db: any = null;
+if (getApps().length) {
+  try {
+    db = getFirestore(getApps()[0], firebaseConfig.firestoreDatabaseId);
+  } catch (err) {
+    console.warn('Backend Firestore initialization notice:', err);
+  }
+}
+
+// Hardcode dirname for cjs
+const __dirname = process.cwd();
+
+const escapeHtml = (value: unknown): string => String(value ?? '')
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&#039;');
+
+const isValidEmail = (value: string): boolean =>
+  /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i.test(value);
+
+// Canonical Lead Magnet Asset Registry
+const LEAD_MAGNET_ASSETS: Record<string, { filename: string; url: string; title: string; sequenceId: string }> = {
+  'affiliate-conversion-toolkit': {
+    filename: 'affiliate-conversion-toolkit.pdf',
+    url: '/downloads/affiliate-conversion-toolkit.pdf',
+    title: 'Affiliate Conversion & Compliance Blueprint',
+    sequenceId: 'default-welcome-sequence'
+  },
+  'pod-launch-checklist': {
+    filename: 'pod-launch-checklist.pdf',
+    url: '/downloads/pod-launch-checklist.pdf',
+    title: 'Print-on-Demand Launch Checklist',
+    sequenceId: 'default-welcome-sequence'
+  },
+  'ecommerce-profit-calculator-sheet': {
+    filename: 'ecommerce-margin-calculator.xlsx',
+    url: '/downloads/ecommerce-margin-calculator.xlsx',
+    title: 'Ecommerce Margin & Profit Forecaster',
+    sequenceId: 'default-welcome-sequence'
+  },
+  'ecommerce-margin-calculator': {
+    filename: 'ecommerce-margin-calculator.xlsx',
+    url: '/downloads/ecommerce-margin-calculator.xlsx',
+    title: 'Ecommerce Margin & Profit Forecaster',
+    sequenceId: 'default-welcome-sequence'
+  },
+  'printify-pod-checklist': {
+    filename: 'pod-launch-checklist.pdf',
+    url: '/downloads/pod-launch-checklist.pdf',
+    title: 'Print-on-Demand Launch Checklist',
+    sequenceId: 'default-welcome-sequence'
+  }
+};
+
+async function startServer() {
+  // Check if running from compiled dist bundle or live development server
+  // Vercel imports the source entrypoint directly, so process-path detection
+  // alone would incorrectly boot the Vite development middleware in prod.
+  const isVercel = process.env.VERCEL === '1';
+  const isRunningFromDist = Boolean(isVercel || (process.argv[1] && process.argv[1].includes('dist')));
+  const hasDistIndex = fs.existsSync(path.join(process.cwd(), 'dist', 'index.html'));
+  const isProd = isRunningFromDist && hasDistIndex;
+
+  if (isRunningFromDist) {
+    process.env.NODE_ENV = 'production';
+  } else {
+    process.env.NODE_ENV = 'development';
+  }
+
+  // Startup Settings Check (Firestore Admin Settings)
+  let dbSettings: Record<string, any> = {};
+  let dbTools: Record<string, any> = {};
+  if (db) {
+    try {
+      const snap = await db.collection('admin_settings').doc('public').get();
+      if (snap.exists) {
+        const raw = snap.data() || {};
+        dbSettings = raw.settings || {};
+        dbTools = raw.tools || {};
+      }
+    } catch (dbErr) {
+      console.warn('Could not read admin settings during startup check:', dbErr);
+    }
+  }
+
+  const missingOrInvalid: string[] = [];
+  const secretMap: Record<string, string | undefined> = {
+    SMTP_PASS: dbSettings.smtpPass,
+    SCHEDULER_SECRET: dbSettings.schedulerSecret || process.env.SCHEDULER_SECRET,
+    IMPACT_WEBHOOK_SECRET: dbSettings.impactWebhookSecret || process.env.IMPACT_WEBHOOK_SECRET,
+    SHAREASALE_TOKEN: dbSettings.shareasaleToken || process.env.SHAREASALE_TOKEN,
+    CJ_WEBHOOK_SECRET: dbSettings.cjWebhookSecret || process.env.CJ_WEBHOOK_SECRET,
+    CONVERSION_WEBHOOK_SECRET: dbSettings.conversionWebhookSecret || process.env.CONVERSION_WEBHOOK_SECRET,
+    EMAIL_WEBHOOK_SECRET: dbSettings.emailWebhookSecret || process.env.EMAIL_WEBHOOK_SECRET,
+    SMTP_HOST: dbSettings.smtpHost || 'smtp.hostinger.com',
+    SMTP_USER: dbSettings.smtpUser || 'hello@bennietay.com',
+    PUBLIC_URL: dbSettings.publicUrl || dbSettings.siteUrl || 'https://resources.bennietay.com'
+  };
+
+  for (const [key, val] of Object.entries(secretMap)) {
+    // Only warn if sensitive secrets or required URLs are explicitly set with invalid values
+    if (val) {
+      const secretValidation = validateProductionSecret(key, val);
+      if (!secretValidation.valid) {
+        missingOrInvalid.push(`${key} (${secretValidation.reason})`);
+      }
+    }
+  }
+
+  // Check affiliate tracking URLs configured in Admin Settings
+  for (const [slug, prog] of Object.entries(programsRegistry)) {
+    if (prog.isAffiliate !== false) {
+      const overrideUrl = dbTools[slug]?.affiliateUrl || dbSettings.affiliateUrls?.[slug];
+      if (overrideUrl) {
+        const validation = validateProductionAffiliateUrl(overrideUrl, slug);
+        if (!validation.valid) {
+          missingOrInvalid.push(`Tool: ${slug} (${validation.reason || 'invalid affiliate URL in settings'})`);
+        }
+      }
+    }
+  }
+
+  if (missingOrInvalid.length > 0) {
+    console.warn('================================================================================');
+    console.warn('⚠️ Platform Configuration Notice: The following parameters need attention in Settings:');
+    for (const item of missingOrInvalid) {
+      console.warn(`  - ${item}`);
+    }
+    console.warn('Configure these under Admin Settings dashboard (/admin).');
+    console.warn('================================================================================');
+  }
+
+  const app = express();
+
+  // Trust Proxy for rate-limiting behind load balancer
+  app.set('trust proxy', 1);
+
+  const PORT = Number(process.env.PORT) || 3000;
+
+  // Security Middleware
+  app.use(helmet({
+    contentSecurityPolicy: isProd ? {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: [
+          "'self'", 
+          "'unsafe-inline'", 
+          "https://www.googletagmanager.com", 
+          "https://s.pinimg.com",
+          "https://apis.google.com",
+          "https://*.firebaseapp.com"
+        ],
+        styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+        imgSrc: [
+          "'self'", 
+          "data:", 
+          "https://resources.bennietay.com", 
+          "https://*.google-analytics.com", 
+          "https://*.analytics.google.com", 
+          "https://ct.pinterest.com",
+          "https://lh3.googleusercontent.com",
+          "https://*.google.com"
+        ],
+        connectSrc: [
+          "'self'",
+          "https://*.google-analytics.com",
+          "https://*.analytics.google.com",
+          "https://*.doubleclick.net",
+          "https://ct.pinterest.com",
+          "https://identitytoolkit.googleapis.com",
+          "https://securetoken.googleapis.com",
+          "https://firestore.googleapis.com",
+          "https://*.firebaseio.com",
+          "https://*.googleapis.com",
+          "https://accounts.google.com",
+          "https://*.firebaseapp.com"
+        ],
+        fontSrc: ["'self'", "data:", "https://fonts.gstatic.com", "https://fonts.googleapis.com"],
+        objectSrc: ["'none'"],
+        mediaSrc: ["'none'"],
+        frameSrc: ["'self'", "https://*.firebaseapp.com", "https://*.web.app", "https://accounts.google.com"],
+      },
+    } : false,
+    crossOriginEmbedderPolicy: false,
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' }
+  }));
+
+  app.use(express.json({ limit: '1mb' }));
+
+  // Rate Limiting
+  const apiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 100, // limit each IP to 100 requests per windowMs
+    standardHeaders: true,
+    legacyHeaders: false,
+  });
+  app.use('/api/', apiLimiter);
+
+
+  const requireDb = (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (!db) {
+      return res.status(503).json({ error: 'Database service unavailable' });
+    }
+    next();
+  };
+
+  // --- Dynamic Configuration Resolvers (Admin Settings & Env Fallbacks) ---
+  const getAdminSettings = async (dbRef: any): Promise<Record<string, any>> => {
+    try {
+      const data = await serverDataStore.getAdminSettings(dbRef);
+      return data.settings || {};
+    } catch (e) {
+      console.warn('[AdminSettings] Error fetching admin settings:', e);
+      return {};
+    }
+  };
+
+  const getEffectiveSmtpConfig = async (dbRef: any) => {
+    const settings = await getAdminSettings(dbRef);
+    const host = (settings.smtpHost || 'smtp.hostinger.com').trim();
+    const port = Number(settings.smtpPort) || 465;
+    const secure = settings.smtpSecure !== undefined 
+      ? Boolean(settings.smtpSecure) 
+      : (port === 465);
+    const user = (settings.smtpUser || 'hello@bennietay.com').trim();
+    const pass = (settings.smtpPass || '').trim();
+    const from = (settings.smtpFrom || 'Bennie Tay <hello@bennietay.com>').trim();
+    const adminNotifyEmail = (settings.adminNotifyEmail || 'bennietayhanhau@gmail.com').trim();
+    const isConfigured = Boolean(host && user && pass);
+    const source = settings.smtpPass ? 'admin_settings' : 'hostinger_defaults';
+
+    return { host, port, secure, user, pass, from, adminNotifyEmail, isConfigured, source };
+  };
+
+  const getEffectiveWebhookSecrets = async (dbRef: any) => {
+    const settings = await getAdminSettings(dbRef);
+    return {
+      impactSecret: (settings.impactWebhookSecret || process.env.IMPACT_WEBHOOK_SECRET || '').trim(),
+      shareasaleToken: (settings.shareasaleToken || process.env.SHAREASALE_TOKEN || '').trim(),
+      cjSecret: (settings.cjWebhookSecret || process.env.CJ_WEBHOOK_SECRET || '').trim(),
+      conversionSecret: (settings.conversionWebhookSecret || process.env.CONVERSION_WEBHOOK_SECRET || '').trim(),
+      emailSecret: (settings.emailWebhookSecret || process.env.EMAIL_WEBHOOK_SECRET || '').trim(),
+      schedulerSecret: (settings.schedulerSecret || process.env.SCHEDULER_SECRET || '').trim(),
+    };
+  };
+
+  const getEffectivePublicUrl = async (dbRef: any): Promise<string> => {
+    const settings = await getAdminSettings(dbRef);
+    return (settings.publicUrl || settings.siteUrl || 'https://resources.bennietay.com').trim();
+  };
+
+  // --- Auth Middleware (Firebase Authentication) ---
+  const requireAdmin = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    // Fail closed. A missing Firebase Admin connection must never turn an
+    // admin-only endpoint into an unauthenticated endpoint.
+    if (!db) {
+      return res.status(503).json({ error: 'Admin authentication service unavailable' });
+    }
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'Unauthorized: Missing or invalid authorization header' });
+    }
+    const token = authHeader.split('Bearer ')[1]?.trim();
+    if (!token) {
+      return res.status(401).json({ error: 'Unauthorized: Empty token' });
+    }
+
+    try {
+      if (db) {
+        let decodedToken;
+        try {
+          decodedToken = await getAuth().verifyIdToken(token);
+        } catch (tokenErr: any) {
+          return res.status(401).json({ error: 'Unauthorized: Invalid or expired authentication token' });
+        }
+
+        if (!decodedToken || !decodedToken.email) {
+          return res.status(401).json({ error: 'Unauthorized: Invalid token payload' });
+        }
+
+        // Primary Superadmin + Admin list from Firestore settings
+        const configuredAdminEmails = (process.env.ADMIN_EMAILS || 'bennietayhanhau@gmail.com')
+          .split(',')
+          .map((email) => email.trim().toLowerCase())
+          .filter(Boolean);
+        const adminEmails = [...configuredAdminEmails];
+        try {
+          const settings = await getAdminSettings(db);
+          if (settings && settings.adminEmails) {
+            adminEmails.push(...settings.adminEmails.split(',').map((e: string) => e.trim().toLowerCase()));
+          }
+        } catch {
+          // fallback to base admin email
+        }
+
+        if (!adminEmails.includes(decodedToken.email.toLowerCase())) {
+          return res.status(403).json({ error: 'Forbidden: User is not an authorized administrator' });
+        }
+      }
+      return next();
+    } catch (e: any) {
+      return res.status(401).json({ error: 'Unauthorized: Authentication failed' });
+    }
+  };
+
+  // --- API Routes ---
+  
+  app.get('/api/health', (req, res) => {
+    res.json({ status: 'ok', time: new Date().toISOString() });
+  });
+
+  app.get('/api/public-settings', async (req, res) => {
+    try {
+      const rawData = await serverDataStore.getAdminSettings(db);
+      const rawSettings = rawData.settings || {};
+      
+      // Sanitize public settings (strictly strip private webhook/smtp/scheduler secrets)
+      const sanitizedSettings = {
+        siteName: rawSettings.siteName || 'Bennie Tay Resources',
+        siteUrl: rawSettings.siteUrl || 'https://resources.bennietay.com',
+        publicUrl: rawSettings.publicUrl || 'https://resources.bennietay.com',
+        siteDescription: rawSettings.siteDescription || 'Practical tools, guides and resources for building an online business.',
+        authorName: rawSettings.authorName || 'Bennie Tay',
+        authorRole: rawSettings.authorRole || 'Digital Builder & Ecommerce Experimenter',
+        ga4MeasurementId: rawSettings.ga4MeasurementId || '',
+        pinterestTagId: rawSettings.pinterestTagId || '',
+        googleSearchConsoleCode: rawSettings.googleSearchConsoleCode || '',
+        affiliateDisclosureText: rawSettings.affiliateDisclosureText || '',
+        showStickyDisclosure: rawSettings.showStickyDisclosure ?? true,
+        serviceCtaUrl: rawSettings.serviceCtaUrl || 'https://bennietay.com',
+        leadCaptureUrl: rawSettings.leadCaptureUrl || '',
+        targetGeoRegion: rawSettings.targetGeoRegion || 'Global',
+        localBusinessSchema: !!rawSettings.localBusinessSchema,
+        exitIntentMagnetId: rawSettings.exitIntentMagnetId || '',
+        ogTitle: rawSettings.ogTitle || '',
+        ogDescription: rawSettings.ogDescription || '',
+        ogImage: rawSettings.ogImage || ''
+      };
+
+      // Sanitize tools: ensure raw destination affiliate URLs are kept server-side only
+      const sanitizedTools: Record<string, any> = {};
+      if (rawData.tools && typeof rawData.tools === 'object') {
+        for (const [key, tool] of Object.entries(rawData.tools as Record<string, any>)) {
+          sanitizedTools[key] = {
+            name: tool.name || key,
+            tagline: tool.tagline || '',
+            category: tool.category || '',
+            rating: tool.rating || 4.8,
+            reviewsCount: tool.reviewsCount || 0,
+            pricing: tool.pricing || '',
+            commissionRate: tool.commissionRate || '',
+            cookieDuration: tool.cookieDuration || '',
+            isTopPick: !!tool.isTopPick,
+            features: tool.features || [],
+            pros: tool.pros || [],
+            cons: tool.cons || [],
+            affiliateUrl: `/go/${key}` // Public cloaked path only
+          };
+        }
+      }
+
+      // Sanitize lead magnets (exclude internal sequence mapping details)
+      const sanitizedLeadMagnets = (rawData.leadMagnets || []).map((lm: any) => ({
+        id: lm.id,
+        title: lm.title,
+        description: lm.description,
+        type: lm.type,
+        downloadUrl: lm.downloadUrl,
+        category: lm.category
+      }));
+
+      res.json({
+        settings: sanitizedSettings,
+        tools: sanitizedTools,
+        guides: rawData.guides || [],
+        leadMagnets: sanitizedLeadMagnets,
+        sequences: [] // Sequences are private to backend scheduler and admin
+      });
+    } catch (err) {
+      console.error('public-settings error:', err);
+      res.json({ settings: {}, tools: {}, guides: [], leadMagnets: [], sequences: [] });
+    }
+  });
+
+  // --- Contact Form Submission Endpoint ---
+  app.post('/api/contact', apiLimiter, async (req, res) => {
+    try {
+      const { name, email, topic, message } = req.body;
+      if (!email || !message || typeof email !== 'string' || typeof message !== 'string') {
+        return res.status(400).json({ error: 'Valid email and message are required' });
+      }
+
+      const cleanEmail = email.toLowerCase().trim();
+      const cleanName = (name || '').trim();
+      const cleanTopic = (topic || 'General Inquiry').trim();
+      const cleanMessage = message.trim();
+
+      if (!isValidEmail(cleanEmail) || cleanMessage.length < 10 || cleanMessage.length > 5000 || cleanName.length > 120 || cleanTopic.length > 120) {
+        return res.status(400).json({ error: 'Please provide a valid email and a message between 10 and 5,000 characters.' });
+      }
+
+      if (db) {
+        await db.collection('contacts').add({
+          name: cleanName,
+          email: cleanEmail,
+          topic: cleanTopic,
+          message: cleanMessage,
+          ip: req.ip || req.headers['x-forwarded-for'] || '',
+          userAgent: req.headers['user-agent'] || '',
+          createdAt: FieldValue.serverTimestamp(),
+          status: 'unread'
+        });
+      }
+
+      // If SMTP is configured, notify admin
+      const smtp = await getEffectiveSmtpConfig(db);
+      if (smtp.isConfigured) {
+        try {
+          const transporter = nodemailer.createTransport({
+            host: smtp.host,
+            port: smtp.port,
+            secure: smtp.secure,
+            auth: {
+              user: smtp.user,
+              pass: smtp.pass,
+            },
+          });
+
+          await transporter.sendMail({
+            from: smtp.from,
+            to: smtp.adminNotifyEmail,
+            replyTo: cleanEmail,
+            subject: `[Contact Form] ${cleanTopic} from ${cleanName || cleanEmail}`,
+            text: `Name: ${cleanName}\nEmail: ${cleanEmail}\nTopic: ${cleanTopic}\n\nMessage:\n${cleanMessage}`,
+            html: `
+              <div style="font-family: sans-serif; max-width: 600px; padding: 20px; line-height: 1.6; color: #1e293b;">
+                <h3 style="color: #0f172a; margin-top: 0;">New Contact Form Message</h3>
+                <p><strong>From:</strong> ${escapeHtml(cleanName)} &lt;${escapeHtml(cleanEmail)}&gt;</p>
+                <p><strong>Topic:</strong> ${escapeHtml(cleanTopic)}</p>
+                <div style="padding: 16px; background-color: #f8fafc; border-left: 4px solid #4f46e5; border-radius: 4px; margin: 20px 0;">
+                  <p style="white-space: pre-wrap; margin: 0;">${escapeHtml(cleanMessage)}</p>
+                </div>
+                <p style="font-size: 12px; color: #64748b;">Submitted via resources.bennietay.com contact form at ${new Date().toISOString()}</p>
+              </div>
+            `
+          });
+        } catch (mailErr) {
+          console.error('Failed to dispatch contact notification email:', mailErr);
+        }
+      }
+
+      res.json({ success: true, message: 'Message received successfully' });
+    } catch (e: any) {
+      console.error('Contact form submission error:', e);
+      res.status(500).json({ error: 'Internal Server Error' });
+    }
+  });
+
+  // --- Click Tracking Endpoint ---
+  // Authoritative affiliate clicks are created exclusively by /go/:slug and /r/:slug.
+  // This endpoint acknowledges client-side events without creating redundant duplicate click records.
+  app.post('/api/track/click', async (req, res) => {
+    try {
+      res.json({ success: true });
+    } catch (e: any) {
+      console.error('Failed to process click event acknowledge:', e);
+      res.status(500).json({ error: 'Failed to record click' });
+    }
+  });
+
+  app.post('/api/leads', async (req, res) => {
+    try {
+      const { email: rawEmail, name, source, sourceArticle, sourcePage, sourceCampaign, leadMagnet, leadMagnetId, resourceName, program, utm } = req.body;
+      if (!rawEmail || typeof rawEmail !== 'string' || rawEmail.length > 254) {
+        return res.status(400).json({ error: 'Valid email is required' });
+      }
+
+      const email = rawEmail.toLowerCase().trim();
+      if (!isValidEmail(email)) {
+        return res.status(400).json({ error: 'Valid email is required' });
+      }
+      const cleanLeadName = typeof name === 'string' ? name.trim().slice(0, 120) : '';
+      const resolvedLeadMagnet = leadMagnet || leadMagnetId || resourceName || 'ecommerce-margin-calculator';
+      const resolvedSource = source || sourceCampaign || sourceArticle || sourcePage || 'direct';
+
+      if (!db) {
+        return res.status(503).json({ error: 'Database service unavailable' });
+      }
+
+      // Check global suppression
+      const suppressionSnap = await db.collection('suppressions').doc(email).get();
+      if (suppressionSnap.exists) {
+        return res.status(400).json({ error: 'This email address is currently suppressed from communications.' });
+      }
+
+      // Resolve asset mapping from canonical dictionary
+      const canonicalAsset = LEAD_MAGNET_ASSETS[resolvedLeadMagnet] || {
+        filename: 'affiliate-conversion-toolkit.pdf',
+        url: '/downloads/affiliate-conversion-toolkit.pdf',
+        title: 'Affiliate Conversion & Compliance Blueprint',
+        sequenceId: 'default-welcome-sequence'
+      };
+
+      let downloadUrl = canonicalAsset.url;
+      let title = canonicalAsset.title;
+      let assignedSequenceId = canonicalAsset.sequenceId;
+      let nextSendAt = new Date().toISOString();
+
+      try {
+        const snap = await db.collection('admin_settings').doc('public').get();
+        if (snap.exists) {
+          const publicData = snap.data();
+          const leadMagnets = publicData?.leadMagnets || [];
+          const sequences = publicData?.sequences || [];
+          const magnet = leadMagnets.find((m: any) => m.id === resolvedLeadMagnet);
+
+          if (magnet) {
+            downloadUrl = magnet.downloadUrl || downloadUrl;
+            title = magnet.title || title;
+            if (magnet.sequenceId) {
+              assignedSequenceId = magnet.sequenceId;
+            }
+          }
+
+          const sequence = sequences.find((s: any) => s.id === assignedSequenceId);
+          if (sequence && sequence.steps && sequence.steps.length > 0) {
+            const firstStep = sequence.steps[0];
+            const firstDelay = firstStep.delayDays !== undefined && firstStep.delayDays !== null ? Number(firstStep.delayDays) : 1;
+            const nextDate = new Date();
+            if (firstDelay === 0) {
+              nextDate.setMinutes(nextDate.getMinutes() + 1);
+            } else {
+              nextDate.setDate(nextDate.getDate() + firstDelay);
+            }
+            nextSendAt = nextDate.toISOString();
+          }
+        }
+      } catch (e) {
+        console.error('Error fetching lead magnet metadata:', e);
+      }
+
+      // Upsert lead record with lifecycle scoring & sequence restart
+      const existingLeadsSnap = await db.collection('leads').where('email', '==', email).limit(1).get();
+      let leadId = '';
+      let activeUnsubscribeToken = crypto.randomBytes(32).toString('hex');
+
+      if (!existingLeadsSnap.empty) {
+        const existingDoc = existingLeadsSnap.docs[0];
+        leadId = existingDoc.id;
+        const existingData = existingDoc.data();
+        const existingDownloads = existingData?.downloads || [];
+        const updatedDownloads = Array.from(new Set([...existingDownloads, resolvedLeadMagnet]));
+        const currentScore = existingData?.score || 10;
+        const newScore = currentScore + 15; // +15 points for downloading a new lead magnet
+
+        // Preserve or synchronize unsubscribe token
+        if (existingData?.unsubscribeToken) {
+          activeUnsubscribeToken = existingData.unsubscribeToken;
+        }
+
+        // Restart nurture sequence for repeat subscriber
+        await existingDoc.ref.update({
+          downloads: updatedDownloads,
+          leadMagnet: resolvedLeadMagnet,
+          score: newScore,
+          status: 'subscribed', // Re-activate and reset sequence
+          sequenceId: assignedSequenceId,
+          currentStep: 0,
+          nextSendAt: nextSendAt,
+          unsubscribeToken: activeUnsubscribeToken,
+          lastTouch: {
+            source: resolvedSource,
+            leadMagnet: resolvedLeadMagnet,
+            timestamp: new Date().toISOString()
+          },
+          updatedAt: FieldValue.serverTimestamp()
+        });
+      } else {
+        const newLeadRef = await db.collection('leads').add({
+          email,
+          name: cleanLeadName,
+          source: resolvedSource,
+          leadMagnet: resolvedLeadMagnet,
+          downloads: [resolvedLeadMagnet],
+          programsViewed: program ? [program] : [],
+          affiliateClicks: 0,
+          conversionsCount: 0,
+          totalCommission: 0,
+          score: 25, // Initial 25 points (10 signup + 15 download)
+          program: program || null,
+          utm: utm || {},
+          createdAt: FieldValue.serverTimestamp(),
+          status: 'subscribed',
+          sequenceId: assignedSequenceId,
+          currentStep: 0,
+          nextSendAt: nextSendAt,
+          unsubscribeToken: activeUnsubscribeToken,
+          firstTouch: {
+            source: resolvedSource,
+            leadMagnet: resolvedLeadMagnet,
+            timestamp: new Date().toISOString()
+          },
+          lastTouch: {
+            source: resolvedSource,
+            leadMagnet: resolvedLeadMagnet,
+            timestamp: new Date().toISOString()
+          }
+        });
+        leadId = newLeadRef.id;
+      }
+
+      // Immediate Day 0 delivery via nodemailer if configured
+      const smtp = await getEffectiveSmtpConfig(db);
+      const publicBase = await getEffectivePublicUrl(db);
+      if (smtp.isConfigured) {
+        try {
+          const transporter = nodemailer.createTransport({
+            host: smtp.host,
+            port: smtp.port,
+            secure: smtp.secure,
+            auth: {
+              user: smtp.user,
+              pass: smtp.pass,
+            },
+          });
+
+          const fullDownloadUrl = downloadUrl.startsWith('http') 
+            ? downloadUrl 
+            : `${publicBase}${downloadUrl}`;
+          const unsubscribeUrl = `${publicBase}/unsubscribe?token=${activeUnsubscribeToken}`;
+
+          await transporter.sendMail({
+            from: smtp.from,
+            to: email,
+            subject: `Here is your ${title}`,
+            html: `
+              <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; color: #1e293b; line-height: 1.6;">
+                <div style="padding: 24px; background-color: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0;">
+                    <h2 style="color: #0f172a; margin-top: 0;">Hi ${escapeHtml(cleanLeadName || 'there')},</h2>
+                  <p>Thank you for requesting the <strong>${escapeHtml(title)}</strong>.</p>
+                  <p>You can download your asset immediately by clicking below:</p>
+                  <p style="margin: 28px 0;">
+                    <a href="${fullDownloadUrl}" style="display: inline-block; padding: 14px 28px; background-color: #4f46e5; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: 700; font-size: 15px;">
+                      Download Asset
+                    </a>
+                  </p>
+                  <p style="font-size: 14px; color: #64748b;">
+                    Over the coming days, I'll share firsthand testing frameworks, pricing formulas, and setup workflows to help you build and scale.
+                  </p>
+                  <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
+                  <p style="font-size: 11px; color: #94a3b8; margin-bottom: 0;">
+                    Bennie Tay Resources · <a href="${unsubscribeUrl}" style="color: #64748b; text-decoration: underline;">Unsubscribe safely with 1-click</a>
+                  </p>
+                </div>
+              </div>
+            `
+          });
+        } catch (mailErr) {
+          console.error('Nodemailer immediate delivery note:', mailErr);
+        }
+      }
+
+      res.json({ 
+        success: true, 
+        leadId, 
+        downloadUrl,
+        message: 'Lead captured and immediate asset delivery scheduled.' 
+      });
+    } catch (e: any) {
+      console.error('Lead subscription error:', e);
+      res.status(500).json({ error: 'Internal Server Error' });
+    }
+  });
+
+  // ==========================================
+  // AUTOMATED AFFILIATE ENGINE ROUTES
+  // ==========================================
+
+  // 1. Automated Cloaked Affiliate Redirects (/go/:slug and /r/:slug)
+  app.get(['/go/:slug', '/r/:slug'], async (req, res) => {
+    try {
+      const slug = (req.params.slug || '').toLowerCase().trim();
+      const program = programsRegistry[slug];
+      if (!program) {
+        return res.redirect(302, '/tools');
+      }
+
+      const clickResult = await resolveOutboundClick(
+        slug,
+        req.query,
+        req.headers,
+        db,
+        FieldValue
+      );
+
+      res.set({
+        'Referrer-Policy': 'no-referrer-when-downgrade',
+        'Cache-Control': 'no-cache, no-store, must-revalidate'
+      });
+
+      return res.redirect(302, clickResult.redirectUrl);
+    } catch (e) {
+      console.error('Cloaked redirect error:', e);
+      return res.redirect(302, '/tools');
+    }
+  });
+
+  // 2. Network-Dedicated Webhook Adapters
+  app.all('/api/webhooks/impact', requireDb, async (req, res) => {
+    try {
+      const isProduction = process.env.NODE_ENV === 'production';
+      const webhookSecrets = await getEffectiveWebhookSecrets(db);
+      const secret = webhookSecrets.impactSecret;
+
+      if (isProduction && !secret) {
+        return res.status(500).json({ error: 'Impact webhook secret is not configured in production' });
+      }
+
+      if (secret) {
+        const token = (req.headers['authorization'] || req.headers['x-impact-token'] || req.query.token || '').toString();
+        if (!token.includes(secret)) {
+          return res.status(401).json({ error: 'Invalid Impact signature' });
+        }
+      }
+
+      const payload = normalizeNetworkPayload('impact', req.body, req.query);
+      const result = await processConversion(payload, db);
+      res.json(result);
+    } catch (e: any) {
+      console.error('Impact webhook error:', e);
+      res.status(500).json({ error: e?.message });
+    }
+  });
+
+  app.all('/api/webhooks/shareasale', requireDb, async (req, res) => {
+    try {
+      const isProduction = process.env.NODE_ENV === 'production';
+      const webhookSecrets = await getEffectiveWebhookSecrets(db);
+      const tokenConfig = webhookSecrets.shareasaleToken;
+
+      if (isProduction && !tokenConfig) {
+        return res.status(500).json({ error: 'ShareASale webhook token is not configured in production' });
+      }
+
+      if (tokenConfig) {
+        const token = (req.headers['authorization'] || req.query.token || req.body?.token || '').toString();
+        if (token !== tokenConfig) {
+          return res.status(401).json({ error: 'Invalid ShareASale token' });
+        }
+      }
+
+      const payload = normalizeNetworkPayload('shareasale', req.body, req.query);
+      const result = await processConversion(payload, db);
+      res.json(result);
+    } catch (e: any) {
+      console.error('ShareASale webhook error:', e);
+      res.status(500).json({ error: e?.message });
+    }
+  });
+
+  app.all('/api/webhooks/cj', requireDb, async (req, res) => {
+    try {
+      const isProduction = process.env.NODE_ENV === 'production';
+      const webhookSecrets = await getEffectiveWebhookSecrets(db);
+      const secret = webhookSecrets.cjSecret;
+
+      if (isProduction && !secret) {
+        return res.status(500).json({ error: 'CJ webhook secret is not configured in production' });
+      }
+
+      if (secret) {
+        const signature = (req.headers['x-cj-signature'] || req.query.secret || req.body?.secret || '').toString();
+        if (signature !== secret) {
+          return res.status(401).json({ error: 'Invalid CJ signature' });
+        }
+      }
+
+      const payload = normalizeNetworkPayload('cj', req.body, req.query);
+      const result = await processConversion(payload, db);
+      res.json(result);
+    } catch (e: any) {
+      console.error('CJ webhook error:', e);
+      res.status(500).json({ error: e?.message });
+    }
+  });
+
+  // General Postback / Custom Conversion Webhook
+  app.all(['/api/webhooks/conversion', '/api/conversion/postback'], requireDb, async (req, res) => {
+    try {
+      const isProduction = process.env.NODE_ENV === 'production';
+      const webhookSecrets = await getEffectiveWebhookSecrets(db);
+      const secret = webhookSecrets.conversionSecret;
+
+      if (isProduction && !secret) {
+        return res.status(500).json({ error: 'Conversion webhook secret is not configured in production' });
+      }
+
+      if (secret) {
+        const authHeader = (req.headers['authorization'] || req.headers['x-conversion-secret'] || req.query.secret || req.body?.secret || '').toString();
+        const cleanAuth = authHeader.startsWith('Bearer ') ? authHeader.split('Bearer ')[1] : authHeader;
+        if (cleanAuth !== secret) {
+          return res.status(401).json({ error: 'Invalid conversion webhook secret' });
+        }
+      }
+
+      const payload = normalizeNetworkPayload('custom', req.body, req.query);
+      const result = await processConversion(payload, db);
+      res.json(result);
+    } catch (e: any) {
+      console.error('Custom conversion webhook error:', e);
+      res.status(500).json({ error: e?.message });
+    }
+  });
+
+  // Email Webhook for delivery, bounce, complaint events
+  app.post('/api/webhooks/email', requireDb, async (req, res) => {
+    try {
+      const isProduction = process.env.NODE_ENV === 'production';
+      const webhookSecrets = await getEffectiveWebhookSecrets(db);
+      const secret = webhookSecrets.emailSecret;
+
+      if (isProduction && !secret) {
+        return res.status(500).json({ error: 'Email webhook secret is not configured in production' });
+      }
+
+      if (secret) {
+        const authHeader = (req.headers['authorization'] || req.headers['x-email-secret'] || req.query.secret || req.body?.secret || '').toString();
+        const cleanAuth = authHeader.startsWith('Bearer ') ? authHeader.split('Bearer ')[1] : authHeader;
+        if (cleanAuth !== secret) {
+          return res.status(401).json({ error: 'Invalid email webhook secret' });
+        }
+      }
+
+      const { event, email, reason } = req.body;
+      if (email && (event === 'bounce' || event === 'complaint')) {
+        const cleanEmail = email.toLowerCase().trim();
+        // Add to suppression list
+        await db.collection('suppressions').doc(cleanEmail).set({
+          email: cleanEmail,
+          reason: reason || event,
+          suppressedAt: FieldValue.serverTimestamp()
+        });
+        // Mark leads as suppressed
+        const leadsSnap = await db.collection('leads').where('email', '==', cleanEmail).get();
+        const batch = db.batch();
+        leadsSnap.docs.forEach(doc => {
+          batch.update(doc.ref, { status: 'suppressed', suppressedReason: event, updatedAt: FieldValue.serverTimestamp() });
+        });
+        await batch.commit();
+      }
+      res.json({ success: true });
+    } catch (e: any) {
+      res.status(500).json({ error: e?.message });
+    }
+  });
+
+  // ==========================================
+  // DECISION ENGINE & TRAFFIC MACHINE ROUTES
+  // ==========================================
+
+  app.get('/api/decision-engine/overview', requireDb, requireAdmin, async (req, res) => {
+    try {
+      const report = await generateDecisionReport(db);
+      res.json(report);
+    } catch (e: any) {
+      console.error('Decision engine evaluation error:', e);
+      res.status(500).json({ error: e?.message });
+    }
+  });
+
+  app.post('/api/decision-engine/evaluate', requireDb, requireAdmin, async (req, res) => {
+    try {
+      const report = await generateDecisionReport(db);
+      // Save nightly evaluation snapshot to Firestore
+      await db.collection('decision_engine_snapshots').add({
+        ...report,
+        createdAt: FieldValue.serverTimestamp()
+      });
+      res.json({ success: true, report });
+    } catch (e: any) {
+      res.status(500).json({ error: e?.message });
+    }
+  });
+
+  // Admin Test Conversion Simulation
+  app.post('/api/admin/test-conversion', requireDb, requireAdmin, async (req, res) => {
+    try {
+      const payload = normalizeNetworkPayload('custom', req.body, req.query);
+      const result = await processConversion(payload, db);
+      res.json(result);
+    } catch (e: any) {
+      console.error('Admin test conversion error:', e);
+      res.status(500).json({ error: e?.message });
+    }
+  });
+
+  app.get('/api/traffic/gsc-analysis', requireDb, requireAdmin, async (req, res) => {
+    try {
+      const gscResult = await getLiveSearchConsoleData();
+      res.json({ success: true, ...gscResult });
+    } catch (e: any) {
+      res.status(500).json({ error: e?.message });
+    }
+  });
+
+  app.post('/api/traffic/content-brief', requireDb, requireAdmin, async (req, res) => {
+    try {
+      const { keyword } = req.body;
+      const brief = generateContentBrief(keyword);
+      res.json({ success: true, brief });
+    } catch (e: any) {
+      res.status(500).json({ error: e?.message });
+    }
+  });
+
+  app.get('/api/traffic/pinterest-pins', requireDb, requireAdmin, async (req, res) => {
+    try {
+      const pins = generatePinterestPins();
+      res.json({ success: true, pins });
+    } catch (e: any) {
+      res.status(500).json({ error: e?.message });
+    }
+  });
+
+  // Experiments (A/B testing)
+  app.get('/api/experiments', requireDb, requireAdmin, async (req, res) => {
+    try {
+      const snap = await db.collection('experiments').get();
+      const experiments = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      res.json({ success: true, experiments });
+    } catch (e: any) {
+      res.status(500).json({ error: e?.message });
+    }
+  });
+
+  app.post('/api/experiments', requireDb, requireAdmin, async (req, res) => {
+    try {
+      const expData = req.body;
+      const docRef = await db.collection('experiments').add({
+        ...expData,
+        status: expData.status || 'active',
+        createdAt: FieldValue.serverTimestamp()
+      });
+      res.json({ success: true, id: docRef.id });
+    } catch (e: any) {
+      res.status(500).json({ error: e?.message });
+    }
+  });
+
+  // 3. Automated Affiliate Partner Health Check Endpoint
+  app.get('/api/affiliates/health-check', requireDb, requireAdmin, async (req, res) => {
+    try {
+      const results: Record<string, any> = {};
+      let customTools: Record<string, any> = {};
+
+      if (db) {
+        const snap = await db.collection('admin_settings').doc('public').get();
+        if (snap.exists) {
+          customTools = snap.data()?.tools || {};
+        }
+      }
+
+      for (const [slug, prog] of Object.entries(programsRegistry)) {
+        const override = customTools[slug];
+        let effectiveAffiliateUrl = '';
+        if (override?.affiliateUrl) {
+          const overrideVal = validateProductionAffiliateUrl(override.affiliateUrl, slug);
+          if (overrideVal.valid) {
+            effectiveAffiliateUrl = override.affiliateUrl;
+          }
+        }
+        if (!effectiveAffiliateUrl) {
+          const envKey = `AFFILIATE_${slug.toUpperCase()}`;
+          const envUrl = process.env[envKey];
+          const envVal = validateProductionAffiliateUrl(envUrl, slug);
+          if (envVal.valid) {
+            effectiveAffiliateUrl = envUrl!;
+          }
+        }
+
+        const isConfigured = Boolean(effectiveAffiliateUrl);
+
+        results[slug] = {
+          name: prog.name,
+          category: prog.categorySlug,
+          isConfigured,
+          affiliateUrl: isConfigured ? effectiveAffiliateUrl : null,
+          cloakedUrl: `/go/${slug}`,
+          standardUrl: prog.standardUrl,
+          status: isConfigured ? 'active' : 'unconfigured'
+        };
+      }
+
+      res.json({
+        success: true,
+        totalPrograms: Object.keys(programsRegistry).length,
+        configuredPrograms: Object.values(results).filter((r: any) => r.isConfigured).length,
+        programs: results
+      });
+    } catch (e: any) {
+      res.status(500).json({ error: e?.message });
+    }
+  });
+
+  app.post('/api/track-pageview', async (req, res) => {
+    try {
+      const { 
+        pagePath, 
+        timestamp, 
+        referrer, 
+        source, 
+        trafficSource, 
+        utmSource, 
+        utmMedium, 
+        utmCampaign, 
+        sessionId, 
+        deviceCategory, 
+        userAgent 
+      } = req.body;
+
+      const resolvedDeviceCategory = deviceCategory || (source === 'mobile' || source === 'desktop' ? source : (req.headers['user-agent']?.toLowerCase().includes('mobile') ? 'mobile' : 'desktop'));
+      const resolvedTrafficSource = trafficSource || utmSource || (referrer ? (referrer.includes('google') ? 'google' : referrer.includes('pinterest') ? 'pinterest' : 'referral') : (source && source !== 'mobile' && source !== 'desktop' ? source : 'direct'));
+
+      const record = await serverDataStore.recordPageview(db, {
+        pagePath: pagePath || '/',
+        timestamp: timestamp || new Date().toISOString(),
+        referrer: referrer || '',
+        trafficSource: resolvedTrafficSource,
+        source: resolvedTrafficSource,
+        deviceCategory: resolvedDeviceCategory,
+        device: resolvedDeviceCategory,
+        utmSource: utmSource || '',
+        utmMedium: utmMedium || '',
+        utmCampaign: utmCampaign || '',
+        sessionId: sessionId || '',
+        userAgent: userAgent || req.headers['user-agent'] || ''
+      });
+
+      res.json({ success: true, id: record.id });
+    } catch (e) {
+      console.error('Track pageview error:', e);
+      res.json({ success: true });
+    }
+  });
+
+  // Admin Only Routes
+  app.get('/api/admin-data', requireAdmin, async (req, res) => {
+    try {
+      const data = await serverDataStore.getFullAdminData(db);
+      res.json({ success: true, data });
+    } catch (e) {
+      console.error('Admin data load error:', e);
+      res.status(500).json({ error: 'Error loading admin data' });
+    }
+  });
+
+  app.post('/api/settings', requireAdmin, async (req, res) => {
+    await serverDataStore.saveAdminSettings(db, { settings: req.body });
+    res.json({ success: true });
+  });
+  app.post('/api/tools', requireAdmin, async (req, res) => {
+    await serverDataStore.saveAdminSettings(db, { tools: req.body });
+    res.json({ success: true });
+  });
+  app.post('/api/guides', requireAdmin, async (req, res) => {
+    await serverDataStore.saveAdminSettings(db, { guides: req.body });
+    res.json({ success: true });
+  });
+  app.post('/api/lead-magnets', requireAdmin, async (req, res) => {
+    await serverDataStore.saveAdminSettings(db, { leadMagnets: req.body });
+    res.json({ success: true });
+  });
+  app.post('/api/sequences', requireAdmin, async (req, res) => {
+    await serverDataStore.saveAdminSettings(db, { sequences: req.body });
+    res.json({ success: true });
+  });
+  app.post('/api/commissions', requireAdmin, async (req, res) => {
+    try {
+      const items = Array.isArray(req.body) ? req.body : [req.body];
+      for (const c of items) {
+        if (!c) continue;
+        const txId = (c.transactionId || c.id || `manual_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`).toString();
+        await serverDataStore.recordCommission(db, {
+          transactionId: txId,
+          network: (c.network as any) || 'custom',
+          programSlug: (c.program || c.platform || 'custom').toString(),
+          amount: parseFloat(c.amount) || 0,
+          commission: parseFloat(c.commission || c.amount) || 0,
+          currency: (c.currency || 'USD').toString(),
+          status: (c.status as any) || 'approved',
+          clickId: c.clickId || '',
+          timestamp: new Date().toISOString()
+        });
+      }
+      res.json({ success: true });
+    } catch(e: any) {
+      console.error('Failed to save commissions:', e);
+      res.status(500).json({ error: 'Failed to save commissions', details: e?.message });
+    }
+  });
+  app.post('/api/leads/clear', requireAdmin, async (req, res) => {
+    if (db) {
+      try {
+        const snap = await db.collection('leads').get();
+        const batch = db.batch();
+        snap.docs.forEach(doc => batch.delete(doc.ref));
+        await batch.commit();
+      } catch (err) {
+        serverDataStore.warnFirestoreNotice(err, 'clearLeads');
+      }
+    }
+    res.json({ success: true });
+  });
+  app.post('/api/clicks/clear', requireAdmin, async (req, res) => {
+    if (db) {
+      try {
+        const snap = await db.collection('tracking_clicks').get();
+        const batch = db.batch();
+        snap.docs.forEach(doc => batch.delete(doc.ref));
+        await batch.commit();
+      } catch (err) {
+        serverDataStore.warnFirestoreNotice(err, 'clearClicks');
+      }
+    }
+    res.json({ success: true });
+  });
+  app.post('/api/leads/delete', requireAdmin, async (req, res) => {
+    try {
+      const { email } = req.body;
+      if (email) {
+        await serverDataStore.suppressEmail(db, email, 'admin_unsubscribed');
+      }
+      res.json({ success: true });
+    } catch (e: any) {
+      res.status(500).json({ error: e?.message });
+    }
+  });
+  app.post('/api/leads/hard-delete', requireAdmin, async (req, res) => {
+    try {
+      const { email } = req.body;
+      if (email && db) {
+        try {
+          const snap = await db.collection('leads').where('email', '==', email).get();
+          const batch = db.batch();
+          snap.docs.forEach(doc => batch.delete(doc.ref));
+          await batch.commit();
+        } catch (err) {
+          serverDataStore.warnFirestoreNotice(err, 'hardDeleteLead');
+        }
+      }
+      res.json({ success: true });
+    } catch (e: any) {
+      res.status(500).json({ error: e?.message });
+    }
+  });
+
+  
+  
+  let isSchedulerRunning = false;
+
+  async function processEmailSequences(dbRef: any) {
+    if (!dbRef) throw new Error('Database service unavailable');
+    
+    // In-process lock for single instance
+    if (isSchedulerRunning) {
+      return { success: true, message: 'Scheduler execution already in progress in this instance.', result: { processed: 0 } };
+    }
+
+    isSchedulerRunning = true;
+
+    try {
+      let processedCount = 0;
+      const snap = await dbRef.collection('admin_settings').doc('public').get();
+      let sequences: any[] = [];
+      if (snap.exists) sequences = snap.data()?.sequences || [];
+      const smtp = await getEffectiveSmtpConfig(dbRef);
+      const publicBase = await getEffectivePublicUrl(dbRef);
+
+      if (sequences.length === 0 || !smtp.isConfigured) {
+        return { success: true, message: 'No sequences defined or SMTP not configured.', result: { processed: 0 } };
+      }
+
+      const nowISO = new Date().toISOString();
+      const nowMs = Date.now();
+      const leadsSnap = await dbRef.collection('leads')
+        .where('status', '==', 'subscribed')
+        .where('nextSendAt', '<=', nowISO)
+        .limit(50)
+        .get();
+
+      if (leadsSnap.empty) {
+        return { success: true, message: 'No leads pending.', result: { processed: 0 } };
+      }
+
+      const transporter = nodemailer.createTransport({
+        host: smtp.host || 'smtp.hostinger.com',
+        port: smtp.port || 465,
+        secure: smtp.secure !== undefined ? smtp.secure : (smtp.port === 465),
+        auth: { user: smtp.user, pass: smtp.pass },
+        tls: { rejectUnauthorized: false }
+      });
+
+      for (const doc of leadsSnap.docs) {
+        const leadId = doc.id;
+        const leadDocRef = doc.ref;
+
+        // Cloud Run Safe Concurrency: Transactional Claim/Lock
+        let claimResult: { claimed: boolean; leadData?: any; sequence?: any; step?: any; stepIndex?: number; reason?: string } = { claimed: false };
+
+        try {
+          claimResult = await dbRef.runTransaction(async (transaction: any) => {
+            const freshSnap = await transaction.get(leadDocRef);
+            if (!freshSnap.exists) return { claimed: false, reason: 'doc_deleted' };
+            const lData = freshSnap.data();
+
+            if (lData.status !== 'subscribed') return { claimed: false, reason: 'not_subscribed' };
+            if (lData.nextSendAt && lData.nextSendAt > nowISO) return { claimed: false, reason: 'not_due_yet' };
+            
+            // Check if another instance currently holds an active lock
+            if (lData.processingLockedUntil && typeof lData.processingLockedUntil === 'number' && lData.processingLockedUntil > nowMs) {
+              return { claimed: false, reason: 'already_locked' };
+            }
+
+            const targetSeq = sequences.find((s: any) => s.id === lData.sequenceId);
+            if (!targetSeq || !targetSeq.steps || targetSeq.steps.length === 0) {
+              transaction.update(leadDocRef, { status: 'sequence_completed', updatedAt: FieldValue.serverTimestamp() });
+              return { claimed: false, reason: 'empty_sequence' };
+            }
+
+            if (targetSeq.isActive === false) {
+              return { claimed: false, reason: 'sequence_inactive' };
+            }
+
+            const currentStepIdx = lData.currentStep || 0;
+            const currentStep = targetSeq.steps[currentStepIdx];
+            if (!currentStep) {
+              transaction.update(leadDocRef, { status: 'sequence_completed', updatedAt: FieldValue.serverTimestamp() });
+              return { claimed: false, reason: 'no_more_steps' };
+            }
+
+            if (lData.lastSentStep === currentStepIdx) {
+              const nextStepIdx = currentStepIdx + 1;
+              const nextStep = targetSeq.steps[nextStepIdx];
+              if (nextStep) {
+                const stepDelay = nextStep.delayDays !== undefined && nextStep.delayDays !== null ? Number(nextStep.delayDays) : 1;
+                const nextDate = new Date();
+                if (stepDelay === 0) {
+                  nextDate.setMinutes(nextDate.getMinutes() + 1);
+                } else {
+                  nextDate.setDate(nextDate.getDate() + stepDelay);
+                }
+                transaction.update(leadDocRef, {
+                  currentStep: nextStepIdx,
+                  nextSendAt: nextDate.toISOString(),
+                  updatedAt: FieldValue.serverTimestamp()
+                });
+              } else {
+                transaction.update(leadDocRef, {
+                  status: 'sequence_completed',
+                  updatedAt: FieldValue.serverTimestamp()
+                });
+              }
+              return { claimed: false, reason: 'already_sent_current_step' };
+            }
+
+            // Atomically acquire lock for 5 minutes
+            transaction.update(leadDocRef, {
+              processingLockedUntil: nowMs + 300000,
+              updatedAt: FieldValue.serverTimestamp()
+            });
+
+            return {
+              claimed: true,
+              leadData: lData,
+              sequence: targetSeq,
+              step: currentStep,
+              stepIndex: currentStepIdx
+            };
+          });
+        } catch (claimErr) {
+          console.warn(`Failed acquiring transactional lock for lead ${leadId}:`, claimErr);
+          continue;
+        }
+
+        if (!claimResult.claimed || !claimResult.leadData) {
+          continue;
+        }
+
+        const { leadData: lead, sequence, step, stepIndex = 0 } = claimResult;
+
+        // Check global suppression
+        const suppSnap = await dbRef.collection('suppressions').doc(lead.email).get();
+        if (suppSnap.exists) {
+          await leadDocRef.update({
+            status: 'suppressed',
+            processingLockedUntil: null,
+            updatedAt: FieldValue.serverTimestamp()
+          });
+          continue;
+        }
+
+        try {
+          const unsubscribeUrl = `${publicBase}/unsubscribe?token=${lead.unsubscribeToken || leadId}`;
+          
+          let affiliateUrl = `${publicBase}/tools`;
+          if (step.affiliateProgram) {
+            const progSlug = step.affiliateProgram.toLowerCase().trim();
+            affiliateUrl = `${publicBase}/go/${progSlug}?pos=email_step_${stepIndex}&src=seq_${sequence.id}&lead_id=${leadId}`;
+          }
+
+          const resourceTitle = lead.leadMagnet ? lead.leadMagnet.replace(/-/g, ' ').toUpperCase() : 'Requested Resource';
+
+          let htmlContent = step.emailContent
+            .replace(/\{\{name\}\}/g, lead.name || 'there')
+            .replace(/\{\{lead_name\}\}/g, lead.name || 'there')
+            .replace(/\{\{email\}\}/g, lead.email)
+            .replace(/\{\{resource_title\}\}/g, resourceTitle)
+            .replace(/\{\{resource_name\}\}/g, resourceTitle)
+            .replace(/\{\{unsubscribe_url\}\}/g, unsubscribeUrl)
+            .replace(/\{\{unsubscribeUrl\}\}/g, unsubscribeUrl)
+            .replace(/\{\{affiliate_url\}\}/g, affiliateUrl);
+
+          if (!htmlContent.includes(unsubscribeUrl)) {
+            htmlContent += `
+              <br><br>
+              <hr style="border:0;border-top:1px solid #e2e8f0;margin:24px 0;" />
+              <p style="font-size: 11px; color: #94a3b8; line-height: 1.4;">
+                You received this email because you downloaded a free resource from Bennie Tay Resources. 
+                <br><a href="${unsubscribeUrl}" style="color:#64748b;text-decoration:underline;">Click here to unsubscribe in 1 click</a>
+              </p>`;
+          }
+
+          await transporter.sendMail({
+            from: smtp.from,
+            to: lead.email,
+            subject: step.subject || 'Update from Bennie Tay',
+            html: `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; color: #1e293b; line-height: 1.6;">${htmlContent}</div>`
+          });
+          processedCount++;
+
+          const nextStepIndex = stepIndex + 1;
+          const nextStep = sequence.steps[nextStepIndex];
+          if (nextStep) {
+            const stepDelay = nextStep.delayDays !== undefined && nextStep.delayDays !== null ? Number(nextStep.delayDays) : 1;
+            const nextDate = new Date();
+            if (stepDelay === 0) {
+              nextDate.setMinutes(nextDate.getMinutes() + 1);
+            } else {
+              nextDate.setDate(nextDate.getDate() + stepDelay);
+            }
+            await leadDocRef.update({ 
+              currentStep: nextStepIndex,
+              lastSentStep: stepIndex,
+              nextSendAt: nextDate.toISOString(), 
+              lastEmailAt: new Date().toISOString(), 
+              processingLockedUntil: null,
+              updatedAt: FieldValue.serverTimestamp()
+            });
+          } else {
+            await leadDocRef.update({ 
+              status: 'sequence_completed', 
+              lastSentStep: stepIndex,
+              lastEmailAt: new Date().toISOString(), 
+              processingLockedUntil: null,
+              updatedAt: FieldValue.serverTimestamp()
+            });
+          }
+        } catch (mailErr) {
+          console.error(`Failed sending email to ${lead.email}`, mailErr);
+          // Release lock so next run can retry
+          await leadDocRef.update({
+            processingLockedUntil: null,
+            updatedAt: FieldValue.serverTimestamp()
+          });
+        }
+      }
+      return { success: true, message: 'Scheduler run completed', result: { processed: processedCount } };
+    } finally {
+      isSchedulerRunning = false;
+    }
+  }
+
+  app.post(['/api/scheduler', '/api/scheduler/run'], requireDb, async (req, res) => {
+    try {
+      const authHeader = (req.headers.authorization || req.headers['x-scheduler-secret'] || req.query.secret || '').toString();
+      const webhookSecrets = await getEffectiveWebhookSecrets(db);
+      const acceptedSecrets = [webhookSecrets.schedulerSecret, process.env.CRON_SECRET]
+        .map((value) => (value || '').trim())
+        .filter(Boolean);
+      
+      if (acceptedSecrets.length === 0) return res.status(500).json({ error: 'Scheduler secret not configured' });
+      
+      const providedSecret = authHeader.startsWith('Bearer ') 
+        ? authHeader.split('Bearer ')[1]?.trim() 
+        : authHeader.trim();
+        
+      if (!acceptedSecrets.includes(providedSecret)) {
+        return res.status(401).json({ error: 'Unauthorized: Invalid scheduler secret' });
+      }
+      
+      const emailResult = await processEmailSequences(db);
+      let decisionResult = null;
+      try {
+        decisionResult = await generateDecisionReport(db);
+      } catch (decErr) {
+        console.warn('Decision report note during scheduler run:', decErr);
+      }
+
+      res.json({
+        success: true,
+        timestamp: new Date().toISOString(),
+        emails: emailResult,
+        decisionSnapshot: decisionResult ? 'updated' : 'skipped'
+      });
+    } catch (e: any) {
+      console.error('Scheduler execution error:', e);
+      res.status(500).json({ error: 'Scheduler execution failed', details: e?.message });
+    }
+  });
+
+  
+  
+  app.get('/unsubscribe', (req, res) => {
+    const token = req.query.token;
+    if (token) {
+      res.redirect('/api/unsubscribe?token=' + token);
+    } else {
+      res.status(400).send('Missing token');
+    }
+  });
+
+  app.get('/api/unsubscribe', async (req, res) => {
+    try {
+      const token = req.query.token;
+      if (!token) return res.status(400).send('Token required');
+      if (!db) return res.status(503).send('DB unavailable');
+      
+      const snap = await db.collection('leads').where('unsubscribeToken', '==', token).get();
+      if (snap.empty) {
+        // Fallback to checking document ID in case older leads used their ID as token
+        const docRef = db.collection('leads').doc(token);
+        const docSnap = await docRef.get();
+        if (!docSnap.exists) return res.status(404).send('Invalid token');
+        await docRef.update({ status: 'unsubscribed', updatedAt: FieldValue.serverTimestamp() });
+      } else {
+        const batch = db.batch();
+        snap.docs.forEach(d => batch.update(d.ref, { status: 'unsubscribed', updatedAt: FieldValue.serverTimestamp() }));
+        await batch.commit();
+      }
+      res.send('<div style="font-family: sans-serif; padding: 40px; text-align: center;"><h2>You have been unsubscribed.</h2><p>You will no longer receive automated emails from us.</p></div>');
+    } catch (e) {
+      res.status(500).send('An error occurred.');
+    }
+  });
+
+  app.post('/api/scheduler/trigger-manual', requireAdmin, async (req, res) => {
+    try {
+      const result = await processEmailSequences(db);
+      res.json(result);
+    } catch (err: any) {
+      console.error(err);
+      res.status(500).json({ error: 'Manual scheduler execution failed', details: err?.message });
+    }
+  });
+
+  app.post('/api/test-email', requireDb, requireAdmin, async (req, res) => {
+    try {
+      const smtp = await getEffectiveSmtpConfig(db);
+      if (smtp.isConfigured) {
+        const recipient = (req.body?.email || req.body?.recipientEmail || req.body?.to || smtp.adminNotifyEmail || 'bennietayhanhau@gmail.com').toString();
+        const transporter = nodemailer.createTransport({
+          host: smtp.host || 'smtp.hostinger.com',
+          port: smtp.port || 465,
+          secure: smtp.secure !== undefined ? smtp.secure : (smtp.port === 465),
+          auth: {
+            user: smtp.user,
+            pass: smtp.pass,
+          },
+          tls: { rejectUnauthorized: false }
+        });
+        await transporter.sendMail({
+          from: smtp.from,
+          to: recipient,
+          subject: 'Test Email from BennieTay Resources',
+          text: `This is an automated test email from BennieTay Resources to verify SMTP connectivity for: ${recipient} (Source: ${smtp.source})`,
+          html: `<div style="font-family: sans-serif; padding: 20px; line-height: 1.6; color: #1e293b;">
+            <h2 style="color: #4f46e5;">SMTP Verification Successful</h2>
+            <p>Your mail delivery system for <strong>resources.bennietay.com</strong> is properly configured and operational.</p>
+            <p><strong>Config Source:</strong> ${smtp.source === 'admin_settings' ? 'Admin Settings (Firestore)' : 'Environment Variables (.env)'}</p>
+            <p><strong>SMTP Host:</strong> ${smtp.host}:${smtp.port}</p>
+            <p><strong>Sender (From):</strong> ${smtp.from}</p>
+            <p style="font-size: 12px; color: #64748b;">Recipient: ${recipient} | Sent at: ${new Date().toISOString()}</p>
+          </div>`
+        });
+        res.json({ 
+          success: true, 
+          message: `Test email sent successfully to ${recipient}`,
+          source: smtp.source,
+          host: smtp.host,
+          port: smtp.port
+        });
+      } else {
+        res.status(400).json({ error: 'SMTP configuration missing. Please configure SMTP Server, Username, and Password in the Admin Email tab or environment variables.' });
+      }
+    } catch (e: any) {
+      res.status(500).json({ error: 'Failed to send test email', details: e?.message });
+    }
+  });
+
+  // Sitemap
+  app.get('/sitemap.xml', async (req, res) => {
+    const staticRoutes = [
+      '/', '/tools', '/programs', '/print-on-demand', '/ecommerce', 
+      '/creator-tools', '/website-tools', '/about', '/contact', 
+      '/affiliate-disclosure', '/privacy', '/terms', '/cookie-policy'
+    ];
+    
+    const programRoutes = Object.keys(programsRegistry).map(slug => `/${slug}`);
+    
+    const guideRoutes = allGuides.map(g => `/${g.slug.replace(/^\/+/, '')}`);
+    const caseStudyRoutes = caseStudiesList.map(c => c.slug.startsWith('case-studies/') ? `/${c.slug}` : `/case-studies/${c.slug}`);
+    
+    // Deduplicate
+    const allRoutes = Array.from(new Set([...staticRoutes, ...programRoutes, ...guideRoutes, ...caseStudyRoutes]));
+
+    const urls = allRoutes.map(route => `  <url>
+    <loc>https://resources.bennietay.com${route === '/' ? '' : route}</loc>
+    <changefreq>weekly</changefreq>
+    <priority>${route === '/' ? '1.0' : '0.8'}</priority>
+  </url>`).join('\n');
+
+    res.header('Content-Type', 'application/xml');
+    res.send(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls}
+</urlset>`);
+  });
+
+  // Valid SPA Route checking
+  const checkValidRoute = async (reqPath: string) => {
+    const normalized = reqPath.toLowerCase().replace(/\/$/, '');
+    if (normalized === '') return true;
+    
+    const staticRoutes = [
+      '/tools', '/programs', '/software', '/print-on-demand', '/ecommerce', 
+      '/creator-tools', '/website-tools', '/guides', '/about', '/contact', 
+      '/affiliate-disclosure', '/sitemap', '/privacy', '/terms', '/cookie-policy', '/admin'
+    ];
+    
+    if (staticRoutes.includes(normalized)) return true;
+    
+    const cleanSlug = normalized.substring(1); // remove leading slash
+    
+    // Check program registry
+    if (Object.keys(programsRegistry).includes(cleanSlug)) return true;
+    
+    // Check guides
+    if (allGuides.find(g => g.slug === cleanSlug)) return true;
+    
+    // Check case studies
+    if (normalized.startsWith('/case-studies/')) {
+       const csSlug = normalized.replace('/case-studies/', '');
+       if (caseStudiesList.find(c => c.slug === csSlug || c.slug === `case-studies/${csSlug}`)) return true;
+       // We removed the broad fallback
+    }
+
+    return false;
+  };
+
+  // Vite middleware for development or fallback
+  if (!isProd) {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distPath = path.join(process.cwd(), 'dist');
+    app.use(express.static(distPath, { index: false }));
+    
+    app.get('*', async (req, res) => {
+      const normalized = (req.path || '/').replace(/\/+$/, '') || '/';
+      const cleanSlug = normalized.replace(/^\/+/, '');
+      
+      // 1. Check for dedicated prerendered file (e.g. dist/printify/index.html, dist/shopify/index.html)
+      if (cleanSlug) {
+        const prerenderDirFile = path.join(distPath, cleanSlug, 'index.html');
+        if (fs.existsSync(prerenderDirFile)) {
+          return res.status(200).sendFile(prerenderDirFile);
+        }
+        const prerenderHtmlFile = path.join(distPath, `${cleanSlug}.html`);
+        if (fs.existsSync(prerenderHtmlFile)) {
+          return res.status(200).sendFile(prerenderHtmlFile);
+        }
+      }
+
+      // 2. Validate route before SPA response
+      const isValid = await checkValidRoute(req.path);
+      if (isValid) {
+        res.status(200).sendFile(path.join(distPath, 'index.html'));
+      } else {
+        res.status(404).sendFile(path.join(distPath, 'index.html'));
+      }
+    });
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Server running on http://localhost:${PORT}`);
+
+    // Vercel functions are short-lived and may be scaled horizontally.
+    // Scheduled work must use /api/scheduler via an external cron trigger,
+    // not an in-process timer that can duplicate or disappear between invocations.
+    if (isVercel) return;
+
+    // Recurring Automation Engines (In-Process Trigger Loops)
+    // 1. Email Nurture Processing (Runs every 3 minutes)
+    setInterval(() => {
+      if (db) {
+        processEmailSequences(db).catch(err => {
+          console.warn('[Scheduler] Background email cycle notice:', err?.message);
+        });
+      }
+    }, 3 * 60 * 1000);
+
+    // 2. Decision Engine Nightly Evaluation Snapshot (Runs every 12 hours)
+    setInterval(() => {
+      if (db) {
+        generateDecisionReport(db).then(report => {
+          db.collection('decision_engine_snapshots').add({
+            ...report,
+            createdAt: FieldValue.serverTimestamp()
+          }).catch(() => {});
+        }).catch(err => {
+          console.warn('[DecisionEngine] Background evaluation cycle notice:', err?.message);
+        });
+      }
+    }, 12 * 60 * 60 * 1000);
+
+    // 3. Initial Boot Run after 10 seconds
+    setTimeout(() => {
+      if (db) {
+        processEmailSequences(db).catch(() => {});
+        generateDecisionReport(db).catch(() => {});
+      }
+    }, 10000);
+  });
+}
+
+startServer();

@@ -1,0 +1,6 @@
+{
+  "name": "Bennie Tay Resources",
+  "description": "Practical tools, guides, and resources for building an online business, print-on-demand, Etsy, and creator software.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

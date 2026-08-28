@@ -1,0 +1,14 @@
+{
+  "buildCommand": "npm run build",
+  "functions": {
+    "server.ts": {
+      "includeFiles": ["dist/**", "public/**"]
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/scheduler",
+      "schedule": "*/5 * * * *"
+    }
+  ]
+}

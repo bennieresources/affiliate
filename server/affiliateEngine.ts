@@ -1,0 +1,310 @@
+import crypto from 'crypto';
+import { programsRegistry } from '../src/config/programsConfig';
+import { serverDataStore } from './dataStore';
+
+export interface OutboundClickResult {
+  clickId: string;
+  redirectUrl: string;
+  isAffiliate: boolean;
+  toolSlug: string;
+  toolName: string;
+  network: string;
+  trackingParam: string;
+}
+
+/**
+ * Validates whether a production secret or configuration value is safe and present.
+ * Rejects missing/empty values and obvious placeholders containing forbidden patterns.
+ * Never logs or returns the secret value itself.
+ */
+export function validateProductionSecret(
+  keyName: string,
+  value: string | undefined | null
+): { valid: boolean; reason?: string } {
+  if (!value || value.trim() === '') {
+    return { valid: false, reason: 'Value is missing or empty' };
+  }
+
+  const trimmed = value.trim();
+  const lower = trimmed.toLowerCase();
+
+  const placeholderPatterns = [
+    'your_',
+    'my_',
+    'replace_me',
+    'replaceme',
+    'changeme',
+    'example',
+    'dummy',
+    'test',
+    'placeholder',
+    'insert_',
+    'todo',
+    'sample'
+  ];
+
+  for (const pattern of placeholderPatterns) {
+    if (lower.includes(pattern)) {
+      return { valid: false, reason: `Contains forbidden placeholder pattern: "${pattern}"` };
+    }
+  }
+
+  return { valid: true };
+}
+
+/**
+ * Validates whether a configured affiliate URL is a genuine tracking link
+ * and not a placeholder, test domain, or raw naked merchant homepage.
+ */
+export function validateProductionAffiliateUrl(
+  url: string | undefined | null,
+  slug: string
+): { valid: boolean; reason?: string } {
+  if (!url || url.trim() === '') {
+    return { valid: false, reason: 'URL is missing or empty' };
+  }
+
+  const trimmed = url.trim();
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(trimmed);
+  } catch {
+    return { valid: false, reason: `Invalid URL format: "${trimmed}"` };
+  }
+
+  if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+    return { valid: false, reason: `Protocol must be http: or https:, got: "${parsedUrl.protocol}"` };
+  }
+
+  const hostname = parsedUrl.hostname.toLowerCase();
+  const fullHref = parsedUrl.href.toLowerCase();
+
+  // 1. Blocked dummy / test hosts
+  const blockedHosts = [
+    'localhost',
+    '127.0.0.1',
+    'example.com',
+    'www.example.com',
+    'test.com',
+    'www.test.com',
+    'mysite.com',
+    'www.mysite.com',
+    'yoursite.com',
+    'www.yoursite.com',
+    'domain.com',
+    'mywebsite.com'
+  ];
+
+  if (blockedHosts.includes(hostname)) {
+    return { valid: false, reason: `Forbidden test/placeholder hostname: "${hostname}"` };
+  }
+
+  // 2. Reject obvious placeholder tokens anywhere in the URL
+  const placeholderPatterns = [
+    'replace_me',
+    'replaceme',
+    'your_',
+    'my_',
+    'insert_',
+    'changeme',
+    'todo',
+    'sample',
+    'dummy',
+    'test',
+    'placeholder',
+    'example'
+  ];
+
+  for (const pattern of placeholderPatterns) {
+    if (fullHref.includes(pattern)) {
+      return { valid: false, reason: `Contains forbidden placeholder pattern: "${pattern}"` };
+    }
+  }
+
+  // 3. Reject ordinary/naked merchant homepages without tracking parameters
+  const nakedMerchantDomains: Record<string, string[]> = {
+    printify: ['printify.com', 'www.printify.com'],
+    shopify: ['shopify.com', 'www.shopify.com'],
+    leadpages: ['leadpages.com', 'www.leadpages.com'],
+    printful: ['printful.com', 'www.printful.com'],
+    bluehost: ['bluehost.com', 'www.bluehost.com'],
+    namecheap: ['namecheap.com', 'www.namecheap.com'],
+  };
+
+  const allMerchantHosts = Object.values(nakedMerchantDomains).flat();
+  const isMerchantHost = allMerchantHosts.includes(hostname);
+  const isNakedRoot = (parsedUrl.pathname === '/' || parsedUrl.pathname === '') && !parsedUrl.search;
+
+  if (isMerchantHost && isNakedRoot) {
+    return {
+      valid: false,
+      reason: `Raw merchant homepage URL without tracking/affiliate parameters is forbidden in production: "${trimmed}"`
+    };
+  }
+
+  if (isNakedRoot) {
+    return {
+      valid: false,
+      reason: `Naked root URL without tracking/affiliate parameters is forbidden in production: "${trimmed}"`
+    };
+  }
+
+  return { valid: true };
+}
+
+/**
+ * Resolves the outbound affiliate URL with network-specific attribution parameters.
+ * Public web visitors never access raw affiliate links directly.
+ * Unknown programs or unconfigured affiliate destinations safely fallback to /tools.
+ */
+export async function resolveOutboundClick(
+  slug: string,
+  query: Record<string, any>,
+  headers: Record<string, any>,
+  db: any,
+  FieldValue: any
+): Promise<OutboundClickResult> {
+  const cleanSlug = (slug || '').toLowerCase().trim();
+  const prog = programsRegistry[cleanSlug];
+
+  // 1. Reject unknown programs with safe internal fallback
+  if (!prog) {
+    console.warn(`[AffiliateEngine] Rejecting unknown program slug "${cleanSlug}". Redirecting to safe internal fallback /tools.`);
+    return {
+      clickId: '',
+      redirectUrl: '/tools',
+      isAffiliate: false,
+      toolSlug: cleanSlug,
+      toolName: cleanSlug,
+      network: 'custom',
+      trackingParam: 'subid'
+    };
+  }
+
+  // 2. Resolve configured affiliate destination URL from Settings (Firestore Admin Settings)
+  let destinationUrl = '';
+
+  if (db) {
+    try {
+      const snap = await db.collection('admin_settings').doc('public').get();
+      if (snap.exists) {
+        const publicData = snap.data();
+        const toolOverride = publicData?.tools?.[cleanSlug];
+        const settingsUrl = publicData?.settings?.affiliateUrls?.[cleanSlug];
+        const rawSettingsUrl = (toolOverride?.affiliateUrl || settingsUrl || '').toString().trim();
+        
+        if (rawSettingsUrl) {
+          const validation = validateProductionAffiliateUrl(rawSettingsUrl, cleanSlug);
+          if (validation.valid) {
+            destinationUrl = rawSettingsUrl;
+          } else {
+            console.warn(
+              `[AffiliateEngine] Settings affiliate URL for "${cleanSlug}" rejected: ${validation.reason}.`
+            );
+          }
+        }
+      }
+    } catch (dbErr) {
+      console.warn('[AffiliateEngine] Could not load tool settings from DB:', dbErr);
+    }
+  }
+
+  // Fallback to legacy environment variable if defined
+  if (!destinationUrl) {
+    const envVarKey = `AFFILIATE_${cleanSlug.toUpperCase()}`;
+    const rawEnvUrl = (process.env[envVarKey] || '').trim();
+    if (rawEnvUrl) {
+      const envValidation = validateProductionAffiliateUrl(rawEnvUrl, cleanSlug);
+      if (envValidation.valid) {
+        destinationUrl = rawEnvUrl;
+      }
+    }
+  }
+
+  // 3. If neither settings nor config is valid, fail safely and redirect internally to /tools
+  if (!destinationUrl) {
+    console.warn(
+      `[AffiliateEngine] Missing or unconfigured affiliate destination URL for program "${cleanSlug}". ` +
+      `Configure it under Admin Settings (/admin). Redirecting to safe internal fallback /tools.`
+    );
+    return {
+      clickId: '',
+      redirectUrl: '/tools',
+      isAffiliate: false,
+      toolSlug: cleanSlug,
+      toolName: prog.name,
+      network: prog.network || 'custom',
+      trackingParam: prog.trackingParam || 'subid'
+    };
+  }
+
+  // 5. Generate unique immutable click ID for valid affiliate redirection
+  const clickId = `clk_${cleanSlug}_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+  
+  // Extract contextual attribution metadata
+  const placement = (query.pos || query.placement || 'general').toString();
+  const sourceArticle = (query.src || query.source || query.article || '').toString();
+  const campaign = (query.campaign || query.utm_campaign || '').toString();
+  const sessionId = (query.sid || query.session || '').toString();
+  const leadId = (query.lead_id || query.leadId || query.lid || '').toString();
+
+  // Determine network and network-specific tracking parameter
+  let network = prog.network || 'custom';
+  let trackingParam = prog.trackingParam || 'subid';
+
+  if (network === 'impact') {
+    trackingParam = 'subId1';
+  } else if (network === 'shareasale') {
+    trackingParam = 'afftrack';
+  } else if (network === 'cj') {
+    trackingParam = 'sid';
+  }
+
+  // Build the network-attributed final destination URL
+  const separator = destinationUrl.includes('?') ? '&' : '?';
+  const finalDestinationUrl = `${destinationUrl}${separator}${trackingParam}=${encodeURIComponent(clickId)}`;
+
+  // Record click event to Firestore
+  try {
+    const ip = (headers['x-forwarded-for'] || headers['x-real-ip'] || '127.0.0.1').toString().split(',')[0].trim();
+    const ipHash = crypto.createHash('sha256').update(ip).digest('hex').substring(0, 16);
+
+    const clickRecord = {
+      clickId,
+      subid: clickId,
+      toolSlug: cleanSlug,
+      toolName: prog.name,
+      ctaPosition: placement,
+      sourceArticle,
+      campaign,
+      sessionId,
+      leadId,
+      network,
+      trackingParam,
+      targetUrl: finalDestinationUrl,
+      isAffiliate: true,
+      converted: false,
+      commissionAmount: 0,
+      ipHash,
+      referer: (headers.referer || '').toString(),
+      userAgent: (headers['user-agent'] || '').toString(),
+      timestamp: new Date().toISOString()
+    };
+
+    // Resilient recording with automatic fallback
+    await serverDataStore.recordClick(db, clickRecord);
+  } catch (logErr) {
+    console.warn('Notice in logging click:', logErr);
+  }
+
+  return {
+    clickId,
+    redirectUrl: finalDestinationUrl,
+    isAffiliate: true,
+    toolSlug: cleanSlug,
+    toolName: prog.name,
+    network,
+    trackingParam
+  };
+}

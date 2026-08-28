@@ -1,0 +1,346 @@
+import { programsRegistry } from '../src/config/programsConfig';
+import { serverDataStore } from './dataStore';
+import {
+  DecisionEngineReport,
+  OfferDecision,
+  PageDecision,
+  CampaignDecision,
+  LeadMagnetDecision,
+  SequenceDecision,
+  ActionableTask,
+  DecisionLabel
+} from '../src/types';
+
+/**
+ * Calculates complete decision engine report ranking offers, pages, campaigns, lead magnets, and email sequences
+ */
+export async function generateDecisionReport(db: any): Promise<DecisionEngineReport> {
+  const { clicks, commissions, pageviews, leads } = await serverDataStore.getDecisionEngineData(db);
+
+  const totalClicks = clicks.length;
+  const totalLeads = leads.length;
+  const totalViews = Math.max(pageviews.length, 1);
+  const totalConversions = commissions.filter(c => c.status === 'approved' || c.status === 'paid').length;
+  const totalRevenue = commissions
+    .filter(c => c.status === 'approved' || c.status === 'paid')
+    .reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0);
+
+  const overallEPC = totalClicks > 0 ? totalRevenue / totalClicks : 0;
+  const overallCTR = totalViews > 0 ? (totalClicks / totalViews) * 100 : 0;
+  const visitorToLeadRate = totalViews > 0 ? (totalLeads / totalViews) * 100 : 0;
+  const leadToClickRate = totalLeads > 0 ? (clicks.filter(c => c.leadId).length / totalLeads) * 100 : 0;
+  const clickToSaleRate = totalClicks > 0 ? (totalConversions / totalClicks) * 100 : 0;
+  const revenuePerLead = totalLeads > 0 ? totalRevenue / totalLeads : 0;
+
+  const tasks: ActionableTask[] = [];
+
+  // --- 1. Evaluate & Rank Offers ---
+  const offerDecisions: OfferDecision[] = [];
+
+  for (const [slug, prog] of Object.entries(programsRegistry)) {
+    const progClicks = clicks.filter(c => c.toolSlug === slug);
+    const progComms = commissions.filter(c => (c.program === slug || c.platform === slug) && (c.status === 'approved' || c.status === 'paid'));
+    const progLeads = leads.filter(l => l.affiliateProgram === slug || l.programsViewed?.includes(slug));
+
+    const clickCount = progClicks.length;
+    const commCount = progComms.length;
+    const rev = progComms.reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0);
+    const epc = clickCount > 0 ? rev / clickCount : 0;
+    const convRate = clickCount > 0 ? (commCount / clickCount) * 100 : 0;
+
+    let label: DecisionLabel = 'WATCH';
+    let recommendation = 'Monitor traffic and conversion patterns.';
+    let actionTrigger = 'Gathering baseline engagement data';
+
+    if (epc >= 1.50 || (clickCount >= 20 && convRate >= 3.5)) {
+      label = 'SCALE';
+      recommendation = `High EPC ($${epc.toFixed(2)}) and healthy conversion (${convRate.toFixed(1)}%). Scale Pinterest pins, feature in primary email sequences, and increase prominent banner placements.`;
+      actionTrigger = 'High EPC threshold exceeded (EPC > $1.50)';
+
+      tasks.push({
+        id: `scale-${slug}`,
+        priority: 'high',
+        category: 'Offer',
+        title: `Scale Traffic to ${prog.name}`,
+        description: `This program is delivering $${epc.toFixed(2)} EPC. Add 3 new Pinterest pins and highlight as the featured recommendation in the Day 1 welcome sequence.`,
+        target: `/tools/${slug}`,
+        expectedImpact: `+$${Math.max(100, Math.round(epc * 50))}/mo potential revenue`
+      });
+    } else if (clickCount >= 20 && rev === 0) {
+      label = 'OPTIMIZE';
+      recommendation = `20+ clicks without conversion. Test hero CTA phrasing, emphasize free trial advantages, or add a dedicated tutorial video.`;
+      actionTrigger = 'High click interest with 0 sales';
+
+      tasks.push({
+        id: `optimize-${slug}`,
+        priority: 'medium',
+        category: 'Offer',
+        title: `Optimize CTA & Landing Copy for ${prog.name}`,
+        description: `Traffic is clicking but not purchasing. Split-test the primary button copy from "${prog.primaryCtaText}" to "Claim Free Trial & Get Started".`,
+        target: `/${slug}`,
+        expectedImpact: 'Convert existing traffic into first commission'
+      });
+    } else if (clickCount >= 100 && epc < 0.20) {
+      label = 'KILL';
+      recommendation = `Low EPC ($${epc.toFixed(2)}) over high sample size (100+ clicks). Demote this tool and replace hero banners with higher-paying partner offers.`;
+      actionTrigger = '100+ clicks with EPC under $0.20';
+
+      tasks.push({
+        id: `kill-${slug}`,
+        priority: 'high',
+        category: 'Offer',
+        title: `Re-evaluate / Demote ${prog.name}`,
+        description: `100+ clicks generated only $${rev.toFixed(2)}. Replace hero banners with higher-performing offers.`,
+        target: `/tools/${slug}`,
+        expectedImpact: 'Prevent wasted traffic on non-monetizing merchants'
+      });
+    } else {
+      label = 'WATCH';
+      recommendation = `Growing sample size (${clickCount} clicks). Continue monitoring lead-to-click attribution.`;
+      actionTrigger = 'Sample size building';
+    }
+
+    offerDecisions.push({
+      programSlug: slug,
+      programName: prog.name,
+      network: prog.network || 'custom',
+      clicks: clickCount,
+      leads: progLeads.length,
+      conversions: commCount,
+      conversionRate: parseFloat(convRate.toFixed(2)),
+      revenue: parseFloat(rev.toFixed(2)),
+      epc: parseFloat(epc.toFixed(2)),
+      label,
+      recommendation,
+      actionTrigger
+    });
+  }
+
+  // Sort offers by EPC desc, then revenue desc
+  offerDecisions.sort((a, b) => b.epc - a.epc || b.revenue - a.revenue);
+
+  // --- 2. Evaluate & Rank Pages ---
+  const standardPages = [
+    { path: '/print-on-demand', title: 'Print on Demand Hub' },
+    { path: '/print-on-demand/printify-tutorial', title: 'Printify Complete Tutorial' },
+    { path: '/ecommerce', title: 'Ecommerce Storefronts' },
+    { path: '/ecommerce/etsy-pricing-strategy', title: 'Etsy POD Pricing Strategy' },
+    { path: '/website-tools/essential-stack', title: 'Essential Tech Stack' },
+    { path: '/creator-tools', title: 'Creator Tools Hub' },
+    { path: '/printify', title: 'Printify Review & Guide' },
+    { path: '/shopify', title: 'Shopify Storefront Guide' },
+    { path: '/leadpages', title: 'Leadpages Landing Guide' },
+    { path: '/printful', title: 'Printful Review & Guide' },
+    { path: '/bluehost', title: 'Bluehost Web Hosting Guide' },
+    { path: '/namecheap', title: 'Namecheap Domains Guide' }
+  ];
+
+  const pageDecisions: PageDecision[] = [];
+
+  for (const page of standardPages) {
+    const pageViewsCount = pageviews.filter(pv => pv.pagePath === page.path || pv.pagePath?.startsWith(page.path)).length;
+    const pageClicksCount = clicks.filter(c => c.sourceArticle === page.path || c.pagePath === page.path).length;
+    const pageLeadsCount = leads.filter(l => l.sourceArticle === page.path || l.sourcePage === page.path).length;
+    const pageComms = commissions.filter(c => {
+      if (c.status !== 'approved' && c.status !== 'paid') return false;
+      const click = clicks.find(clk => clk.clickId === c.clickId || clk.subid === c.subid);
+      return click && (click.sourceArticle === page.path || click.pagePath === page.path);
+    });
+
+    const pageRevenue = pageComms.reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0);
+    const ctr = pageViewsCount > 0 ? (pageClicksCount / pageViewsCount) * 100 : 0;
+    const epc = pageClicksCount > 0 ? pageRevenue / pageClicksCount : 0;
+
+    let label: DecisionLabel = 'WATCH';
+    let recommendation = 'Traffic is within expected baseline parameters.';
+    let actionTrigger = 'Standard monitoring';
+
+    if (ctr >= 8.0 && pageClicksCount >= 10) {
+      label = 'SCALE';
+      recommendation = `High intent page (${ctr.toFixed(1)}% CTR). Build backlinks, create Pinterest infographic pins, and publish related case study.`;
+      actionTrigger = 'High click-through engagement (>8% CTR)';
+    } else if (pageViewsCount >= 30 && pageClicksCount === 0) {
+      label = 'OPTIMIZE';
+      recommendation = `Page receives readers but zero clicks. Add sticky bottom CTA bar and embed a targeted lead magnet form in the first 30% of content.`;
+      actionTrigger = 'Views without CTA interaction';
+
+      tasks.push({
+        id: `page-opt-${page.path.replace(/[^a-zA-Z0-9]/g, '-')}`,
+        priority: 'high',
+        category: 'Page',
+        title: `Add In-Content Lead Capture to ${page.title}`,
+        description: `Page receives traffic but low outbound action. Embed the related lead magnet PDF checklist above the fold.`,
+        target: page.path,
+        expectedImpact: '+12% subscriber opt-in rate'
+      });
+    }
+
+    pageDecisions.push({
+      pagePath: page.path,
+      pageTitle: page.title,
+      impressions: pageViewsCount,
+      clicks: pageClicksCount,
+      ctr: parseFloat(ctr.toFixed(2)),
+      leads: pageLeadsCount,
+      revenue: parseFloat(pageRevenue.toFixed(2)),
+      epc: parseFloat(epc.toFixed(2)),
+      label,
+      recommendation,
+      actionTrigger
+    });
+  }
+
+  pageDecisions.sort((a, b) => b.revenue - a.revenue || b.ctr - a.ctr);
+
+  // --- 3. Evaluate & Rank Campaigns / Sources ---
+  const campaignDecisions: CampaignDecision[] = [
+    {
+      campaignName: 'Organic Search (GSC)',
+      source: 'organic_search',
+      clicks: clicks.filter(c => c.source === 'seo' || c.source === 'google' || !c.source).length,
+      leads: leads.filter(l => l.source === 'seo' || l.source === 'organic' || !l.source).length,
+      conversions: totalConversions,
+      revenue: totalRevenue,
+      epc: overallEPC,
+      label: totalRevenue > 0 ? 'SCALE' : 'OPTIMIZE',
+      recommendation: 'Target high-intent striking distance queries in Top 4-15 with structured comparison tables.'
+    },
+    {
+      campaignName: 'Pinterest Traffic Machine',
+      source: 'pinterest',
+      clicks: clicks.filter(c => c.source === 'pinterest').length,
+      leads: leads.filter(l => l.source === 'pinterest').length,
+      conversions: commissions.filter(c => c.source === 'pinterest').length,
+      revenue: commissions.filter(c => c.source === 'pinterest').reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
+      epc: 0,
+      label: 'SCALE',
+      recommendation: 'Publish 3 viral checklist pins per week targeting print-on-demand beginners and Shopify store owners.'
+    },
+    {
+      campaignName: 'Automated Email Nurture',
+      source: 'email_sequence',
+      clicks: clicks.filter(c => c.source?.includes('email') || c.source?.includes('seq_')).length,
+      leads: totalLeads,
+      conversions: commissions.filter(c => c.clickId?.includes('seq_') || c.subid?.includes('seq_')).length,
+      revenue: commissions.filter(c => c.clickId?.includes('seq_') || c.subid?.includes('seq_')).reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
+      epc: 0,
+      label: 'SCALE',
+      recommendation: 'Maintain lead-score routing (<30 educational, 30-59 comparison, 60-89 buyer-intent, 90+ conversion CTA).'
+    }
+  ];
+
+  // --- 4. Evaluate & Rank Lead Magnets ---
+  const leadMagnetDecisions: LeadMagnetDecision[] = [
+    {
+      magnetId: 'pod-launch-checklist',
+      title: 'POD Launch Checklist (Printify)',
+      downloads: leads.filter(l => l.leadMagnet === 'pod-launch-checklist' || !l.leadMagnet).length,
+      leads: leads.filter(l => l.leadMagnet === 'pod-launch-checklist' || !l.leadMagnet).length,
+      affiliateClicks: clicks.filter(c => c.toolSlug === 'printify').length,
+      conversions: commissions.filter(c => c.program === 'printify').length,
+      revenue: commissions.filter(c => c.program === 'printify').reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
+      revenuePerLead: leads.length > 0 ? totalRevenue / Math.max(1, leads.length) : 0,
+      label: 'SCALE',
+      recommendation: 'Primary converting asset. Embed in all POD articles and top header navigation.'
+    },
+    {
+      magnetId: 'ecommerce-margin-calculator',
+      title: 'Ecommerce Margin & Fee Calculator (Shopify)',
+      downloads: leads.filter(l => l.leadMagnet === 'ecommerce-margin-calculator').length,
+      leads: leads.filter(l => l.leadMagnet === 'ecommerce-margin-calculator').length,
+      affiliateClicks: clicks.filter(c => c.toolSlug === 'shopify').length,
+      conversions: commissions.filter(c => c.program === 'shopify').length,
+      revenue: commissions.filter(c => c.program === 'shopify').reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
+      revenuePerLead: 0,
+      label: 'SCALE',
+      recommendation: 'High utility interactive tool. Pin to ecommerce guides and case studies.'
+    },
+    {
+      magnetId: 'affiliate-conversion-toolkit',
+      title: 'Affiliate Conversion Toolkit (Leadpages / Kit)',
+      downloads: leads.filter(l => l.leadMagnet === 'affiliate-conversion-toolkit').length,
+      leads: leads.filter(l => l.leadMagnet === 'affiliate-conversion-toolkit').length,
+      affiliateClicks: clicks.filter(c => c.toolSlug === 'leadpages' || c.toolSlug === 'kit').length,
+      conversions: commissions.filter(c => c.program === 'leadpages' || c.program === 'kit').length,
+      revenue: commissions.filter(c => c.program === 'leadpages' || c.program === 'kit').reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
+      revenuePerLead: 0,
+      label: 'OPTIMIZE',
+      recommendation: 'Target intermediate creators and marketers seeking conversion rate optimization blueprints.'
+    }
+  ];
+
+  // --- 5. Evaluate & Rank Sequences ---
+  const sequenceDecisions: SequenceDecision[] = [
+    {
+      sequenceId: 'pod-nurture',
+      name: 'Print on Demand Welcome & Conversion Sequence',
+      leadsEnrolled: leads.filter(l => l.sequenceId === 'pod-nurture' || !l.sequenceId).length,
+      activeLeads: leads.filter(l => (l.sequenceId === 'pod-nurture' || !l.sequenceId) && l.status === 'subscribed').length,
+      completedLeads: leads.filter(l => l.status === 'sequence_completed').length,
+      clicksGenerated: clicks.filter(c => c.source?.includes('seq_pod') || c.ctaPosition?.includes('email')).length,
+      conversions: commissions.filter(c => c.program === 'printify').length,
+      revenue: commissions.filter(c => c.program === 'printify').reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
+      revenuePerLead: revenuePerLead,
+      label: 'SCALE',
+      recommendation: 'Highest engagement flow. Automatically triggers Day 0 checklist delivery, Day 1 provider comparison, and Day 3 margin breakdown.'
+    },
+    {
+      sequenceId: 'shopify-nurture',
+      name: 'Shopify Storefront Strategy & Fee Sequence',
+      leadsEnrolled: leads.filter(l => l.sequenceId === 'shopify-nurture').length,
+      activeLeads: leads.filter(l => l.sequenceId === 'shopify-nurture' && l.status === 'subscribed').length,
+      completedLeads: 0,
+      clicksGenerated: clicks.filter(c => c.source?.includes('seq_shopify')).length,
+      conversions: commissions.filter(c => c.program === 'shopify').length,
+      revenue: commissions.filter(c => c.program === 'shopify').reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
+      revenuePerLead: 0,
+      label: 'WATCH',
+      recommendation: 'Delivers fee analysis and promotional store creation link.'
+    }
+  ];
+
+  // Default tasks fallback
+  if (tasks.length === 0) {
+    tasks.push({
+      id: 'task-initial-traffic',
+      priority: 'high',
+      category: 'Traffic',
+      title: 'Distribute Printify POD Checklist Pins',
+      description: 'Pin the high-contrast 2:3 Pinterest graphics for the Printify tutorial to drive initial organic buyer traffic.',
+      target: '/print-on-demand/printify-tutorial',
+      expectedImpact: 'Initial 100-300 qualified monthly visits'
+    });
+    tasks.push({
+      id: 'task-initial-email',
+      priority: 'medium',
+      category: 'Email',
+      title: 'Verify Day 0 & Day 1 Email Sequence Triggers',
+      description: 'Test the automated email delivery for newly subscribed leads downloading the Ecommerce Margin Calculator.',
+      target: '/admin',
+      expectedImpact: 'Instant 40%+ open rate on lead magnet delivery'
+    });
+  }
+
+  return {
+    timestamp: new Date().toISOString(),
+    metrics: {
+      totalRevenue: parseFloat(totalRevenue.toFixed(2)),
+      totalClicks,
+      totalLeads,
+      totalConversions,
+      overallEPC: parseFloat(overallEPC.toFixed(2)),
+      overallCTR: parseFloat(overallCTR.toFixed(2)),
+      visitorToLeadRate: parseFloat(visitorToLeadRate.toFixed(2)),
+      leadToClickRate: parseFloat(leadToClickRate.toFixed(2)),
+      clickToSaleRate: parseFloat(clickToSaleRate.toFixed(2)),
+      revenuePerLead: parseFloat(revenuePerLead.toFixed(2)),
+      activeProgramsCount: Object.keys(programsRegistry).length
+    },
+    offerDecisions,
+    pageDecisions,
+    campaignDecisions,
+    leadMagnetDecisions,
+    sequenceDecisions,
+    actionableTasks: tasks
+  };
+}

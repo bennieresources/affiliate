@@ -1,0 +1,292 @@
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { Header } from './components/layout/Header';
+import { AnnouncementBar } from './components/common/AnnouncementBar';
+import { ExitIntentModal } from './components/common/ExitIntentModal';
+import { Footer } from './components/layout/Footer';
+import { SearchModal } from './components/common/SearchModal';
+import { CookieConsent } from './components/common/CookieConsent';
+import { HomeView } from './views/HomeView';
+import { PrintOnDemandHubView } from './views/PrintOnDemandHubView';
+import { CategoryView } from './views/CategoryView';
+import { ArticleView } from './views/ArticleView';
+import { CaseStudyView } from './views/CaseStudyView';
+import { AboutView } from './views/AboutView';
+import { ContactView } from './views/ContactView';
+import { AffiliateDisclosureView } from './views/AffiliateDisclosureView';
+import { PrivacyPolicyView } from './views/PrivacyPolicyView';
+import { TermsOfServiceView } from './views/TermsOfServiceView';
+import { CookiePolicyView } from './views/CookiePolicyView';
+import { SitemapView } from './views/SitemapView';
+import { NotFoundView } from './views/NotFoundView';
+import { AdminView } from './views/AdminView';
+import { ProgramLandingPageView } from './views/ProgramLandingPageView';
+import { ToolsDirectoryView } from './views/ToolsDirectoryView';
+import { adminDataService } from './services/adminDataService';
+import { getGuideBySlug as getBuiltInGuide, getCaseStudyBySlug } from './data/guidesData';
+import { getProgramConfig } from './services/programService';
+import { trackingService } from './services/trackingService';
+import { Shield } from 'lucide-react';
+import { initializeApp } from 'firebase/app';
+import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged } from 'firebase/auth';
+import firebaseConfig from '../firebase-applet-config.json';
+
+const app = initializeApp(firebaseConfig);
+export const auth = getAuth(app);
+
+const AdminAuth = ({ children }: { children: React.ReactNode }) => {
+  const [isAuthenticated, setIsAuthenticated] = React.useState(false);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState('');
+
+  React.useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        // The server is the source of truth for admin authorization. Do not
+        // trust a client-side email allowlist, even as a convenience check.
+        try {
+          const token = await user.getIdToken();
+          const res = await fetch('/api/admin-data', { headers: { 'Authorization': 'Bearer ' + token } });
+          if (res.ok) {
+            setIsAuthenticated(true);
+          } else {
+            await auth.signOut();
+            setIsAuthenticated(false);
+            setError('Unauthorized Google Account. Please sign in with an authorized admin account.');
+          }
+        } catch (e) {
+          await auth.signOut();
+          setIsAuthenticated(false);
+          setError('Unable to verify admin access. Please try again.');
+        }
+      } else {
+        setIsAuthenticated(false);
+      }
+      setLoading(false);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const provider = new GoogleAuthProvider();
+      await signInWithPopup(auth, provider);
+    } catch (err: any) {
+      setError(err.message || 'Invalid credentials');
+      setLoading(false);
+    }
+  };
+
+  if (loading) return <div className="min-h-screen bg-slate-900 flex items-center justify-center"><div className="animate-spin w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full" /></div>;
+
+  if (isAuthenticated) {
+    return <>{children}</>;
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center bg-slate-900 text-slate-900 p-4">
+      <form onSubmit={handleLogin} className="bg-white p-8 rounded-3xl shadow-xl max-w-sm w-full space-y-6">
+        <div className="text-center space-y-2">
+          <Shield className="w-10 h-10 text-indigo-600 mx-auto" />
+          <h2 className="text-2xl font-bold text-slate-900">Admin Access Required</h2>
+          <p className="text-xs text-slate-500">Authorized Google account required</p>
+        </div>
+        <div className="space-y-4">
+          
+          {error && <p className="text-xs text-red-500 font-medium text-center">{error}</p>}
+          <button type="submit" disabled={loading} className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-xl font-bold text-sm transition-colors cursor-pointer">
+            {loading ? 'Authenticating...' : 'Secure Login'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+};
+
+
+export default function App() {
+  const [currentPath, setCurrentPath] = useState<string>(() => {
+    return window.location.pathname || '/';
+  });
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  // Synchronize browser history
+  useEffect(() => {
+    const handlePopState = () => {
+      setCurrentPath(window.location.pathname || '/');
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  // GA4 Initialization & Page View Tracking
+  useEffect(() => {
+    trackingService.initGA4();
+  }, []);
+
+  useEffect(() => {
+    trackingService.initAnalytics();
+    trackingService.trackPageView(currentPath);
+  }, [currentPath]);
+
+  const navigate = (path: string) => {
+    // Normalize path
+    let normalized = path.startsWith('/') ? path : `/${path}`;
+    if (normalized.length > 1 && normalized.endsWith('/')) {
+      normalized = normalized.slice(0, -1);
+    }
+
+    if (normalized !== currentPath) {
+      window.history.pushState({}, '', normalized);
+      setCurrentPath(normalized);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  // Keyboard shortcut for Cmd+K / Ctrl+K
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  const isAdminRoute = currentPath.toLowerCase() === '/admin';
+
+  // Router logic
+  const renderCurrentView = () => {
+    const path = currentPath.toLowerCase();
+    const cleanSlug = path.replace(/^\//, '');
+
+    // 0. Admin Portal
+    if (path === '/admin') {
+      
+      return <AdminAuth><AdminView onNavigate={navigate} /></AdminAuth>;
+    }
+
+    // 1. Home
+    if (path === '/' || path === '') {
+      return <HomeView onNavigate={navigate} />;
+    }
+
+    // 2. Tools & Programs Directory
+    if (path === '/tools' || path === '/programs' || path === '/software') {
+      return <ToolsDirectoryView onNavigate={navigate} />;
+    }
+
+    // 3. Dedicated Affiliate Program Landing Pages (/printify, /canva, /etsy, /placeit, /erank, /shopify)
+    const program = getProgramConfig(cleanSlug);
+    if (program) {
+      return <ProgramLandingPageView program={program} onNavigate={navigate} />;
+    }
+
+    // 4. Print on Demand Pillar Hub
+    if (path === '/print-on-demand') {
+      return <PrintOnDemandHubView onNavigate={navigate} />;
+    }
+
+    // 5. Category Views
+    if (path === '/ecommerce') {
+      return <CategoryView categoryId="ecommerce" onNavigate={navigate} />;
+    }
+    if (path === '/creator-tools') {
+      return <CategoryView categoryId="creator-tools" onNavigate={navigate} />;
+    }
+    if (path === '/website-tools') {
+      return <CategoryView categoryId="website-tools" onNavigate={navigate} />;
+    }
+    if (path === '/guides') {
+      return <CategoryView categoryId="all" onNavigate={navigate} />;
+    }
+
+    // 6. Case Studies
+    if (path.startsWith('/case-studies/')) {
+      const csSlug = path.replace(/^\/+/, '');
+      if (getCaseStudyBySlug(csSlug)) {
+        return <CaseStudyView onNavigate={navigate} />;
+      }
+    }
+
+    // 7. Static & Legal Pages
+    if (path === '/about') {
+      return <AboutView onNavigate={navigate} />;
+    }
+    if (path === '/contact') {
+      return <ContactView onNavigate={navigate} />;
+    }
+    if (path === '/affiliate-disclosure') {
+      return <AffiliateDisclosureView onNavigate={navigate} />;
+    }
+    if (path === '/sitemap') {
+      return <SitemapView onNavigate={navigate} />;
+    }
+    if (path === '/privacy') {
+      return <PrivacyPolicyView onNavigate={navigate} />;
+    }
+    if (path === '/terms') {
+      return <TermsOfServiceView onNavigate={navigate} />;
+    }
+    if (path === '/cookie-policy') {
+      return <CookiePolicyView onNavigate={navigate} />;
+    }
+
+    // 8. Article/Guide pages by Slug (dynamically checks storage)
+    const guide = adminDataService.getGuideBySlug(cleanSlug) || getBuiltInGuide(cleanSlug);
+    if (guide) {
+      return <ArticleView slug={cleanSlug} onNavigate={navigate} />;
+    }
+
+    // 9. Fallback: Not found
+    return <NotFoundView onNavigate={navigate} />;
+  };
+
+  return (
+    <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex flex-col font-sans selection:bg-indigo-100 selection:text-indigo-900 relative">
+      
+      {/* Top Navigation (hidden in full admin mode for clean console aesthetic) */}
+      {!isAdminRoute && <AnnouncementBar onNavigate={navigate} />}
+      {!isAdminRoute && <ExitIntentModal onNavigate={navigate} />}
+      {!isAdminRoute && (
+        <Header
+          currentPath={currentPath}
+          onNavigate={navigate}
+          onOpenSearch={() => setSearchOpen(true)}
+        />
+      )}
+
+      {/* Main Animated Content Area */}
+      <main className="flex-1 w-full relative">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentPath}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="w-full h-full"
+          >
+            {renderCurrentView()}
+          </motion.div>
+        </AnimatePresence>
+      </main>
+
+      {/* Footer (hidden in admin mode) */}
+      {!isAdminRoute && <Footer onNavigate={navigate} />}
+
+      <CookieConsent onNavigate={navigate} />
+      {/* Search Modal */}
+      <SearchModal
+        isOpen={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        onNavigate={navigate}
+      />
+    </div>
+  );
+}

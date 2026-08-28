@@ -1,0 +1,556 @@
+import fs from 'fs';
+import path from 'path';
+import crypto from 'crypto';
+
+interface LocalDataSchema {
+  settings: Record<string, any>;
+  tools: Record<string, any>;
+  guides: any[];
+  leadMagnets: any[];
+  sequences: any[];
+  leads: Record<string, any>;
+  contacts: any[];
+  commissions: Record<string, any>;
+  clicks: Record<string, any>;
+  pageviews: any[];
+  suppressions: Record<string, any>;
+  decisionSnapshots: any[];
+  experiments: any[];
+}
+
+const DATA_FILE_PATH = path.join(process.cwd(), '.server_data_store.json');
+
+const DEFAULT_LEAD_MAGNETS = [
+  {
+    id: 'pod-launch-checklist',
+    title: 'Print on Demand Launch Checklist (2026 Edition)',
+    tagline: '10-step zero-to-first-sale blueprint for Etsy & Shopify POD stores',
+    description: 'Avoid supplier delays and low-margin traps. Itemized supplier vetting questions, sizing charts, mockup standards, and pricing formulas.',
+    badge: 'FREE PDF',
+    format: 'PDF Guide',
+    pages: 14,
+    features: ['Provider vetting checklist', 'Etsy SEO tag formula', 'Sample order quality scorecard', 'Margin calculation worksheet'],
+    isPrimary: true,
+    downloadUrl: '/downloads/pod-launch-checklist.pdf',
+    associatedAffiliateProgram: 'printify',
+    sequenceId: 'pod-nurture',
+    status: 'active'
+  },
+  {
+    id: 'ecommerce-margin-calculator',
+    title: 'Ecommerce Net Profit & Fee Calculator',
+    tagline: 'Interactive spreadsheet & formula breakdown for Shopify and Etsy',
+    description: 'Calculate real take-home profit after accounting for transaction fees, payment processing, shipping, ad spend, and supplier costs.',
+    badge: 'INTERACTIVE SPREADSHEET',
+    format: 'Google Sheets / Excel',
+    pages: 6,
+    features: ['Multi-tier fee breakdowns', 'Shopify Starter vs Basic vs Advanced comparison', 'Break-even ROAS calculator', 'Cash flow projection tab'],
+    isPrimary: false,
+    downloadUrl: '/downloads/ecommerce-margin-calculator.pdf',
+    associatedAffiliateProgram: 'shopify',
+    sequenceId: 'shopify-nurture',
+    status: 'active'
+  },
+  {
+    id: 'affiliate-conversion-toolkit',
+    title: 'Affiliate Conversion Rate Optimization Blueprint',
+    tagline: '5 wireframes and copy templates that double opt-in and click-through rates',
+    description: 'High-converting above-the-fold layout frameworks, FTC-compliant disclosure placements, and contextual comparison matrices.',
+    badge: 'TOOLKIT',
+    format: 'PDF & Swipe File',
+    pages: 18,
+    features: ['High-converting wireframes', 'Compliant disclosure swipe file', 'Review article outline template', 'Bonus CTA button styles'],
+    isPrimary: false,
+    downloadUrl: '/downloads/affiliate-conversion-toolkit.pdf',
+    associatedAffiliateProgram: 'leadpages',
+    sequenceId: 'leadpages-nurture',
+    status: 'active'
+  }
+];
+
+const DEFAULT_SEQUENCES = [
+  {
+    id: 'pod-nurture',
+    name: 'Print on Demand Welcome & Conversion Sequence',
+    associatedAffiliateProgram: 'printify',
+    isActive: true,
+    steps: [
+      {
+        delayDays: 0,
+        stepType: 'lead_magnet_delivery',
+        subject: 'Here is your POD Launch Checklist (Step 1 of 5)',
+        emailContent: `<p>Hi {{name}},</p><p>Thank you for requesting the <strong>POD Launch Checklist</strong>. You can download your asset immediately below:</p><p style="margin: 24px 0;"><a href="{{download_url}}" style="display:inline-block;padding:12px 24px;background-color:#4f46e5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:700;">Download Launch Checklist (PDF)</a></p><p>Over the next few days, I will walk you through the exact provider testing framework we use to choose between Printify print providers and protect product quality.</p><p>Talk soon,<br>Bennie Tay</p>`,
+        ctaLabel: 'Download Asset',
+        affiliateProgram: 'printify'
+      },
+      {
+        delayDays: 1,
+        stepType: 'education',
+        subject: 'How to pick the top 5% print providers on Printify',
+        emailContent: `<p>Hi {{name}},</p><p>When launching a print-on-demand store, your product quality is only as reliable as the print provider handling fulfillment.</p><p>In Printify's catalog, multiple print providers compete on price, location, and speed. Here is our 3-point filter:</p><ul><li><strong>Rating > 9.2:</strong> Never route orders to providers under a 9.0 rating.</li><li><strong>Production speed < 2.5 business days:</strong> Essential for customer satisfaction.</li><li><strong>Dual US/EU facilities:</strong> Cuts shipping times and customs fees.</li></ul><p>We put together a detailed walkthrough on setting up your provider routing table:</p><p style="margin: 24px 0;"><a href="{{affiliate_url}}" style="display:inline-block;padding:12px 24px;background-color:#4f46e5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:700;">Explore Printify Provider Catalog & Free Account</a></p><p>Best regards,<br>Bennie Tay</p>`,
+        ctaLabel: 'Explore Printify Providers',
+        affiliateProgram: 'printify'
+      },
+      {
+        delayDays: 3,
+        stepType: 'comparison',
+        subject: 'Printify vs Printful: Which one has better profit margins?',
+        emailContent: `<p>Hi {{name}},</p><p>One of the most common questions from new sellers is: <em>"Should I use Printify or Printful?"</em></p><p>Here is the bottom line after hundreds of test orders:</p><ul><li><strong>Printify:</strong> Lower base item costs, higher net margins (up to 45%), ideal for scaling volume.</li><li><strong>Printful:</strong> In-house consistency, slightly higher base costs, great for all-over embroidery.</li></ul><p>If maximizing net take-home profit is your priority, Printify is our top recommendation for 2026.</p><p style="margin: 24px 0;"><a href="{{affiliate_url}}" style="display:inline-block;padding:12px 24px;background-color:#4f46e5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:700;">Create Free Printify Account & Start Designing</a></p><p>Cheers,<br>Bennie Tay</p>`,
+        ctaLabel: 'Start Free on Printify',
+        affiliateProgram: 'printify'
+      },
+      {
+        delayDays: 5,
+        stepType: 'offer',
+        subject: 'Ready to launch your POD store? (Step-by-step setup)',
+        emailContent: `<p>Hi {{name}},</p><p>By now, you have the checklist and know how to filter providers. The next step is publishing your first 5 core listings.</p><p>Connect Printify directly to Etsy or Shopify in under 3 minutes with zero upfront inventory costs:</p><p style="margin: 24px 0;"><a href="{{affiliate_url}}" style="display:inline-block;padding:12px 24px;background-color:#10b981;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:700;">Claim Free Printify Account & Publish Products</a></p><p>If you have any questions along the way, simply reply to this email.</p><p>Bennie Tay</p>`,
+        ctaLabel: 'Launch on Printify',
+        affiliateProgram: 'printify'
+      }
+    ]
+  },
+  {
+    id: 'shopify-nurture',
+    name: 'Shopify Storefront Strategy & Fee Sequence',
+    associatedAffiliateProgram: 'shopify',
+    isActive: true,
+    steps: [
+      {
+        delayDays: 0,
+        stepType: 'lead_magnet_delivery',
+        subject: 'Your Ecommerce Margin & Fee Calculator is ready',
+        emailContent: `<p>Hi {{name}},</p><p>Here is your copy of the <strong>Ecommerce Net Profit & Fee Calculator</strong>:</p><p style="margin: 24px 0;"><a href="{{download_url}}" style="display:inline-block;padding:12px 24px;background-color:#4f46e5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:700;">Open Margin Calculator</a></p><p>Use this tool before setting your retail prices so you don't get surprised by platform transaction percentages.</p><p>Bennie Tay</p>`,
+        ctaLabel: 'Open Calculator',
+        affiliateProgram: 'shopify'
+      },
+      {
+        delayDays: 2,
+        stepType: 'education',
+        subject: 'Why Shopify Starter ($5) vs Basic ($39) matters for margin',
+        emailContent: `<p>Hi {{name}},</p><p>When launching a standalone brand, choosing the right Shopify tier can save hundreds in monthly fees:</p><ul><li><strong>Shopify Starter:</strong> Best for selling via social links and landing pages (5% transaction fee).</li><li><strong>Shopify Basic:</strong> Full online store builder, custom domain, and 2.9% + 30¢ processing.</li></ul><p>You can currently test Shopify with full features on their promotional trial:</p><p style="margin: 24px 0;"><a href="{{affiliate_url}}" style="display:inline-block;padding:12px 24px;background-color:#4f46e5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:700;">Start Shopify $1/mo Promotional Trial</a></p><p>Warmly,<br>Bennie Tay</p>`,
+        ctaLabel: 'Try Shopify Trial',
+        affiliateProgram: 'shopify'
+      },
+      {
+        delayDays: 4,
+        stepType: 'offer',
+        subject: 'The 3 high-converting apps we install on every Shopify store',
+        emailContent: `<p>Hi {{name}},</p><p>To turn store visitors into paying buyers, keep your app stack lean and fast. Here are the 3 essentials:</p><ol><li>Direct POD Integration (Printify / Printful)</li><li>Speed-optimized Review App (Loox or Judge.me)</li><li>Abandoned Checkout Recovery Email Flow</li></ol><p>Ready to set up your store?</p><p style="margin: 24px 0;"><a href="{{affiliate_url}}" style="display:inline-block;padding:12px 24px;background-color:#10b981;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:700;">Build Your Shopify Store Now</a></p><p>Bennie Tay</p>`,
+        ctaLabel: 'Get Started with Shopify',
+        affiliateProgram: 'shopify'
+      }
+    ]
+  },
+  {
+    id: 'leadpages-nurture',
+    name: 'Affiliate Conversion Rate & Landing Sequence',
+    associatedAffiliateProgram: 'leadpages',
+    isActive: true,
+    steps: [
+      {
+        delayDays: 0,
+        stepType: 'lead_magnet_delivery',
+        subject: 'Your Affiliate Conversion Blueprint is here',
+        emailContent: `<p>Hi {{name}},</p><p>Here is your copy of the <strong>Affiliate Conversion Rate Optimization Blueprint</strong>:</p><p style="margin: 24px 0;"><a href="{{download_url}}" style="display:inline-block;padding:12px 24px;background-color:#4f46e5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:700;">Download Blueprint (PDF)</a></p><p>Check Section 2 for the exact above-the-fold wireframe that doubled our opt-in rates.</p><p>Bennie Tay</p>`,
+        ctaLabel: 'Download Blueprint',
+        affiliateProgram: 'leadpages'
+      },
+      {
+        delayDays: 2,
+        stepType: 'education',
+        subject: '5 Above-The-Fold Elements of 20%+ Opt-in Pages',
+        emailContent: `<p>Hi {{name}},</p><p>Most landing pages fail because visitors cannot tell what they are getting in the first 3 seconds.</p><p>Every winning squeeze page requires:</p><ul><li>Direct outcome-oriented H1 headline</li><li>3 high-contrast benefit bullet points</li><li>Visual mockup asset display</li><li>Single-field email capture form</li><li>Clear, reassuring privacy statement</li></ul><p>We build our high-converting lead pages using Leadpages for rapid publishing and fast mobile load times:</p><p style="margin: 24px 0;"><a href="{{affiliate_url}}" style="display:inline-block;padding:12px 24px;background-color:#4f46e5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:700;">Test Leadpages Free for 14 Days</a></p><p>Bennie Tay</p>`,
+        ctaLabel: 'Try Leadpages Free',
+        affiliateProgram: 'leadpages'
+      }
+    ]
+  }
+];
+
+class ServerDataStore {
+  private data: LocalDataSchema = {
+    settings: {
+      siteName: 'Bennie Tay Resources',
+      siteUrl: 'https://resources.bennietay.com',
+      publicUrl: 'https://resources.bennietay.com',
+      siteDescription: 'Practical tools, guides and resources for building an online business.',
+      authorName: 'Bennie Tay',
+      authorRole: 'Digital Builder & Ecommerce Experimenter',
+      ga4MeasurementId: '',
+      pinterestTagId: '',
+      googleSearchConsoleCode: '',
+      affiliateDisclosureText: 'Some links on this website may be affiliate links...',
+      showStickyDisclosure: true,
+      serviceCtaUrl: 'https://bennietay.com',
+      leadCaptureUrl: '',
+      targetGeoRegion: 'Global',
+      localBusinessSchema: false,
+      smtpHost: 'smtp.hostinger.com',
+      smtpPort: 465,
+      smtpSecure: true,
+      smtpUser: 'hello@bennietay.com',
+      smtpFrom: 'Bennie Tay <hello@bennietay.com>',
+      emailFromName: 'Bennie Tay',
+      adminNotifyEmail: 'bennietayhanhau@gmail.com'
+    },
+    tools: {},
+    guides: [],
+    leadMagnets: [...DEFAULT_LEAD_MAGNETS],
+    sequences: [...DEFAULT_SEQUENCES],
+    leads: {},
+    contacts: [],
+    commissions: {},
+    clicks: {},
+    pageviews: [],
+    suppressions: {},
+    decisionSnapshots: [],
+    experiments: []
+  };
+
+  private isLoaded = false;
+  private saveTimeout: NodeJS.Timeout | null = null;
+  private hasWarnedFirestorePermission = false;
+
+  constructor() {
+    this.loadFromDisk();
+  }
+
+  private loadFromDisk() {
+    try {
+      if (fs.existsSync(DATA_FILE_PATH)) {
+        const raw = fs.readFileSync(DATA_FILE_PATH, 'utf-8');
+        const parsed = JSON.parse(raw);
+        this.data = { ...this.data, ...parsed };
+      }
+      if (!this.data.leadMagnets || this.data.leadMagnets.length === 0) {
+        this.data.leadMagnets = [...DEFAULT_LEAD_MAGNETS];
+      }
+      if (!this.data.sequences || this.data.sequences.length === 0) {
+        this.data.sequences = [...DEFAULT_SEQUENCES];
+      }
+    } catch (e) {
+      console.warn('[DataStore] Notice loading local backup:', e);
+    }
+    this.isLoaded = true;
+  }
+
+  private scheduleSave() {
+    if (this.saveTimeout) clearTimeout(this.saveTimeout);
+    this.saveTimeout = setTimeout(() => {
+      try {
+        fs.writeFileSync(DATA_FILE_PATH, JSON.stringify(this.data, null, 2), 'utf-8');
+      } catch (e) {
+        // Safe write ignore
+      }
+    }, 1000);
+  }
+
+  public warnFirestoreNotice(err: any, context: string) {
+    if (!this.hasWarnedFirestorePermission && (err?.code === 7 || String(err).includes('PERMISSION_DENIED'))) {
+      this.hasWarnedFirestorePermission = true;
+      console.info(`[DataStore] Firestore backend credentials note: ${context}. Using resilient local store with automatic persistence.`);
+    }
+  }
+
+  // Admin Settings & Metadata
+  public async getAdminSettings(db: any): Promise<{ settings: any; tools: any; guides: any[]; leadMagnets: any[]; sequences: any[] }> {
+    if (db) {
+      try {
+        const snap = await db.collection('admin_settings').doc('public').get();
+        if (snap.exists) {
+          const raw = snap.data() || {};
+          if (raw.settings && Object.keys(raw.settings).length > 0) this.data.settings = { ...this.data.settings, ...raw.settings };
+          if (raw.tools) this.data.tools = { ...this.data.tools, ...raw.tools };
+          if (raw.guides) this.data.guides = raw.guides;
+          if (raw.leadMagnets) this.data.leadMagnets = raw.leadMagnets;
+          if (raw.sequences) this.data.sequences = raw.sequences;
+        }
+      } catch (err: any) {
+        this.warnFirestoreNotice(err, 'getAdminSettings');
+      }
+    }
+    return {
+      settings: this.data.settings,
+      tools: this.data.tools,
+      guides: this.data.guides,
+      leadMagnets: this.data.leadMagnets,
+      sequences: this.data.sequences
+    };
+  }
+
+  public async saveAdminSettings(db: any, partial: { settings?: any; tools?: any; guides?: any[]; leadMagnets?: any[]; sequences?: any[] }) {
+    if (partial.settings) this.data.settings = { ...this.data.settings, ...partial.settings };
+    if (partial.tools) this.data.tools = { ...this.data.tools, ...partial.tools };
+    if (partial.guides) this.data.guides = partial.guides;
+    if (partial.leadMagnets) this.data.leadMagnets = partial.leadMagnets;
+    if (partial.sequences) this.data.sequences = partial.sequences;
+    this.scheduleSave();
+
+    if (db) {
+      try {
+        await db.collection('admin_settings').doc('public').set(partial, { merge: true });
+      } catch (err: any) {
+        this.warnFirestoreNotice(err, 'saveAdminSettings');
+      }
+    }
+  }
+
+  // Pageviews
+  public async recordPageview(db: any, view: any) {
+    const record = {
+      id: `pv_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      ...view,
+      serverTimestamp: new Date().toISOString()
+    };
+    this.data.pageviews.unshift(record);
+    if (this.data.pageviews.length > 5000) {
+      this.data.pageviews = this.data.pageviews.slice(0, 5000);
+    }
+    this.scheduleSave();
+
+    if (db) {
+      try {
+        await db.collection('tracking_pageviews').add({
+          ...view,
+          serverTimestamp: new Date()
+        });
+      } catch (err: any) {
+        this.warnFirestoreNotice(err, 'recordPageview');
+      }
+    }
+    return record;
+  }
+
+  // Clicks
+  public async recordClick(db: any, click: any) {
+    const clickId = click.clickId || `clk_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+    const record = {
+      ...click,
+      clickId,
+      serverTimestamp: new Date().toISOString()
+    };
+    this.data.clicks[clickId] = record;
+    this.scheduleSave();
+
+    if (db) {
+      try {
+        await db.collection('tracking_clicks').doc(clickId).set(record);
+      } catch (err: any) {
+        this.warnFirestoreNotice(err, 'recordClick');
+      }
+    }
+    return record;
+  }
+
+  // Contacts
+  public async recordContact(db: any, contact: any) {
+    const id = `cnt_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    const record = { id, ...contact, createdAt: new Date().toISOString() };
+    this.data.contacts.unshift(record);
+    this.scheduleSave();
+
+    if (db) {
+      try {
+        await db.collection('contacts').add(record);
+      } catch (err: any) {
+        this.warnFirestoreNotice(err, 'recordContact');
+      }
+    }
+    return record;
+  }
+
+  // Leads
+  public async getLeadByEmail(db: any, email: string): Promise<any | null> {
+    const cleanEmail = email.toLowerCase().trim();
+    if (db) {
+      try {
+        const snap = await db.collection('leads').where('email', '==', cleanEmail).limit(1).get();
+        if (!snap.empty) {
+          return { id: snap.docs[0].id, ...snap.docs[0].data() };
+        }
+      } catch (err: any) {
+        this.warnFirestoreNotice(err, 'getLeadByEmail');
+      }
+    }
+    return this.data.leads[cleanEmail] || null;
+  }
+
+  public async saveLead(db: any, leadData: any) {
+    const cleanEmail = leadData.email.toLowerCase().trim();
+    const existing = this.data.leads[cleanEmail] || {};
+    const updated = {
+      ...existing,
+      ...leadData,
+      id: existing.id || `lead_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      updatedAt: new Date().toISOString()
+    };
+    this.data.leads[cleanEmail] = updated;
+    this.scheduleSave();
+
+    if (db) {
+      try {
+        const snap = await db.collection('leads').where('email', '==', cleanEmail).limit(1).get();
+        if (!snap.empty) {
+          await snap.docs[0].ref.update(leadData);
+        } else {
+          await db.collection('leads').add(updated);
+        }
+      } catch (err: any) {
+        this.warnFirestoreNotice(err, 'saveLead');
+      }
+    }
+    return updated;
+  }
+
+  // Suppressions
+  public async isSuppressed(db: any, email: string): Promise<boolean> {
+    const cleanEmail = email.toLowerCase().trim();
+    if (this.data.suppressions[cleanEmail]) return true;
+    if (db) {
+      try {
+        const snap = await db.collection('suppressions').doc(cleanEmail).get();
+        if (snap.exists) return true;
+      } catch (err: any) {
+        this.warnFirestoreNotice(err, 'isSuppressed');
+      }
+    }
+    return false;
+  }
+
+  public async suppressEmail(db: any, email: string, reason: string) {
+    const cleanEmail = email.toLowerCase().trim();
+    this.data.suppressions[cleanEmail] = { email: cleanEmail, reason, suppressedAt: new Date().toISOString() };
+    if (this.data.leads[cleanEmail]) {
+      this.data.leads[cleanEmail].status = 'suppressed';
+      this.data.leads[cleanEmail].suppressedReason = reason;
+    }
+    this.scheduleSave();
+
+    if (db) {
+      try {
+        await db.collection('suppressions').doc(cleanEmail).set({ email: cleanEmail, reason, suppressedAt: new Date() });
+      } catch (err: any) {
+        this.warnFirestoreNotice(err, 'suppressEmail');
+      }
+    }
+  }
+
+  // Commissions / Conversions
+  public async recordCommission(db: any, comm: any) {
+    const txId = comm.transactionId || `tx_${Date.now()}`;
+    const record = { id: txId, ...comm, createdAt: new Date().toISOString() };
+    this.data.commissions[txId] = record;
+    this.scheduleSave();
+
+    if (db) {
+      try {
+        await db.collection('commissions').doc(`tx_${txId}`).set(record);
+      } catch (err: any) {
+        this.warnFirestoreNotice(err, 'recordCommission');
+      }
+    }
+    return record;
+  }
+
+  // Full Admin Data Retrieval
+  public async getFullAdminData(db: any) {
+    const adminSettings = await this.getAdminSettings(db);
+
+    let leadsList = Object.values(this.data.leads);
+    let clicksList = Object.values(this.data.clicks);
+    let commsList = Object.values(this.data.commissions);
+    let viewsList = [...this.data.pageviews];
+
+    if (db) {
+      try {
+        const [leadsSnap, commSnap, clicksSnap, viewsSnap] = await Promise.allSettled([
+          db.collection('leads').orderBy('createdAt', 'desc').limit(100).get(),
+          db.collection('commissions').orderBy('timestamp', 'desc').limit(100).get(),
+          db.collection('tracking_clicks').orderBy('serverTimestamp', 'desc').limit(100).get(),
+          db.collection('tracking_pageviews').orderBy('serverTimestamp', 'desc').limit(100).get(),
+        ]);
+
+        if (leadsSnap.status === 'fulfilled') {
+          const dbLeads: any[] = [];
+          leadsSnap.value.forEach((d: any) => dbLeads.push({ id: d.id, ...d.data() }));
+          if (dbLeads.length > 0) leadsList = dbLeads;
+        }
+        if (commSnap.status === 'fulfilled') {
+          const dbComms: any[] = [];
+          commSnap.value.forEach((d: any) => dbComms.push({ id: d.id, ...d.data() }));
+          if (dbComms.length > 0) commsList = dbComms;
+        }
+        if (clicksSnap.status === 'fulfilled') {
+          const dbClicks: any[] = [];
+          clicksSnap.value.forEach((d: any) => dbClicks.push({ id: d.id, ...d.data() }));
+          if (dbClicks.length > 0) clicksList = dbClicks;
+        }
+        if (viewsSnap.status === 'fulfilled') {
+          const dbViews: any[] = [];
+          viewsSnap.value.forEach((d: any) => dbViews.push({ id: d.id, ...d.data() }));
+          if (dbViews.length > 0) viewsList = dbViews;
+        }
+      } catch (err: any) {
+        this.warnFirestoreNotice(err, 'getFullAdminData');
+      }
+    }
+
+    return {
+      settings: adminSettings.settings,
+      tools: adminSettings.tools,
+      guides: adminSettings.guides,
+      leadMagnets: adminSettings.leadMagnets,
+      sequences: adminSettings.sequences,
+      leads: leadsList,
+      commissions: commsList,
+      clicks: clicksList,
+      pageviews: viewsList
+    };
+  }
+
+  // Decision Engine Dataset
+  public async getDecisionEngineData(db: any) {
+    let clicks: any[] = Object.values(this.data.clicks);
+    let commissions: any[] = Object.values(this.data.commissions);
+    let pageviews: any[] = [...this.data.pageviews];
+    let leads: any[] = Object.values(this.data.leads);
+
+    if (db) {
+      try {
+        const [clicksSnap, commSnap, viewsSnap, leadsSnap] = await Promise.allSettled([
+          db.collection('tracking_clicks').limit(2000).get(),
+          db.collection('commissions').limit(1000).get(),
+          db.collection('tracking_pageviews').limit(3000).get(),
+          db.collection('leads').limit(1000).get(),
+        ]);
+
+        if (clicksSnap.status === 'fulfilled') {
+          const fetched: any[] = [];
+          clicksSnap.value.forEach((d: any) => fetched.push(d.data()));
+          if (fetched.length > 0) clicks = fetched;
+        }
+        if (commSnap.status === 'fulfilled') {
+          const fetched: any[] = [];
+          commSnap.value.forEach((d: any) => fetched.push(d.data()));
+          if (fetched.length > 0) commissions = fetched;
+        }
+        if (viewsSnap.status === 'fulfilled') {
+          const fetched: any[] = [];
+          viewsSnap.value.forEach((d: any) => fetched.push(d.data()));
+          if (fetched.length > 0) pageviews = fetched;
+        }
+        if (leadsSnap.status === 'fulfilled') {
+          const fetched: any[] = [];
+          leadsSnap.value.forEach((d: any) => fetched.push(d.data()));
+          if (fetched.length > 0) leads = fetched;
+        }
+      } catch (err: any) {
+        this.warnFirestoreNotice(err, 'getDecisionEngineData');
+      }
+    }
+
+    return { clicks, commissions, pageviews, leads };
+  }
+}
+
+export const serverDataStore = new ServerDataStore();

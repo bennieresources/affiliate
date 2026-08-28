@@ -1,0 +1,22 @@
+{
+  "affiliateLinks": {
+    "printify": "",
+    "shopify": "",
+    "leadpages": "",
+    "printful": "",
+    "bluehost": "",
+    "namecheap": ""
+  },
+  "analytics": {
+    "ga4MeasurementId": "",
+    "pinterestTagId": "",
+    "googleSearchConsoleCode": ""
+  },
+  "urls": {
+    "serviceCtaUrl": "https://bennietay.com",
+    "leadCaptureUrl": ""
+  },
+  "features": {
+    "enableAdmin": true
+  }
+}
