@@ -111,7 +111,7 @@ export async function startServer() {
   const isVercel = isVercelRuntime;
   const isRunningFromDist = Boolean(isVercel || (process.argv[1] && process.argv[1].includes('dist')));
   const hasDistIndex = fs.existsSync(path.join(process.cwd(), 'dist', 'index.html'));
-  const isProd = isRunningFromDist && hasDistIndex;
+  const isProd = isVercel || (isRunningFromDist && hasDistIndex);
 
   if (isRunningFromDist) {
     process.env.NODE_ENV = 'production';
