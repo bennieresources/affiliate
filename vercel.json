@@ -2,9 +2,23 @@
   "buildCommand": "npm run build",
   "functions": {
     "api/[...path].ts": {
-      "includeFiles": "dist/**"
+      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
+    },
+    "api/go/[slug].ts": {
+      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
+    },
+    "api/r/[slug].ts": {
+      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
+    },
+    "api/unsubscribe.ts": {
+      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
     }
   },
+  "rewrites": [
+    { "source": "/go/:slug", "destination": "/api/go/:slug" },
+    { "source": "/r/:slug", "destination": "/api/r/:slug" },
+    { "source": "/unsubscribe", "destination": "/api/unsubscribe" }
+  ],
   "crons": [
     {
       "path": "/api/scheduler",
