@@ -1,4 +1,4 @@
-import { ProgramConfig } from '../types';
+import { ProgramConfig } from '../types/index.ts';
 
 export const programsRegistry: Record<string, ProgramConfig> = {
   printify: {
@@ -922,4 +922,3 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     }
   }
 };
-
