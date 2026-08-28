@@ -1,7 +1,7 @@
 import { google } from 'googleapis';
-import { TrafficOpportunity, ContentBrief, PinterestPin } from '../src/types';
-import { programsRegistry } from '../src/config/programsConfig';
-import { allGuides } from '../src/data/guidesData';
+import { TrafficOpportunity, ContentBrief, PinterestPin } from '../src/types/index.ts';
+import { programsRegistry } from '../src/config/programsConfig.ts';
+import { allGuides } from '../src/data/guidesData.ts';
 
 /**
  * Connects to the real Google Search Console API using service account or API credentials.

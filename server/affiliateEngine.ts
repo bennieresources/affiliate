@@ -1,6 +1,6 @@
 import crypto from 'crypto';
-import { programsRegistry } from '../src/config/programsConfig';
-import { serverDataStore } from './dataStore';
+import { programsRegistry } from '../src/config/programsConfig.ts';
+import { serverDataStore } from './dataStore.ts';
 
 export interface OutboundClickResult {
   clickId: string;

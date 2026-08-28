@@ -1,5 +1,5 @@
 import { FieldValue } from 'firebase-admin/firestore';
-import { programsRegistry } from '../src/config/programsConfig';
+import { programsRegistry } from '../src/config/programsConfig.ts';
 
 export interface WebhookPayload {
   network: 'impact' | 'shareasale' | 'cj' | 'custom';

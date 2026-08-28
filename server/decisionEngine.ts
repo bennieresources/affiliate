@@ -1,5 +1,5 @@
-import { programsRegistry } from '../src/config/programsConfig';
-import { serverDataStore } from './dataStore';
+import { programsRegistry } from '../src/config/programsConfig.ts';
+import { serverDataStore } from './dataStore.ts';
 import {
   DecisionEngineReport,
   OfferDecision,
@@ -9,7 +9,7 @@ import {
   SequenceDecision,
   ActionableTask,
   DecisionLabel
-} from '../src/types';
+} from '../src/types/index.ts';
 
 /**
  * Calculates complete decision engine report ranking offers, pages, campaigns, lead magnets, and email sequences
