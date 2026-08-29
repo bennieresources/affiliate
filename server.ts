@@ -1078,9 +1078,18 @@ export async function startServer() {
       if (!db) return res.json({ experiments: [] });
       const page = String(req.query.page || '/');
       const snap = await db.collection('experiments').where('status', 'in', ['active', 'winner']).limit(20).get();
-      const experiments = snap.docs.map((doc: any) => ({ id: doc.id, ...doc.data() }))
+      let experiments = snap.docs.map((doc: any) => ({ id: doc.id, ...doc.data() }))
         .filter((experiment: any) => !experiment.page || experiment.page === page)
         .map((experiment: any) => ({ id: experiment.id, key: experiment.key || experiment.id, slot: experiment.slot, status: experiment.status, winner: experiment.winner || null, variants: experiment.variants || [] }));
+      if (page === '/services' && experiments.length === 0) {
+        experiments = [{
+          id: 'services-hero-headline', key: 'services-hero-headline', slot: 'services-hero', status: 'active', winner: null,
+          variants: [
+            { id: 'control', name: 'Control', content: { headline: 'Turn the right idea into a working growth system.' } },
+            { id: 'bottleneck', name: 'Bottleneck promise', content: { headline: 'Fix the bottleneck stopping your next 30 days of growth.' } }
+          ]
+        }];
+      }
       res.json({ experiments });
     } catch { res.json({ experiments: [] }); }
   });
