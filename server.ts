@@ -70,6 +70,24 @@ const escapeHtml = (value: unknown): string => String(value ?? '')
 const isValidEmail = (value: string): boolean =>
   /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i.test(value);
 
+const deriveIntentProfile = (input: { program?: unknown; leadMagnet?: unknown; source?: unknown }) => {
+  const signal = [input.program, input.leadMagnet, input.source]
+    .filter((value) => typeof value === 'string')
+    .join(' ')
+    .toLowerCase();
+
+  if (/(shopify|store|ecommerce|margin)/.test(signal)) {
+    return { intentSegment: 'store-builder', nextBestAction: 'show_store_setup_offer' };
+  }
+  if (/(leadpages|creator|funnel|affiliate)/.test(signal)) {
+    return { intentSegment: 'creator-funnel', nextBestAction: 'send_conversion_sequence' };
+  }
+  if (/(bluehost|namecheap|website|domain)/.test(signal)) {
+    return { intentSegment: 'website-infrastructure', nextBestAction: 'show_website_stack' };
+  }
+  return { intentSegment: 'pod-seller', nextBestAction: 'send_pod_launch_sequence' };
+};
+
 // Canonical Lead Magnet Asset Registry
 const LEAD_MAGNET_ASSETS: Record<string, { filename: string; url: string; title: string; sequenceId: string }> = {
   'affiliate-conversion-toolkit': {
@@ -534,6 +552,7 @@ export async function startServer() {
       const cleanLeadName = typeof name === 'string' ? name.trim().slice(0, 120) : '';
       const resolvedLeadMagnet = leadMagnet || leadMagnetId || resourceName || 'ecommerce-margin-calculator';
       const resolvedSource = source || sourceCampaign || sourceArticle || sourcePage || 'direct';
+      const intentProfile = deriveIntentProfile({ program, leadMagnet: resolvedLeadMagnet, source: resolvedSource });
 
       if (!db) {
         return res.status(503).json({ error: 'Database service unavailable' });
@@ -617,6 +636,8 @@ export async function startServer() {
           score: newScore,
           status: 'subscribed', // Re-activate and reset sequence
           sequenceId: assignedSequenceId,
+          intentSegment: intentProfile.intentSegment,
+          nextBestAction: intentProfile.nextBestAction,
           currentStep: 0,
           nextSendAt: nextSendAt,
           unsubscribeToken: activeUnsubscribeToken,
@@ -644,6 +665,8 @@ export async function startServer() {
           createdAt: FieldValue.serverTimestamp(),
           status: 'subscribed',
           sequenceId: assignedSequenceId,
+          intentSegment: intentProfile.intentSegment,
+          nextBestAction: intentProfile.nextBestAction,
           currentStep: 0,
           nextSendAt: nextSendAt,
           unsubscribeToken: activeUnsubscribeToken,
