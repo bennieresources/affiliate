@@ -137,6 +137,14 @@ const pages = [
     description: 'The story behind Bennie Tay Resources, transparent testing philosophy, and commitment to clear online business guides.',
     ogImage: 'https://resources.bennietay.com/og-image.png',
     canonical: 'https://resources.bennietay.com/about'
+  },
+  {
+    path: 'admin',
+    title: 'Admin Portal | Bennie Tay Resources',
+    description: 'Private administration portal for managing tools, guides, lead magnets, email sequences, experiments, and affiliate performance.',
+    ogImage: 'https://resources.bennietay.com/og-image.png',
+    canonical: 'https://resources.bennietay.com/admin',
+    noindex: true
   }
 ];
 
@@ -179,6 +187,10 @@ function injectMetadata(template, page) {
   html = html.replace(/<meta name="twitter:[^>]+>/g, '');
 
   html = html.replace('</head>', `  ${ogTags}\n</head>`);
+
+  if (page.noindex) {
+    html = html.replace('</head>', '  <meta name="robots" content="noindex,nofollow">\n</head>');
+  }
 
   return html;
 }
