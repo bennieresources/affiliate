@@ -569,6 +569,12 @@ export interface SiteSettings {
   leadCaptureUrl: string;
   exitIntentMagnetId?: string;
 
+  // Revenue operating targets (used by the admin pacing dashboard)
+  monthlyRevenueTarget?: number;
+  monthlyLeadTarget?: number;
+  monthlyAffiliateClickTarget?: number;
+  primaryAudience?: string;
+
   // SMTP Mail Server Configuration (Env Var Equivalents: SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS, SMTP_FROM, ADMIN_NOTIFY_EMAIL)
   smtpHost?: string;
   smtpPort?: number | string;

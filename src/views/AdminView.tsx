@@ -40,6 +40,7 @@ import {
   Key,
   BarChart3,
   Calendar,
+  Target,
   X,
   ArrowUpDown,
   FileSpreadsheet,
@@ -205,13 +206,28 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
   // ANALYTICS CALCULATIONS
   // -------------------------------------------------------------
   const analyticsSummary = useMemo(() => {
+    const monthStart = new Date();
+    monthStart.setDate(1);
+    monthStart.setHours(0, 0, 0, 0);
+    const inCurrentMonth = (value?: string | Date) => {
+      if (!value) return false;
+      const date = new Date(value);
+      return !Number.isNaN(date.getTime()) && date >= monthStart;
+    };
+    const monthClicks = clickEvents.filter(c => inCurrentMonth(c.timestamp));
+    const monthAffiliateClicks = monthClicks.filter(c => c.isAffiliate);
+    const monthLeads = leads.filter(l => inCurrentMonth(l.createdAt || l.timestamp));
     const totalClicks = clickEvents.length;
     const affiliateClicks = clickEvents.filter(c => c.isAffiliate).length;
     const leadsCaptured = leads.length;
     const confirmedCommissions = commissions.filter(c => c.status === 'approved' || c.status === 'paid');
     const pendingCommissions = commissions.filter(c => c.status === 'pending');
+    const monthConfirmedCommissions = confirmedCommissions.filter(c => inCurrentMonth(c.date || c.timestamp));
+    const monthPendingCommissions = pendingCommissions.filter(c => inCurrentMonth(c.date || c.timestamp));
     const confirmedRevenue = confirmedCommissions.reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
     const pendingRevenue = pendingCommissions.reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
+    const monthConfirmedRevenue = monthConfirmedCommissions.reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
+    const monthPendingRevenue = monthPendingCommissions.reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
     const conversions = confirmedCommissions.length;
     
     const clicksByTool: Record<string, number> = {};
@@ -244,9 +260,13 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
       topTools,
       topPlacements,
       ctr,
-      clicksByTool
+      clicksByTool,
+      monthAffiliateClicks: monthAffiliateClicks.length,
+      monthLeads: monthLeads.length,
+      monthConfirmedRevenue,
+      monthPendingRevenue
     };
-  }, [clickEvents]);
+  }, [clickEvents, leads, commissions]);
 
   // -------------------------------------------------------------
   // FILTERED TOOLS COMPUTATION
@@ -643,6 +663,14 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
       showToast('Failed to export backup', 'error');
     }
   };
+
+  const monthlyRevenueTarget = Math.max(Number(settings.monthlyRevenueTarget) || 10000, 1);
+  const monthlyLeadTarget = Math.max(Number(settings.monthlyLeadTarget) || 500, 1);
+  const monthlyAffiliateClickTarget = Math.max(Number(settings.monthlyAffiliateClickTarget) || 300, 1);
+  const revenueProgress = Math.min((analyticsSummary.monthConfirmedRevenue / monthlyRevenueTarget) * 100, 100);
+  const leadProgress = Math.min((analyticsSummary.monthLeads / monthlyLeadTarget) * 100, 100);
+  const clickProgress = Math.min((analyticsSummary.monthAffiliateClicks / monthlyAffiliateClickTarget) * 100, 100);
+  const revenueGap = Math.max(monthlyRevenueTarget - analyticsSummary.monthConfirmedRevenue, 0);
 
   
 
@@ -1043,6 +1071,38 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                   <div className="text-2xl font-black text-violet-300 font-mono">${analyticsSummary.revenuePerAffiliateClick.toFixed(2)}</div>
                   <span className="text-[11px] text-slate-500 mt-1 block">Pending: ${analyticsSummary.pendingRevenue.toFixed(2)}</span>
                 </div>
+              </div>
+
+              {/* Monthly operating target */}
+              <div className="mt-6 p-6 bg-gradient-to-br from-indigo-950/70 to-slate-900 border border-indigo-800/60 rounded-2xl space-y-5">
+                <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-bold text-white flex items-center gap-2">
+                      <Target className="w-4 h-4 text-indigo-300" />
+                      <span>Monthly Operating Target</span>
+                    </h2>
+                    <p className="text-xs text-slate-400 mt-1">Month-to-date pacing toward your configured revenue goal. Use approved/paid commissions for the cash-realistic view.</p>
+                  </div>
+                  <button type="button" onClick={() => setActiveTab('settings')} className="text-xs font-semibold text-indigo-300 hover:text-white transition-colors">Adjust targets →</button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                  {[
+                    { label: 'Confirmed revenue', value: `$${analyticsSummary.monthConfirmedRevenue.toFixed(0)}`, target: `$${monthlyRevenueTarget.toFixed(0)}`, progress: revenueProgress, tone: 'bg-emerald-400', note: revenueGap > 0 ? `$${revenueGap.toFixed(0)} gap to target` : 'Target reached' },
+                    { label: 'Owned leads', value: String(analyticsSummary.monthLeads), target: String(monthlyLeadTarget), progress: leadProgress, tone: 'bg-cyan-400', note: `${Math.max(monthlyLeadTarget - analyticsSummary.monthLeads, 0)} leads to target` },
+                    { label: 'Affiliate clicks', value: String(analyticsSummary.monthAffiliateClicks), target: String(monthlyAffiliateClickTarget), progress: clickProgress, tone: 'bg-violet-400', note: `${Math.max(monthlyAffiliateClickTarget - analyticsSummary.monthAffiliateClicks, 0)} clicks to target` }
+                  ].map(metric => (
+                    <div key={metric.label}>
+                      <div className="flex items-end justify-between gap-2 mb-2">
+                        <span className="text-xs text-slate-300 font-semibold">{metric.label}</span>
+                        <span className="text-[11px] text-slate-500">/ {metric.target}</span>
+                      </div>
+                      <div className="text-2xl font-black text-white font-mono">{metric.value}</div>
+                      <div className="h-2 rounded-full bg-slate-800 overflow-hidden mt-3"><div className={`h-full rounded-full ${metric.tone}`} style={{ width: `${metric.progress}%` }} /></div>
+                      <span className="text-[10px] text-slate-500 mt-1 block">{metric.progress.toFixed(0)}% paced · {metric.note}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="text-[11px] text-indigo-200/70 border-t border-indigo-800/50 pt-3">Recommended model: affiliate commissions create baseline cash flow; service CTAs and owned products close the gap when affiliate volume is still developing.</div>
               </div>
 
               {/* Quick Actions Grid */}
@@ -2412,8 +2472,35 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                   </div>
                 </div>
 
-                
-                
+                {/* Revenue operating targets */}
+                <div className="p-6 bg-slate-900 border border-indigo-800/60 rounded-2xl space-y-4">
+                  <div>
+                    <h2 className="text-base font-bold text-white flex items-center gap-2">
+                      <Target className="w-4 h-4 text-indigo-400" />
+                      <span>Revenue Operating Targets</span>
+                    </h2>
+                    <p className="text-xs text-slate-400 mt-1">These targets power the Overview pacing panel. Set realistic numbers for the next 30 days, then review weekly.</p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className="text-xs text-slate-300 font-semibold block mb-1">Monthly revenue target ($)</label>
+                      <input type="number" min="1" step="100" value={settings.monthlyRevenueTarget ?? 10000} onChange={(e) => setSettings({ ...settings, monthlyRevenueTarget: Number(e.target.value) || 0 })} className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white font-mono" />
+                    </div>
+                    <div>
+                      <label className="text-xs text-slate-300 font-semibold block mb-1">Monthly lead target</label>
+                      <input type="number" min="1" step="25" value={settings.monthlyLeadTarget ?? 500} onChange={(e) => setSettings({ ...settings, monthlyLeadTarget: Number(e.target.value) || 0 })} className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white font-mono" />
+                    </div>
+                    <div>
+                      <label className="text-xs text-slate-300 font-semibold block mb-1">Monthly affiliate-click target</label>
+                      <input type="number" min="1" step="25" value={settings.monthlyAffiliateClickTarget ?? 300} onChange={(e) => setSettings({ ...settings, monthlyAffiliateClickTarget: Number(e.target.value) || 0 })} className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white font-mono" />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-xs text-slate-300 font-semibold block mb-1">Primary audience</label>
+                    <input type="text" value={settings.primaryAudience || ''} onChange={(e) => setSettings({ ...settings, primaryAudience: e.target.value })} placeholder="Creators and small businesses building online revenue" className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white" />
+                  </div>
+                </div>
+
                 {/* Open Graph (OG) Meta Tags */}
                 <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl space-y-4">
                   <h2 className="text-base font-bold text-white flex items-center gap-2">
