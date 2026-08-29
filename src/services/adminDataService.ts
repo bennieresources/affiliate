@@ -231,10 +231,10 @@ class AdminDataService {
   }
   
     public async saveCommissions(c: CommissionEntry[]): Promise<void> { await fetch('/api/commissions', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify(c) }); }
-  public async clearLeads(): Promise<void> { await fetch('/api/leads/clear', { method: 'POST', headers: { ...(await getAuthHeaders()) } }); }
-  public async clearClickEvents(): Promise<void> { await fetch('/api/clicks/clear', { method: 'POST', headers: { ...(await getAuthHeaders()) } }); }
-  public async unsubscribeLead(email: string): Promise<void> { await fetch('/api/leads/delete', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify({ email }) }); }
-  public async hardDeleteLead(email: string): Promise<void> { await fetch('/api/leads/hard-delete', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify({ email }) }); }
+  public async clearLeads(): Promise<void> { await fetch('/api/leads-clear', { method: 'POST', headers: { ...(await getAuthHeaders()) } }); }
+  public async clearClickEvents(): Promise<void> { await fetch('/api/clicks-clear', { method: 'POST', headers: { ...(await getAuthHeaders()) } }); }
+  public async unsubscribeLead(email: string): Promise<void> { await fetch('/api/leads-delete', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify({ email }) }); }
+  public async hardDeleteLead(email: string): Promise<void> { await fetch('/api/leads-hard-delete', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify({ email }) }); }
       
   public async recordPageView(path: string) {
     try {
@@ -311,7 +311,7 @@ class AdminDataService {
   // Click Tracking (replaces direct localStorage in trackingService)
   public async recordClick(event: ClickTrackingEvent) {
     try {
-      await fetch('/api/track/click', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(event) });
+      await fetch('/api/track-click', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(event) });
     } catch (e) {
       console.error('Failed to track click', e);
     }

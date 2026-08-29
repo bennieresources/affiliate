@@ -577,7 +577,7 @@ export async function startServer() {
   // --- Click Tracking Endpoint ---
   // Authoritative affiliate clicks are created exclusively by /go/:slug and /r/:slug.
   // This endpoint acknowledges client-side events without creating redundant duplicate click records.
-  app.post('/api/track/click', async (req, res) => {
+  app.post(['/api/track/click', '/api/track-click'], async (req, res) => {
     try {
       res.json({ success: true });
     } catch (e: any) {
@@ -829,7 +829,7 @@ export async function startServer() {
   });
 
   // 2. Network-Dedicated Webhook Adapters
-  app.all('/api/webhooks/impact', requireDb, async (req, res) => {
+  app.all(['/api/webhooks/impact', '/api/webhook-impact'], requireDb, async (req, res) => {
     try {
       const isProduction = process.env.NODE_ENV === 'production';
       const webhookSecrets = await getEffectiveWebhookSecrets(db);
@@ -855,7 +855,7 @@ export async function startServer() {
     }
   });
 
-  app.all('/api/webhooks/shareasale', requireDb, async (req, res) => {
+  app.all(['/api/webhooks/shareasale', '/api/webhook-shareasale'], requireDb, async (req, res) => {
     try {
       const isProduction = process.env.NODE_ENV === 'production';
       const webhookSecrets = await getEffectiveWebhookSecrets(db);
@@ -881,7 +881,7 @@ export async function startServer() {
     }
   });
 
-  app.all('/api/webhooks/cj', requireDb, async (req, res) => {
+  app.all(['/api/webhooks/cj', '/api/webhook-cj'], requireDb, async (req, res) => {
     try {
       const isProduction = process.env.NODE_ENV === 'production';
       const webhookSecrets = await getEffectiveWebhookSecrets(db);
@@ -908,7 +908,7 @@ export async function startServer() {
   });
 
   // General Postback / Custom Conversion Webhook
-  app.all(['/api/webhooks/conversion', '/api/conversion/postback'], requireDb, async (req, res) => {
+  app.all(['/api/webhooks/conversion', '/api/conversion/postback', '/api/webhook-conversion'], requireDb, async (req, res) => {
     try {
       const isProduction = process.env.NODE_ENV === 'production';
       const webhookSecrets = await getEffectiveWebhookSecrets(db);
@@ -936,7 +936,7 @@ export async function startServer() {
   });
 
   // Email Webhook for delivery, bounce, complaint events
-  app.post('/api/webhooks/email', requireDb, async (req, res) => {
+  app.post(['/api/webhooks/email', '/api/webhook-email'], requireDb, async (req, res) => {
     try {
       const isProduction = process.env.NODE_ENV === 'production';
       const webhookSecrets = await getEffectiveWebhookSecrets(db);
@@ -984,7 +984,7 @@ export async function startServer() {
   // DECISION ENGINE & TRAFFIC MACHINE ROUTES
   // ==========================================
 
-  app.get('/api/decision-engine/overview', requireDb, requireAdmin, async (req, res) => {
+  app.get(['/api/decision-engine/overview', '/api/decision-engine-overview'], requireDb, requireAdmin, async (req, res) => {
     try {
       const report = await generateDecisionReport(db);
       res.json(report);
@@ -994,7 +994,7 @@ export async function startServer() {
     }
   });
 
-  app.post('/api/decision-engine/evaluate', requireDb, requireAdmin, async (req, res) => {
+  app.post(['/api/decision-engine/evaluate', '/api/decision-engine-evaluate'], requireDb, requireAdmin, async (req, res) => {
     try {
       const report = await generateDecisionReport(db);
       // Save nightly evaluation snapshot to Firestore
@@ -1009,7 +1009,7 @@ export async function startServer() {
   });
 
   // Admin Test Conversion Simulation
-  app.post('/api/admin/test-conversion', requireDb, requireAdmin, async (req, res) => {
+  app.post(['/api/admin/test-conversion', '/api/admin-test-conversion'], requireDb, requireAdmin, async (req, res) => {
     try {
       const payload = normalizeNetworkPayload('custom', req.body, req.query);
       const result = await processConversion(payload, db);
@@ -1020,7 +1020,7 @@ export async function startServer() {
     }
   });
 
-  app.get('/api/traffic/gsc-analysis', requireDb, requireAdmin, async (req, res) => {
+  app.get(['/api/traffic/gsc-analysis', '/api/traffic-gsc-analysis'], requireDb, requireAdmin, async (req, res) => {
     try {
       const gscResult = await getLiveSearchConsoleData();
       res.json({ success: true, ...gscResult });
@@ -1029,7 +1029,7 @@ export async function startServer() {
     }
   });
 
-  app.post('/api/traffic/content-brief', requireDb, requireAdmin, async (req, res) => {
+  app.post(['/api/traffic/content-brief', '/api/traffic-content-brief'], requireDb, requireAdmin, async (req, res) => {
     try {
       const { keyword } = req.body;
       const brief = generateContentBrief(keyword);
@@ -1039,7 +1039,7 @@ export async function startServer() {
     }
   });
 
-  app.get('/api/traffic/pinterest-pins', requireDb, requireAdmin, async (req, res) => {
+  app.get(['/api/traffic/pinterest-pins', '/api/traffic-pinterest-pins'], requireDb, requireAdmin, async (req, res) => {
     try {
       const pins = generatePinterestPins();
       res.json({ success: true, pins });
@@ -1073,7 +1073,7 @@ export async function startServer() {
     }
   });
 
-  app.get('/api/experiments/active', async (req, res) => {
+  app.get(['/api/experiments/active', '/api/experiments-active'], async (req, res) => {
     try {
       if (!db) return res.json({ experiments: [] });
       const page = String(req.query.page || '/');
@@ -1085,7 +1085,7 @@ export async function startServer() {
     } catch { res.json({ experiments: [] }); }
   });
 
-  app.post('/api/experiments/event', async (req, res) => {
+  app.post(['/api/experiments/event', '/api/experiment-event'], async (req, res) => {
     try {
       const { experimentId, variantId, event, visitorId, page } = req.body || {};
       if (!experimentId || !variantId || !['exposure', 'conversion'].includes(event)) return res.status(400).json({ error: 'Invalid experiment event.' });
@@ -1095,7 +1095,7 @@ export async function startServer() {
   });
 
   // 3. Automated Affiliate Partner Health Check Endpoint
-  app.get('/api/affiliates/health-check', requireDb, requireAdmin, async (req, res) => {
+  app.get(['/api/affiliates/health-check', '/api/affiliates-health-check'], requireDb, requireAdmin, async (req, res) => {
     try {
       const results: Record<string, any> = {};
       let customTools: Record<string, any> = {};
@@ -1245,21 +1245,23 @@ export async function startServer() {
       res.status(500).json({ error: 'Failed to save commissions', details: e?.message });
     }
   });
-  app.patch('/api/service-applications/:id', requireAdmin, async (req, res) => {
+  app.patch(['/api/service-applications/:id', '/api/service-application-update'], requireAdmin, async (req, res) => {
     try {
       const allowed = ['new', 'qualified', 'booked', 'won', 'lost', 'delivering', 'completed'];
-      const changes = { ...req.body };
+      const id = req.params.id || req.body?.id;
+      if (!id) return res.status(400).json({ error: 'Application id is required.' });
+      const { id: _ignoredId, ...changes } = { ...req.body };
       if (changes.status && !allowed.includes(changes.status)) return res.status(400).json({ error: 'Invalid pipeline status.' });
       ['estimatedValue', 'collectedRevenue', 'deliveryHours'].forEach((key) => { if (key in changes) changes[key] = Number(changes[key]) || 0; });
-      const application = await serverDataStore.updateServiceApplication(db, req.params.id, changes);
+      const application = await serverDataStore.updateServiceApplication(db, id, changes);
       res.json({ success: true, application });
     } catch (error: any) { res.status(500).json({ error: error?.message || 'Could not update application.' }); }
   });
-  app.post('/api/content-cadence/plan', requireAdmin, async (_req, res) => {
+  app.post(['/api/content-cadence/plan', '/api/content-cadence-plan'], requireAdmin, async (_req, res) => {
     try { const queue = await serverDataStore.ensureWeeklyContentQueue(db); res.json({ success: true, queue }); }
     catch (error: any) { res.status(500).json({ error: error?.message || 'Could not create content plan.' }); }
   });
-  app.post('/api/leads/clear', requireAdmin, async (req, res) => {
+  app.post(['/api/leads/clear', '/api/leads-clear'], requireAdmin, async (req, res) => {
     if (db) {
       try {
         const snap = await db.collection('leads').get();
@@ -1272,7 +1274,7 @@ export async function startServer() {
     }
     res.json({ success: true });
   });
-  app.post('/api/clicks/clear', requireAdmin, async (req, res) => {
+  app.post(['/api/clicks/clear', '/api/clicks-clear'], requireAdmin, async (req, res) => {
     if (db) {
       try {
         const snap = await db.collection('tracking_clicks').get();
@@ -1285,7 +1287,7 @@ export async function startServer() {
     }
     res.json({ success: true });
   });
-  app.post('/api/leads/delete', requireAdmin, async (req, res) => {
+  app.post(['/api/leads/delete', '/api/leads-delete'], requireAdmin, async (req, res) => {
     try {
       const { email } = req.body;
       if (email) {
@@ -1296,7 +1298,7 @@ export async function startServer() {
       res.status(500).json({ error: e?.message });
     }
   });
-  app.post('/api/leads/hard-delete', requireAdmin, async (req, res) => {
+  app.post(['/api/leads/hard-delete', '/api/leads-hard-delete'], requireAdmin, async (req, res) => {
     try {
       const { email } = req.body;
       if (email && db) {
@@ -1712,7 +1714,7 @@ export async function startServer() {
     }
   });
 
-  app.post('/api/scheduler/trigger-manual', requireAdmin, async (req, res) => {
+  app.post(['/api/scheduler/trigger-manual', '/api/scheduler-trigger-manual'], requireAdmin, async (req, res) => {
     try {
       const result = await processEmailSequences(db);
       res.json(result);

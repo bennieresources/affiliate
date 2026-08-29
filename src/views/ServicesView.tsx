@@ -55,7 +55,7 @@ export const ServicesView: React.FC<ServicesViewProps> = () => {
       try {
         let visitorId = localStorage.getItem('bt_visitor_id');
         if (!visitorId) { visitorId = crypto.randomUUID(); localStorage.setItem('bt_visitor_id', visitorId); }
-        const response = await fetch('/api/experiments/active?page=/services');
+        const response = await fetch('/api/experiments-active?page=/services');
         const data = await response.json();
         const experiment = data.experiments?.find((item: any) => item.slot === 'services-hero');
         if (!experiment?.variants?.length) return;
@@ -64,7 +64,7 @@ export const ServicesView: React.FC<ServicesViewProps> = () => {
         const headline = typeof variant.content === 'string' ? variant.content : variant.content?.headline || variant.headline;
         if (headline) setHeroHeadline(headline);
         setExperimentAssignment({ experimentId: experiment.id, variantId: variant.id, visitorId });
-        fetch('/api/experiments/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ experimentId: experiment.id, variantId: variant.id, visitorId, event: 'exposure', page: '/services' }) }).catch(() => undefined);
+        fetch('/api/experiment-event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ experimentId: experiment.id, variantId: variant.id, visitorId, event: 'exposure', page: '/services' }) }).catch(() => undefined);
       } catch { /* experiments fail open to the control experience */ }
     };
     assign();
@@ -74,7 +74,7 @@ export const ServicesView: React.FC<ServicesViewProps> = () => {
     setSelectedService(service);
     const targetUrl = `/services?service=${service}#apply`;
     trackingService.trackServiceClick({ servicePrompt: service, targetUrl, ctaPosition: 'services-offer-card' });
-    if (experimentAssignment) fetch('/api/experiments/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...experimentAssignment, event: 'conversion', page: '/services' }) }).catch(() => undefined);
+    if (experimentAssignment) fetch('/api/experiment-event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...experimentAssignment, event: 'conversion', page: '/services' }) }).catch(() => undefined);
     window.setTimeout(() => document.getElementById('apply')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
   };
 

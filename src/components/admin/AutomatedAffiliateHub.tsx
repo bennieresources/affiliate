@@ -126,7 +126,7 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
     setIsLoadingDecision(true);
     try {
       const authHeaders = await getAuthHeaders();
-      const res = await fetch('/api/decision-engine/overview', { headers: { ...authHeaders } });
+      const res = await fetch('/api/decision-engine-overview', { headers: { ...authHeaders } });
       if (res.ok) {
         const data = await res.json();
         setDecisionReport(data);
@@ -142,7 +142,7 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
     setIsLoadingDecision(true);
     try {
       const authHeaders = await getAuthHeaders();
-      const res = await fetch('/api/decision-engine/evaluate', { method: 'POST', headers: { ...authHeaders } });
+      const res = await fetch('/api/decision-engine-evaluate', { method: 'POST', headers: { ...authHeaders } });
       if (res.ok) {
         const data = await res.json();
         setDecisionReport(data.report);
@@ -160,8 +160,8 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
     try {
       const authHeaders = await getAuthHeaders();
       const [gscRes, pinsRes] = await Promise.all([
-        fetch('/api/traffic/gsc-analysis', { headers: { ...authHeaders } }),
-        fetch('/api/traffic/pinterest-pins', { headers: { ...authHeaders } })
+        fetch('/api/traffic-gsc-analysis', { headers: { ...authHeaders } }),
+        fetch('/api/traffic-pinterest-pins', { headers: { ...authHeaders } })
       ]);
       if (gscRes.ok) {
         const gscData = await gscRes.json();
@@ -181,7 +181,7 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
   const generateBrief = async (kw: string) => {
     try {
       const authHeaders = await getAuthHeaders();
-      const res = await fetch('/api/traffic/content-brief', {
+      const res = await fetch('/api/traffic-content-brief', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeaders },
         body: JSON.stringify({ keyword: kw })
@@ -218,7 +218,7 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
       };
 
       const authHeaders = await getAuthHeaders();
-      const res = await fetch('/api/admin/test-conversion', {
+      const res = await fetch('/api/admin-test-conversion', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeaders },
         body: JSON.stringify(payload)
@@ -244,7 +244,7 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
     setIsTriggeringScheduler(true);
     try {
       const authHeaders = await getAuthHeaders();
-      const res = await fetch('/api/scheduler/trigger-manual', {
+      const res = await fetch('/api/scheduler-trigger-manual', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeaders }
       });
@@ -886,10 +886,10 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
                 </label>
                 <div className="flex items-center gap-2 bg-slate-950 p-2.5 rounded-xl border border-slate-800 font-mono text-[11px] text-purple-300">
                   <span className="truncate flex-1">
-                    {baseUrl}/api/webhooks/impact?program=printify&subid={'{subId}'}&amount={'{amount}'}&currency=USD&txid={'{actionId}'}
+                    {baseUrl}/api/webhook-impact?program=printify&subid={'{subId}'}&amount={'{amount}'}&currency=USD&txid={'{actionId}'}
                   </span>
                   <button
-                    onClick={() => copyToClipboard(`${baseUrl}/api/webhooks/impact?program=printify&subid={subId}&amount={amount}&currency=USD&txid={actionId}`, 'impact_webhook', 'Impact Postback')}
+                    onClick={() => copyToClipboard(`${baseUrl}/api/webhook-impact?program=printify&subid={subId}&amount={amount}&currency=USD&txid={actionId}`, 'impact_webhook', 'Impact Postback')}
                     className="p-1.5 text-slate-400 hover:text-white rounded hover:bg-slate-800 transition-colors"
                   >
                     {copiedKey === 'impact_webhook' ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
@@ -903,10 +903,10 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
                 </label>
                 <div className="flex items-center gap-2 bg-slate-950 p-2.5 rounded-xl border border-slate-800 font-mono text-[11px] text-purple-300">
                   <span className="truncate flex-1">
-                    {baseUrl}/api/webhooks/shareasale?program=leadpages&subid=!!affsub!!&amount=!!amount!!&txid=!!transid!!
+                    {baseUrl}/api/webhook-shareasale?program=leadpages&subid=!!affsub!!&amount=!!amount!!&txid=!!transid!!
                   </span>
                   <button
-                    onClick={() => copyToClipboard(`${baseUrl}/api/webhooks/shareasale?program=leadpages&subid=!!affsub!!&amount=!!amount!!&txid=!!transid!!`, 'sas_webhook', 'ShareASale Postback')}
+                    onClick={() => copyToClipboard(`${baseUrl}/api/webhook-shareasale?program=leadpages&subid=!!affsub!!&amount=!!amount!!&txid=!!transid!!`, 'sas_webhook', 'ShareASale Postback')}
                     className="p-1.5 text-slate-400 hover:text-white rounded hover:bg-slate-800 transition-colors"
                   >
                     {copiedKey === 'sas_webhook' ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
@@ -920,10 +920,10 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
                 </label>
                 <div className="flex items-center gap-2 bg-slate-950 p-2.5 rounded-xl border border-slate-800 font-mono text-[11px] text-indigo-300">
                   <span className="truncate flex-1">
-                    POST {baseUrl}/api/webhooks/conversion
+                    POST {baseUrl}/api/webhook-conversion
                   </span>
                   <button
-                    onClick={() => copyToClipboard(`${baseUrl}/api/webhooks/conversion`, 'generic_webhook', 'JSON Webhook')}
+                    onClick={() => copyToClipboard(`${baseUrl}/api/webhook-conversion`, 'generic_webhook', 'JSON Webhook')}
                     className="p-1.5 text-slate-400 hover:text-white rounded hover:bg-slate-800 transition-colors"
                   >
                     {copiedKey === 'generic_webhook' ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}

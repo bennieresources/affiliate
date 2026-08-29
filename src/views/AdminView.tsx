@@ -196,7 +196,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
   };
 
   const updateApplication = async (id: string, changes: Record<string, unknown>) => {
-    const response = await fetch(`/api/service-applications/${encodeURIComponent(id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify(changes) });
+    const response = await fetch('/api/service-application-update', { method: 'PATCH', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify({ id, ...changes }) });
     if (!response.ok) return showToast('Could not update application', 'error');
     setServiceApplications((items) => items.map((item) => item.id === id ? { ...item, ...changes } : item));
     showToast('Pipeline updated');
@@ -2844,11 +2844,11 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono text-slate-400">
                       <div className="flex items-center justify-between p-2 rounded bg-slate-900 border border-slate-800">
-                        <span className="truncate mr-2">/api/webhooks/impact</span>
+                        <span className="truncate mr-2">/api/webhook-impact</span>
                         <button
                           type="button"
                           onClick={() => {
-                            navigator.clipboard.writeText(`${settings.publicUrl || 'https://resources.bennietay.com'}/api/webhooks/impact`);
+                            navigator.clipboard.writeText(`${settings.publicUrl || 'https://resources.bennietay.com'}/api/webhook-impact`);
                             showToast('Impact webhook URL copied!');
                           }}
                           className="text-indigo-400 hover:text-indigo-300 p-1 cursor-pointer"
@@ -2858,11 +2858,11 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                         </button>
                       </div>
                       <div className="flex items-center justify-between p-2 rounded bg-slate-900 border border-slate-800">
-                        <span className="truncate mr-2">/api/webhooks/shareasale</span>
+                        <span className="truncate mr-2">/api/webhook-shareasale</span>
                         <button
                           type="button"
                           onClick={() => {
-                            navigator.clipboard.writeText(`${settings.publicUrl || 'https://resources.bennietay.com'}/api/webhooks/shareasale`);
+                            navigator.clipboard.writeText(`${settings.publicUrl || 'https://resources.bennietay.com'}/api/webhook-shareasale`);
                             showToast('ShareASale webhook URL copied!');
                           }}
                           className="text-indigo-400 hover:text-indigo-300 p-1 cursor-pointer"
@@ -2872,11 +2872,11 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                         </button>
                       </div>
                       <div className="flex items-center justify-between p-2 rounded bg-slate-900 border border-slate-800">
-                        <span className="truncate mr-2">/api/webhooks/cj</span>
+                        <span className="truncate mr-2">/api/webhook-cj</span>
                         <button
                           type="button"
                           onClick={() => {
-                            navigator.clipboard.writeText(`${settings.publicUrl || 'https://resources.bennietay.com'}/api/webhooks/cj`);
+                            navigator.clipboard.writeText(`${settings.publicUrl || 'https://resources.bennietay.com'}/api/webhook-cj`);
                             showToast('CJ webhook URL copied!');
                           }}
                           className="text-indigo-400 hover:text-indigo-300 p-1 cursor-pointer"
