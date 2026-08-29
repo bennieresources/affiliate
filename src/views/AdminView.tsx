@@ -207,6 +207,12 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
   const analyticsSummary = useMemo(() => {
     const totalClicks = clickEvents.length;
     const affiliateClicks = clickEvents.filter(c => c.isAffiliate).length;
+    const leadsCaptured = leads.length;
+    const confirmedCommissions = commissions.filter(c => c.status === 'approved' || c.status === 'paid');
+    const pendingCommissions = commissions.filter(c => c.status === 'pending');
+    const confirmedRevenue = confirmedCommissions.reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
+    const pendingRevenue = pendingCommissions.reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
+    const conversions = confirmedCommissions.length;
     
     const clicksByTool: Record<string, number> = {};
     const clicksByPlacement: Record<string, number> = {};
@@ -229,6 +235,12 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
     return {
       totalClicks,
       affiliateClicks,
+      leadsCaptured,
+      conversions,
+      confirmedRevenue,
+      pendingRevenue,
+      revenuePerAffiliateClick: affiliateClicks > 0 ? confirmedRevenue / affiliateClicks : 0,
+      revenuePerLead: leadsCaptured > 0 ? confirmedRevenue / leadsCaptured : 0,
       topTools,
       topPlacements,
       ctr,
@@ -965,13 +977,13 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                 </div>
               </div>
 
-              {/* 4 Stat Cards */}
+              {/* Revenue operating metrics */}
               <div className="bg-amber-500/10 border border-amber-500/20 p-3 rounded-xl mb-4">
                 <p className="text-amber-200/80 text-[11px] font-medium">
-                  <span className="font-bold text-amber-400">Note:</span> Analytics data shown here is local telemetry stored via localStorage and represents actual tracked interactions.
+                  <span className="font-bold text-amber-400">Operator note:</span> Revenue is counted only from approved or paid commissions. Pending commissions remain visible separately so growth decisions use cash-realistic numbers.
                 </p>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div className="p-5 bg-slate-900 border border-slate-800 rounded-2xl">
                   <div className="flex items-center justify-between text-slate-400 mb-2">
                     <span className="text-xs font-semibold">Total Clicks</span>
@@ -1003,6 +1015,33 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                     {(Object.values(tools) as ToolConfig[]).filter(t => t.isAffiliate).length}
                   </div>
                   <span className="text-[11px] text-slate-500 mt-1 block">Of {Object.keys(tools).length} total tools</span>
+                </div>
+
+                <div className="p-5 bg-slate-900 border border-slate-800 rounded-2xl">
+                  <div className="flex items-center justify-between text-slate-400 mb-2">
+                    <span className="text-xs font-semibold">Captured Leads</span>
+                    <Users className="w-4 h-4 text-cyan-400" />
+                  </div>
+                  <div className="text-2xl font-black text-white font-mono">{analyticsSummary.leadsCaptured}</div>
+                  <span className="text-[11px] text-slate-500 mt-1 block">Owned audience, not rented traffic</span>
+                </div>
+
+                <div className="p-5 bg-slate-900 border border-slate-800 rounded-2xl">
+                  <div className="flex items-center justify-between text-slate-400 mb-2">
+                    <span className="text-xs font-semibold">Confirmed Revenue</span>
+                    <DollarSign className="w-4 h-4 text-emerald-400" />
+                  </div>
+                  <div className="text-2xl font-black text-emerald-400 font-mono">${analyticsSummary.confirmedRevenue.toFixed(2)}</div>
+                  <span className="text-[11px] text-slate-500 mt-1 block">{analyticsSummary.conversions} approved/paid conversions</span>
+                </div>
+
+                <div className="p-5 bg-slate-900 border border-slate-800 rounded-2xl">
+                  <div className="flex items-center justify-between text-slate-400 mb-2">
+                    <span className="text-xs font-semibold">Revenue / Affiliate Click</span>
+                    <TrendingUp className="w-4 h-4 text-violet-400" />
+                  </div>
+                  <div className="text-2xl font-black text-violet-300 font-mono">${analyticsSummary.revenuePerAffiliateClick.toFixed(2)}</div>
+                  <span className="text-[11px] text-slate-500 mt-1 block">Pending: ${analyticsSummary.pendingRevenue.toFixed(2)}</span>
                 </div>
               </div>
 
