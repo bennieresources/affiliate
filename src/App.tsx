@@ -22,6 +22,7 @@ import { NotFoundView } from './views/NotFoundView';
 import { AdminView } from './views/AdminView';
 import { ProgramLandingPageView } from './views/ProgramLandingPageView';
 import { ToolsDirectoryView } from './views/ToolsDirectoryView';
+import { ServicesView } from './views/ServicesView';
 import { adminDataService } from './services/adminDataService';
 import { getGuideBySlug as getBuiltInGuide, getCaseStudyBySlug } from './data/guidesData';
 import { getProgramConfig } from './services/programService';
@@ -179,6 +180,10 @@ export default function App() {
     // 2. Tools & Programs Directory
     if (path === '/tools' || path === '/programs' || path === '/software') {
       return <ToolsDirectoryView onNavigate={navigate} />;
+    }
+
+    if (path === '/services') {
+      return <ServicesView onNavigate={navigate} />;
     }
 
     // 3. Dedicated Affiliate Program Landing Pages (/printify, /canva, /etsy, /placeit, /erank, /shopify)

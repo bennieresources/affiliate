@@ -65,6 +65,13 @@ const pages = [
     canonical: 'https://resources.bennietay.com/tools'
   },
   {
+    path: 'services',
+    title: 'Done-for-You Website, Funnel & SEO Services | Bennie Tay Resources',
+    description: 'Fixed-scope website, ecommerce, landing page, and SEO implementation services for creators and small businesses.',
+    ogImage: 'https://resources.bennietay.com/og-image.png',
+    canonical: 'https://resources.bennietay.com/services'
+  },
+  {
     path: 'guides',
     title: 'Guides & Tested Tutorials | Bennie Tay Resources',
     description: 'Comprehensive, step-by-step guides on print on demand, Etsy store operations, creator business models, and margin optimization.',
