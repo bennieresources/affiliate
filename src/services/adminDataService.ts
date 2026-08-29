@@ -84,6 +84,19 @@ export const defaultLeadMagnets: LeadMagnetItem[] = [
     downloadUrl: 'https://resources.bennietay.com/downloads/ecommerce-margin-calculator.xlsx',
     associatedAffiliateProgram: 'shopify',
     sequenceId: 'default-welcome-sequence'
+  },
+  {
+    id: 'website-stack-blueprint',
+    title: 'Website Stack & Domain Launch Blueprint',
+    tagline: 'Launch a maintainable website without hidden infrastructure surprises',
+    description: 'A printable checklist for domain, hosting, DNS, business email, analytics, backups, security, and renewal costs.',
+    badge: 'Blueprint',
+    format: 'Printable Web Guide',
+    pages: 12,
+    features: ['Domain and hosting scorecard', 'DNS and business email checklist', 'Analytics and security launch checks'],
+    downloadUrl: '/downloads/website-stack-blueprint.html',
+    associatedAffiliateProgram: 'bluehost',
+    sequenceId: 'website-nurture'
   }
 ];
 

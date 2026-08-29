@@ -16,6 +16,8 @@ interface LocalDataSchema {
   suppressions: Record<string, any>;
   decisionSnapshots: any[];
   experiments: any[];
+  serviceApplications: any[];
+  contentQueue: any[];
 }
 
 const DATA_FILE_PATH = path.join(process.cwd(), '.server_data_store.json');
@@ -27,7 +29,7 @@ const DEFAULT_LEAD_MAGNETS = [
     tagline: '10-step zero-to-first-sale blueprint for Etsy & Shopify POD stores',
     description: 'Avoid supplier delays and low-margin traps. Itemized supplier vetting questions, sizing charts, mockup standards, and pricing formulas.',
     badge: 'FREE PDF',
-    format: 'PDF Guide',
+    format: 'Printable Web Guide',
     pages: 14,
     features: ['Provider vetting checklist', 'Etsy SEO tag formula', 'Sample order quality scorecard', 'Margin calculation worksheet'],
     isPrimary: true,
@@ -64,6 +66,21 @@ const DEFAULT_LEAD_MAGNETS = [
     downloadUrl: '/downloads/affiliate-conversion-toolkit.pdf',
     associatedAffiliateProgram: 'leadpages',
     sequenceId: 'leadpages-nurture',
+    status: 'active'
+  },
+  {
+    id: 'website-stack-blueprint',
+    title: 'Website Stack & Domain Launch Blueprint',
+    tagline: 'A practical domain, hosting, analytics, security, and launch checklist',
+    description: 'Choose a maintainable website stack, avoid hidden renewal costs, and launch with tracking, backups, email, and security configured correctly.',
+    badge: 'FREE BLUEPRINT',
+    format: 'PDF Guide',
+    pages: 12,
+    features: ['Domain and hosting scorecard', 'DNS and email checklist', 'Analytics launch checklist', 'Renewal-cost planner'],
+    isPrimary: false,
+    downloadUrl: '/downloads/website-stack-blueprint.html',
+    associatedAffiliateProgram: 'bluehost',
+    sequenceId: 'website-nurture',
     status: 'active'
   }
 ];
@@ -106,6 +123,21 @@ const DEFAULT_SEQUENCES = [
         emailContent: `<p>Hi {{name}},</p><p>By now, you have the checklist and know how to filter providers. The next step is publishing your first 5 core listings.</p><p>Connect Printify directly to Etsy or Shopify in under 3 minutes with zero upfront inventory costs:</p><p style="margin: 24px 0;"><a href="{{affiliate_url}}" style="display:inline-block;padding:12px 24px;background-color:#10b981;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:700;">Claim Free Printify Account & Publish Products</a></p><p>If you have any questions along the way, simply reply to this email.</p><p>Bennie Tay</p>`,
         ctaLabel: 'Launch on Printify',
         affiliateProgram: 'printify'
+      },
+      {
+        delayDays: 8,
+        stepType: 'service_offer',
+        subject: 'Want your first five products and storefront launched for you?',
+        emailContent: `<p>Hi {{name}},</p><p>If supplier setup, product workflow, and storefront details are slowing you down, the Store Launch Sprint turns the plan into a working launch foundation.</p><p><a href="/services?service=ecommerce-setup">Apply for the Store Launch Sprint</a></p><p>Bennie Tay</p>`,
+        ctaLabel: 'Apply for the sprint'
+      },
+      {
+        delayDays: 12,
+        stepType: 'education',
+        subject: 'Your next POD milestone: validate before you scale',
+        emailContent: `<p>Hi {{name}},</p><p>Before adding more products, validate one niche, five listings, sample quality, and contribution margin. Scale only after those numbers hold.</p><p><a href="{{affiliate_url}}">Review your Printify workflow</a></p><p>Bennie Tay</p>`,
+        ctaLabel: 'Review the workflow',
+        affiliateProgram: 'printify'
       }
     ]
   },
@@ -138,6 +170,21 @@ const DEFAULT_SEQUENCES = [
         emailContent: `<p>Hi {{name}},</p><p>To turn store visitors into paying buyers, keep your app stack lean and fast. Here are the 3 essentials:</p><ol><li>Direct POD Integration (Printify / Printful)</li><li>Speed-optimized Review App (Loox or Judge.me)</li><li>Abandoned Checkout Recovery Email Flow</li></ol><p>Ready to set up your store?</p><p style="margin: 24px 0;"><a href="{{affiliate_url}}" style="display:inline-block;padding:12px 24px;background-color:#10b981;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:700;">Build Your Shopify Store Now</a></p><p>Bennie Tay</p>`,
         ctaLabel: 'Get Started with Shopify',
         affiliateProgram: 'shopify'
+      },
+      {
+        delayDays: 8,
+        stepType: 'service_offer',
+        subject: 'Need your storefront and tracking implemented?',
+        emailContent: `<p>Hi {{name}},</p><p>The Store Launch Sprint is for founders who want the storefront, product workflow, measurement, and launch checklist implemented as one fixed scope.</p><p><a href="/services?service=ecommerce-setup">Apply for a Store Launch Sprint</a></p><p>Bennie Tay</p>`,
+        ctaLabel: 'Apply for the sprint'
+      },
+      {
+        delayDays: 12,
+        stepType: 'education',
+        subject: 'The store metric to review before buying more traffic',
+        emailContent: `<p>Hi {{name}},</p><p>Review contribution margin after fees, shipping, discounts, and expected refunds. Revenue growth without this number can make cash flow worse.</p><p><a href="{{affiliate_url}}">Review the Shopify setup</a></p><p>Bennie Tay</p>`,
+        ctaLabel: 'Review Shopify',
+        affiliateProgram: 'shopify'
       }
     ]
   },
@@ -162,7 +209,33 @@ const DEFAULT_SEQUENCES = [
         emailContent: `<p>Hi {{name}},</p><p>Most landing pages fail because visitors cannot tell what they are getting in the first 3 seconds.</p><p>Every winning squeeze page requires:</p><ul><li>Direct outcome-oriented H1 headline</li><li>3 high-contrast benefit bullet points</li><li>Visual mockup asset display</li><li>Single-field email capture form</li><li>Clear, reassuring privacy statement</li></ul><p>We build our high-converting lead pages using Leadpages for rapid publishing and fast mobile load times:</p><p style="margin: 24px 0;"><a href="{{affiliate_url}}" style="display:inline-block;padding:12px 24px;background-color:#4f46e5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:700;">Test Leadpages Free for 14 Days</a></p><p>Bennie Tay</p>`,
         ctaLabel: 'Try Leadpages Free',
         affiliateProgram: 'leadpages'
+      },
+      {
+        delayDays: 6,
+        stepType: 'case_study',
+        subject: 'The conversion leak most landing pages miss',
+        emailContent: `<p>Hi {{name}},</p><p>A page can look polished and still lose buyers when its promise, proof, and next step do not match. Audit those three elements before adding more traffic.</p><p>If you want the page rebuilt and tracked for you, see the fixed-scope Landing Page Conversion Sprint.</p><p><a href="/services?service=landing-pages">Review the conversion sprint</a></p><p>Bennie Tay</p>`,
+        ctaLabel: 'Review the sprint'
+      },
+      {
+        delayDays: 12,
+        stepType: 'service_offer',
+        subject: 'Want a focused conversion plan for your offer?',
+        emailContent: `<p>Hi {{name}},</p><p>If traffic is arriving but leads or sales are inconsistent, I can map the highest-leverage fixes and implement the page in a fixed-scope sprint.</p><p><a href="/services?service=landing-pages">Apply for a Landing Page Conversion Sprint</a></p><p>Bennie Tay</p>`,
+        ctaLabel: 'Apply for a sprint'
       }
+    ]
+  },
+  {
+    id: 'website-nurture',
+    name: 'Website Infrastructure & Launch Sequence',
+    associatedAffiliateProgram: 'bluehost',
+    isActive: true,
+    steps: [
+      { delayDays: 0, stepType: 'lead_magnet_delivery', subject: 'Your Website Stack Blueprint is ready', emailContent: `<p>Hi {{name}},</p><p>Your printable website launch blueprint is ready:</p><p><a href="{{download_url}}">Open the blueprint</a></p><p>Use it to compare total renewal cost, email, backups, analytics, and security—not just the introductory hosting price.</p><p>Bennie Tay</p>`, ctaLabel: 'Open blueprint', affiliateProgram: 'bluehost' },
+      { delayDays: 3, stepType: 'education', subject: 'Domain, hosting and email: the clean setup order', emailContent: `<p>Hi {{name}},</p><p>Register the domain, choose hosting for the actual workload, configure DNS, then authenticate business email before launch. This prevents most migration and deliverability problems.</p><p><a href="{{affiliate_url}}">Compare the recommended website stack</a></p><p>Bennie Tay</p>`, ctaLabel: 'Compare the stack', affiliateProgram: 'bluehost' },
+      { delayDays: 7, stepType: 'education', subject: 'The five checks to run before publishing', emailContent: `<p>Hi {{name}},</p><p>Before launch, verify mobile speed, analytics events, forms, backups, and search indexing. One missed check can make a good site impossible to measure.</p><p><a href="/services?service=seo-audit">See the SEO & Funnel Audit</a></p><p>Bennie Tay</p>`, ctaLabel: 'Review the audit' },
+      { delayDays: 12, stepType: 'service_offer', subject: 'Need the website implemented for you?', emailContent: `<p>Hi {{name}},</p><p>If you want the stack, tracking, and conversion foundation implemented without weeks of setup, apply for a fixed-scope sprint.</p><p><a href="/services?service=ecommerce-setup">Apply for a Store Launch Sprint</a></p><p>Bennie Tay</p>`, ctaLabel: 'Apply for a sprint' }
     ]
   }
 ];
@@ -196,6 +269,8 @@ class ServerDataStore {
       smtpFrom: 'Bennie Tay <hello@bennietay.com>',
       emailFromName: 'Bennie Tay',
       adminNotifyEmail: 'bennietayhanhau@gmail.com'
+      ,weeklyNewsletterEnabled: true
+      ,operatorDigestEnabled: true
     },
     tools: {},
     guides: [],
@@ -209,6 +284,8 @@ class ServerDataStore {
     suppressions: {},
     decisionSnapshots: [],
     experiments: []
+    ,serviceApplications: []
+    ,contentQueue: []
   };
 
   private isLoaded = false;
@@ -266,8 +343,20 @@ class ServerDataStore {
           if (raw.settings && Object.keys(raw.settings).length > 0) this.data.settings = { ...this.data.settings, ...raw.settings };
           if (raw.tools) this.data.tools = { ...this.data.tools, ...raw.tools };
           if (raw.guides) this.data.guides = raw.guides;
-          if (raw.leadMagnets) this.data.leadMagnets = raw.leadMagnets;
-          if (raw.sequences) this.data.sequences = raw.sequences;
+          if (raw.leadMagnets) {
+            const defaults = new Map(DEFAULT_LEAD_MAGNETS.map((item) => [item.id, item]));
+            raw.leadMagnets.forEach((item: any) => defaults.set(item.id, { ...(defaults.get(item.id) || {}), ...item }));
+            this.data.leadMagnets = Array.from(defaults.values());
+          }
+          if (raw.sequences) {
+            const stored = new Map(raw.sequences.map((item: any) => [item.id, item]));
+            this.data.sequences = DEFAULT_SEQUENCES.map((fallback: any) => {
+              const custom: any = stored.get(fallback.id);
+              if (!custom) return fallback;
+              return { ...fallback, ...custom, steps: (custom.steps?.length || 0) >= fallback.steps.length ? custom.steps : fallback.steps };
+            });
+            raw.sequences.filter((item: any) => !DEFAULT_SEQUENCES.some((fallback: any) => fallback.id === item.id)).forEach((item: any) => this.data.sequences.push(item));
+          }
         }
       } catch (err: any) {
         this.warnFirestoreNotice(err, 'getAdminSettings');
@@ -361,6 +450,62 @@ class ServerDataStore {
       }
     }
     return record;
+  }
+
+  public async saveServiceApplication(db: any, application: any) {
+    const record = {
+      id: `svc_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+      ...application,
+      status: application.status || 'new',
+      estimatedValue: Number(application.estimatedValue) || 0,
+      collectedRevenue: Number(application.collectedRevenue) || 0,
+      deliveryHours: Number(application.deliveryHours) || 0,
+      createdAt: application.createdAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    this.data.serviceApplications.unshift(record);
+    this.scheduleSave();
+    if (db) {
+      try { await db.collection('service_applications').doc(record.id).set(record); }
+      catch (err: any) { this.warnFirestoreNotice(err, 'saveServiceApplication'); }
+    }
+    return record;
+  }
+
+  public async updateServiceApplication(db: any, id: string, changes: any) {
+    const index = this.data.serviceApplications.findIndex((item) => item.id === id);
+    const updated = { ...(index >= 0 ? this.data.serviceApplications[index] : { id }), ...changes, updatedAt: new Date().toISOString() };
+    if (index >= 0) this.data.serviceApplications[index] = updated;
+    else this.data.serviceApplications.unshift(updated);
+    this.scheduleSave();
+    if (db) {
+      try { await db.collection('service_applications').doc(id).set(updated, { merge: true }); }
+      catch (err: any) { this.warnFirestoreNotice(err, 'updateServiceApplication'); }
+    }
+    return updated;
+  }
+
+  public async ensureWeeklyContentQueue(db: any) {
+    const now = new Date();
+    const monday = new Date(now);
+    monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+    const weekKey = monday.toISOString().slice(0, 10);
+    const existing = this.data.contentQueue.filter((item) => item.weekKey === weekKey);
+    if (existing.length >= 2) return existing;
+    const topics = [
+      { channel: 'seo', title: 'Answer one high-intent buyer comparison', objective: 'Rank for a commercial comparison and route readers to the best-fit program.' },
+      { channel: 'pinterest', title: 'Publish one visual checklist or calculator lesson', objective: 'Create a saveable asset that drives qualified traffic to a lead magnet.' }
+    ];
+    const created = topics.slice(existing.length).map((topic, index) => ({ id: `content_${weekKey}_${index + existing.length + 1}`, weekKey, status: 'planned', approvalRequired: true, dueAt: new Date(monday.getTime() + (index + 2) * 86400000).toISOString(), ...topic }));
+    this.data.contentQueue.unshift(...created);
+    this.scheduleSave();
+    if (db) {
+      for (const item of created) {
+        try { await db.collection('content_queue').doc(item.id).set(item, { merge: true }); }
+        catch (err: any) { this.warnFirestoreNotice(err, 'ensureWeeklyContentQueue'); }
+      }
+    }
+    return [...existing, ...created];
   }
 
   // Leads
@@ -464,14 +609,22 @@ class ServerDataStore {
     let clicksList = Object.values(this.data.clicks);
     let commsList = Object.values(this.data.commissions);
     let viewsList = [...this.data.pageviews];
+    let serviceApplications = [...this.data.serviceApplications];
+    let contentQueue = [...this.data.contentQueue];
+    let emailEvents: any[] = [];
+    let automationRuns: any[] = [];
 
     if (db) {
       try {
-        const [leadsSnap, commSnap, clicksSnap, viewsSnap] = await Promise.allSettled([
+        const [leadsSnap, commSnap, clicksSnap, viewsSnap, serviceSnap, contentSnap, emailSnap, automationSnap] = await Promise.allSettled([
           db.collection('leads').orderBy('createdAt', 'desc').limit(100).get(),
           db.collection('commissions').orderBy('timestamp', 'desc').limit(100).get(),
           db.collection('tracking_clicks').orderBy('serverTimestamp', 'desc').limit(100).get(),
           db.collection('tracking_pageviews').orderBy('serverTimestamp', 'desc').limit(100).get(),
+          db.collection('service_applications').orderBy('createdAt', 'desc').limit(100).get(),
+          db.collection('content_queue').orderBy('dueAt', 'desc').limit(50).get(),
+          db.collection('email_events').orderBy('createdAt', 'desc').limit(500).get(),
+          db.collection('automation_runs').orderBy('completedAt', 'desc').limit(50).get(),
         ]);
 
         if (leadsSnap.status === 'fulfilled') {
@@ -494,6 +647,10 @@ class ServerDataStore {
           viewsSnap.value.forEach((d: any) => dbViews.push({ id: d.id, ...d.data() }));
           if (dbViews.length > 0) viewsList = dbViews;
         }
+        if (serviceSnap.status === 'fulfilled') serviceApplications = serviceSnap.value.docs.map((d: any) => ({ id: d.id, ...d.data() }));
+        if (contentSnap.status === 'fulfilled') contentQueue = contentSnap.value.docs.map((d: any) => ({ id: d.id, ...d.data() }));
+        if (emailSnap.status === 'fulfilled') emailEvents = emailSnap.value.docs.map((d: any) => ({ id: d.id, ...d.data() }));
+        if (automationSnap.status === 'fulfilled') automationRuns = automationSnap.value.docs.map((d: any) => ({ id: d.id, ...d.data() }));
       } catch (err: any) {
         this.warnFirestoreNotice(err, 'getFullAdminData');
       }
@@ -508,7 +665,11 @@ class ServerDataStore {
       leads: leadsList,
       commissions: commsList,
       clicks: clicksList,
-      pageviews: viewsList
+      pageviews: viewsList,
+      serviceApplications,
+      contentQueue
+      ,emailEvents
+      ,automationRuns
     };
   }
 

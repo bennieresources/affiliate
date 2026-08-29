@@ -12,6 +12,7 @@ interface StickyProgramCTAProps {
 export const StickyProgramCTA: React.FC<StickyProgramCTAProps> = ({ program }) => {
   const [isVisible, setIsVisible] = useState(false);
   const [isDismissed, setIsDismissed] = useState(false);
+  const [isLeadFormVisible, setIsLeadFormVisible] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -27,6 +28,14 @@ export const StickyProgramCTA: React.FC<StickyProgramCTAProps> = ({ program }) =
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, [isDismissed]);
+
+  useEffect(() => {
+    const targets = Array.from(document.querySelectorAll('[data-lead-magnet="true"]'));
+    if (!targets.length) return;
+    const observer = new IntersectionObserver((entries) => setIsLeadFormVisible(entries.some((entry) => entry.isIntersecting)), { threshold: 0.15 });
+    targets.forEach((target) => observer.observe(target));
+    return () => observer.disconnect();
+  }, []);
 
   if (isDismissed) return null;
 
@@ -45,7 +54,7 @@ export const StickyProgramCTA: React.FC<StickyProgramCTAProps> = ({ program }) =
 
   return (
     <AnimatePresence>
-      {isVisible && (
+      {isVisible && !isLeadFormVisible && (
         <motion.div
           initial={{ y: 80, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}

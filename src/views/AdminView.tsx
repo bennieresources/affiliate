@@ -51,7 +51,7 @@ import {
   EyeOff
 } from 'lucide-react';
 import { ToolConfig, GuideArticle, ClickTrackingEvent, CategoryId, LeadSubscriber, LeadMagnetItem, CommissionEntry, Sequence } from '../types';
-import { adminDataService, SiteSettings } from '../services/adminDataService';
+import { adminDataService, getAuthHeaders, SiteSettings } from '../services/adminDataService';
 import { LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
 import { SeoHead } from '../components/common/SeoHead';
 import { getAllPrograms } from '../services/programService';
@@ -61,7 +61,7 @@ interface AdminViewProps {
   onNavigate: (path: string) => void;
 }
 
-type AdminTab = 'overview' | 'automated' | 'programs' | 'affiliates' | 'leads' | 'sequences' | 'cms' | 'analytics' | 'traffic' | 'commissions' | 'settings' | 'email';
+type AdminTab = 'overview' | 'automated' | 'programs' | 'affiliates' | 'leads' | 'pipeline' | 'sequences' | 'cms' | 'analytics' | 'traffic' | 'commissions' | 'settings' | 'email';
 
 export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
   // Navigation & UI State
@@ -78,6 +78,10 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
   const [commissions, setCommissions] = useState<CommissionEntry[]>([]);
   const [leadMagnets, setLeadMagnets] = useState<LeadMagnetItem[]>([]);
   const [sequences, setSequences] = useState<Sequence[]>([]);
+  const [serviceApplications, setServiceApplications] = useState<any[]>([]);
+  const [contentQueue, setContentQueue] = useState<any[]>([]);
+  const [emailEvents, setEmailEvents] = useState<any[]>([]);
+  const [automationRuns, setAutomationRuns] = useState<any[]>([]);
   const [isSequenceModalOpen, setIsSequenceModalOpen] = useState(false);
   const [editingSequence, setEditingSequence] = useState<Sequence | null>(null);
   const [isMagnetModalOpen, setIsMagnetModalOpen] = useState(false);
@@ -181,10 +185,21 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
         }
         if (data.sequences) setSequences(data.sequences);
         if (data.settings) setSettings(data.settings);
+        if (data.serviceApplications) setServiceApplications(data.serviceApplications);
+        if (data.contentQueue) setContentQueue(data.contentQueue);
+        if (data.emailEvents) setEmailEvents(data.emailEvents);
+        if (data.automationRuns) setAutomationRuns(data.automationRuns);
       }
     } catch (e) {
       console.error('Failed to load admin data', e);
     }
+  };
+
+  const updateApplication = async (id: string, changes: Record<string, unknown>) => {
+    const response = await fetch(`/api/service-applications/${encodeURIComponent(id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify(changes) });
+    if (!response.ok) return showToast('Could not update application', 'error');
+    setServiceApplications((items) => items.map((item) => item.id === id ? { ...item, ...changes } : item));
+    showToast('Pipeline updated');
   };
 
   useEffect(() => {
@@ -858,6 +873,14 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
             </button>
 
             <button
+              onClick={() => setActiveTab('pipeline')}
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === 'pipeline' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'}`}
+            >
+              <div className="flex items-center gap-3"><Target className="w-4 h-4" /><span>Service Pipeline</span></div>
+              <span className="px-2 py-0.5 rounded-full text-[10px] bg-violet-950 text-violet-300 border border-violet-800 font-mono">{serviceApplications.length}</span>
+            </button>
+
+            <button
               onClick={() => setActiveTab('cms')}
               className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 activeTab === 'cms'
@@ -1254,6 +1277,42 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
           {/* =====================================================================
               TAB: EMAIL LEADS & SUBSCRIBERS
               ===================================================================== */}
+          {activeTab === 'pipeline' && (
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
+              <div><h2 className="text-xl font-black text-white">Service revenue pipeline</h2><p className="text-xs text-slate-400 mt-1">Move enquiries through qualification, sales, delivery, and completion. Values feed the operating view.</p></div>
+              <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                {[
+                  ['Applications', serviceApplications.length],
+                  ['Booked', serviceApplications.filter((item) => item.status === 'booked').length],
+                  ['Won', serviceApplications.filter((item) => ['won', 'delivering', 'completed'].includes(item.status)).length],
+                  ['Close rate', `${serviceApplications.length ? Math.round((serviceApplications.filter((item) => ['won', 'delivering', 'completed'].includes(item.status)).length / serviceApplications.length) * 100) : 0}%`],
+                  ['Pipeline value', `$${serviceApplications.filter((item) => !['lost', 'completed'].includes(item.status)).reduce((sum, item) => sum + (Number(item.estimatedValue) || 0), 0).toLocaleString()}`],
+                  ['Collected', `$${serviceApplications.reduce((sum, item) => sum + (Number(item.collectedRevenue) || 0), 0).toLocaleString()}`],
+                  ['Delivery hours', serviceApplications.reduce((sum, item) => sum + (Number(item.deliveryHours) || 0), 0)]
+                ].map(([label, value]) => <div key={String(label)} className="rounded-2xl border border-slate-800 bg-slate-900 p-4"><p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">{label}</p><p className="text-2xl font-black text-white mt-2">{value}</p></div>)}
+              </div>
+              <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                {[
+                  ['Email deliveries', emailEvents.filter((item) => item.event === 'delivered').length],
+                  ['Email opens', emailEvents.filter((item) => item.event === 'open').length],
+                  ['Email clicks', emailEvents.filter((item) => item.event === 'click').length],
+                  ['Automation runs', automationRuns.length]
+                ].map(([label, value]) => <div key={String(label)} className="rounded-2xl border border-slate-800 bg-slate-900 p-4"><p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">{label}</p><p className="text-2xl font-black text-white mt-2">{value}</p></div>)}
+              </div>
+              <div className="rounded-2xl border border-slate-800 bg-slate-900 overflow-hidden">
+                {serviceApplications.length === 0 ? <p className="p-8 text-sm text-slate-400">No applications yet. The form is live at <a href="/services#apply" className="text-indigo-400">/services#apply</a>.</p> : serviceApplications.map((item) => (
+                  <div key={item.id} className="p-5 border-b border-slate-800 last:border-0 grid lg:grid-cols-12 gap-4 items-start">
+                    <div className="lg:col-span-4"><p className="text-sm font-bold text-white">{item.name}</p><a href={`mailto:${item.email}`} className="text-xs text-indigo-400">{item.email}</a><p className="text-xs text-slate-500 mt-1">{item.business || 'No business name'} · {item.service}</p></div>
+                    <p className="lg:col-span-4 text-xs text-slate-300 leading-relaxed line-clamp-3">{item.goal}</p>
+                    <div className="lg:col-span-2"><label className="text-[10px] text-slate-500 uppercase font-bold">Status</label><select value={item.status || 'new'} onChange={(e) => updateApplication(item.id, { status: e.target.value })} className="mt-1 w-full rounded-lg bg-slate-800 border border-slate-700 px-2 py-2 text-xs text-white">{['new', 'qualified', 'booked', 'won', 'lost', 'delivering', 'completed'].map((status) => <option key={status}>{status}</option>)}</select></div>
+                    <div className="lg:col-span-2 space-y-2"><label className="text-[10px] text-slate-500 uppercase font-bold">Value / collected / hours</label><input aria-label="Estimated project value" type="number" defaultValue={item.estimatedValue || 0} onBlur={(e) => updateApplication(item.id, { estimatedValue: Number(e.target.value) })} className="w-full rounded-lg bg-slate-800 border border-slate-700 px-2 py-2 text-xs text-white" /><div className="grid grid-cols-2 gap-1"><input aria-label="Collected service revenue" title="Collected revenue" type="number" defaultValue={item.collectedRevenue || 0} onBlur={(e) => updateApplication(item.id, { collectedRevenue: Number(e.target.value) })} className="w-full rounded-lg bg-slate-800 border border-slate-700 px-2 py-2 text-xs text-white" /><input aria-label="Delivery hours" title="Delivery hours" type="number" defaultValue={item.deliveryHours || 0} onBlur={(e) => updateApplication(item.id, { deliveryHours: Number(e.target.value) })} className="w-full rounded-lg bg-slate-800 border border-slate-700 px-2 py-2 text-xs text-white" /></div></div>
+                  </div>
+                ))}
+              </div>
+              <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5"><p className="text-sm font-bold text-white">This week’s content queue</p><div className="mt-3 space-y-2">{contentQueue.length ? contentQueue.slice(0, 4).map((item) => <div key={item.id} className="flex justify-between gap-3 text-xs"><span className="text-slate-300">{item.title}</span><span className="text-amber-400">{item.status} · approval required</span></div>) : <p className="text-xs text-slate-500">The scheduler creates two approval-ready content tasks each week.</p>}</div></div>
+            </motion.div>
+          )}
+
           {activeTab === 'leads' && (
             <div className="space-y-6">
               

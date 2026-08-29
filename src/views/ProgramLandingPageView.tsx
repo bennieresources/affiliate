@@ -79,7 +79,7 @@ export const ProgramLandingPageView: React.FC<ProgramLandingPageViewProps> = ({
       {/* 11. Lead Magnet Opt-In: POD Launch & Profit Checklist */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
         <LeadMagnetCTA
-          resourceId={program.categorySlug === 'ecommerce' ? 'ecommerce-profit-calculator-sheet' : 'pod-launch-checklist'}
+          resourceId={program.categorySlug === 'ecommerce' ? 'ecommerce-profit-calculator-sheet' : program.categorySlug === 'website-tools' ? 'website-stack-blueprint' : program.categorySlug === 'creator-tools' ? 'affiliate-conversion-toolkit' : 'pod-launch-checklist'}
           resourceTitle={program.leadMagnet?.title || `Free Print-on-Demand & ${program.name} Launch Checklist`}
           resourceSubtitle={program.leadMagnet?.subtitle || `The exact tactical checklist to streamline your workflow with ${program.name} and eliminate costly beginner mistakes.`}
         />

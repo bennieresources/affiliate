@@ -1,7 +1,6 @@
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
-import { createServer as createViteServer } from 'vite';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import nodemailer from 'nodemailer';
@@ -94,31 +93,37 @@ const LEAD_MAGNET_ASSETS: Record<string, { filename: string; url: string; title:
     filename: 'affiliate-conversion-toolkit.pdf',
     url: '/downloads/affiliate-conversion-toolkit.pdf',
     title: 'Affiliate Conversion & Compliance Blueprint',
-    sequenceId: 'default-welcome-sequence'
+    sequenceId: 'leadpages-nurture'
   },
   'pod-launch-checklist': {
     filename: 'pod-launch-checklist.pdf',
     url: '/downloads/pod-launch-checklist.pdf',
     title: 'Print-on-Demand Launch Checklist',
-    sequenceId: 'default-welcome-sequence'
+    sequenceId: 'pod-nurture'
   },
   'ecommerce-profit-calculator-sheet': {
     filename: 'ecommerce-margin-calculator.xlsx',
     url: '/downloads/ecommerce-margin-calculator.xlsx',
     title: 'Ecommerce Margin & Profit Forecaster',
-    sequenceId: 'default-welcome-sequence'
+    sequenceId: 'shopify-nurture'
   },
   'ecommerce-margin-calculator': {
     filename: 'ecommerce-margin-calculator.xlsx',
     url: '/downloads/ecommerce-margin-calculator.xlsx',
     title: 'Ecommerce Margin & Profit Forecaster',
-    sequenceId: 'default-welcome-sequence'
+    sequenceId: 'shopify-nurture'
   },
   'printify-pod-checklist': {
     filename: 'pod-launch-checklist.pdf',
     url: '/downloads/pod-launch-checklist.pdf',
     title: 'Print-on-Demand Launch Checklist',
-    sequenceId: 'default-welcome-sequence'
+    sequenceId: 'pod-nurture'
+  },
+  'website-stack-blueprint': {
+    filename: 'website-stack-blueprint.html',
+    url: '/downloads/website-stack-blueprint.html',
+    title: 'Website Stack & Domain Launch Blueprint',
+    sequenceId: 'website-nurture'
   }
 };
 
@@ -453,6 +458,49 @@ export async function startServer() {
   });
 
   // --- Contact Form Submission Endpoint ---
+  app.post('/api/service-applications', apiLimiter, async (req, res) => {
+    try {
+      const { name, email, business, service, budget, timeline, goal, website } = req.body || {};
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      const cleanName = String(name || '').trim().slice(0, 120);
+      const cleanGoal = String(goal || '').trim().slice(0, 3000);
+      const allowedServices = ['ecommerce-setup', 'landing-pages', 'seo-audit', 'discovery'];
+      if (!cleanName || !isValidEmail(cleanEmail) || cleanGoal.length < 20 || !allowedServices.includes(String(service))) {
+        return res.status(400).json({ error: 'Name, valid email, service, and a goal of at least 20 characters are required.' });
+      }
+      const valueMap: Record<string, number> = { 'ecommerce-setup': 2000, 'landing-pages': 1500, 'seo-audit': 750, discovery: 1000 };
+      const record = await serverDataStore.saveServiceApplication(db, {
+        name: cleanName,
+        email: cleanEmail,
+        business: String(business || '').trim().slice(0, 200),
+        website: String(website || '').trim().slice(0, 500),
+        service: String(service),
+        budget: String(budget || '').trim().slice(0, 100),
+        timeline: String(timeline || '').trim().slice(0, 100),
+        goal: cleanGoal,
+        estimatedValue: valueMap[String(service)] || 0,
+        source: 'services-page'
+      });
+      const smtp = await getEffectiveSmtpConfig(db);
+      if (smtp.isConfigured) {
+        try {
+          const transporter = nodemailer.createTransport({ host: smtp.host, port: smtp.port, secure: smtp.secure, auth: { user: smtp.user, pass: smtp.pass } });
+          await transporter.sendMail({
+            from: smtp.from,
+            to: smtp.adminNotifyEmail,
+            replyTo: cleanEmail,
+            subject: `[Service application] ${service} — ${cleanName}`,
+            html: `<h2>New service application</h2><p><strong>Name:</strong> ${escapeHtml(cleanName)}</p><p><strong>Email:</strong> ${escapeHtml(cleanEmail)}</p><p><strong>Business:</strong> ${escapeHtml(business)}</p><p><strong>Budget:</strong> ${escapeHtml(budget)}</p><p><strong>Timeline:</strong> ${escapeHtml(timeline)}</p><p><strong>Goal:</strong><br>${escapeHtml(cleanGoal)}</p>`
+          });
+        } catch (mailError) { console.warn('Service application was saved, but the admin notification could not be sent:', mailError); }
+      }
+      res.status(201).json({ success: true, id: record.id, message: 'Application received. Expect a fit review within two business days.' });
+    } catch (error: any) {
+      console.error('Service application error:', error);
+      res.status(500).json({ error: 'Could not save the application. Please try again.' });
+    }
+  });
+
   app.post('/api/contact', apiLimiter, async (req, res) => {
     try {
       const { name, email, topic, message } = req.body;
@@ -907,6 +955,9 @@ export async function startServer() {
       }
 
       const { event, email, reason } = req.body;
+      if (email && ['delivered', 'open', 'click', 'bounce', 'complaint'].includes(event)) {
+        await db.collection('email_events').add({ event, email: String(email).toLowerCase().trim(), reason: reason || '', createdAt: FieldValue.serverTimestamp() });
+      }
       if (email && (event === 'bounce' || event === 'complaint')) {
         const cleanEmail = email.toLowerCase().trim();
         // Add to suppression list
@@ -1020,6 +1071,27 @@ export async function startServer() {
     } catch (e: any) {
       res.status(500).json({ error: e?.message });
     }
+  });
+
+  app.get('/api/experiments/active', async (req, res) => {
+    try {
+      if (!db) return res.json({ experiments: [] });
+      const page = String(req.query.page || '/');
+      const snap = await db.collection('experiments').where('status', 'in', ['active', 'winner']).limit(20).get();
+      const experiments = snap.docs.map((doc: any) => ({ id: doc.id, ...doc.data() }))
+        .filter((experiment: any) => !experiment.page || experiment.page === page)
+        .map((experiment: any) => ({ id: experiment.id, key: experiment.key || experiment.id, slot: experiment.slot, status: experiment.status, winner: experiment.winner || null, variants: experiment.variants || [] }));
+      res.json({ experiments });
+    } catch { res.json({ experiments: [] }); }
+  });
+
+  app.post('/api/experiments/event', async (req, res) => {
+    try {
+      const { experimentId, variantId, event, visitorId, page } = req.body || {};
+      if (!experimentId || !variantId || !['exposure', 'conversion'].includes(event)) return res.status(400).json({ error: 'Invalid experiment event.' });
+      if (db) await db.collection('experiment_events').add({ experimentId: String(experimentId), variantId: String(variantId), event, visitorId: String(visitorId || '').slice(0, 120), page: String(page || '').slice(0, 500), createdAt: FieldValue.serverTimestamp() });
+      res.json({ success: true });
+    } catch { res.json({ success: true }); }
   });
 
   // 3. Automated Affiliate Partner Health Check Endpoint
@@ -1172,6 +1244,20 @@ export async function startServer() {
       console.error('Failed to save commissions:', e);
       res.status(500).json({ error: 'Failed to save commissions', details: e?.message });
     }
+  });
+  app.patch('/api/service-applications/:id', requireAdmin, async (req, res) => {
+    try {
+      const allowed = ['new', 'qualified', 'booked', 'won', 'lost', 'delivering', 'completed'];
+      const changes = { ...req.body };
+      if (changes.status && !allowed.includes(changes.status)) return res.status(400).json({ error: 'Invalid pipeline status.' });
+      ['estimatedValue', 'collectedRevenue', 'deliveryHours'].forEach((key) => { if (key in changes) changes[key] = Number(changes[key]) || 0; });
+      const application = await serverDataStore.updateServiceApplication(db, req.params.id, changes);
+      res.json({ success: true, application });
+    } catch (error: any) { res.status(500).json({ error: error?.message || 'Could not update application.' }); }
+  });
+  app.post('/api/content-cadence/plan', requireAdmin, async (_req, res) => {
+    try { const queue = await serverDataStore.ensureWeeklyContentQueue(db); res.json({ success: true, queue }); }
+    catch (error: any) { res.status(500).json({ error: error?.message || 'Could not create content plan.' }); }
   });
   app.post('/api/leads/clear', requireAdmin, async (req, res) => {
     if (db) {
@@ -1393,7 +1479,9 @@ export async function startServer() {
             .replace(/\{\{resource_name\}\}/g, resourceTitle)
             .replace(/\{\{unsubscribe_url\}\}/g, unsubscribeUrl)
             .replace(/\{\{unsubscribeUrl\}\}/g, unsubscribeUrl)
-            .replace(/\{\{affiliate_url\}\}/g, affiliateUrl);
+            .replace(/\{\{affiliate_url\}\}/g, affiliateUrl)
+            .replace(/\{\{download_url\}\}/g, `${publicBase}${LEAD_MAGNET_ASSETS[lead.leadMagnet]?.url || '/downloads/affiliate-conversion-toolkit.pdf'}`)
+            .replace(/href="\//g, `href="${publicBase}/`);
 
           if (!htmlContent.includes(unsubscribeUrl)) {
             htmlContent += `
@@ -1455,7 +1543,97 @@ export async function startServer() {
     }
   }
 
-  app.post(['/api/scheduler', '/api/scheduler/run'], requireDb, async (req, res) => {
+  async function processWeeklyOperations(dbRef: any) {
+    const malaysiaDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+    const parts = Object.fromEntries(malaysiaDate.map((part) => [part.type, part.value]));
+    if (parts.weekday !== 'Mon') return { skipped: true, reason: 'Weekly operations run on Monday (Asia/Kuala_Lumpur).' };
+    const weekKey = `${parts.year}-${parts.month}-${parts.day}`;
+    const settings = await getAdminSettings(dbRef);
+    const smtp = await getEffectiveSmtpConfig(dbRef);
+    if (!smtp.isConfigured) return { skipped: true, reason: 'SMTP not configured.' };
+    const publicBase = await getEffectivePublicUrl(dbRef);
+    const transporter = nodemailer.createTransport({ host: smtp.host, port: smtp.port, secure: smtp.secure, auth: { user: smtp.user, pass: smtp.pass }, tls: { rejectUnauthorized: false } });
+    let newsletterSent = 0;
+
+    const newsletterRun = dbRef.collection('automation_runs').doc(`newsletter_${weekKey}`);
+    if (settings.weeklyNewsletterEnabled !== false && !(await newsletterRun.get()).exists) {
+      const leads = await dbRef.collection('leads').where('status', 'in', ['subscribed', 'sequence_completed']).limit(500).get();
+      for (const leadDoc of leads.docs) {
+        const lead = leadDoc.data();
+        if (!lead.email || (await serverDataStore.isSuppressed(dbRef, lead.email))) continue;
+        const unsubscribeUrl = `${publicBase}/unsubscribe?token=${lead.unsubscribeToken || leadDoc.id}`;
+        try {
+          await transporter.sendMail({
+            from: smtp.from,
+            to: lead.email,
+            subject: 'This week: one practical growth move before adding more tools',
+            html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#1e293b;line-height:1.6"><p>Hi ${escapeHtml(lead.name || 'there')},</p><p>This week, choose one commercial page and make its promise, proof, and next step consistent. Then measure the next-step click rate before adding more traffic.</p><p><strong>Recommended resource:</strong> use the calculators and launch blueprints in the <a href="${publicBase}/programs">program library</a> to check unit economics and implementation gaps.</p><p>If execution is the bottleneck, the <a href="${publicBase}/services#apply">fixed-scope sprints</a> turn the plan into a working system.</p><p>Bennie Tay</p><hr><p style="font-size:11px;color:#64748b"><a href="${unsubscribeUrl}">Unsubscribe</a></p></div>`
+          });
+          newsletterSent++;
+        } catch (error) { console.warn(`Weekly newsletter failed for ${lead.email}:`, error); }
+      }
+      await newsletterRun.set({ type: 'weekly_newsletter', weekKey, recipients: newsletterSent, completedAt: FieldValue.serverTimestamp() });
+    }
+
+    const digestRun = dbRef.collection('automation_runs').doc(`operator_digest_${weekKey}`);
+    let digestSent = false;
+    if (settings.operatorDigestEnabled !== false && !(await digestRun.get()).exists) {
+      const data = await serverDataStore.getFullAdminData(dbRef);
+      const applications = data.serviceApplications || [];
+      const openPipeline = applications.filter((item: any) => !['lost', 'completed'].includes(item.status));
+      const pipelineValue = openPipeline.reduce((sum: number, item: any) => sum + (Number(item.estimatedValue) || 0), 0);
+      const overdue = openPipeline.filter((item: any) => {
+        const created = item.createdAt?.toDate ? item.createdAt.toDate() : new Date(item.createdAt);
+        return item.createdAt && !Number.isNaN(created.getTime()) && Date.now() - created.getTime() > 2 * 86400000 && item.status === 'new';
+      });
+      await transporter.sendMail({
+        from: smtp.from,
+        to: smtp.adminNotifyEmail,
+        subject: `[Monday operator digest] ${applications.length} applications · $${pipelineValue.toLocaleString()} pipeline`,
+        html: `<div style="font-family:Arial,sans-serif;max-width:650px;margin:auto;color:#1e293b"><h2>Weekly operating brief</h2><ul><li><strong>Leads:</strong> ${(data.leads || []).length}</li><li><strong>Affiliate clicks:</strong> ${(data.clicks || []).length}</li><li><strong>Service applications:</strong> ${applications.length}</li><li><strong>Open pipeline:</strong> $${pipelineValue.toLocaleString()}</li><li><strong>New applications older than 48 hours:</strong> ${overdue.length}</li><li><strong>Content tasks awaiting approval:</strong> ${(data.contentQueue || []).filter((item: any) => item.status === 'planned').length}</li></ul><p><a href="${publicBase}/admin">Open the admin portal</a></p></div>`
+      });
+      digestSent = true;
+      await digestRun.set({ type: 'operator_digest', weekKey, completedAt: FieldValue.serverTimestamp() });
+    }
+    return { skipped: false, newsletterSent, digestSent };
+  }
+
+  async function evaluateExperiments(dbRef: any) {
+    const defaultExperiment = dbRef.collection('experiments').doc('services-hero-headline');
+    if (!(await defaultExperiment.get()).exists) {
+      await defaultExperiment.set({
+        key: 'services-hero-headline', page: '/services', slot: 'services-hero', status: 'active',
+        hypothesis: 'A bottleneck-specific promise will increase service application starts.',
+        variants: [
+          { id: 'control', name: 'Control', content: { headline: 'Turn the right idea into a working growth system.' } },
+          { id: 'bottleneck', name: 'Bottleneck promise', content: { headline: 'Fix the bottleneck stopping your next 30 days of growth.' } }
+        ],
+        createdAt: FieldValue.serverTimestamp()
+      });
+    }
+    const experiments = await dbRef.collection('experiments').where('status', '==', 'active').limit(20).get();
+    let evaluated = 0;
+    let winners = 0;
+    for (const experimentDoc of experiments.docs) {
+      const events = await dbRef.collection('experiment_events').where('experimentId', '==', experimentDoc.id).limit(5000).get();
+      const stats: Record<string, { exposures: number; conversions: number }> = {};
+      events.docs.forEach((eventDoc: any) => {
+        const event = eventDoc.data();
+        stats[event.variantId] ||= { exposures: 0, conversions: 0 };
+        if (event.event === 'exposure') stats[event.variantId].exposures++;
+        if (event.event === 'conversion') stats[event.variantId].conversions++;
+      });
+      const ranked = Object.entries(stats).map(([id, value]) => ({ id, ...value, rate: value.exposures ? value.conversions / value.exposures : 0 })).sort((a, b) => b.rate - a.rate);
+      evaluated++;
+      if (ranked.length >= 2 && ranked.every((item) => item.exposures >= 100) && ranked[0].rate >= ranked[1].rate * 1.2) {
+        await experimentDoc.ref.update({ status: 'winner', winner: ranked[0].id, stats, decidedAt: FieldValue.serverTimestamp() });
+        winners++;
+      }
+    }
+    return { evaluated, winners };
+  }
+
+  app.all(['/api/scheduler', '/api/scheduler/run'], requireDb, async (req, res) => {
     try {
       const authHeader = (req.headers.authorization || req.headers['x-scheduler-secret'] || req.query.secret || '').toString();
       const webhookSecrets = await getEffectiveWebhookSecrets(db);
@@ -1474,6 +1652,9 @@ export async function startServer() {
       }
       
       const emailResult = await processEmailSequences(db);
+      const contentQueue = await serverDataStore.ensureWeeklyContentQueue(db);
+      const weeklyOperations = await processWeeklyOperations(db);
+      const experimentResult = await evaluateExperiments(db);
       let decisionResult = null;
       try {
         decisionResult = await generateDecisionReport(db);
@@ -1485,7 +1666,10 @@ export async function startServer() {
         success: true,
         timestamp: new Date().toISOString(),
         emails: emailResult,
-        decisionSnapshot: decisionResult ? 'updated' : 'skipped'
+        decisionSnapshot: decisionResult ? 'updated' : 'skipped',
+        contentCadence: { planned: contentQueue.length, approvalRequired: true },
+        weeklyOperations,
+        experiments: experimentResult
       });
     } catch (e: any) {
       console.error('Scheduler execution error:', e);
@@ -1585,7 +1769,7 @@ export async function startServer() {
   // Sitemap
   app.get('/sitemap.xml', async (req, res) => {
     const staticRoutes = [
-      '/', '/tools', '/programs', '/print-on-demand', '/ecommerce', 
+      '/', '/tools', '/programs', '/services', '/print-on-demand', '/ecommerce',
       '/creator-tools', '/website-tools', '/about', '/contact', 
       '/affiliate-disclosure', '/privacy', '/terms', '/cookie-policy'
     ];
@@ -1618,7 +1802,7 @@ ${urls}
     
     const staticRoutes = [
       '/tools', '/programs', '/software', '/print-on-demand', '/ecommerce', 
-      '/creator-tools', '/website-tools', '/guides', '/about', '/contact', 
+      '/creator-tools', '/website-tools', '/guides', '/programs', '/services', '/about', '/contact',
       '/affiliate-disclosure', '/sitemap', '/privacy', '/terms', '/cookie-policy', '/admin'
     ];
     
@@ -1644,6 +1828,9 @@ ${urls}
 
   // Vite middleware for development or fallback
   if (!isProd) {
+    // Vite and Rollup are development-only dependencies. Keeping this import
+    // inside the local branch prevents Vercel functions from loading Rollup.
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',

@@ -59,7 +59,7 @@ export const LeadMagnetCTA: React.FC<LeadMagnetCTAProps> = ({
   };
 
   return (
-    <div className={`my-8 ${className}`}>
+    <div data-lead-magnet="true" className={`my-8 ${className}`}>
       <div className="bg-white border border-indigo-100 rounded-3xl p-6 sm:p-8 lg:p-10 shadow-lg relative overflow-hidden">
         <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-50/70 rounded-full blur-3xl pointer-events-none -z-10" />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
