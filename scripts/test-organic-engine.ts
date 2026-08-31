@@ -72,6 +72,8 @@ assert.match(html,/<article>/);assert.match(html,/<h2>/);assert.match(html,/rel=
 assert.ok(!html.includes('/learn/'+organicSeeds[5].slug),'Related links exclude unpublished pages');
 assert.ok(renderOrganicFeed(live).includes('<pubDate>'));
 assert.equal(renderBody('<script>alert(1)</script>'),'<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>');
+assert.equal(renderBody('## Heading\nBody text\n\n## Checklist\n- One\n- Two'),'<h2>Heading</h2>\n<p>Body text</p>\n<h2>Checklist</h2>\n<ul><li>One</li><li>Two</li></ul>');
+assert.ok(renderBody(organicSeeds[0].body).includes('<h2>Start with the delivered order</h2>\n<p>Record'));
 const hostile=renderOrganicPage([],{...live[0],title:'</script><img src=x onerror=alert(1)>',body:'<img src=x onerror=alert(1)>'});
 assert.ok(!hostile.includes('<img src=x'));
 

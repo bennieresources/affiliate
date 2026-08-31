@@ -51,7 +51,7 @@ export function OrganicTrafficPanel() {
     {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">{error}</p>}
     {notice && <p role="status" className="rounded-xl bg-green-50 p-4 text-green-800">{notice}</p>}
     {!data ? <button className={buttonStyle} disabled={busy} onClick={()=>act(refresh,'Loaded.')}>Load engine</button> : <>
-      <div className="grid gap-3 sm:grid-cols-3">{[[live.length,'Published'],[approved.length,'Approved in queue'],[data.config.enabled?'Active':'Paused','Daily check · 12:00 Malaysia time']].map(([value,label])=><div key={label} className="rounded-xl border bg-white p-5"><strong className="text-2xl">{value}</strong><p className="text-sm text-slate-500">{label}</p></div>)}</div>
+      <div className="grid gap-3 sm:grid-cols-3">{[[live.length,'Published'],[approved.length,'Approved in queue'],[data.config.enabled?'Active':'Paused','Daily check · around noon Malaysia time']].map(([value,label])=><div key={label} className="rounded-xl border bg-white p-5"><strong className="text-2xl">{value}</strong><p className="text-sm text-slate-500">{label}</p></div>)}</div>
       <div className="flex flex-wrap gap-3">
         {!data.config.installedAt && <button disabled={busy} className={buttonStyle} onClick={()=>act(()=>request('install',{}),'Starter pack activated. The first article is published; the remaining five are scheduled weekly.')}>Activate six-week starter pack</button>}
         <button disabled={busy} className={buttonStyle} onClick={()=>act(()=>request('settings',{enabled:!data.config.enabled,siteUrl:data.config.siteUrl || 'https://resources.bennietay.com/'}),'Publishing setting saved.')}>{data.config.enabled?'Pause publishing':'Resume publishing'}</button>
@@ -62,7 +62,7 @@ export function OrganicTrafficPanel() {
       <div className="rounded-xl border bg-white p-5">
         <h3 className="font-bold">Search Console: {data.search?.isLiveGsc?'Connected':'Setup required / not yet checked'}</h3>
         <p className="mt-2 text-sm">{data.search?.message || 'Run a search check to test the connection. No fabricated traffic is shown.'}</p>
-        {data.search?.serviceAccountEmail && <p className="mt-2 break-all text-sm">Grant this service account Full access to the verified property: <code>{data.search.serviceAccountEmail}</code></p>}
+        {data.search?.serviceAccountEmail && <p className="mt-2 break-all text-sm">Grant this service account read access to the verified property (Restricted permission is sufficient for search reporting): <code>{data.search.serviceAccountEmail}</code></p>}
         <label className="mt-3 block text-sm">Exact Search Console property
           <select className={inputStyle} disabled={busy} value={data.config.siteUrl || 'https://resources.bennietay.com/'} onChange={e=>act(()=>request('settings',{enabled:!!data.config.enabled,siteUrl:e.target.value}),'Property saved. Run a search check next.')}>
             <option>https://resources.bennietay.com/</option><option>sc-domain:bennietay.com</option><option>sc-domain:resources.bennietay.com</option>

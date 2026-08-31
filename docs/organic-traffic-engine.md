@@ -2,7 +2,7 @@
 
 ## What runs automatically
 
-- Vercel checks `/api/organic-cron` daily at 04:00 UTC (12:00 Malaysia time), separately from email automation. `CRON_SECRET` must exist in production. Requests without the bearer secret fail closed.
+- Vercel checks `/api/organic-cron` daily at 04:00 UTC (around noon Malaysia time; Hobby has a one-hour scheduling window), separately from email automation. `CRON_SECRET` must exist in production. Requests without the bearer secret fail closed.
 - At most one approved, due article publishes per UTC day. Firestore transactions atomically enforce approval, revision, daily cap, publication and distribution-draft creation. Retries cannot create duplicate releases. Missed days catch up one article per day.
 - Public `/learn` pages return complete HTML without requiring JavaScript. The library, related links, RSS and sitemap reflect published content automatically (up to two minutes of cache delay).
 - Search Console checks the last approximately 28 days with a three-day lag. Top query/page opportunities become a deduplicated improvement queue. Missing permissions and empty results never turn into demo traffic. Older opportunity entries retain their last-seen date.
@@ -18,7 +18,7 @@ Approved articles can be returned to draft. A published edit requires editorial 
 
 ## Search Console setup
 
-Verify `https://resources.bennietay.com/` (or select the matching domain property in the panel). Enable Search Console API on the service-account project and grant the displayed account Full access to that exact verified property. Submit `https://resources.bennietay.com/sitemap.xml` once in Search Console. Subsequent sitemap content is automatic; indexing is Google's decision.
+Verify `https://resources.bennietay.com/` (or select the matching domain property in the panel). Enable Search Console API on the service-account project and grant the displayed account read access (Restricted permission) to that exact verified property. Submit `https://resources.bennietay.com/sitemap.xml` once in Search Console. Subsequent sitemap content is automatic; indexing is Google's decision.
 
 The server can use dedicated `GSC_CLIENT_EMAIL` + `GSC_PRIVATE_KEY`, or the existing Firebase service account when a dedicated pair is absent. Private keys never enter browser responses. Firebase authentication does not grant Search Console permission. The property must match exactly, including a URL-prefix trailing slash.
 

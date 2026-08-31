@@ -142,11 +142,19 @@ export async function publishedArticles(db: Firestore) {
 }
 
 export function renderBody(body: string) {
-  return body.split(/\n\s*\n/).map(block => {
-    if (block.startsWith('## ')) return `<h2>${escape(block.slice(3))}</h2>`;
-    if (block.split('\n').every(line => line.startsWith('- '))) return `<ul>${block.split('\n').map(line => `<li>${escape(line.slice(2))}</li>`).join('')}</ul>`;
-    return `<p>${escape(block).replace(/\n/g,'<br>')}</p>`;
-  }).join('\n');
+  const html: string[] = [];
+  let paragraph: string[] = [];
+  let list: string[] = [];
+  const flushParagraph = () => {if (paragraph.length) html.push(`<p>${paragraph.map(escape).join('<br>')}</p>`); paragraph = [];};
+  const flushList = () => {if (list.length) html.push(`<ul>${list.map(item => `<li>${escape(item)}</li>`).join('')}</ul>`); list = [];};
+  for (const line of body.replace(/\r\n/g,'\n').split('\n')) {
+    if (line.startsWith('## ')) {flushParagraph();flushList();html.push(`<h2>${escape(line.slice(3))}</h2>`);}
+    else if (line.startsWith('- ')) {flushParagraph();list.push(line.slice(2));}
+    else if (!line.trim()) {flushParagraph();flushList();}
+    else {flushList();paragraph.push(line);}
+  }
+  flushParagraph();flushList();
+  return html.join('\n');
 }
 const articleLink = (a: OrganicArticle) => `<li><a href="/learn/${escape(a.slug)}">${escape(a.title)}</a><p>${escape(a.description)}</p></li>`;
 const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g,'\\u003c');
