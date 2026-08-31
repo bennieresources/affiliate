@@ -4,6 +4,7 @@ import { google } from 'googleapis';
 import { installOrganicPack, publishDueArticles, saveOrganicArticle, publishedArticles, validateArticle, renderBody, renderOrganicPage, renderOrganicFeed } from '../server/organicEngine.ts';
 import { organicSeeds } from '../server/organicSeeds.ts';
 import { getLiveSearchConsoleData } from '../server/trafficEngine.ts';
+import { builtGuideRoutes } from '../server/seoRoutes.ts';
 
 // Deterministic serialized transaction harness. Production relies on Firestore's
 // transaction retries for concurrent invocations; this does not emulate its network.
@@ -35,6 +36,7 @@ class Store {
 }
 
 const store = new Store();const db:any=store;const now=new Date('2026-09-01T04:00:00.000Z');
+assert.deepEqual(builtGuideRoutes([{slug:'published'},{slug:'unbuilt'},{slug:'../invalid'}],s=>s==='published'),['/published'],'Sitemap excludes unavailable legacy routes');
 await installOrganicPack(db,now);
 assert.equal((await installOrganicPack(db,now)).installed,false,'Installation is idempotent');
 assert.equal(store.records.size,7);

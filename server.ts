@@ -15,6 +15,7 @@ import { normalizeNetworkPayload, processConversion } from './server/conversionE
 import { generateDecisionReport } from './server/decisionEngine.ts';
 import { getLiveSearchConsoleData, generateContentBrief, generatePinterestPins } from './server/trafficEngine.ts';
 import { serverDataStore } from './server/dataStore.ts';
+import { builtGuideRoutes } from './server/seoRoutes.ts';
 import { installOrganicPack, saveOrganicArticle, runOrganicEngine, organicOverview, organicSettings, publishedArticles, renderOrganicPage, renderOrganicFeed, validSlug } from './server/organicEngine.ts';
 const isVercelRuntime = process.env.VERCEL === '1';
 let firebaseConfig: any = { projectId: 'gen-lang-client-0562766458', firestoreDatabaseId: 'ai-studio-bennietayresourc-1ea48fd5-b913-4794-99ea-c6cca4c2c512' };
@@ -1841,7 +1842,7 @@ export async function startServer() {
     
     const programRoutes = Object.keys(programsRegistry).map(slug => `/${slug}`);
     
-    const guideRoutes = allGuides.map(g => `/${g.slug.replace(/^\/+/, '')}`);
+    const guideRoutes = builtGuideRoutes(allGuides);
     const caseStudyRoutes = caseStudiesList.map(c => c.slug.startsWith('case-studies/') ? `/${c.slug}` : `/case-studies/${c.slug}`);
     
     // Deduplicate
