@@ -58,6 +58,9 @@ export async function getLiveSearchConsoleData(siteUrlOverride?: string): Promis
           startDate: startDateStr,
           endDate: endDateStr,
           dimensions: ['query', 'page'],
+          // A domain property may include the main blog and other subdomains.
+          // Never attribute their traffic to the resources app.
+          dimensionFilterGroups: [{groupType:'and',filters:[{dimension:'page',operator:'includingRegex',expression:'^https://resources\\.bennietay\\.com/'}]}],
           rowLimit: 50,
           startRow: 0
         }
