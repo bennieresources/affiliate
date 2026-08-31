@@ -34,7 +34,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
     { label: 'Creator Tools', path: '/creator-tools' },
     { label: 'Website Tools', path: '/website-tools' },
     { label: 'Guides', path: '/guides' },
-    { label: 'About', path: '/about' },
+    { label: 'Playbooks', path: '/learn' },
   ];
 
   const handleNav = (path: string) => {
@@ -81,9 +81,9 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
             {navLinks.map((link) => {
               const active = isActive(link.path);
               return (
-                <button
+                <a
                   key={link.path}
-                  onClick={() => handleNav(link.path)}
+                  href={link.path}
                   className={`px-3 py-1.5 rounded-xl text-sm font-medium transition-all relative ${
                     active
                       ? 'text-indigo-600 bg-indigo-50/90 font-bold'
@@ -96,7 +96,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
                       {link.badge}
                     </span>
                   )}
-                </button>
+                </a>
               );
             })}
           </nav>
@@ -152,9 +152,9 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
               {navLinks.map((link) => {
                 const active = isActive(link.path);
                 return (
-                  <button
+                  <a
                     key={link.path}
-                    onClick={() => handleNav(link.path)}
+                    href={link.path}
                     className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-base font-medium transition-colors ${
                       active
                         ? 'bg-indigo-50 text-indigo-800 font-semibold'
@@ -170,7 +170,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
                       )}
                     </div>
                     <ChevronRight className="w-4 h-4 text-slate-400" />
-                  </button>
+                  </a>
                 );
               })}
 

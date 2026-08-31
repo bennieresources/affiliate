@@ -15,6 +15,7 @@ import { normalizeNetworkPayload, processConversion } from './server/conversionE
 import { generateDecisionReport } from './server/decisionEngine.ts';
 import { getLiveSearchConsoleData, generateContentBrief, generatePinterestPins } from './server/trafficEngine.ts';
 import { serverDataStore } from './server/dataStore.ts';
+import { installOrganicPack, saveOrganicArticle, runOrganicEngine, organicOverview, organicSettings, publishedArticles, renderOrganicPage, renderOrganicFeed, validSlug } from './server/organicEngine.ts';
 const isVercelRuntime = process.env.VERCEL === '1';
 let firebaseConfig: any = { projectId: 'gen-lang-client-0562766458', firestoreDatabaseId: 'ai-studio-bennietayresourc-1ea48fd5-b913-4794-99ea-c6cca4c2c512' };
 try {
@@ -1777,10 +1778,63 @@ export async function startServer() {
     }
   });
 
-  // Sitemap
-  app.get('/sitemap.xml', async (req, res) => {
+  // Organic publishing is deliberately separate from email delivery.
+  app.get('/api/organic-overview', requireDb, requireAdmin, async (_req, res) => {
+    try { res.set('Cache-Control','no-store').json(await organicOverview(db)); }
+    catch { res.status(503).json({error:'Could not load the organic engine. Retry shortly.'}); }
+  });
+  app.post('/api/organic-install', requireDb, requireAdmin, async (_req, res) => {
+    try { const result = await installOrganicPack(db); res.json({...result, result:await runOrganicEngine(db)}); }
+    catch (e) { res.status(500).json({error:'Could not initialize publishing. It is safe to retry.'}); }
+  });
+  app.post('/api/organic-article', requireDb, requireAdmin, async (req,res) => {
+    try { res.json({article:await saveOrganicArticle(db,req.body)}); }
+    catch (e) { res.status(400).json({error:(e as Error).message}); }
+  });
+  app.post('/api/organic-settings', requireDb, requireAdmin, async (req,res) => {
+    const {enabled,siteUrl} = req.body || {};
+    if (typeof enabled !== 'boolean' || !['https://resources.bennietay.com/','sc-domain:bennietay.com','sc-domain:resources.bennietay.com'].includes(siteUrl)) {
+      res.status(400).json({error:'Choose a valid property and publishing state.'}); return;
+    }
+    try { await organicSettings(db).set({enabled,siteUrl},{merge:true}); res.json({success:true}); }
+    catch { res.status(503).json({error:'Settings were not saved. Retry.'}); }
+  });
+  const organicRun = async (_req:express.Request,res:express.Response) => {
+    try { res.set('Cache-Control','no-store').json(await runOrganicEngine(db)); }
+    catch { res.status(503).json({error:'Publishing check failed. No duplicate articles will be created when retrying.'}); }
+  };
+  app.post('/api/organic-run',requireDb,requireAdmin,organicRun);
+  app.get('/api/organic-cron',requireDb,(req,res,next) => {
+    const expected = process.env.CRON_SECRET;
+    const actual = req.headers.authorization;
+    if (!expected || !actual || Buffer.byteLength(actual) !== Buffer.byteLength(`Bearer ${expected}`) || !crypto.timingSafeEqual(Buffer.from(actual),Buffer.from(`Bearer ${expected}`))) {
+      res.status(401).json({error:'Unauthorized'}); return;
+    }
+    next();
+  },organicRun);
+
+  const publicOrganic = (kind:'hub'|'article'|'feed') => async (req:express.Request,res:express.Response) => {
+    try {
+      if (!db) throw new Error('Database unavailable');
+      const articles = await publishedArticles(db);
+      const slug = req.params.slug || req.query.slug;
+      const article = kind === 'article' && validSlug(slug) ? articles.find(a => a.slug === slug) : undefined;
+      if (kind === 'article' && !article) { res.set('X-Robots-Tag','noindex').status(404).type('html').send('<h1>Playbook not found</h1><a href="/learn">Browse published playbooks</a>'); return; }
+      res.set('Cache-Control','public, max-age=0, s-maxage=60, stale-while-revalidate=60');
+      res.type(kind === 'feed' ? 'application/rss+xml' : 'html').send(kind === 'feed' ? renderOrganicFeed(articles) : renderOrganicPage(articles,article));
+    } catch { res.set({'Retry-After':'60','Cache-Control':'no-store'}).status(503).send('Playbooks temporarily unavailable. Please retry shortly.'); }
+  };
+  app.get(['/learn','/api/organic-hub'],publicOrganic('hub'));
+  app.get(['/learn/:slug','/api/organic-page'],publicOrganic('article'));
+  app.get(['/feed.xml','/api/organic-feed'],publicOrganic('feed'));
+
+  // Sitemap includes only published organic articles, with truthful modification dates.
+  app.get(['/sitemap.xml','/api/organic-sitemap'], async (req, res) => {
+    try {
+    if (!db) throw new Error('Database unavailable');
+    const organicArticles = await publishedArticles(db);
     const staticRoutes = [
-      '/', '/tools', '/programs', '/services', '/print-on-demand', '/ecommerce',
+      '/', '/learn', '/guides', '/tools', '/programs', '/services', '/print-on-demand', '/ecommerce',
       '/creator-tools', '/website-tools', '/about', '/contact', 
       '/affiliate-disclosure', '/privacy', '/terms', '/cookie-policy'
     ];
@@ -1794,7 +1848,7 @@ export async function startServer() {
     const allRoutes = Array.from(new Set([...staticRoutes, ...programRoutes, ...guideRoutes, ...caseStudyRoutes]));
 
     const urls = allRoutes.map(route => `  <url>
-    <loc>https://resources.bennietay.com${route === '/' ? '' : route}</loc>
+    <loc>https://resources.bennietay.com${escapeHtml(route === '/' ? '/' : route)}</loc>
     <changefreq>weekly</changefreq>
     <priority>${route === '/' ? '1.0' : '0.8'}</priority>
   </url>`).join('\n');
@@ -1803,7 +1857,9 @@ export async function startServer() {
     res.send(`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls}
+${organicArticles.map(a => `<url><loc>https://resources.bennietay.com/learn/${escapeHtml(a.slug)}</loc><lastmod>${escapeHtml(a.updatedAt)}</lastmod></url>`).join('\n')}
 </urlset>`);
+    } catch { res.set({'Retry-After':'60','Cache-Control':'no-store'}).status(503).send('Sitemap temporarily unavailable'); }
   });
 
   // Valid SPA Route checking

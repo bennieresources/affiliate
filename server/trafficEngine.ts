@@ -5,11 +5,12 @@ import { allGuides } from '../src/data/guidesData.ts';
 
 /**
  * Connects to the real Google Search Console API using service account or API credentials.
- * If credentials are not present, returns a structured development benchmark dataset flagged explicitly.
+ * Missing permissions or empty data must never be replaced with synthetic traffic.
  */
 export async function getLiveSearchConsoleData(siteUrlOverride?: string): Promise<{
   isLiveGsc: boolean;
-  source: 'google_search_console_api' | 'development_fallback';
+  source: 'google_search_console_api' | 'not_connected' | 'connection_error';
+  serviceAccountEmail?: string;
   siteUrl: string;
   opportunities: TrafficOpportunity[];
   message?: string;
@@ -17,12 +18,16 @@ export async function getLiveSearchConsoleData(siteUrlOverride?: string): Promis
   const targetSiteUrl = (
     siteUrlOverride ||
     process.env.GSC_SITE_URL ||
-    'https://resources.bennietay.com'
+    'https://resources.bennietay.com/'
   ).trim();
 
   // Check if GSC service account credentials are provided
-  const clientEmail = process.env.GSC_CLIENT_EMAIL || process.env.GOOGLE_CLIENT_EMAIL;
-  let privateKey = process.env.GSC_PRIVATE_KEY || process.env.GOOGLE_PRIVATE_KEY;
+  let firebaseAccount: {client_email?:string; private_key?:string} = {};
+  try { firebaseAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY || '{}'); } catch { /* Report missing credentials, never their contents. */ }
+  const explicitEmail = process.env.GSC_CLIENT_EMAIL || process.env.GOOGLE_CLIENT_EMAIL;
+  const explicitKey = process.env.GSC_PRIVATE_KEY || process.env.GOOGLE_PRIVATE_KEY;
+  const clientEmail = explicitEmail || (!explicitKey ? firebaseAccount.client_email : undefined);
+  let privateKey = explicitKey || (!explicitEmail ? firebaseAccount.private_key : undefined);
 
   if (clientEmail && privateKey) {
     try {
@@ -56,7 +61,7 @@ export async function getLiveSearchConsoleData(siteUrlOverride?: string): Promis
           rowLimit: 50,
           startRow: 0
         }
-      });
+      }, {timeout: 15000, retry: false});
 
       const rows = response.data.rows || [];
 
@@ -112,90 +117,25 @@ export async function getLiveSearchConsoleData(siteUrlOverride?: string): Promis
           isLiveGsc: true,
           source: 'google_search_console_api',
           siteUrl: targetSiteUrl,
-          opportunities: liveOpportunities
+          opportunities: liveOpportunities,
+          serviceAccountEmail: clientEmail
         };
       }
+      return {isLiveGsc:true, source:'google_search_console_api', siteUrl:targetSiteUrl, opportunities:[], serviceAccountEmail:clientEmail, message:'Connected. No query data for this property in the reporting window yet. Search Console data is delayed; zero rows is not an error.'};
     } catch (gscErr: any) {
-      console.warn('[SearchConsole] Live GSC API query note:', gscErr.message);
+      const code = Number(gscErr.code || gscErr.response?.status || 0);
+      return {isLiveGsc:false, source:'connection_error', siteUrl:targetSiteUrl, opportunities:[], serviceAccountEmail:clientEmail,
+        message: code === 403 || code === 401 ? 'Search Console access denied. Enable the Search Console API and grant this service account access to the exact verified property.' : 'Search Console could not be reached. Check the property URL and API setup, then retry.'};
     }
   }
 
-  // Explicit development fallback dataset when live service account is not yet configured
   return {
     isLiveGsc: false,
-    source: 'development_fallback',
+    source: 'not_connected',
     siteUrl: targetSiteUrl,
-    message: 'Displaying development SEO benchmark dataset. To stream live GSC queries, configure GSC_CLIENT_EMAIL and GSC_PRIVATE_KEY in Settings.',
-    opportunities: getDevelopmentBenchmarkOpportunities()
+    message: 'Search Console is not connected. Configure a service account and grant it access to your verified property. No sample traffic is displayed.',
+    opportunities: []
   };
-}
-
-/**
- * Development baseline benchmark opportunities (used when GSC API keys are not in env)
- */
-function getDevelopmentBenchmarkOpportunities(): TrafficOpportunity[] {
-  return [
-    {
-      query: 'printify review pricing and print quality',
-      page: '/print-on-demand/printify-tutorial',
-      clicks: 142,
-      impressions: 4850,
-      ctr: 2.9,
-      position: 7.4,
-      opportunity: 'HIGH_INTENT_STRIKING_DISTANCE',
-      opportunityType: 'HIGH_INTENT_STRIKING_DISTANCE',
-      potentialUpside: '+520 monthly clicks if moved to Top 3',
-      recommendation: 'Striking distance (Position 7.4). Add side-by-side print quality analysis and itemized production cost tables to improve search ranking and CTR.'
-    },
-    {
-      query: 'best print on demand for etsy profit margins',
-      page: '/ecommerce/etsy-pricing-strategy',
-      clicks: 88,
-      impressions: 3900,
-      ctr: 2.2,
-      position: 8.1,
-      opportunity: 'LOW_CTR_HIGH_IMP',
-      opportunityType: 'LOW_CTR_HIGH_IMP',
-      potentialUpside: '+160 monthly clicks with title rewrite',
-      recommendation: 'High impression search intent. Embed the interactive margin calculator above the fold and include clear fee breakdown steps.'
-    },
-    {
-      query: 'printify vs printful quality comparison',
-      page: '/print-on-demand',
-      clicks: 215,
-      impressions: 2900,
-      ctr: 7.4,
-      position: 3.2,
-      opportunity: 'FIRST_PAGE_WINNER',
-      opportunityType: 'FIRST_PAGE_WINNER',
-      potentialUpside: 'Defend top ranking and conversion volume',
-      recommendation: 'Top performing comparison query. Position direct feature and pricing comparison matrix prominently at the top of the guide.'
-    },
-    {
-      query: 'shopify starter plan vs basic fee breakdown',
-      page: '/ecommerce',
-      clicks: 65,
-      impressions: 2100,
-      ctr: 3.0,
-      position: 6.8,
-      opportunity: 'HIGH_INTENT_STRIKING_DISTANCE',
-      opportunityType: 'HIGH_INTENT_STRIKING_DISTANCE',
-      potentialUpside: '+240 monthly clicks upon Top 3 ranking',
-      recommendation: 'Commercial buyer intent query. Include a clear breakdown of transaction fee differences between Shopify Starter and Basic plans.'
-    },
-    {
-      query: 'leadpages pricing vs unbounce landing page builder',
-      page: '/leadpages',
-      clicks: 42,
-      impressions: 1750,
-      ctr: 2.4,
-      position: 9.3,
-      opportunity: 'LOW_CTR_HIGH_IMP',
-      opportunityType: 'LOW_CTR_HIGH_IMP',
-      potentialUpside: '+95 monthly clicks with revised value angle',
-      recommendation: 'Position 9.3 comparison query. Add speed benchmarks and direct workflow comparison to target top 3 search positions.'
-    }
-  ];
 }
 
 /**

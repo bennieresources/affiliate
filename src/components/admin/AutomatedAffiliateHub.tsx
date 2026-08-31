@@ -60,6 +60,7 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
   showToast
 }) => {
   const [activeSubTab, setActiveSubTab] = useState<SubTab>('decision');
+  const [gscStatus, setGscStatus] = useState<{isLiveGsc:boolean;message?:string}>({isLiveGsc:false,message:'Refresh to check the Search Console connection.'});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [selectedProgram, setSelectedProgram] = useState<string>('printify');
   const [testSubId, setTestSubId] = useState<string>('test_campaign_01');
@@ -165,6 +166,7 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
       ]);
       if (gscRes.ok) {
         const gscData = await gscRes.json();
+        setGscStatus(gscData);
         setTrafficOpportunities(gscData.opportunities || []);
       }
       if (pinsRes.ok) {
@@ -597,11 +599,11 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
                 <div className="flex items-center gap-2 mb-1">
                   <h3 className="text-lg font-bold text-white">Search Console High-Intent Query Visualizer</h3>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                    Demo / Benchmark Dataset
+                    {gscStatus.isLiveGsc ? 'Live Search Console' : 'Not connected'}
                   </span>
                 </div>
                 <p className="text-xs text-slate-400">
-                  Target high-commercial intent keywords to build topical authority and outrank thin AI affiliate sites. (Ready to bind to Google Search Analytics API via Service Account).
+                  {gscStatus.message || 'Real search queries from your connected property. Manage scheduled playbooks in Organic Traffic.'}
                 </p>
               </div>
               <button
