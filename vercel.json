@@ -2,6 +2,7 @@
   "buildCommand": "npm run build",
   "functions": {
     "api/[...path].ts": {
+      "maxDuration": 120,
       "includeFiles": "{dist/**,server.ts,server/**,src/**}"
     },
     "api/go/[slug].ts": {
@@ -15,11 +16,19 @@
     }
   },
   "rewrites": [
+    { "source": "/learn", "destination": "/api/organic-hub" },
+    { "source": "/learn/:slug", "destination": "/api/organic-page?slug=:slug" },
+    { "source": "/feed.xml", "destination": "/api/organic-feed" },
+    { "source": "/sitemap.xml", "destination": "/api/organic-sitemap" },
     { "source": "/go/:slug", "destination": "/api/go/:slug" },
     { "source": "/r/:slug", "destination": "/api/r/:slug" },
     { "source": "/unsubscribe", "destination": "/api/unsubscribe" }
   ],
   "crons": [
+    {
+      "path": "/api/organic-cron",
+      "schedule": "0 4 * * *"
+    },
     {
       "path": "/api/scheduler",
       "schedule": "0 3 * * *"

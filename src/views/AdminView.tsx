@@ -1,5 +1,6 @@
 import { SequenceEditorModal } from '../components/admin/SequenceEditorModal';
 import { AutomatedAffiliateHub } from '../components/admin/AutomatedAffiliateHub';
+import { OrganicTrafficPanel } from '../components/admin/OrganicTrafficPanel';
 import { auth } from '../App';
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -61,7 +62,7 @@ interface AdminViewProps {
   onNavigate: (path: string) => void;
 }
 
-type AdminTab = 'overview' | 'automated' | 'programs' | 'affiliates' | 'leads' | 'pipeline' | 'sequences' | 'cms' | 'analytics' | 'traffic' | 'commissions' | 'settings' | 'email';
+type AdminTab = 'overview' | 'automated' | 'organic' | 'programs' | 'affiliates' | 'leads' | 'pipeline' | 'sequences' | 'cms' | 'analytics' | 'traffic' | 'commissions' | 'settings' | 'email';
 
 export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
   // Navigation & UI State
@@ -805,6 +806,13 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
             </button>
 
             <button
+              onClick={() => setActiveTab('organic')}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold ${activeTab === 'organic' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'}`}
+            >
+              <TrendingUp className="w-4 h-4" /> Organic Traffic
+            </button>
+
+            <button
               onClick={() => setActiveTab('programs')}
               className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 activeTab === 'programs'
@@ -994,6 +1002,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
           {/* =====================================================================
               TAB: AUTOMATED AFFILIATE ENGINE HUB
               ===================================================================== */}
+          {activeTab === 'organic' && <OrganicTrafficPanel />}
           {activeTab === 'automated' && (
             <AutomatedAffiliateHub
               tools={tools}

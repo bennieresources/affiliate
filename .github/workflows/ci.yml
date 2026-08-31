@@ -21,4 +21,5 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: node --import tsx scripts/test-production-fixes.ts
+      - run: node --import tsx scripts/test-organic-engine.ts
       - run: npm run build

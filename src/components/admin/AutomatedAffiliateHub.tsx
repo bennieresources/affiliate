@@ -60,6 +60,7 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
   showToast
 }) => {
   const [activeSubTab, setActiveSubTab] = useState<SubTab>('decision');
+  const [gscStatus, setGscStatus] = useState<{isLiveGsc:boolean;message?:string}>({isLiveGsc:false,message:'Refresh to check the Search Console connection.'});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [selectedProgram, setSelectedProgram] = useState<string>('printify');
   const [testSubId, setTestSubId] = useState<string>('test_campaign_01');
@@ -165,6 +166,7 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
       ]);
       if (gscRes.ok) {
         const gscData = await gscRes.json();
+        setGscStatus(gscData);
         setTrafficOpportunities(gscData.opportunities || []);
       }
       if (pinsRes.ok) {
@@ -494,37 +496,47 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/60 bg-slate-900/40">
-                  {(decisionReport?.offerDecisions || []).map((offer: any) => (
-                    <tr key={offer.slug} className="hover:bg-slate-800/30 transition-colors">
+                  {(decisionReport?.offerDecisions || []).map((offer: any, idx: number) => {
+                    const offerSlug = offer.programSlug ?? offer.slug ?? `offer-${idx}`;
+                    const offerName = offer.programName ?? offer.name ?? offerSlug;
+                    const offerDecision = offer.label ?? offer.decision ?? 'WATCH';
+                    const offerEpc = Number(offer.epc ?? offer.revenuePerClick ?? 0);
+                    const offerRevenue = Number(offer.revenue ?? 0);
+                    const offerAction = offer.recommendation ?? offer.action ?? 'Continue monitoring performance.';
+                    const offerRationale = offer.actionTrigger ?? offer.rationale ?? '';
+
+                    return (
+                    <tr key={offerSlug} className="hover:bg-slate-800/30 transition-colors">
                       <td className="px-5 py-4 font-bold text-white">
-                        {offer.name}
-                        <span className="block text-[10px] font-mono text-slate-500">/{offer.slug}</span>
+                        {offerName}
+                        <span className="block text-[10px] font-mono text-slate-500">/{offerSlug}</span>
                       </td>
                       <td className="px-5 py-4">
                         <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase inline-flex items-center gap-1 ${
-                          offer.decision === 'SCALE'
+                          offerDecision === 'SCALE'
                             ? 'bg-emerald-950 text-emerald-300 border border-emerald-700'
-                            : offer.decision === 'OPTIMIZE'
+                            : offerDecision === 'OPTIMIZE'
                             ? 'bg-amber-950 text-amber-300 border border-amber-700'
-                            : offer.decision === 'KILL'
+                            : offerDecision === 'KILL'
                             ? 'bg-rose-950 text-rose-300 border border-rose-700'
                             : 'bg-slate-800 text-slate-400 border border-slate-700'
                         }`}>
-                          {offer.decision === 'SCALE' && <TrendingUp className="w-3 h-3 text-emerald-400" />}
-                          {offer.decision === 'OPTIMIZE' && <Sliders className="w-3 h-3 text-amber-400" />}
-                          {offer.decision}
+                          {offerDecision === 'SCALE' && <TrendingUp className="w-3 h-3 text-emerald-400" />}
+                          {offerDecision === 'OPTIMIZE' && <Sliders className="w-3 h-3 text-amber-400" />}
+                          {offerDecision}
                         </span>
                       </td>
                       <td className="px-5 py-4 font-mono">{offer.clicks}</td>
                       <td className="px-5 py-4 font-mono text-emerald-400 font-bold">{offer.conversions}</td>
-                      <td className="px-5 py-4 font-mono font-bold text-amber-300">${offer.epc.toFixed(2)}</td>
-                      <td className="px-5 py-4 font-mono text-white font-bold">${offer.revenue.toFixed(2)}</td>
+                      <td className="px-5 py-4 font-mono font-bold text-amber-300">${offerEpc.toFixed(2)}</td>
+                      <td className="px-5 py-4 font-mono text-white font-bold">${offerRevenue.toFixed(2)}</td>
                       <td className="px-5 py-4 text-slate-300 text-[11px] max-w-xs">
-                        <span className="block font-medium text-slate-200">{offer.action}</span>
-                        <span className="text-slate-500 text-[10px]">{offer.rationale}</span>
+                        <span className="block font-medium text-slate-200">{offerAction}</span>
+                        <span className="text-slate-500 text-[10px]">{offerRationale}</span>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -546,22 +558,30 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/60 bg-slate-900/40">
-                  {(decisionReport?.pageDecisions || []).map((page: any, idx: number) => (
+                  {(decisionReport?.pageDecisions || []).map((page: any, idx: number) => {
+                    const pagePath = page.pagePath ?? page.path ?? `page-${idx}`;
+                    const pageDecision = page.label ?? page.decision ?? 'WATCH';
+                    const pageRevenue = Number(page.revenue ?? 0);
+                    const pageRevenuePerClick = Number(page.revenuePerClick ?? page.epc ?? 0);
+                    const pageAction = page.recommendation ?? page.action ?? 'Continue monitoring performance.';
+
+                    return (
                     <tr key={idx} className="hover:bg-slate-800/30 transition-colors">
-                      <td className="px-5 py-4 font-mono text-indigo-300">{page.path}</td>
+                      <td className="px-5 py-4 font-mono text-indigo-300">{pagePath}</td>
                       <td className="px-5 py-4">
                         <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                          page.decision === 'SCALE' ? 'bg-emerald-950 text-emerald-300 border border-emerald-700' : 'bg-slate-800 text-slate-300'
+                          pageDecision === 'SCALE' ? 'bg-emerald-950 text-emerald-300 border border-emerald-700' : 'bg-slate-800 text-slate-300'
                         }`}>
-                          {page.decision}
+                          {pageDecision}
                         </span>
                       </td>
                       <td className="px-5 py-4 font-mono">{page.clicks}</td>
-                      <td className="px-5 py-4 font-mono text-emerald-400 font-bold">${page.revenue.toFixed(2)}</td>
-                      <td className="px-5 py-4 font-mono text-amber-300">${page.revenuePerClick.toFixed(2)}</td>
-                      <td className="px-5 py-4 text-[11px] text-slate-300">{page.action}</td>
+                      <td className="px-5 py-4 font-mono text-emerald-400 font-bold">${pageRevenue.toFixed(2)}</td>
+                      <td className="px-5 py-4 font-mono text-amber-300">${pageRevenuePerClick.toFixed(2)}</td>
+                      <td className="px-5 py-4 text-[11px] text-slate-300">{pageAction}</td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -579,11 +599,11 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
                 <div className="flex items-center gap-2 mb-1">
                   <h3 className="text-lg font-bold text-white">Search Console High-Intent Query Visualizer</h3>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                    Demo / Benchmark Dataset
+                    {gscStatus.isLiveGsc ? 'Live Search Console' : 'Not connected'}
                   </span>
                 </div>
                 <p className="text-xs text-slate-400">
-                  Target high-commercial intent keywords to build topical authority and outrank thin AI affiliate sites. (Ready to bind to Google Search Analytics API via Service Account).
+                  {gscStatus.message || 'Real search queries from your connected property. Manage scheduled playbooks in Organic Traffic.'}
                 </p>
               </div>
               <button
