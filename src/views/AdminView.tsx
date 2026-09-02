@@ -98,6 +98,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
   const [toolCategoryFilter, setToolCategoryFilter] = useState<string>('all');
   const [toolStatusFilter, setToolStatusFilter] = useState<'all' | 'affiliate-on' | 'affiliate-off'>('all');
   const [toolSortBy, setToolSortBy] = useState<'name-asc' | 'name-desc' | 'category' | 'clicks-desc'>('name-asc');
+  const [affiliateImportText, setAffiliateImportText] = useState('');
+  const [isImportingAffiliates, setIsImportingAffiliates] = useState(false);
 
   // CMS Articles Tab
   const [guideSearchQuery, setGuideSearchQuery] = useState('');
@@ -605,6 +607,29 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
     adminDataService.updateTool(updated);
     setTools(adminDataService.getTools());
     showToast(`Switched "${tool.name}" affiliate mode to ${updated.isAffiliate ? 'ACTIVE' : 'STANDARD'}`);
+  };
+
+  const handleImportAffiliates = async () => {
+    const rows = affiliateImportText.split(/\r?\n/).map(line => {
+      const parts = line.split(/\t|\s*\|\s*/).map(value => value.trim()).filter(Boolean);
+      return parts.length >= 2 ? { name: parts[0], affiliateUrl: parts[1] } : null;
+    }).filter(Boolean) as Array<{ name: string; affiliateUrl: string }>;
+    if (!rows.length) return showToast('Add one partner per line as: Name | Affiliate URL', 'error');
+    setIsImportingAffiliates(true);
+    try {
+      const headers = await getAuthHeaders();
+      const response = await fetch('/api/affiliate-import', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ rows })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Import failed');
+      const refreshed = await adminDataService.loadAdminData();
+      if (refreshed.tools) { setTools(refreshed.tools); adminDataService.init(); }
+      setAffiliateImportText('');
+      showToast(`Imported ${result.imported?.length || 0} affiliate links${result.rejected?.length ? `; rejected ${result.rejected.length}` : ''}.`);
+    } catch (error: any) {
+      showToast(error?.message || 'Affiliate import failed.', 'error');
+    } finally { setIsImportingAffiliates(false); }
   };
 
 
@@ -1548,6 +1573,27 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                   <Plus className="w-4 h-4" />
                   <span>Add New Partner Tool</span>
                 </button>
+              </div>
+
+              <div className="p-5 bg-indigo-950/30 border border-indigo-800/60 rounded-2xl space-y-3">
+                <div>
+                  <h2 className="text-sm font-bold text-white">Bulk import partner links</h2>
+                  <p className="text-xs text-indigo-200/70 mt-1">Paste one partner per line using <span className="font-mono">Name | Affiliate URL</span>. URLs are validated and stored privately; visitors only see the cloaked redirect.</p>
+                </div>
+                <textarea
+                  value={affiliateImportText}
+                  onChange={(e) => setAffiliateImportText(e.target.value)}
+                  placeholder="Printify | https://partner.example/your-link"
+                  rows={4}
+                  className="w-full px-3 py-2.5 bg-slate-950 border border-indigo-900 rounded-xl text-xs text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 font-mono"
+                  aria-label="Bulk affiliate partner import"
+                />
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[11px] text-slate-400">HTTPS links with a non-root tracking path or parameter are accepted.</span>
+                  <button onClick={handleImportAffiliates} disabled={isImportingAffiliates} className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-xs font-bold text-white">
+                    {isImportingAffiliates ? 'Importing…' : 'Import affiliate links'}
+                  </button>
+                </div>
               </div>
 
               {/* ADVANCED MULTI-FIELD SEARCH & FILTERING BAR */}

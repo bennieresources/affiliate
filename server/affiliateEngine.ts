@@ -167,22 +167,9 @@ export async function resolveOutboundClick(
 ): Promise<OutboundClickResult> {
   const cleanSlug = (slug || '').toLowerCase().trim();
   const prog = programsRegistry[cleanSlug];
+  let storedTool: any = null;
 
-  // 1. Reject unknown programs with safe internal fallback
-  if (!prog) {
-    console.warn(`[AffiliateEngine] Rejecting unknown program slug "${cleanSlug}". Redirecting to safe internal fallback /tools.`);
-    return {
-      clickId: '',
-      redirectUrl: '/tools',
-      isAffiliate: false,
-      toolSlug: cleanSlug,
-      toolName: cleanSlug,
-      network: 'custom',
-      trackingParam: 'subid'
-    };
-  }
-
-  // 2. Resolve configured affiliate destination URL from Settings (Firestore Admin Settings)
+  // Resolve built-in and admin-created partner tools from the same server-side store.
   let destinationUrl = '';
 
   if (db) {
@@ -191,6 +178,7 @@ export async function resolveOutboundClick(
       if (snap.exists) {
         const publicData = snap.data();
         const toolOverride = publicData?.tools?.[cleanSlug];
+        storedTool = toolOverride || null;
         const settingsUrl = publicData?.settings?.affiliateUrls?.[cleanSlug];
         const rawSettingsUrl = (toolOverride?.affiliateUrl || settingsUrl || '').toString().trim();
         
@@ -208,6 +196,13 @@ export async function resolveOutboundClick(
     } catch (dbErr) {
       console.warn('[AffiliateEngine] Could not load tool settings from DB:', dbErr);
     }
+  }
+
+  // Unknown slugs are accepted only when an admin-created tool exists in Firestore.
+  if (!prog && !storedTool) {
+    console.warn(`[AffiliateEngine] Rejecting unknown program slug "${cleanSlug}". Redirecting to safe internal fallback /tools.`);
+    return { clickId: '', redirectUrl: '/tools', isAffiliate: false, toolSlug: cleanSlug,
+      toolName: cleanSlug, network: 'custom', trackingParam: 'subid' };
   }
 
   // Fallback to legacy environment variable if defined
@@ -233,9 +228,9 @@ export async function resolveOutboundClick(
       redirectUrl: '/tools',
       isAffiliate: false,
       toolSlug: cleanSlug,
-      toolName: prog.name,
-      network: prog.network || 'custom',
-      trackingParam: prog.trackingParam || 'subid'
+      toolName: prog?.name || storedTool?.name || cleanSlug,
+      network: prog?.network || storedTool?.network || 'custom',
+      trackingParam: prog?.trackingParam || storedTool?.trackingParam || 'subid'
     };
   }
 
@@ -250,8 +245,8 @@ export async function resolveOutboundClick(
   const leadId = (query.lead_id || query.leadId || query.lid || '').toString();
 
   // Determine network and network-specific tracking parameter
-  let network = prog.network || 'custom';
-  let trackingParam = prog.trackingParam || 'subid';
+  let network = prog?.network || storedTool?.network || 'custom';
+  let trackingParam = prog?.trackingParam || storedTool?.trackingParam || 'subid';
 
   if (network === 'impact') {
     trackingParam = 'subId1';
@@ -274,7 +269,7 @@ export async function resolveOutboundClick(
       clickId,
       subid: clickId,
       toolSlug: cleanSlug,
-      toolName: prog.name,
+      toolName: prog?.name || storedTool?.name || cleanSlug,
       ctaPosition: placement,
       sourceArticle,
       campaign,

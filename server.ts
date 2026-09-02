@@ -805,11 +805,6 @@ export async function startServer() {
   app.get(['/go/:slug', '/r/:slug'], async (req, res) => {
     try {
       const slug = (req.params.slug || '').toLowerCase().trim();
-      const program = programsRegistry[slug];
-      if (!program) {
-        return res.redirect(302, '/tools');
-      }
-
       const clickResult = await resolveOutboundClick(
         slug,
         req.query,
@@ -1118,7 +1113,9 @@ export async function startServer() {
         }
       }
 
-      for (const [slug, prog] of Object.entries(programsRegistry)) {
+      const slugs = new Set([...Object.keys(programsRegistry), ...Object.keys(customTools)]);
+      for (const slug of slugs) {
+        const prog: any = programsRegistry[slug] || customTools[slug];
         const override = customTools[slug];
         let effectiveAffiliateUrl = '';
         if (override?.affiliateUrl) {
@@ -1140,18 +1137,18 @@ export async function startServer() {
 
         results[slug] = {
           name: prog.name,
-          category: prog.categorySlug,
+          category: prog.categorySlug || prog.category || 'creator-tools',
           isConfigured,
           affiliateUrl: isConfigured ? effectiveAffiliateUrl : null,
           cloakedUrl: `/go/${slug}`,
-          standardUrl: prog.standardUrl,
+          standardUrl: prog.standardUrl || '',
           status: isConfigured ? 'active' : 'unconfigured'
         };
       }
 
       res.json({
         success: true,
-        totalPrograms: Object.keys(programsRegistry).length,
+        totalPrograms: slugs.size,
         configuredPrograms: Object.values(results).filter((r: any) => r.isConfigured).length,
         programs: results
       });
@@ -1219,6 +1216,49 @@ export async function startServer() {
   app.post('/api/tools', requireAdmin, async (req, res) => {
     await serverDataStore.saveAdminSettings(db, { tools: req.body });
     res.json({ success: true });
+  });
+  app.post('/api/affiliate-import', requireAdmin, async (req, res) => {
+    try {
+      const rows = Array.isArray(req.body?.rows) ? req.body.rows : [];
+      if (!rows.length || rows.length > 100) return res.status(400).json({ error: 'Provide between 1 and 100 affiliate rows.' });
+      const current = await serverDataStore.getAdminSettings(db);
+      const tools = { ...(current.tools || {}) } as Record<string, any>;
+      const affiliateUrls = { ...(current.settings?.affiliateUrls || {}) } as Record<string, string>;
+      const imported: string[] = [];
+      const rejected: Array<{ name?: string; reason: string }> = [];
+
+      for (const row of rows) {
+        const name = String(row?.name || '').trim().slice(0, 120);
+        const url = String(row?.affiliateUrl || '').trim().slice(0, 2000);
+        const slug = String(row?.slug || name).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
+        const validation = validateProductionAffiliateUrl(url, slug);
+        if (!name || !slug || !validation.valid) {
+          rejected.push({ name, reason: validation.valid ? 'Name and slug are required.' : (validation.reason || 'Invalid affiliate URL.') });
+          continue;
+        }
+        const existing = tools[slug] || {};
+        tools[slug] = {
+          ...existing,
+          slug, name, category: existing.category || 'creator-tools',
+          tagline: existing.tagline || `Recommended ${name} partner resource`,
+          description: existing.description || `Explore ${name} as part of the recommended online business toolkit.`,
+          bestFor: existing.bestFor || 'Creators and small businesses building online revenue',
+          standardUrl: existing.standardUrl || new URL(url).origin,
+          affiliateUrl: url, isAffiliate: true,
+          ctaText: existing.ctaText || `Visit ${name}`,
+          trackingPrefix: existing.trackingPrefix || slug,
+          keyFeatures: existing.keyFeatures || [],
+          pricingSummary: existing.pricingSummary || 'See partner site for current pricing.'
+        };
+        affiliateUrls[slug] = url;
+        imported.push(slug);
+      }
+
+      await serverDataStore.saveAdminSettings(db, { tools, settings: { affiliateUrls } });
+      res.json({ success: true, imported, rejected, total: Object.keys(tools).length });
+    } catch (e: any) {
+      res.status(500).json({ error: e?.message || 'Affiliate import failed.' });
+    }
   });
   app.post('/api/guides', requireAdmin, async (req, res) => {
     await serverDataStore.saveAdminSettings(db, { guides: req.body });
