@@ -298,7 +298,7 @@ export async function resolveOutboundClick(
     redirectUrl: finalDestinationUrl,
     isAffiliate: true,
     toolSlug: cleanSlug,
-    toolName: prog.name,
+    toolName: prog?.name || storedTool?.name || cleanSlug,
     network,
     trackingParam
   };
