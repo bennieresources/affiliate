@@ -3,7 +3,7 @@ import { adminDataService } from '../services/adminDataService';
 
 export const siteConfig = {
   name: 'Bennie Tay Resources',
-  tagline: 'Practical tools, guides and resources for building an online business.',
+  tagline: 'An eight-tool launch stack for researching demand, creating products, capturing leads, and publishing online.',
   domain: 'resources.bennietay.com',
   canonicalBaseUrl: 'https://resources.bennietay.com',
   mainBusinessUrl: 'https://bennietay.com',

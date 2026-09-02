@@ -60,7 +60,9 @@ export function getEffectiveToolUrl(
 ): string {
   const cleanSlug = slug.toLowerCase().trim();
   const tool = getToolConfig(cleanSlug);
-  if (!tool) return `/${cleanSlug}`;
+  // Keep custom admin-created partners on the same cloaked path even while
+  // public settings are still loading or a browser has a stale cache.
+  if (!tool) return `/go/${cleanSlug}`;
 
   let placement = 'general';
   let article = '';
@@ -117,4 +119,3 @@ export function trackAffiliateClick(event: Omit<ClickTrackingEvent, 'timestamp'>
     console.error('Failed to log affiliate click', err);
   }
 }
-

@@ -17,6 +17,18 @@ import {
   Filter
 } from 'lucide-react';
 import { trackingService } from '../services/trackingService';
+import { getEffectiveToolUrl } from '../config/affiliateConfig';
+
+const launchStack = [
+  ['printify', 'Printify', 'Create and fulfil products without holding inventory.'],
+  ['printful', 'Printful', 'Compare premium fulfilment and branded apparel.'],
+  ['shopify', 'Shopify', 'Own the storefront and customer relationship.'],
+  ['leadpages', 'Leadpages', 'Capture email leads with a focused landing page.'],
+  ['hostinger', 'Hostinger', 'Publish a lean website and infrastructure stack.'],
+  ['bluehost', 'Bluehost', 'Launch a familiar WordPress content site.'],
+  ['everbee', 'EverBee', 'Research Etsy demand before designing.'],
+  ['erank', 'eRank', 'Prioritise Etsy keywords for discoverable listings.'],
+] as const;
 
 interface ToolsDirectoryViewProps {
   onNavigate: (path: string) => void;
@@ -58,7 +70,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
     <div className="min-h-screen bg-[#f8fafc]">
       <SeoHead
         title="Recommended Creator & Ecommerce Tools Stack (2026) | Bennie Tay"
-        description="Curated tools for print-on-demand fulfillment, graphic design, mockup rendering, Etsy SEO keyword research, and independent ecommerce storefronts."
+        description="The eight-tool launch stack for Etsy research, product fulfilment, storefronts, lead capture, hosting, and SEO."
         canonicalPath="/tools"
       />
 
@@ -77,7 +89,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
           </h1>
 
           <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-            The exact software programs and platforms I use and recommend for building profitable print-on-demand operations, creating design assets, and scaling ecommerce revenue.
+            Start with the job to be done: research demand, protect your margins, create the product, publish the offer, capture interest, and improve from measured clicks.
           </p>
 
           {/* Search & Filter Controls */}
@@ -108,6 +120,25 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
                 </button>
               ))}
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="py-10 sm:py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="rounded-3xl bg-slate-900 p-7 sm:p-9 text-white">
+          <span className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-300">Start with the 8-tool stack</span>
+          <h2 className="mt-3 text-2xl sm:text-3xl font-black tracking-tight">Choose the next action, not another subscription.</h2>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300">These recommendations are organised by launch task. Use one or two that solve today’s bottleneck, then return to your numbers before expanding the stack.</p>
+          <div className="mt-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {launchStack.map(([slug, name, description]) => (
+              <a key={slug} href={getEffectiveToolUrl(slug, { placement: 'tools-stack', campaign: 'seven-day-launch' })} className="rounded-2xl border border-slate-700 bg-slate-800/70 p-4 hover:bg-slate-800 hover:border-indigo-400 transition-colors">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-bold text-white">{name}</h3>
+                  <ArrowRight className="w-4 h-4 text-indigo-300" />
+                </div>
+                <p className="mt-2 text-xs leading-relaxed text-slate-400">{description}</p>
+              </a>
+            ))}
           </div>
         </div>
       </section>

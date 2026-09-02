@@ -643,6 +643,12 @@ export async function startServer() {
             }
           }
 
+          // New opt-ins enter the focused 7-day launch sprint. Existing leads
+          // keep their current sequence until they request a fresh asset.
+          if (['affiliate-conversion-toolkit', 'pod-launch-checklist', 'ecommerce-profit-calculator-sheet', 'ecommerce-margin-calculator', 'website-stack-blueprint'].includes(resolvedLeadMagnet)) {
+            assignedSequenceId = 'launch-week-nurture';
+          }
+
           const sequence = sequences.find((s: any) => s.id === assignedSequenceId);
           if (sequence && sequence.steps && sequence.steps.length > 0) {
             const firstStep = sequence.steps[0];

@@ -237,6 +237,22 @@ const DEFAULT_SEQUENCES = [
       { delayDays: 7, stepType: 'education', subject: 'The five checks to run before publishing', emailContent: `<p>Hi {{name}},</p><p>Before launch, verify mobile speed, analytics events, forms, backups, and search indexing. One missed check can make a good site impossible to measure.</p><p><a href="/services?service=seo-audit">See the SEO & Funnel Audit</a></p><p>Bennie Tay</p>`, ctaLabel: 'Review the audit' },
       { delayDays: 12, stepType: 'service_offer', subject: 'Need the website implemented for you?', emailContent: `<p>Hi {{name}},</p><p>If you want the stack, tracking, and conversion foundation implemented without weeks of setup, apply for a fixed-scope sprint.</p><p><a href="/services?service=ecommerce-setup">Apply for a Store Launch Sprint</a></p><p>Bennie Tay</p>`, ctaLabel: 'Apply for a sprint' }
     ]
+  },
+  {
+    id: 'launch-week-nurture',
+    name: '7-Day First-Sale Launch Sprint',
+    associatedAffiliateProgram: 'printify',
+    isActive: true,
+    steps: [
+      { delayDays: 0, stepType: 'lead_magnet_delivery', subject: 'Your launch worksheet is ready', emailContent: `<p>Hi {{name}},</p><p>Your launch worksheet is ready. Use it to choose one product, one audience, and one measurable next action.</p><p><a href="{{download_url}}">Open your free worksheet</a></p><p>This seven-day sprint is designed to help you validate the workflow before buying more software. Some links in these emails are affiliate links; I may earn a commission if you purchase through them.</p><p>Bennie Tay</p>`, ctaLabel: 'Open the worksheet', affiliateProgram: 'printify' },
+      { delayDays: 1, stepType: 'research', subject: 'Day 1: Validate demand before designing', emailContent: `<p>Start with demand, not a blank canvas. Use EverBee to compare product interest, competition, and listing patterns, then write down one customer problem you can serve.</p><p><a href="{{affiliate_url}}">Review EverBee</a></p>`, ctaLabel: 'Research with EverBee', affiliateProgram: 'everbee' },
+      { delayDays: 2, stepType: 'research', subject: 'Day 2: Turn demand into searchable language', emailContent: `<p>Use eRank to shortlist buyer language for your title, tags, and listing copy. Choose a small keyword set you can use consistently rather than stuffing every phrase into one listing.</p><p><a href="{{affiliate_url}}">Review eRank</a></p>`, ctaLabel: 'Review keywords with eRank', affiliateProgram: 'erank' },
+      { delayDays: 3, stepType: 'offer', subject: 'Day 3: Create one product with a margin floor', emailContent: `<p>Now create one product and calculate its contribution margin after fulfilment, shipping, platform fees, and a realistic refund allowance. Printify is a practical place to compare provider options without buying inventory upfront.</p><p><a href="{{affiliate_url}}">Explore Printify</a></p>`, ctaLabel: 'Explore Printify', affiliateProgram: 'printify' },
+      { delayDays: 4, stepType: 'comparison', subject: 'Day 4: Compare fulfilment before you publish', emailContent: `<p>Order samples or compare product specifications before publishing. Printful is another fulfilment route to evaluate when branding, embroidery, or in-house consistency matters more than the lowest base cost.</p><p><a href="{{affiliate_url}}">Review Printful</a></p>`, ctaLabel: 'Review Printful', affiliateProgram: 'printful' },
+      { delayDays: 5, stepType: 'offer', subject: 'Day 5: Publish where your buyers can act', emailContent: `<p>Choose your selling surface. Use a marketplace workflow when you need discovery, or Shopify when you are ready to own the storefront and customer relationship. Keep the first launch narrow enough to measure.</p><p><a href="{{affiliate_url}}">Explore Shopify</a></p>`, ctaLabel: 'Explore Shopify', affiliateProgram: 'shopify' },
+      { delayDays: 6, stepType: 'education', subject: 'Day 6: Capture interest instead of losing visitors', emailContent: `<p>Give visitors one useful reason to subscribe: a checklist, calculator, or scorecard. Leadpages can help you publish a focused opt-in page so your early traffic becomes an audience you can follow up with.</p><p><a href="{{affiliate_url}}">Review Leadpages</a></p>`, ctaLabel: 'Review Leadpages', affiliateProgram: 'leadpages' },
+      { delayDays: 7, stepType: 'education', subject: 'Day 7: Make the site measurable and maintainable', emailContent: `<p>Finish the week by checking your domain, hosting, forms, analytics, mobile layout, and redirect tracking. Hostinger and Bluehost are two infrastructure options to compare; choose the one that fits your actual workload and renewal budget.</p><p><a href="{{affiliate_url}}">Review Hostinger</a></p> <p><a href="/go/bluehost?pos=email_day_7&campaign=seven-day-launch">Compare Bluehost</a></p>`, ctaLabel: 'Review the hosting options', affiliateProgram: 'hostinger' }
+    ]
   }
 ];
 
@@ -246,7 +262,7 @@ class ServerDataStore {
       siteName: 'Bennie Tay Resources',
       siteUrl: 'https://resources.bennietay.com',
       publicUrl: 'https://resources.bennietay.com',
-      siteDescription: 'Practical tools, guides and resources for building an online business.',
+      siteDescription: 'The practical eight-tool launch stack for researching demand, creating products, capturing leads, launching a store, and publishing an online business.',
       authorName: 'Bennie Tay',
       authorRole: 'Digital Builder & Ecommerce Experimenter',
       ga4MeasurementId: '',

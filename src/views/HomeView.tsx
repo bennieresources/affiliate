@@ -31,6 +31,18 @@ import { LeadMagnetsSection } from '../components/common/LeadMagnetsSection';
 import { ServiceCTA } from '../components/common/ServiceCTA';
 import { ProgramConfig } from '../types';
 import { trackingService } from '../services/trackingService';
+import { getEffectiveToolUrl } from '../config/affiliateConfig';
+
+const launchPartnerCards = [
+  { slug: 'printify', name: 'Printify', lane: 'Fulfillment', promise: 'Launch products without buying inventory first.' },
+  { slug: 'printful', name: 'Printful', lane: 'Fulfillment', promise: 'Compare premium fulfilment and branded apparel options.' },
+  { slug: 'shopify', name: 'Shopify', lane: 'Storefront', promise: 'Build an owned store and keep your customer relationship.' },
+  { slug: 'leadpages', name: 'Leadpages', lane: 'Lead capture', promise: 'Turn a useful checklist into an email list.' },
+  { slug: 'hostinger', name: 'Hostinger', lane: 'Hosting', promise: 'Publish a lean website with hosting and email infrastructure.' },
+  { slug: 'bluehost', name: 'Bluehost', lane: 'Hosting', promise: 'Start a WordPress or content site with a familiar setup.' },
+  { slug: 'everbee', name: 'EverBee', lane: 'Etsy research', promise: 'Research demand before spending time on designs.' },
+  { slug: 'erank', name: 'eRank', lane: 'Etsy SEO', promise: 'Find and prioritise keywords for listings people can discover.' },
+];
 
 interface HomeViewProps {
   onNavigate: (path: string) => void;
@@ -70,7 +82,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-16 pb-24">
       <SeoHead
         title="Build Your Online Business With Tested Tools | Bennie Tay Resources"
-        description="Practical guides, tutorials, margin calculators and tested tools for print-on-demand, Etsy workflows, website infrastructure, and online monetization."
+        description="A practical eight-tool stack for researching demand, creating products, capturing leads, launching a store, and publishing your online business."
         canonicalPath="/"
       />
 
@@ -103,14 +115,14 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
             </motion.div>
 
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-[1.12]">
-              Build Your Online Business With the{' '}
+              Launch Your First Online Business With the{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 via-indigo-700 to-purple-600">
                 Right Tools
               </span>
             </h1>
 
             <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
-              Transparent tutorials, realistic margin formulas, and real experiment logs for print-on-demand, Etsy stores, creator software, and online infrastructure.
+              Use one focused seven-day sprint to validate demand, choose a product, publish a simple offer, and start building an owned audience.
             </p>
 
             <div className="pt-2 flex flex-wrap items-center gap-3 sm:gap-4">
@@ -121,7 +133,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
                 onClick={() => onNavigate('/print-on-demand')}
                 className="inline-flex items-center justify-center gap-2.5 px-6 sm:px-8 py-3.5 rounded-2xl text-sm sm:text-base font-bold text-white bg-slate-900 hover:bg-slate-800 active:bg-slate-950 transition-all shadow-md cursor-pointer"
               >
-                <span>Start Print on Demand Hub</span>
+                <span>Start the 7-Day Launch Sprint</span>
                 <ArrowRight className="w-4 h-4" />
               </motion.button>
 
@@ -255,7 +267,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
               Recommended Software & Fulfillment Partners
             </h2>
             <p className="text-sm text-slate-600 mt-1">
-              Dedicated in-depth landing pages, workflows, and profit analysis for our top 6 recommended platforms.
+              Research, create, capture, publish, and fulfil with eight tools organised around the jobs that move a first sale forward.
             </p>
           </div>
 
@@ -263,7 +275,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
             onClick={() => onNavigate('/tools')}
             className="text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1 self-start sm:self-auto cursor-pointer"
           >
-            <span>View all {programs.length} software programs</span>
+            <span>View the complete stack</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -315,6 +327,49 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
               </motion.div>
             );
           })}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
+          {launchPartnerCards.map((partner) => (
+            <a
+              key={partner.slug}
+              href={getEffectiveToolUrl(partner.slug, { placement: 'home-eight-tool-stack', campaign: 'seven-day-launch' })}
+              className="group rounded-2xl border border-slate-200 bg-slate-50/70 p-5 hover:bg-white hover:border-indigo-300 hover:shadow-md transition-all"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700">{partner.lane}</span>
+                <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600" />
+              </div>
+              <h3 className="mt-2 text-base font-black text-slate-900">{partner.name}</h3>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600">{partner.promise}</p>
+              <span className="mt-4 inline-flex text-xs font-bold text-indigo-600">See the recommended next step →</span>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <section className="rounded-3xl bg-slate-900 p-7 sm:p-10 text-white shadow-xl">
+        <div className="max-w-3xl">
+          <span className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-300">7-day first-sale sprint</span>
+          <h2 className="mt-3 text-2xl sm:text-3xl font-black tracking-tight">One outcome per day. No bloated tool stack.</h2>
+          <p className="mt-3 text-sm leading-relaxed text-slate-300">Pick one product lane, use the matching worksheet, and measure qualified clicks and email subscribers before adding more software.</p>
+        </div>
+        <div className="mt-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+          {[
+            ['Day 1', 'Research demand', 'EverBee + eRank'],
+            ['Day 2', 'Choose product economics', 'Margin worksheet'],
+            ['Day 3', 'Create and sample', 'Printify or Printful'],
+            ['Day 4', 'Publish the offer', 'Etsy or Shopify'],
+            ['Day 5', 'Capture interest', 'Leadpages'],
+            ['Day 6', 'Publish helpful traffic content', 'Guides + Pinterest drafts'],
+            ['Day 7', 'Review clicks and improve', 'Admin analytics'],
+          ].map(([day, title, tool]) => (
+            <div key={day} className="rounded-2xl border border-slate-700 bg-slate-800/70 p-4">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-300">{day}</span>
+              <h3 className="mt-2 font-bold text-white">{title}</h3>
+              <p className="mt-1 text-xs text-slate-400">{tool}</p>
+            </div>
+          ))}
         </div>
       </section>
 
