@@ -4,7 +4,7 @@ export interface OrganicArticle {
   description: string;
   keyword: string;
   body: string;
-  program: 'printify' | 'printful' | 'shopify';
+  program: 'printify' | 'printful' | 'shopify' | 'leadpages' | 'hostinger' | 'bluehost' | 'everbee' | 'erank';
   sources: { label: string; url: string }[];
   status: 'draft' | 'approved' | 'published';
   publishAt: string;

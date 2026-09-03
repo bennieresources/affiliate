@@ -16,7 +16,7 @@ export function validateArticle(a: OrganicArticle) {
   if (typeof a.keyword !== 'string' || !a.keyword.trim() || a.keyword.length > 150) throw new Error('Add a focused keyword (up to 150 characters).');
   if (typeof a.body !== 'string' || a.body.length > 50000) throw new Error('Article body is missing or too long.');
   if (!['draft', 'approved', 'published'].includes(a.status)) throw new Error('Invalid publication status.');
-  if (!['printify', 'printful', 'shopify'].includes(a.program)) throw new Error('Choose a supported resource.');
+  if (!['printify', 'printful', 'shopify', 'leadpages', 'hostinger', 'bluehost', 'everbee', 'erank'].includes(a.program)) throw new Error('Choose a supported resource.');
   if (!Array.isArray(a.sources) || a.sources.length > 12 || a.sources.some(s => !s || typeof s.label !== 'string' || !s.label.trim() || s.label.length > 200 || typeof s.url !== 'string' || s.url.length > 2048 || !/^https:\/\/[^\s]+$/.test(s.url))) throw new Error('Sources need labels and HTTPS URLs.');
   for (const s of a.sources) { const url = new URL(s.url); if (url.username || url.password) throw new Error('Source URLs cannot contain credentials.'); }
   if (!Number.isFinite(Date.parse(a.publishAt))) throw new Error('Choose a valid publication date.');
@@ -29,17 +29,19 @@ export function validateArticle(a: OrganicArticle) {
 export async function installOrganicPack(db: Firestore, now = new Date()) {
   return db.runTransaction(async tx => {
     const settings = await tx.get(organicSettings(db));
-    if (settings.data()?.installedAt) return { installed: false, message: 'Already installed; existing work was preserved.' };
-    const refs = organicSeeds.map(s => articlesRef(db).doc(s.slug));
-    const existing = await tx.getAll(...refs);
+    const existingSnapshot = await tx.get(articlesRef(db));
+    const existingSlugs = new Set(existingSnapshot.docs.map(d => d.id));
+    const latestPublishAt = existingSnapshot.docs.map(d => Date.parse(String(d.data()?.publishAt || ''))).filter(Number.isFinite).sort((a,b) => b-a)[0] || now.getTime() - 86400000;
+    let added = 0;
     organicSeeds.forEach((seed, i) => {
-      if (existing[i].exists) return;
-      const article: OrganicArticle = { ...seed, status: 'approved', publishAt: new Date(now.getTime() + i * 7 * 86400000).toISOString(), updatedAt: now.toISOString(), revision: 1 };
+      if (existingSlugs.has(seed.slug)) return;
+      const article: OrganicArticle = { ...seed, status: 'approved', publishAt: new Date(Math.max(now.getTime(), latestPublishAt) + added * 86400000).toISOString(), updatedAt: now.toISOString(), revision: 1 };
       validateArticle(article);
-      tx.create(refs[i], article);
+      tx.create(articlesRef(db).doc(seed.slug), article);
+      added += 1;
     });
-    tx.set(organicSettings(db), { enabled: true, installedAt: now.toISOString(), siteUrl: `${ORGANIC_ORIGIN}/`, maxPerDay: 1 }, {merge:true});
-    return {installed: true, message: 'Six educational articles scheduled weekly. The first is due now.'};
+    tx.set(organicSettings(db), { enabled: true, installedAt: settings.data()?.installedAt || now.toISOString(), siteUrl: `${ORGANIC_ORIGIN}/`, maxPerDay: 1 }, {merge:true});
+    return { installed: added > 0, added, message: added ? `${added} new educational articles added to the publishing queue.` : 'Already installed; existing work was preserved.' };
   });
 }
 
@@ -117,12 +119,15 @@ export async function syncOrganicSearch(db: Firestore) {
 }
 
 export async function runOrganicEngine(db: Firestore) {
+  // Keep an installed engine current as new, reviewed seed content is deployed.
+  // The installer is migration-safe and preserves any editorial changes.
+  const pack = await installOrganicPack(db);
   const publishing = await publishDueArticles(db);
   // Search reporting is independent of publishing: a missing GSC permission never blocks a due article.
   let search: any;
   try { search = await syncOrganicSearch(db); }
   catch { search = {isLiveGsc:false, message:'Search sync could not be saved. Publishing result is unaffected.'}; }
-  return {publishing, search};
+  return {pack, publishing, search};
 }
 
 export async function organicOverview(db: Firestore) {
@@ -159,18 +164,18 @@ export function renderBody(body: string) {
 const articleLink = (a: OrganicArticle) => `<li><a href="/learn/${escape(a.slug)}">${escape(a.title)}</a><p>${escape(a.description)}</p></li>`;
 const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g,'\\u003c');
 export function renderOrganicPage(articles: OrganicArticle[], article?: OrganicArticle) {
-  const title = article?.title || 'Print-on-demand playbooks and practical worksheets';
-  const description = article?.description || 'Practical print-on-demand pricing, provider selection, and launch worksheets. Make a better-informed decision before choosing tools.';
+  const title = article?.title || 'Online business launch playbooks and practical worksheets';
+  const description = article?.description || 'Practical worksheets for demand research, Etsy SEO, fulfilment, storefronts, lead capture, and website infrastructure.';
   const url = `${ORGANIC_ORIGIN}/learn${article ? `/${article.slug}` : ''}`;
-  const body = article ? `<p class="eyebrow">POD PLAYBOOK · BENNIE TAY RESOURCES</p><h1>${escape(title)}</h1><p class="intro">${escape(description)}</p><p class="meta">By Bennie Tay Resources editorial · Published ${escape(article.publishedAt?.slice(0,10))} · Updated ${escape(article.updatedAt.slice(0,10))}</p>
+  const body = article ? `<p class="eyebrow">LAUNCH PLAYBOOK · BENNIE TAY RESOURCES</p><h1>${escape(title)}</h1><p class="intro">${escape(description)}</p><p class="meta">By Bennie Tay Resources editorial · Published ${escape(article.publishedAt?.slice(0,10))} · Updated ${escape(article.updatedAt.slice(0,10))}</p>
     <aside>Some linked resources contain affiliate links. We may earn a commission if you buy through them, at no extra cost to you. These worksheets are educational; they do not imply firsthand product testing. <a href="/affiliate-disclosure">Full disclosure</a>.</aside>
     <article>${renderBody(article.body)}</article><h2>Sources and further reading</h2><ul>${article.sources.map(s => `<li><a href="${escape(s.url)}" rel="noopener noreferrer">${escape(s.label)}</a></li>`).join('')}</ul>
-    <section class="cta"><h2>Turn the worksheet into a next step</h2><p>Compare the resource, review current terms, and check whether it fits your needs before signing up.</p><a href="/${escape(article.program)}?utm_source=organic_playbook&amp;utm_medium=internal&amp;utm_content=${escape(article.slug)}">Explore ${escape(article.program)} resources and checklists →</a></section>
+    <section class="cta"><h2>Turn the worksheet into a next step</h2><p>Compare the resource, review current terms, and check whether it fits your needs before signing up.</p><a href="/go/${escape(article.program)}?pos=organic_playbook&amp;utm_medium=internal&amp;utm_content=${escape(article.slug)}">Explore ${escape(article.program)} →</a></section>
     <h2>Continue your launch plan</h2><ul class="cards">${articles.filter(a => a.slug !== article.slug).slice(0,4).map(articleLink).join('')}</ul>`
-    : `<p class="eyebrow">THE PRACTICAL POD LIBRARY</p><h1>${escape(title)}</h1><p class="intro">Make the numbers work. Choose a provider with evidence. Launch with fewer surprises.</p><p>Original decision worksheets for new print-on-demand sellers. Start with pricing, then assess your provider and sample before publishing a product.</p><ul class="cards">${articles.map(articleLink).join('')}</ul>${!articles.length ? '<p>The first playbooks are being prepared. Visit our <a href="/print-on-demand">print-on-demand resources</a> in the meantime.</p>' : ''}`;
+    : `<p class="eyebrow">THE PRACTICAL LAUNCH LIBRARY</p><h1>${escape(title)}</h1><p class="intro">Research demand. Make the numbers work. Choose the right tool for the job. Launch with fewer surprises.</p><p>Original decision worksheets for creators and small businesses building an online business. Use the library to choose a focused next action, then measure what happens.</p><ul class="cards">${articles.map(articleLink).join('')}</ul>${!articles.length ? '<p>The first playbooks are being prepared. Visit our <a href="/tools">recommended tools</a> in the meantime.</p>' : ''}`;
   const schema = article ? {'@context':'https://schema.org','@type':'Article',headline:title,description,datePublished:article.publishedAt,dateModified:article.updatedAt,mainEntityOfPage:url,author:{'@type':'Organization',name:'Bennie Tay Resources',url:ORGANIC_ORIGIN}} : {'@context':'https://schema.org','@type':'CollectionPage',name:title,url,description};
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} | Bennie Tay</title><meta name="description" content="${escape(description)}"><link rel="canonical" href="${escape(url)}"><link rel="alternate" type="application/rss+xml" title="Bennie Tay Playbooks" href="/feed.xml"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${escape(url)}"><meta property="og:type" content="${article ? 'article' : 'website'}"><script type="application/ld+json">${jsonLd(schema)}</script><script type="application/ld+json">${jsonLd({'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Home',item:ORGANIC_ORIGIN},{'@type':'ListItem',position:2,name:'Playbooks',item:ORGANIC_ORIGIN+'/learn'},...(article ? [{'@type':'ListItem',position:3,name:title,item:url}] : [])]})}</script><link rel="stylesheet" href="/organic.css"></head><body><header><a class="brand" href="/">Bennie Tay<span>RESOURCES</span></a><nav aria-label="Main navigation"><a href="/learn">Playbooks</a><a href="/print-on-demand">POD tools</a><a href="/guides">Guides</a><a href="/about">About</a></nav></header><main>${body}</main><footer><a href="/learn">All playbooks</a> · <a href="/feed.xml">RSS feed</a> · <a href="/privacy">Privacy</a> · <a href="/contact">Contact</a><p>Useful decisions before subscriptions. No guaranteed earnings or results.</p></footer></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} | Bennie Tay</title><meta name="description" content="${escape(description)}"><link rel="canonical" href="${escape(url)}"><link rel="alternate" type="application/rss+xml" title="Bennie Tay Playbooks" href="/feed.xml"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${escape(url)}"><meta property="og:type" content="${article ? 'article' : 'website'}"><script type="application/ld+json">${jsonLd(schema)}</script><script type="application/ld+json">${jsonLd({'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Home',item:ORGANIC_ORIGIN},{'@type':'ListItem',position:2,name:'Playbooks',item:ORGANIC_ORIGIN+'/learn'},...(article ? [{'@type':'ListItem',position:3,name:title,item:url}] : [])]})}</script><link rel="stylesheet" href="/organic.css"></head><body><header><a class="brand" href="/">Bennie Tay<span>RESOURCES</span></a><nav aria-label="Main navigation"><a href="/learn">Playbooks</a><a href="/tools">Launch tools</a><a href="/guides">Guides</a><a href="/about">About</a></nav></header><main>${body}</main><footer><a href="/learn">All playbooks</a> · <a href="/feed.xml">RSS feed</a> · <a href="/privacy">Privacy</a> · <a href="/contact">Contact</a><p>Useful decisions before subscriptions. No guaranteed earnings or results.</p></footer></body></html>`;
 }
 export function renderOrganicFeed(articles: OrganicArticle[]) {
-  return `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Bennie Tay POD Playbooks</title><link>${ORGANIC_ORIGIN}/learn</link><description>Practical print-on-demand worksheets</description>${articles.slice(0,50).map(a => `<item><title>${escape(a.title)}</title><link>${ORGANIC_ORIGIN}/learn/${escape(a.slug)}</link><guid>${ORGANIC_ORIGIN}/learn/${escape(a.slug)}</guid><description>${escape(a.description)}</description><pubDate>${new Date(a.publishedAt!).toUTCString()}</pubDate></item>`).join('')}</channel></rss>`;
+  return `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Bennie Tay Online Business Playbooks</title><link>${ORGANIC_ORIGIN}/learn</link><description>Practical launch worksheets for creators and small businesses</description>${articles.slice(0,50).map(a => `<item><title>${escape(a.title)}</title><link>${ORGANIC_ORIGIN}/learn/${escape(a.slug)}</link><guid>${ORGANIC_ORIGIN}/learn/${escape(a.slug)}</guid><description>${escape(a.description)}</description><pubDate>${new Date(a.publishedAt!).toUTCString()}</pubDate></item>`).join('')}</channel></rss>`;
 }

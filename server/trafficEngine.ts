@@ -152,7 +152,19 @@ export function generateContentBrief(keyword: string): ContentBrief {
   let primaryAffiliateProgram = 'printify';
   let recommendedLeadMagnet = 'pod-launch-checklist';
 
-  if (cleanKeyword.includes('shopify') || cleanKeyword.includes('store') || cleanKeyword.includes('ecommerce')) {
+  if (cleanKeyword.includes('everbee') || cleanKeyword.includes('etsy research') || cleanKeyword.includes('product research')) {
+    targetAffiliate = 'EverBee';
+    primaryAffiliateProgram = 'everbee';
+    recommendedLeadMagnet = 'ecommerce-margin-calculator';
+  } else if (cleanKeyword.includes('erank') || cleanKeyword.includes('etsy seo') || cleanKeyword.includes('etsy keyword')) {
+    targetAffiliate = 'eRank';
+    primaryAffiliateProgram = 'erank';
+    recommendedLeadMagnet = 'affiliate-conversion-toolkit';
+  } else if (cleanKeyword.includes('hostinger')) {
+    targetAffiliate = 'Hostinger';
+    primaryAffiliateProgram = 'hostinger';
+    recommendedLeadMagnet = 'website-stack-blueprint';
+  } else if (cleanKeyword.includes('shopify') || cleanKeyword.includes('store') || cleanKeyword.includes('ecommerce')) {
     targetAffiliate = 'Shopify';
     primaryAffiliateProgram = 'shopify';
     recommendedLeadMagnet = 'ecommerce-margin-calculator';

@@ -20,7 +20,7 @@ class Store {
     const query = (filter?:(a:any)=>boolean):any => ({
       doc:(id:string)=>this.doc(`${name}/${id}`),
       where:(key:string,_op:string,value:any)=>query(a=>a[key]===value),
-      get:async()=>({docs:[...this.records.entries()].filter(([key,value])=>key.startsWith(`${name}/`) && (!filter || filter(value))).map(([,value])=>({data:()=>value}))})
+      get:async()=>({docs:[...this.records.entries()].filter(([key,value])=>key.startsWith(`${name}/`) && (!filter || filter(value))).map(([key,value])=>({id:key.slice(name.length+1),data:()=>value}))})
     });return query();
   }
   runTransaction(fn:any) {
@@ -39,7 +39,7 @@ const store = new Store();const db:any=store;const now=new Date('2026-09-01T04:0
 assert.deepEqual(builtGuideRoutes([{slug:'published'},{slug:'unbuilt'},{slug:'../invalid'}],s=>s==='published'),['/published'],'Sitemap excludes unavailable legacy routes');
 await installOrganicPack(db,now);
 assert.equal((await installOrganicPack(db,now)).installed,false,'Installation is idempotent');
-assert.equal(store.records.size,7);
+assert.equal(store.records.size,organicSeeds.length + 1);
 for(const seed of organicSeeds) validateArticle({...seed,status:'approved',publishAt:now.toISOString(),updatedAt:now.toISOString(),revision:1});
 await Promise.all([publishDueArticles(db,now),publishDueArticles(db,now)]);
 assert.equal((await publishedArticles(db)).length,1,'Concurrent retry cannot publish a second article');
