@@ -3130,8 +3130,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                       smtpHost: 'smtp.hostinger.com',
                       smtpPort: 465,
                       smtpSecure: true,
-                      smtpUser: settings.smtpUser || 'hello@bennietay.com',
-                      smtpFrom: settings.smtpFrom || 'Bennie Tay <hello@bennietay.com>',
+                      smtpUser: settings.smtpUser || 'support@bennietay.com',
+                      smtpFrom: settings.smtpFrom || 'Bennie Tay <support@bennietay.com>',
                       emailFromName: settings.emailFromName || 'Bennie Tay'
                     });
                     showToast('Applied Hostinger Mail Presets!', 'info');
@@ -3190,9 +3190,9 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                       </label>
                       <input
                         type="text"
-                        value={settings.smtpUser ?? 'hello@bennietay.com'}
+                        value={settings.smtpUser ?? 'support@bennietay.com'}
                         onChange={(e) => setSettings({ ...settings, smtpUser: e.target.value })}
-                        placeholder="hello@bennietay.com"
+                        placeholder="support@bennietay.com"
                         className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white font-mono"
                       />
                     </div>
@@ -3259,9 +3259,9 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                       </label>
                       <input
                         type="email"
-                        value={settings.smtpFrom ?? 'Bennie Tay <hello@bennietay.com>'}
+                        value={settings.smtpFrom ?? 'Bennie Tay <support@bennietay.com>'}
                         onChange={(e) => setSettings({ ...settings, smtpFrom: e.target.value })}
-                        placeholder="Bennie Tay <hello@bennietay.com>"
+                        placeholder="Bennie Tay <support@bennietay.com>"
                         className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white font-mono"
                       />
                     </div>

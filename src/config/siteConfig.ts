@@ -7,7 +7,7 @@ export const siteConfig = {
   domain: 'resources.bennietay.com',
   canonicalBaseUrl: 'https://resources.bennietay.com',
   mainBusinessUrl: 'https://bennietay.com',
-  contactEmail: 'hello@bennietay.com', // easily updatable
+  contactEmail: 'support@bennietay.com', // support, collaboration, and partnership enquiries
   author: {
     name: 'Bennie Tay',
     role: 'Digital Builder & Ecommerce Experimenter',

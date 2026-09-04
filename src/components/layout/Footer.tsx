@@ -57,7 +57,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
 
             <div className="pt-2 text-xs text-slate-400 flex items-center gap-2">
               <Mail className="w-3.5 h-3.5 text-slate-400" />
-              <span>Contact: {siteConfig.contactEmail}</span>
+              <a href={`mailto:${siteConfig.contactEmail}`} className="hover:text-white underline decoration-slate-700 underline-offset-2 transition-colors">Contact: {siteConfig.contactEmail}</a>
             </div>
           </div>
 

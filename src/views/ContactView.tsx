@@ -47,7 +47,7 @@ export const ContactView: React.FC<ContactViewProps> = ({ onNavigate }) => {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20">
       <SeoHead
         title="Contact Bennie Tay | Questions & Feedback"
-        description="Get in touch with Bennie Tay regarding print-on-demand guides, tool reviews, or online business experiment feedback."
+        description="Contact Bennie Tay for resource questions, website agency partnerships, collaborations, and online business experiment feedback."
         canonicalPath="/contact"
       />
 
@@ -69,7 +69,7 @@ export const ContactView: React.FC<ContactViewProps> = ({ onNavigate }) => {
         </h1>
 
         <p className="text-lg sm:text-xl text-slate-600 leading-relaxed max-w-2xl">
-          Have a question about a guide, found an update to a tool's feature, or want to share feedback on an experiment? We'd love to hear from you.
+          Have a question about a guide, found an update to a tool's feature, or want to discuss a collaboration or website project? Send a note and we’ll route it to the right next step.
         </p>
       </header>
 
@@ -82,9 +82,9 @@ export const ContactView: React.FC<ContactViewProps> = ({ onNavigate }) => {
             <p className="text-xs text-slate-600 leading-relaxed">
               Prefer writing a direct email from your inbox? You can send messages directly to:
             </p>
-            <div className="p-3 bg-white border border-slate-200 rounded-xl font-mono text-xs text-slate-900 font-semibold select-all">
+            <a href={`mailto:${siteConfig.contactEmail}`} className="block p-3 bg-white border border-slate-200 rounded-xl font-mono text-xs text-indigo-700 font-semibold select-all hover:border-indigo-300 hover:bg-indigo-50 transition-colors">
               {siteConfig.contactEmail}
-            </div>
+            </a>
             <div className="text-xs text-slate-500 flex items-center gap-1.5 pt-2 border-t border-slate-200">
               <Clock className="w-3.5 h-3.5 text-slate-400" />
               <span>Typical response time: 24–48 hours</span>
@@ -94,7 +94,7 @@ export const ContactView: React.FC<ContactViewProps> = ({ onNavigate }) => {
           <div className="p-6 bg-emerald-50/60 border border-emerald-200 rounded-2xl space-y-2">
             <h4 className="text-sm font-bold text-emerald-950">Commercial Note</h4>
             <p className="text-xs text-emerald-900/80 leading-relaxed">
-              We do not accept paid guest posts or sponsored placements for software we have not actively tested. All reviews remain editorially independent.
+              For collaborations, partnerships, or tool updates, email us. We do not accept paid guest posts or sponsored placements for software we have not actively tested. All reviews remain editorially independent.
             </p>
           </div>
         </div>
@@ -168,6 +168,8 @@ export const ContactView: React.FC<ContactViewProps> = ({ onNavigate }) => {
                     <option value="Etsy Integration & Store Setup">Etsy Integration & Store Setup</option>
                     <option value="Desk Mat Case Study Feedback">Desk Mat Case Study Feedback</option>
                     <option value="Tool Review Suggestion">Tool Review Suggestion</option>
+                    <option value="Collaboration / Partnership">Collaboration / Partnership</option>
+                    <option value="Website Agency Project">Website Agency Project</option>
                     <option value="General Question / Feedback">General Question / Feedback</option>
                   </select>
                 </div>

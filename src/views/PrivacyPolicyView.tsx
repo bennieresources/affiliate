@@ -60,7 +60,7 @@ export const PrivacyPolicyView: React.FC<{ onNavigate: (path: string) => void }>
 
         <h2>6. Contact Us</h2>
         <p>
-          If you have any questions about this privacy policy or our privacy practices, please contact us at: <a href="mailto:hello@bennietay.com">hello@bennietay.com</a>
+          If you have any questions about this privacy policy or our privacy practices, please contact us at: <a href="mailto:support@bennietay.com">support@bennietay.com</a>
         </p>
       </div>
     </div>

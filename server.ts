@@ -170,7 +170,7 @@ export async function startServer() {
     CONVERSION_WEBHOOK_SECRET: dbSettings.conversionWebhookSecret || process.env.CONVERSION_WEBHOOK_SECRET,
     EMAIL_WEBHOOK_SECRET: dbSettings.emailWebhookSecret || process.env.EMAIL_WEBHOOK_SECRET,
     SMTP_HOST: dbSettings.smtpHost || 'smtp.hostinger.com',
-    SMTP_USER: dbSettings.smtpUser || 'hello@bennietay.com',
+    SMTP_USER: dbSettings.smtpUser || 'support@bennietay.com',
     PUBLIC_URL: dbSettings.publicUrl || dbSettings.siteUrl || 'https://resources.bennietay.com'
   };
 
@@ -299,9 +299,9 @@ export async function startServer() {
     const secure = settings.smtpSecure !== undefined 
       ? Boolean(settings.smtpSecure) 
       : (port === 465);
-    const user = (settings.smtpUser || 'hello@bennietay.com').trim();
+    const user = (settings.smtpUser || 'support@bennietay.com').trim();
     const pass = (settings.smtpPass || '').trim();
-    const from = (settings.smtpFrom || 'Bennie Tay <hello@bennietay.com>').trim();
+    const from = (settings.smtpFrom || 'Bennie Tay <support@bennietay.com>').trim();
     const adminNotifyEmail = (settings.adminNotifyEmail || 'bennietayhanhau@gmail.com').trim();
     const isConfigured = Boolean(host && user && pass);
     const source = settings.smtpPass ? 'admin_settings' : 'hostinger_defaults';

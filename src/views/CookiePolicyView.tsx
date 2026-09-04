@@ -56,7 +56,7 @@ export const CookiePolicyView: React.FC<{ onNavigate: (path: string) => void }> 
 
         <h2>More Information</h2>
         <p>
-          If you are looking for more information, you can contact us via email at <a href="mailto:hello@bennietay.com">hello@bennietay.com</a>
+          If you are looking for more information, you can contact us via email at <a href="mailto:support@bennietay.com">support@bennietay.com</a>
         </p>
       </div>
     </div>

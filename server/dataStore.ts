@@ -281,8 +281,8 @@ class ServerDataStore {
       smtpHost: 'smtp.hostinger.com',
       smtpPort: 465,
       smtpSecure: true,
-      smtpUser: 'hello@bennietay.com',
-      smtpFrom: 'Bennie Tay <hello@bennietay.com>',
+      smtpUser: 'support@bennietay.com',
+      smtpFrom: 'Bennie Tay <support@bennietay.com>',
       emailFromName: 'Bennie Tay',
       adminNotifyEmail: 'bennietayhanhau@gmail.com'
       ,weeklyNewsletterEnabled: true
