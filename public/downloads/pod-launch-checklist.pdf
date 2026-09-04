@@ -1,37 +1,157 @@
 %PDF-1.4
-1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
-2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
-3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >> endobj
-5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj
-6 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
-4 0 obj << /Length 1493 >> stream
-BT
-/F1 18 Tf 50 730 Td (Print-on-Demand POD Launch & Profit Checklist) Tj
-/F2 10 Tf 0 -20 Td (Bennie Tay Resources - Transparent Step-by-Step Production & Scaling Guide) Tj
-0 -16 Td (------------------------------------------------------------------------------------------------) Tj
-/F1 12 Tf 0 -24 Td (Phase 1: Catalog & Provider Selection) Tj
-/F2 9.5 Tf 0 -18 Td ([x] 1. Choose high-margin hero category Desk mats: 55% margin, Heavy hoodies: 42%.) Tj
-/F2 9.5 Tf 0 -14 Td ([x] 2. Select top-rated Printify providers based on proximity & 9.4+ ratings.) Tj
-/F2 9.5 Tf 0 -14 Td ([x] 3. Order real physical sample to verify print alignment, color gamut, and fabric feel.) Tj
-/F1 12 Tf 0 -20 Td (Phase 2: High-Resolution Artwork & DPI Standards) Tj
-/F2 9.5 Tf 0 -18 Td ([x] 4. Export designs at 300 DPI sRGB in PNG-24 with transparent backgrounds.) Tj
-/F2 9.5 Tf 0 -14 Td ([x] 5. Set artwork dimensions matching canvas template e.g. 36x18 inch @ 10800x5400px.) Tj
-/F2 9.5 Tf 0 -14 Td ([x] 6. Check contrast ratio on dark and light garment colorways.) Tj
-/F1 12 Tf 0 -20 Td (Phase 3: Storefront Integration & Unit Economics) Tj
-/F2 9.5 Tf 0 -18 Td ([x] 7. Connect Printify automated order routing to Etsy / Shopify via 1-click sync.) Tj
-/F2 9.5 Tf 0 -14 Td ([x] 8. Price for net profit: Retail $34.00 - COGS $14.50 - Shipping $5.50 - Fee $2.50 = $11.50 Net Profit 33.8% Margin.) Tj
-/F2 9.5 Tf 0 -14 Td ([x] 9. Turn on automated tracking synchronization and customer notification dispatches.) Tj
-ET
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>
+endobj
+6 0 obj
+<< /Length 1163 >> stream
+q
+0.96 0.97 1 rg
+0 0 612 792 re f
+0.28 0.25 0.82 rg
+0 730 612 62 re f
+1 1 1 rg
+BT /F1 22 Tf 48 755 Td (Print-on-Demand POD Launch & Profit Checklist) Tj ET
+0.75 0.74 1 rg
+48 709 516 1 re f
+0.15 0.16 0.25 rg
+BT /F2 10 Tf 48 688 Td (Bennie Tay Resources - Transparent Step-by-Step Production & Scaling Guide) Tj ET
+0.95 0.92 1 rg
+48 620 516 48 re f
+0.28 0.25 0.82 rg
+BT /F1 13 Tf 64 642 Td (Phase 1: Catalog & Provider Selection) Tj ET
+0.15 0.16 0.25 rg
+0.28 0.25 0.82 rg
+50 597 4 18 re f
+0.15 0.16 0.25 rg
+BT /F2 10 Tf 66 600 Td ([x] 1. Choose high-margin hero category \\\(Desk mats: 55% margin, Heavy hoodies: 42%\\\).) Tj ET
+0.28 0.25 0.82 rg
+50 566 4 18 re f
+0.15 0.16 0.25 rg
+BT /F2 10 Tf 66 569 Td ([x] 2. Select top-rated Printify providers based on proximity & 9.4+ ratings.) Tj ET
+0.28 0.25 0.82 rg
+50 535 4 18 re f
+0.15 0.16 0.25 rg
+BT /F2 10 Tf 66 538 Td ([x] 3. Order real physical sample to verify print alignment, color gamut, and fabric) Tj ET
+BT /F2 10 Tf 66 524 Td (feel.) Tj ET
+0.28 0.25 0.82 rg
+48 92 516 1 re f
+0.35 0.36 0.48 rg
+BT /F2 9 Tf 48 70 Td (Bennie Tay Resources  |  Apply, measure, improve) Tj ET
+BT /F2 9 Tf 510 70 Td (1 / 3) Tj ET
+Q
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 8 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>
+endobj
+8 0 obj
+<< /Length 1150 >> stream
+q
+0.96 0.97 1 rg
+0 0 612 792 re f
+0.28 0.25 0.82 rg
+0 730 612 62 re f
+1 1 1 rg
+BT /F1 22 Tf 48 755 Td (Print-on-Demand POD Launch & Profit Checklist) Tj ET
+0.75 0.74 1 rg
+48 709 516 1 re f
+0.15 0.16 0.25 rg
+BT /F2 10 Tf 48 688 Td (Bennie Tay Resources - Transparent Step-by-Step Production & Scaling Guide) Tj ET
+0.95 0.92 1 rg
+48 620 516 48 re f
+0.28 0.25 0.82 rg
+BT /F1 13 Tf 64 642 Td (Phase 2: High-Resolution Artwork & DPI Standards) Tj ET
+0.15 0.16 0.25 rg
+0.28 0.25 0.82 rg
+50 597 4 18 re f
+0.15 0.16 0.25 rg
+BT /F2 10 Tf 66 600 Td ([x] 4. Export designs at 300 DPI sRGB in PNG-24 with transparent backgrounds.) Tj ET
+0.28 0.25 0.82 rg
+50 566 4 18 re f
+0.15 0.16 0.25 rg
+BT /F2 10 Tf 66 569 Td ([x] 5. Set artwork dimensions matching canvas template \\\(e.g. 36x18 inch @) Tj ET
+BT /F2 10 Tf 66 555 Td (10800x5400px\).) Tj ET
+0.28 0.25 0.82 rg
+50 521 4 18 re f
+0.15 0.16 0.25 rg
+BT /F2 10 Tf 66 524 Td ([x] 6. Check contrast ratio on dark and light garment colorways.) Tj ET
+0.28 0.25 0.82 rg
+48 92 516 1 re f
+0.35 0.36 0.48 rg
+BT /F2 9 Tf 48 70 Td (Bennie Tay Resources  |  Apply, measure, improve) Tj ET
+BT /F2 9 Tf 510 70 Td (2 / 3) Tj ET
+Q
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 10 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>
+endobj
+10 0 obj
+<< /Length 1241 >> stream
+q
+0.96 0.97 1 rg
+0 0 612 792 re f
+0.28 0.25 0.82 rg
+0 730 612 62 re f
+1 1 1 rg
+BT /F1 22 Tf 48 755 Td (Print-on-Demand POD Launch & Profit Checklist) Tj ET
+0.75 0.74 1 rg
+48 709 516 1 re f
+0.15 0.16 0.25 rg
+BT /F2 10 Tf 48 688 Td (Bennie Tay Resources - Transparent Step-by-Step Production & Scaling Guide) Tj ET
+0.95 0.92 1 rg
+48 620 516 48 re f
+0.28 0.25 0.82 rg
+BT /F1 13 Tf 64 642 Td (Phase 3: Storefront Integration & Unit Economics) Tj ET
+0.15 0.16 0.25 rg
+0.28 0.25 0.82 rg
+50 597 4 18 re f
+0.15 0.16 0.25 rg
+BT /F2 10 Tf 66 600 Td ([x] 7. Connect Printify automated order routing to Etsy / Shopify via 1-click sync.) Tj ET
+0.28 0.25 0.82 rg
+50 566 4 18 re f
+0.15 0.16 0.25 rg
+BT /F2 10 Tf 66 569 Td ([x] 8. Price for net profit: Retail $34.00 - COGS $14.50 - Shipping $5.50 - Fee $2.50) Tj ET
+BT /F2 10 Tf 66 555 Td (= $11.50 Net Profit \(33.8% Margin\).) Tj ET
+0.28 0.25 0.82 rg
+50 521 4 18 re f
+0.15 0.16 0.25 rg
+BT /F2 10 Tf 66 524 Td ([x] 9. Turn on automated tracking synchronization and customer notification) Tj ET
+BT /F2 10 Tf 66 510 Td (dispatches.) Tj ET
+0.28 0.25 0.82 rg
+48 92 516 1 re f
+0.35 0.36 0.48 rg
+BT /F2 9 Tf 48 70 Td (Bennie Tay Resources  |  Apply, measure, improve) Tj ET
+BT /F2 9 Tf 510 70 Td (3 / 3) Tj ET
+Q
 endstream
 endobj
 xref
-0 7
+0 11
 0000000000 65535 f 
 0000000009 00000 n 
 0000000058 00000 n 
-0000000115 00000 n 
-0000000300 00000 n 
-0000000215 00000 n 
-0000000257 00000 n 
-trailer << /Size 7 /Root 1 0 R >>
+0000000127 00000 n 
+0000000202 00000 n 
+0000000272 00000 n 
+0000000408 00000 n 
+0000001623 00000 n 
+0000001759 00000 n 
+0000002961 00000 n 
+0000003098 00000 n 
+trailer << /Size 11 /Root 1 0 R >>
+startxref
+4392
 %%EOF
