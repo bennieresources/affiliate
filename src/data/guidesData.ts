@@ -255,7 +255,7 @@ export const caseStudiesList: CaseStudyData[] = [
   {
     id: 'printify-desk-mat-experiment',
     slug: 'case-studies/printify-desk-mat',
-    title: 'ThenmedNest Etsy Launch Build Log: Desk Mat Offer & Margin Plan',
+    title: 'TheNamedNest Etsy Launch Build Log: Desk Mat Offer & Margin Plan',
     subtitle: 'An owner-documented launch plan covering product selection, artwork specifications, provider checks, Etsy pricing, and the measurements still needed.',
     publishedDate: '2026-02-15',
     updatedDate: '2026-02-19',
@@ -264,7 +264,7 @@ export const caseStudiesList: CaseStudyData[] = [
     primaryTool: 'Printify',
     status: 'Planning & Measurement',
     readTimeMinutes: 9,
-    excerpt: 'A transparent ThenmedNest build log showing the desk-mat offer hypothesis, cost assumptions, publishing checklist, and what will count as verified evidence.',
+    excerpt: 'A transparent TheNamedNest build log showing the desk-mat offer hypothesis, cost assumptions, publishing checklist, and what will count as verified evidence.',
     metrics: [
       { label: 'Base-Cost Scenario', value: '$13.20 - $16.50', isPlaceholder: false, note: 'Verify against the chosen provider before publishing' },
       { label: 'Price-Test Range', value: '$34.00 - $38.00', isPlaceholder: false, note: 'A planned range, not a recorded sale price' },
@@ -273,7 +273,7 @@ export const caseStudiesList: CaseStudyData[] = [
       { label: 'Etsy Traffic', value: 'Not reported', isPlaceholder: false, note: 'To be updated from shop analytics' },
       { label: 'Sales & Conversion', value: 'Not reported', isPlaceholder: false, note: 'No revenue or conversion claim is made' },
     ],
-    overview: 'This build log evaluates whether a desk mat is a practical ThenmedNest launch product. It documents a hypothesis and measurement plan; it is not presented as proof of sales or product-market fit.',
+    overview: 'This build log evaluates whether a desk mat is a practical TheNamedNest launch product. It documents a hypothesis and measurement plan; it is not presented as proof of sales or product-market fit.',
   },
 ];
 
