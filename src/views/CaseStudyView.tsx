@@ -80,8 +80,7 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({ onNavigate }) => {
         <AffiliateDisclosureNotice onNavigate={onNavigate} compact />
 
         <div className="rounded-2xl border border-blue-200 bg-blue-50 p-5 text-sm text-blue-950 leading-relaxed">
-          <strong>Evidence status:</strong> This page documents the launch hypothesis for{' '}
-          <a href="https://www.etsy.com/shop/thenmednest" target="_blank" rel="noopener noreferrer nofollow" className="font-bold underline">ThenmedNest on Etsy</a>.
+          <strong>Evidence status:</strong> This page documents the launch hypothesis for <strong>ThenmedNest on Etsy</strong>.
           {' '}It does not claim verified sales, conversion rates, or physical sample results. Measured outcomes will be added only when supported by store or provider records.
         </div>
       </header>
