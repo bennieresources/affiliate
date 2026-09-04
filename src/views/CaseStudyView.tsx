@@ -44,7 +44,7 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({ onNavigate }) => {
       <Breadcrumbs
         items={[
           { label: 'Case Studies & Experiments', path: '/guides' },
-          { label: 'Printify Desk Mat Experiment' },
+          { label: 'ThenmedNest Etsy Build Log' },
         ]}
         onNavigate={onNavigate}
       />
@@ -54,7 +54,7 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({ onNavigate }) => {
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
             <Compass className="w-3.5 h-3.5 text-amber-700" />
-            <span>Active Experiment Template</span>
+            <span>Owner-Documented Build Log</span>
           </span>
           <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
             Status: {caseStudy.status}
@@ -78,6 +78,12 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({ onNavigate }) => {
         </div>
 
         <AffiliateDisclosureNotice onNavigate={onNavigate} compact />
+
+        <div className="rounded-2xl border border-blue-200 bg-blue-50 p-5 text-sm text-blue-950 leading-relaxed">
+          <strong>Evidence status:</strong> This page documents the launch hypothesis for{' '}
+          <a href="https://www.etsy.com/shop/thenmednest" target="_blank" rel="noopener noreferrer nofollow" className="font-bold underline">ThenmedNest on Etsy</a>.
+          {' '}It does not claim verified sales, conversion rates, or physical sample results. Measured outcomes will be added only when supported by store or provider records.
+        </div>
       </header>
 
       {/* Experiment Key Metrics Grid */}
@@ -116,13 +122,13 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({ onNavigate }) => {
             1. Why Choose a Desk Mat (The Product Thesis)
           </h2>
           <p>
-            When testing print on demand, the primary risk for beginners is apparel sizing returns and thin profit margins. For this experiment, I wanted to test a product that satisfies four strict criteria:
+            The working hypothesis is that a desk mat may avoid apparel sizing questions while leaving enough room for differentiated artwork and a sustainable contribution margin. Before treating that as true, the offer is evaluated against four criteria:
           </p>
           <ul className="list-disc pl-6 space-y-1.5 text-sm sm:text-base">
             <li><strong>Zero Sizing Inquiries:</strong> A 31.5" × 15.5" desk mat fits standard home office desks universally.</li>
-            <li><strong>High Perceived Retail Value:</strong> Customers comfortably pay $34.00 to $38.00 for aesthetic workspace gear.</li>
+            <li><strong>Price-Test Range:</strong> Test whether a $34.00 to $38.00 offer is competitive for the chosen niche and presentation.</li>
             <li><strong>Durable Postal Shipping:</strong> Unlike mugs, neoprene rubber and polyester fabric do not break when dropped by postal carriers.</li>
-            <li><strong>Target Margin:</strong> Base item cost of ~$14.50 yields roughly $14.00+ net profit per transaction.</li>
+            <li><strong>Target Margin:</strong> Confirm whether the final item, delivery, Etsy fees, refunds, and any ads leave an acceptable contribution per order.</li>
           </ul>
         </section>
 
@@ -132,7 +138,7 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({ onNavigate }) => {
             2. Design Concept & Canvas Resolution Setup
           </h2>
           <p>
-            I set up a custom canvas in Canva adhering to Printify's recommended bleed requirements:
+            The planned artwork file uses the provider template dimensions and should be checked against the current Printify product template before export:
           </p>
           <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-sm">
             <div><strong>Canvas Size:</strong> 9,450 × 4,650 px (300 DPI equivalent)</div>
@@ -169,13 +175,13 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({ onNavigate }) => {
             3. Vetting the Printify Provider
           </h2>
           <p>
-            Inside Printify’s catalog, I compared print facilities offering the <strong>Extended Gaming Mousepad (Hemmed Stitched Edges)</strong>:
+            Provider choice remains a verification step. The shortlist should be compared using current catalog data for the <strong>Extended Gaming Mousepad (Hemmed Stitched Edges)</strong>:
           </p>
           <ul className="list-disc pl-6 space-y-2 text-sm sm:text-base">
-            <li><strong>Selected Provider:</strong> Vetted provider with a 9.4+ customer rating.</li>
-            <li><strong>Base Production Rate:</strong> $14.20 (Standard Account) / $11.36 (Printify Premium).</li>
-            <li><strong>Average Turnaround:</strong> 2.8 business days.</li>
-            <li><strong>Edge Construction:</strong> Reinforced black stitching along the perimeter to prevent fraying.</li>
+            <li><strong>Provider Rating:</strong> Record the current score and review volume on the decision date.</li>
+            <li><strong>Production Rate:</strong> Capture the live standard and premium prices before setting the Etsy retail price.</li>
+            <li><strong>Turnaround:</strong> Compare the displayed production estimate with actual sample timing.</li>
+            <li><strong>Construction:</strong> Verify edge stitching, print alignment, surface feel, and rubber grip from a physical sample.</li>
           </ul>
 
           <AffiliateCTA
@@ -194,7 +200,7 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({ onNavigate }) => {
             4. Etsy Listing Setup & Pricing Math
           </h2>
           <p>
-            To attract buyers on Etsy, I priced the item at <strong>$35.95</strong> with <strong>Free Standard US Shipping</strong> baked into the list price:
+            The initial pricing scenario uses <strong>$35.95</strong> with standard US shipping included. This is planning math, not a record of a completed sale, and every input must be refreshed before publishing:
           </p>
           <div className="p-5 bg-slate-900 text-white rounded-2xl space-y-2 font-mono text-xs sm:text-sm">
             <div className="flex justify-between">
@@ -202,11 +208,11 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({ onNavigate }) => {
               <span className="text-emerald-400 font-bold">$35.95</span>
             </div>
             <div className="flex justify-between text-slate-300">
-              <span>- Printify Base Item Cost:</span>
+              <span>- Example Base Item Cost:</span>
               <span>-$14.20</span>
             </div>
             <div className="flex justify-between text-slate-300">
-              <span>- Printify US Standard Shipping:</span>
+              <span>- Example US Standard Shipping:</span>
               <span>-$5.99</span>
             </div>
             <div className="flex justify-between text-slate-300">
@@ -214,8 +220,8 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({ onNavigate }) => {
               <span>-$3.86</span>
             </div>
             <div className="pt-2 border-t border-slate-700 flex justify-between text-emerald-400 font-bold text-sm">
-              <span>Estimated Net Profit per Order:</span>
-              <span>+$11.90 (33.1% Net Margin)</span>
+              <span>Illustrative Contribution per Order:</span>
+              <span>+$11.90 (before ads, refunds & tax)</span>
             </div>
           </div>
         </section>
@@ -223,10 +229,10 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({ onNavigate }) => {
         {/* Stage 5: Sample Review & Lessons */}
         <section className="space-y-4">
           <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-            5. Key Takeaways & Quality Checklist
+            5. Pre-Publish Evidence & Quality Checklist
           </h2>
           <p>
-            When testing samples, pay close attention to:
+            Before this experiment can claim a product-quality result, the physical sample record should include:
           </p>
           <div className="space-y-3 my-4">
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-3 text-sm">

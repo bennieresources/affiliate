@@ -130,19 +130,19 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
                 id="hero-primary-cta"
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                onClick={() => onNavigate('/print-on-demand')}
+                onClick={() => document.getElementById('free-launch-kit')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
                 className="inline-flex items-center justify-center gap-2.5 px-6 sm:px-8 py-3.5 rounded-2xl text-sm sm:text-base font-bold text-white bg-slate-900 hover:bg-slate-800 active:bg-slate-950 transition-all shadow-md cursor-pointer"
               >
-                <span>Start the 7-Day Launch Sprint</span>
+                <span>Get the Free Launch Toolkit</span>
                 <ArrowRight className="w-4 h-4" />
               </motion.button>
 
               <button
                 id="hero-secondary-cta"
-                onClick={() => onNavigate('/tools')}
+                onClick={() => document.getElementById('launch-sprint')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
                 className="inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3.5 rounded-2xl text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-all cursor-pointer"
               >
-                <span>Explore Software Stack</span>
+                <span>See the 7-Day Plan</span>
                 <ChevronRight className="w-4 h-4 text-slate-400" />
               </button>
             </div>
@@ -348,7 +348,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
         </div>
       </section>
 
-      <section className="rounded-3xl bg-slate-900 p-7 sm:p-10 text-white shadow-xl">
+      <section id="launch-sprint" className="scroll-mt-24 rounded-3xl bg-slate-900 p-7 sm:p-10 text-white shadow-xl">
         <div className="max-w-3xl">
           <span className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-300">7-day first-sale sprint</span>
           <h2 className="mt-3 text-2xl sm:text-3xl font-black tracking-tight">One outcome per day. No bloated tool stack.</h2>
@@ -376,7 +376,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
       {/* =========================================================================
           3. FREE RESOURCES: THE GROWTH VAULT
           ========================================================================= */}
-      <section>
+      <section id="free-launch-kit" className="scroll-mt-24">
         <LeadMagnetsSection />
       </section>
 
