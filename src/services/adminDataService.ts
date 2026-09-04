@@ -1,5 +1,5 @@
 
-import { ToolConfig, GuideArticle, CaseStudyData, ClickTrackingEvent, CategoryId, LeadMagnetItem, CommissionEntry, Sequence, Lead, SiteSettings } from '../types';
+import { ToolConfig, GuideArticle, CaseStudyData, ClickTrackingEvent, CategoryId, LeadMagnetItem, CommissionEntry, Sequence, Lead, SiteSettings, ServiceOffer } from '../types';
 export type { SiteSettings };
 
 import { programsRegistry } from '../config/programsConfig';
@@ -100,6 +100,12 @@ export const defaultLeadMagnets: LeadMagnetItem[] = [
   }
 ];
 
+export const defaultServiceOffers: ServiceOffer[] = [
+  { id: 'ecommerce-setup', name: 'Store Launch Sprint', price: 'From $2,000', description: 'A fixed-scope launch for creators and small brands that need a clean storefront, product workflow, and conversion-ready foundation.', includes: ['Responsive storefront setup', 'Print-on-demand or product workflow', 'Analytics and launch checklist'], tone: 'indigo', icon: 'store', active: true, sortOrder: 1 },
+  { id: 'landing-pages', name: 'Landing Page Conversion Sprint', price: 'From $1,500', description: 'A focused page and offer system for turning existing traffic into subscribers, qualified enquiries, or partner-tool conversions.', includes: ['Offer and page structure', 'Mobile-first implementation', 'CTA and tracking review'], tone: 'violet', icon: 'sparkles', active: true, sortOrder: 2 },
+  { id: 'seo-audit', name: 'SEO & Funnel Audit', price: 'From $750', description: 'A practical review of search intent, content architecture, conversion leaks, and the next 30 days of highest-leverage fixes.', includes: ['Technical and content audit', 'Commercial keyword opportunities', 'Prioritised action plan'], tone: 'emerald', icon: 'search', active: true, sortOrder: 3 }
+];
+
 export const defaultSequences: Sequence[] = [
   {
     id: 'default-welcome-sequence',
@@ -142,6 +148,7 @@ class AdminDataService {
       monthlyLeadTarget: 500,
       monthlyAffiliateClickTarget: 300,
       primaryAudience: 'Creators and small businesses building online revenue',
+      serviceOffers: defaultServiceOffers,
     } as SiteSettings,
     tools: { ...defaultToolsMap } as Record<string, ToolConfig>,
     guides: [] as GuideArticle[],
@@ -157,7 +164,7 @@ class AdminDataService {
         const contentType = res.headers.get('content-type');
         if (!contentType || !contentType.includes('application/json')) return;
         const data = await res.json();
-        if (data.settings && Object.keys(data.settings).length > 0) this.state.settings = data.settings;
+        if (data.settings && Object.keys(data.settings).length > 0) this.state.settings = { ...this.state.settings, ...data.settings };
         if (data.tools && Object.keys(data.tools).length > 0) this.state.tools = { ...this.state.tools, ...data.tools };
         if (data.guides) this.state.guides = data.guides;
         if (data.leadMagnets && Array.isArray(data.leadMagnets) && data.leadMagnets.length > 0) {

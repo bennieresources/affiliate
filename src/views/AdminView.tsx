@@ -688,6 +688,35 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
     showToast('Site settings updated successfully!');
   };
 
+  const configuredOffers = settings.serviceOffers || [];
+  const updateServiceOffer = (index: number, changes: Record<string, unknown>) => {
+    const serviceOffers = configuredOffers.map((offer, offerIndex) => offerIndex === index ? { ...offer, ...changes } : offer);
+    setSettings({ ...settings, serviceOffers });
+  };
+
+  const addServiceOffer = () => {
+    const nextOrder = configuredOffers.length + 1;
+    setSettings({
+      ...settings,
+      serviceOffers: [...configuredOffers, {
+        id: `service-${Date.now()}`,
+        name: 'New Service Offer',
+        price: 'From $0',
+        description: 'Describe the outcome this service delivers.',
+        includes: ['Define the first deliverable'],
+        tone: 'indigo',
+        icon: 'settings',
+        active: true,
+        sortOrder: nextOrder
+      }]
+    });
+  };
+
+  const removeServiceOffer = (index: number) => {
+    if (!window.confirm('Remove this service offer from the public services page?')) return;
+    setSettings({ ...settings, serviceOffers: configuredOffers.filter((_, offerIndex) => offerIndex !== index) });
+  };
+
   const handleExportBackup = async () => {
     try {
       const data = await adminDataService.loadAdminData();
@@ -2583,6 +2612,38 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                       />
                       <p className="text-[10px] text-slate-500 mt-1">Optional override for third-party landing page opt-ins.</p>
                     </div>
+                  </div>
+                </div>
+
+                {/* Public service catalogue */}
+                <div className="p-6 bg-slate-900 border border-violet-800/60 rounded-2xl space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-base font-bold text-white flex items-center gap-2"><Sliders className="w-4 h-4 text-violet-400" />Public Service Catalogue</h2>
+                      <p className="text-xs text-slate-400 mt-1">Configure the offers, prices, descriptions, and deliverables shown on <span className="font-mono text-violet-300">/services</span>. Inactive offers are hidden but remain saved.</p>
+                    </div>
+                    <button type="button" onClick={addServiceOffer} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-bold text-white"><Plus className="w-3.5 h-3.5" />Add service</button>
+                  </div>
+                  <div className="space-y-4">
+                    {configuredOffers.length === 0 ? <p className="text-sm text-slate-500">No services configured. Add the first offer to populate the public catalogue.</p> : configuredOffers.map((offer, index) => (
+                      <div key={offer.id || index} className="p-4 rounded-2xl border border-slate-800 bg-slate-950/70 space-y-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-xs font-bold text-violet-300">Offer {index + 1}</span>
+                          <div className="flex items-center gap-3">
+                            <label className="flex items-center gap-2 text-[11px] text-slate-400"><input type="checkbox" checked={offer.active} onChange={(e) => updateServiceOffer(index, { active: e.target.checked })} className="rounded bg-slate-900 text-violet-600" /> Visible</label>
+                            <button type="button" onClick={() => removeServiceOffer(index)} className="text-[11px] text-rose-400 hover:text-rose-300">Remove</button>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <input aria-label="Service name" value={offer.name} onChange={(e) => updateServiceOffer(index, { name: e.target.value })} placeholder="Service name" className="px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white" />
+                          <input aria-label="Service price" value={offer.price} onChange={(e) => updateServiceOffer(index, { price: e.target.value })} placeholder="From $1,500" className="px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white" />
+                          <input aria-label="Service ID" value={offer.id} onChange={(e) => updateServiceOffer(index, { id: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-') })} placeholder="service-id" className="px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white font-mono" />
+                        </div>
+                        <textarea aria-label="Service description" rows={2} value={offer.description} onChange={(e) => updateServiceOffer(index, { description: e.target.value })} placeholder="What outcome does this service deliver?" className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white" />
+                        <input aria-label="Service inclusions" value={offer.includes.join(' | ')} onChange={(e) => updateServiceOffer(index, { includes: e.target.value.split('|').map((item) => item.trim()).filter(Boolean) })} placeholder="Deliverable one | Deliverable two | Deliverable three" className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white" />
+                        <p className="text-[10px] text-slate-500">Separate deliverables with <span className="font-mono">|</span>. Save the settings below to publish.</p>
+                      </div>
+                    ))}
                   </div>
                 </div>
 

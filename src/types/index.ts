@@ -233,6 +233,18 @@ export interface LeadMagnetItem {
   status?: 'active' | 'inactive';
 }
 
+export interface ServiceOffer {
+  id: string;
+  name: string;
+  price: string;
+  description: string;
+  includes: string[];
+  tone?: 'indigo' | 'violet' | 'emerald' | 'amber';
+  icon?: 'store' | 'sparkles' | 'search' | 'settings';
+  active: boolean;
+  sortOrder: number;
+}
+
 export interface SequenceStep {
   delayDays: number; // e.g. 0 for immediate, 1 for day 1
   subject: string;
@@ -599,4 +611,5 @@ export interface SiteSettings {
 
   // Affiliate URL Direct Overrides (Env Var Equivalents: AFFILIATE_PRINTIFY, AFFILIATE_SHOPIFY, etc.)
   affiliateLinks?: Record<string, string>;
+  serviceOffers?: ServiceOffer[];
 }

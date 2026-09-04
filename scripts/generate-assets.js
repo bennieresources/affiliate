@@ -189,47 +189,72 @@ const csvContent = [
 fs.writeFileSync(path.join(downloadsDir, 'ecommerce-margin-calculator.csv'), csvContent);
 
 // -------------------------------------------------------------
-// 4. Valid PDF Generator
+// 4. Branded multi-page PDF generator
 // -------------------------------------------------------------
 function createSimplePdf(title, subtitle, sections) {
-  let streamContent = `BT\n/F1 18 Tf 50 730 Td (${title.replace(/[()]/g, '')}) Tj\n/F2 10 Tf 0 -20 Td (${subtitle.replace(/[()]/g, '')}) Tj\n0 -16 Td (------------------------------------------------------------------------------------------------) Tj\n`;
-
-  let currentY = -24;
-  sections.forEach(sec => {
-    streamContent += `/F1 12 Tf 0 ${currentY} Td (${sec.heading.replace(/[()]/g, '')}) Tj\n`;
-    currentY = -18;
-    sec.items.forEach(item => {
-      streamContent += `/F2 9.5 Tf 0 ${currentY} Td (${item.replace(/[()]/g, '')}) Tj\n`;
-      currentY = -14;
+  const clean = (value) => String(value).replace(/[^\x20-\x7E]/g, '-').replace(/([\\()])/g, '\\$1');
+  const wrap = (value, width = 86) => {
+    const words = clean(value).split(/\s+/);
+    const lines = [];
+    let line = '';
+    words.forEach(word => {
+      if ((line + ' ' + word).trim().length > width && line) { lines.push(line); line = word; }
+      else line = (line + ' ' + word).trim();
     });
-    currentY = -20;
+    if (line) lines.push(line);
+    return lines;
+  };
+
+  const pageObjects = [];
+  sections.forEach((section, pageIndex) => {
+    let content = 'q\n0.96 0.97 1 rg\n0 0 612 792 re f\n';
+    content += '0.28 0.25 0.82 rg\n0 730 612 62 re f\n';
+    content += '1 1 1 rg\nBT /F1 22 Tf 48 755 Td (' + clean(title) + ') Tj ET\n';
+    content += '0.75 0.74 1 rg\n48 709 516 1 re f\n';
+    content += '0.15 0.16 0.25 rg\nBT /F2 10 Tf 48 688 Td (' + clean(subtitle) + ') Tj ET\n';
+    content += '0.95 0.92 1 rg\n48 620 516 48 re f\n';
+    content += '0.28 0.25 0.82 rg\nBT /F1 13 Tf 64 642 Td (' + clean(section.heading) + ') Tj ET\n';
+    content += '0.15 0.16 0.25 rg\n';
+    let y = 600;
+    section.items.forEach((item, itemIndex) => {
+      const lines = wrap(item);
+      content += '0.28 0.25 0.82 rg\n' + (50) + ' ' + (y - 3) + ' 4 18 re f\n';
+      content += '0.15 0.16 0.25 rg\nBT /F2 10 Tf ' + (66) + ' ' + y + ' Td (' + clean(lines[0] || '') + ') Tj ET\n';
+      lines.slice(1).forEach((line, lineIndex) => {
+        y -= 14;
+        content += 'BT /F2 10 Tf 66 ' + y + ' Td (' + line + ') Tj ET\n';
+      });
+      y -= 31;
+    });
+    content += '0.28 0.25 0.82 rg\n48 92 516 1 re f\n';
+    content += '0.35 0.36 0.48 rg\nBT /F2 9 Tf 48 70 Td (Bennie Tay Resources  |  Apply, measure, improve) Tj ET\n';
+    content += 'BT /F2 9 Tf 510 70 Td (' + (pageIndex + 1) + ' / ' + sections.length + ') Tj ET\nQ';
+    pageObjects.push(content);
   });
-  streamContent += `ET`;
 
-  const streamLen = Buffer.byteLength(streamContent, 'utf8');
+  const objects = [];
+  const kids = pageObjects.map((_, index) => `${5 + index * 2} 0 R`).join(' ');
+  objects.push('<< /Type /Catalog /Pages 2 0 R >>');
+  objects.push(`<< /Type /Pages /Kids [${kids}] /Count ${pageObjects.length} >>`);
+  objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
+  objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+  pageObjects.forEach((content, index) => {
+    const pageObject = 5 + index * 2;
+    const contentObject = pageObject + 1;
+    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents ${contentObject} 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>`);
+    objects.push(`<< /Length ${Buffer.byteLength(content, 'utf8')} >> stream\n${content}\nendstream`);
+  });
 
-  const pdf = `%PDF-1.4
-1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
-2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
-3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >> endobj
-5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj
-6 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
-4 0 obj << /Length ${streamLen} >> stream
-${streamContent}
-endstream
-endobj
-xref
-0 7
-0000000000 65535 f 
-0000000009 00000 n 
-0000000058 00000 n 
-0000000115 00000 n 
-0000000300 00000 n 
-0000000215 00000 n 
-0000000257 00000 n 
-trailer << /Size 7 /Root 1 0 R >>
-%%EOF`;
-
+  let pdf = '%PDF-1.4\n';
+  const offsets = [0];
+  objects.forEach((object, index) => {
+    offsets.push(Buffer.byteLength(pdf, 'utf8'));
+    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
+  });
+  const xref = Buffer.byteLength(pdf, 'utf8');
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  offsets.slice(1).forEach(offset => { pdf += String(offset).padStart(10, '0') + ' 00000 n \n'; });
+  pdf += `trailer << /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
   return pdf;
 }
 

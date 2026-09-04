@@ -262,7 +262,7 @@ export const caseStudiesList: CaseStudyData[] = [
     productType: 'Extended Gaming Desk Mat (31.5" x 15.5")',
     platform: 'Etsy + Printify',
     primaryTool: 'Printify',
-    status: 'Planning & Measurement',
+    status: 'In Progress',
     readTimeMinutes: 9,
     excerpt: 'A transparent TheNamedNest build log showing the desk-mat offer hypothesis, cost assumptions, publishing checklist, and what will count as verified evidence.',
     metrics: [

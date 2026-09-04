@@ -1,43 +1,46 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, CheckCircle2, ClipboardCheck, LayoutTemplate, Search, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ClipboardCheck, LayoutTemplate, Search, Sparkles, Settings2 } from 'lucide-react';
 import { SeoHead } from '../components/common/SeoHead';
 import { trackingService } from '../services/trackingService';
+import { adminDataService } from '../services/adminDataService';
+import type { ServiceOffer } from '../types';
 
 interface ServicesViewProps {
   onNavigate: (path: string) => void;
 }
 
-const offers = [
+const fallbackOffers: ServiceOffer[] = [
   {
-    icon: LayoutTemplate,
     name: 'Store Launch Sprint',
     price: 'From $2,000',
     description: 'A fixed-scope launch for creators and small brands that need a clean storefront, product workflow, and conversion-ready foundation.',
     includes: ['Responsive storefront setup', 'Print-on-demand or product workflow', 'Analytics and launch checklist'],
-    service: 'ecommerce-setup',
-    tone: 'indigo'
+    id: 'ecommerce-setup',
+    tone: 'indigo', icon: 'store', active: true, sortOrder: 1
   },
   {
-    icon: Sparkles,
     name: 'Landing Page Conversion Sprint',
     price: 'From $1,500',
     description: 'A focused page and offer system for turning existing traffic into subscribers, qualified enquiries, or partner-tool conversions.',
     includes: ['Offer and page structure', 'Mobile-first implementation', 'CTA and tracking review'],
-    service: 'landing-pages',
-    tone: 'violet'
+    id: 'landing-pages',
+    tone: 'violet', icon: 'sparkles', active: true, sortOrder: 2
   },
   {
-    icon: Search,
     name: 'SEO & Funnel Audit',
     price: 'From $750',
     description: 'A practical review of search intent, content architecture, conversion leaks, and the next 30 days of highest-leverage fixes.',
     includes: ['Technical and content audit', 'Commercial keyword opportunities', 'Prioritised action plan'],
-    service: 'seo-audit',
-    tone: 'emerald'
+    id: 'seo-audit',
+    tone: 'emerald', icon: 'search', active: true, sortOrder: 3
   }
 ];
 
+const iconForOffer = (icon?: ServiceOffer['icon']) => icon === 'sparkles' ? Sparkles : icon === 'search' ? Search : icon === 'settings' ? Settings2 : LayoutTemplate;
+
 export const ServicesView: React.FC<ServicesViewProps> = () => {
+  const configuredOffers = adminDataService.getSettings().serviceOffers;
+  const offers = (configuredOffers?.length ? configuredOffers : fallbackOffers).filter((offer) => offer.active).sort((a, b) => a.sortOrder - b.sortOrder);
   const [selectedService, setSelectedService] = useState('discovery');
   const [form, setForm] = useState({ name: '', email: '', business: '', website: '', budget: '', timeline: '', goal: '' });
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
@@ -47,7 +50,7 @@ export const ServicesView: React.FC<ServicesViewProps> = () => {
 
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get('service');
-    if (requested && [...offers.map((offer) => offer.service), 'discovery'].includes(requested)) setSelectedService(requested);
+    if (requested && [...offers.map((offer) => offer.id), 'discovery'].includes(requested)) setSelectedService(requested);
   }, []);
 
   useEffect(() => {
@@ -111,15 +114,15 @@ export const ServicesView: React.FC<ServicesViewProps> = () => {
 
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {offers.map((offer) => {
-          const Icon = offer.icon;
+          const Icon = iconForOffer(offer.icon);
           return (
-            <article key={offer.name} className="bg-white border border-slate-200 rounded-3xl p-7 shadow-sm flex flex-col hover:shadow-lg hover:-translate-y-1 transition-all">
+            <article key={offer.id} className="bg-white border border-slate-200 rounded-3xl p-7 shadow-sm flex flex-col hover:shadow-lg hover:-translate-y-1 transition-all">
               <div className={`w-11 h-11 rounded-2xl flex items-center justify-center mb-6 ${offer.tone === 'indigo' ? 'bg-indigo-50 text-indigo-600' : offer.tone === 'violet' ? 'bg-violet-50 text-violet-600' : 'bg-emerald-50 text-emerald-600'}`}><Icon className="w-5 h-5" /></div>
               <h2 className="text-xl font-black text-slate-900">{offer.name}</h2>
               <p className="text-sm font-bold text-indigo-600 mt-2">{offer.price}</p>
               <p className="text-sm text-slate-600 leading-relaxed mt-4">{offer.description}</p>
               <ul className="space-y-3 mt-6 mb-8 flex-1">{offer.includes.map(item => <li key={item} className="flex gap-2 text-xs text-slate-700"><CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />{item}</li>)}</ul>
-              <button type="button" onClick={() => openOffer(offer.service)} className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-bold transition-colors">Apply for this sprint <ArrowRight className="w-4 h-4" /></button>
+              <button type="button" onClick={() => openOffer(offer.id)} className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-bold transition-colors">Apply for this sprint <ArrowRight className="w-4 h-4" /></button>
             </article>
           );
         })}
@@ -140,7 +143,7 @@ export const ServicesView: React.FC<ServicesViewProps> = () => {
             <label className="text-xs font-bold text-slate-700">Email<input required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal" /></label>
             <label className="text-xs font-bold text-slate-700">Business / brand<input value={form.business} onChange={(e) => setForm({ ...form, business: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal" /></label>
             <label className="text-xs font-bold text-slate-700">Website (optional)<input type="url" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal" /></label>
-            <label className="text-xs font-bold text-slate-700">Best-fit service<select value={selectedService} onChange={(e) => setSelectedService(e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal bg-white"><option value="discovery">Recommend the right sprint</option>{offers.map((offer) => <option key={offer.service} value={offer.service}>{offer.name}</option>)}</select></label>
+            <label className="text-xs font-bold text-slate-700">Best-fit service<select value={selectedService} onChange={(e) => setSelectedService(e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal bg-white"><option value="discovery">Recommend the right sprint</option>{offers.map((offer) => <option key={offer.id} value={offer.id}>{offer.name}</option>)}</select></label>
             <label className="text-xs font-bold text-slate-700">Budget range<select value={form.budget} onChange={(e) => setForm({ ...form, budget: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal bg-white"><option value="">Select a range</option><option>$750–$1,500</option><option>$1,500–$3,000</option><option>$3,000+</option></select></label>
             <label className="text-xs font-bold text-slate-700 sm:col-span-2">Preferred timeline<select value={form.timeline} onChange={(e) => setForm({ ...form, timeline: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal bg-white"><option value="">Select timing</option><option>Within 2 weeks</option><option>Within 30 days</option><option>Within 60 days</option><option>Exploring options</option></select></label>
             <label className="text-xs font-bold text-slate-700 sm:col-span-2">What outcome do you need, and what is blocking it?<textarea required minLength={20} rows={5} value={form.goal} onChange={(e) => setForm({ ...form, goal: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal" /></label>
