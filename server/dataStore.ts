@@ -277,6 +277,7 @@ class ServerDataStore {
       affiliateDisclosureText: 'Some links on this website may be affiliate links...',
       showStickyDisclosure: true,
       serviceCtaUrl: 'https://bennietay.com',
+      serviceBookingUrl: '',
       leadCaptureUrl: '',
       monthlyRevenueTarget: 10000,
       monthlyLeadTarget: 500,
