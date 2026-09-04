@@ -578,6 +578,7 @@ export interface SiteSettings {
 
   // Primary External / Service URLs
   serviceCtaUrl: string;
+  serviceBookingUrl?: string;
   leadCaptureUrl: string;
   exitIntentMagnetId?: string;
 

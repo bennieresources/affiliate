@@ -684,8 +684,9 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
 
   const handleSaveSettings = (e: React.FormEvent) => {
     e.preventDefault();
-    adminDataService.saveSettings(settings);
-    showToast('Site settings updated successfully!');
+    adminDataService.saveSettings(settings)
+      .then(() => showToast('Site settings updated successfully!'))
+      .catch((error: any) => showToast(error?.message || 'Could not save site settings.', 'error'));
   };
 
   const configuredOffers = settings.serviceOffers || [];
@@ -2432,6 +2433,18 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                     <span>Log New Commission</span>
                   </h2>
                   <form onSubmit={handleAddCommission} className="space-y-4">
+                    <div>
+                      <label className="text-xs text-slate-300 font-semibold block mb-1">Booking / fit-call URL</label>
+                      <input
+                        type="url"
+                        value={settings.serviceBookingUrl || ''}
+                        onChange={(e) => setSettings({ ...settings, serviceBookingUrl: e.target.value })}
+                        placeholder="https://cal.com/your-name/fit-call"
+                        className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white font-mono"
+                      />
+                      <p className="text-[10px] text-slate-500 mt-1">Shown after applications. Leave blank to use email follow-up.</p>
+                    </div>
+
                     <div>
                       <label className="text-xs font-semibold text-slate-300 block mb-1">Date</label>
                       <input

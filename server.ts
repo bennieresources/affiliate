@@ -405,6 +405,18 @@ export async function startServer() {
         affiliateDisclosureText: rawSettings.affiliateDisclosureText || '',
         showStickyDisclosure: rawSettings.showStickyDisclosure ?? true,
         serviceCtaUrl: rawSettings.serviceCtaUrl || 'https://bennietay.com',
+        serviceBookingUrl: rawSettings.serviceBookingUrl || '',
+        serviceOffers: Array.isArray(rawSettings.serviceOffers) ? rawSettings.serviceOffers.map((offer: any, index: number) => ({
+          id: String(offer?.id || `service-${index + 1}`).slice(0, 80),
+          name: String(offer?.name || 'Service offer').slice(0, 120),
+          price: String(offer?.price || '').slice(0, 80),
+          description: String(offer?.description || '').slice(0, 500),
+          includes: Array.isArray(offer?.includes) ? offer.includes.map((item: any) => String(item).slice(0, 160)).slice(0, 8) : [],
+          tone: ['indigo', 'violet', 'emerald', 'amber'].includes(offer?.tone) ? offer.tone : 'indigo',
+          icon: ['store', 'sparkles', 'search', 'settings'].includes(offer?.icon) ? offer.icon : 'settings',
+          active: offer?.active !== false,
+          sortOrder: Number.isFinite(Number(offer?.sortOrder)) ? Number(offer.sortOrder) : index + 1
+        })) : [],
         leadCaptureUrl: rawSettings.leadCaptureUrl || '',
         targetGeoRegion: rawSettings.targetGeoRegion || 'Global',
         localBusinessSchema: !!rawSettings.localBusinessSchema,
@@ -466,11 +478,22 @@ export async function startServer() {
       const cleanEmail = String(email || '').trim().toLowerCase();
       const cleanName = String(name || '').trim().slice(0, 120);
       const cleanGoal = String(goal || '').trim().slice(0, 3000);
-      const allowedServices = ['ecommerce-setup', 'landing-pages', 'seo-audit', 'discovery'];
+      let configuredServices: any[] = [];
+      let configuredBookingUrl = '';
+      try {
+        const settingsSnap = db ? await db.collection('admin_settings').doc('public').get() : null;
+        configuredServices = settingsSnap?.data()?.settings?.serviceOffers || [];
+        configuredBookingUrl = String(settingsSnap?.data()?.settings?.serviceBookingUrl || '').trim();
+      } catch { /* built-in services remain available if settings are unavailable */ }
+      const allowedServices = ['ecommerce-setup', 'landing-pages', 'seo-audit', 'discovery', ...configuredServices.filter((item) => item?.active !== false && typeof item?.id === 'string').map((item) => item.id)];
       if (!cleanName || !isValidEmail(cleanEmail) || cleanGoal.length < 20 || !allowedServices.includes(String(service))) {
         return res.status(400).json({ error: 'Name, valid email, service, and a goal of at least 20 characters are required.' });
       }
       const valueMap: Record<string, number> = { 'ecommerce-setup': 2000, 'landing-pages': 1500, 'seo-audit': 750, discovery: 1000 };
+      configuredServices.forEach((item) => {
+        const numericPrice = Number(String(item.price || '').replace(/[^0-9.]/g, ''));
+        if (item?.id && Number.isFinite(numericPrice)) valueMap[item.id] = numericPrice;
+      });
       const record = await serverDataStore.saveServiceApplication(db, {
         name: cleanName,
         email: cleanEmail,
@@ -485,8 +508,8 @@ export async function startServer() {
       });
       const smtp = await getEffectiveSmtpConfig(db);
       if (smtp.isConfigured) {
+        const transporter = nodemailer.createTransport({ host: smtp.host, port: smtp.port, secure: smtp.secure, auth: { user: smtp.user, pass: smtp.pass } });
         try {
-          const transporter = nodemailer.createTransport({ host: smtp.host, port: smtp.port, secure: smtp.secure, auth: { user: smtp.user, pass: smtp.pass } });
           await transporter.sendMail({
             from: smtp.from,
             to: smtp.adminNotifyEmail,
@@ -495,6 +518,16 @@ export async function startServer() {
             html: `<h2>New service application</h2><p><strong>Name:</strong> ${escapeHtml(cleanName)}</p><p><strong>Email:</strong> ${escapeHtml(cleanEmail)}</p><p><strong>Business:</strong> ${escapeHtml(business)}</p><p><strong>Budget:</strong> ${escapeHtml(budget)}</p><p><strong>Timeline:</strong> ${escapeHtml(timeline)}</p><p><strong>Goal:</strong><br>${escapeHtml(cleanGoal)}</p>`
           });
         } catch (mailError) { console.warn('Service application was saved, but the admin notification could not be sent:', mailError); }
+        try {
+          const publicBase = await getEffectivePublicUrl(db);
+          const bookingUrl = /^https?:\/\//i.test(configuredBookingUrl) ? configuredBookingUrl : `${publicBase}/contact?topic=service-fit-review`;
+          await transporter.sendMail({
+            from: smtp.from,
+            to: cleanEmail,
+            subject: 'Your Bennie Tay service fit review is received',
+            html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#1e293b;line-height:1.6"><h2>Thanks, ${escapeHtml(cleanName)}.</h2><p>Your enquiry for <strong>${escapeHtml(String(service))}</strong> has been received. I will review the details and reply within two business days.</p><p>To speed things up, you can book the fit review here:</p><p><a href="${escapeHtml(bookingUrl)}" style="display:inline-block;padding:12px 20px;background:#4f46e5;color:#fff;text-decoration:none;border-radius:8px;font-weight:700">Book the fit review</a></p><p>If you are not ready to book, simply reply to this email with any context or links that will help.</p><p>Bennie Tay</p></div>`
+          });
+        } catch (mailError) { console.warn('Service application was saved, but the applicant acknowledgement could not be sent:', mailError); }
       }
       res.status(201).json({ success: true, id: record.id, message: 'Application received. Expect a fit review within two business days.' });
     } catch (error: any) {
@@ -743,18 +776,15 @@ export async function startServer() {
       // Immediate Day 0 delivery via nodemailer if configured
       const smtp = await getEffectiveSmtpConfig(db);
       const publicBase = await getEffectivePublicUrl(db);
+      let immediateDeliverySent = false;
       if (smtp.isConfigured) {
+        const transporter = nodemailer.createTransport({
+          host: smtp.host,
+          port: smtp.port,
+          secure: smtp.secure,
+          auth: { user: smtp.user, pass: smtp.pass },
+        });
         try {
-          const transporter = nodemailer.createTransport({
-            host: smtp.host,
-            port: smtp.port,
-            secure: smtp.secure,
-            auth: {
-              user: smtp.user,
-              pass: smtp.pass,
-            },
-          });
-
           const fullDownloadUrl = downloadUrl.startsWith('http') 
             ? downloadUrl 
             : `${publicBase}${downloadUrl}`;
@@ -786,8 +816,26 @@ export async function startServer() {
               </div>
             `
           });
+          immediateDeliverySent = true;
         } catch (mailErr) {
           console.error('Nodemailer immediate delivery note:', mailErr);
+        }
+      }
+
+      // The asset was already sent inline. Advance the sequence cursor so the
+      // scheduler cannot send the Day 0 delivery a second time.
+      if (immediateDeliverySent && db) {
+        const sequenceSnap = await db.collection('admin_settings').doc('public').get();
+        const sequence = sequenceSnap.data()?.sequences?.find((item: any) => item.id === assignedSequenceId);
+        const nextStep = sequence?.steps?.[1];
+        const nextDate = new Date();
+        if (nextStep) {
+          const delay = Number(nextStep.delayDays ?? 1);
+          if (delay === 0) nextDate.setMinutes(nextDate.getMinutes() + 1);
+          else nextDate.setDate(nextDate.getDate() + (Number.isFinite(delay) ? delay : 1));
+          await db.collection('leads').doc(leadId).update({ currentStep: 1, lastSentStep: 0, nextSendAt: nextDate.toISOString(), lastEmailAt: FieldValue.serverTimestamp() });
+        } else {
+          await db.collection('leads').doc(leadId).update({ status: 'sequence_completed', lastSentStep: 0, nextSendAt: null, lastEmailAt: FieldValue.serverTimestamp() });
         }
       }
 

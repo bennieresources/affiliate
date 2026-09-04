@@ -40,7 +40,7 @@ export async function installOrganicPack(db: Firestore, now = new Date()) {
       tx.create(articlesRef(db).doc(seed.slug), article);
       added += 1;
     });
-    tx.set(organicSettings(db), { enabled: true, installedAt: settings.data()?.installedAt || now.toISOString(), siteUrl: `${ORGANIC_ORIGIN}/`, maxPerDay: 1 }, {merge:true});
+    tx.set(organicSettings(db), { enabled: true, installedAt: settings.data()?.installedAt || now.toISOString(), siteUrl: `${ORGANIC_ORIGIN}/`, maxPerDay: settings.data()?.maxPerDay || 2 }, {merge:true});
     return { installed: added > 0, added, message: added ? `${added} new educational articles added to the publishing queue.` : 'Already installed; existing work was preserved.' };
   });
 }
@@ -81,15 +81,16 @@ export async function publishDueArticles(db: Firestore, now = new Date()) {
     const pending = await tx.get(articlesRef(db).where('status', '==', 'approved'));
     const due = pending.docs.map(d => d.data() as OrganicArticle)
       .filter(a => Date.parse(a.publishAt) <= now.getTime()).sort((a,b) => a.publishAt.localeCompare(b.publishAt) || a.slug.localeCompare(b.slug));
-    let selected: OrganicArticle | undefined;
+    const maxPerDay = Math.max(1, Math.min(5, Number(settings?.maxPerDay) || 2));
+    const selected: OrganicArticle[] = [];
     const rejected: {slug:string; reason:string}[] = [];
     for (const article of due) {
-      try { validateArticle(article); selected = article; break; }
+      if (selected.length >= maxPerDay) break;
+      try { validateArticle(article); selected.push(article); }
       catch (e) { rejected.push({slug: article.slug, reason: (e as Error).message}); }
     }
     const published: string[] = [];
-    if (selected) {
-      const a = selected;
+    for (const a of selected) {
       tx.update(articlesRef(db).doc(a.slug), {status:'published', publishedAt: now.toISOString(), updatedAt: now.toISOString(), revision: a.revision + 1});
       // Drafts only: no undisclosed posting to social accounts, no automatic email sends.
       tx.set(db.collection('organic_distribution').doc(a.slug), {

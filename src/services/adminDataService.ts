@@ -143,6 +143,7 @@ class AdminDataService {
       affiliateDisclosureText: 'Some links on this website may be affiliate links...',
       showStickyDisclosure: true,
       serviceCtaUrl: 'https://bennietay.com',
+      serviceBookingUrl: '',
       leadCaptureUrl: '',
       monthlyRevenueTarget: 10000,
       monthlyLeadTarget: 500,
@@ -296,7 +297,8 @@ class AdminDataService {
   // Mutations
   public async saveSettings(settings: SiteSettings): Promise<void> {
     this.state.settings = settings;
-    fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify(settings) }).catch(console.error);
+    const response = await fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify(settings) });
+    if (!response.ok) throw new Error('The server rejected these settings. Please retry.');
   }
   public async saveTools(tools: Record<string, ToolConfig>): Promise<void> {
     this.state.tools = tools;
