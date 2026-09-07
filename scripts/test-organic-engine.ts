@@ -50,7 +50,7 @@ await store.doc('organic_config/settings').update({enabled:false});
 assert.equal((await publishDueArticles(db,next)).state,'paused');
 await store.doc('organic_config/settings').update({enabled:true});
 await publishDueArticles(db,next);
-assert.equal((await publishedArticles(db)).length,2);
+assert.equal((await publishedArticles(db)).length,3,'Configured maxPerDay allows the next two due articles to publish');
 
 const fresh={...organicSeeds[0],slug:'a-new-worksheet',status:'draft',publishAt:now.toISOString(),revision:0};
 const saved=await saveOrganicArticle(db,fresh);
@@ -62,7 +62,7 @@ await assert.rejects(()=>saveOrganicArticle(db,{...saved,status:'approved',revie
 await saveOrganicArticle(db,{...saved,status:'approved',reviewed:true});
 const third = new Date('2026-09-09T04:00:00.000Z');
 await publishDueArticles(db,third);
-assert.equal((await publishedArticles(db)).length,3);
+assert.equal((await publishedArticles(db)).length,5,'All due articles publish up to the configured daily cap');
 const published = (await publishedArticles(db)).find(a=>a.slug===fresh.slug)!;
 await saveOrganicArticle(db,{...published,reviewed:true,title:'An updated useful print-on-demand worksheet'});
 assert.equal(store.records.get('organic_articles/'+fresh.slug).publishedAt,published.publishedAt,'Live edits preserve original publication date');

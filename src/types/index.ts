@@ -453,6 +453,11 @@ export interface DecisionEngineReport {
     revenuePerLead: number;
     activeProgramsCount: number;
   };
+  dataQuality?: {
+    source: string;
+    measuredOnly: boolean;
+    note: string;
+  };
   offerDecisions: OfferDecision[];
   pageDecisions: PageDecision[];
   campaignDecisions?: CampaignDecision[];

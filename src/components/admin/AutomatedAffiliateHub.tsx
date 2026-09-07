@@ -268,9 +268,10 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
   // Performance calculations
   const totalClicks = clickEvents.length;
   const affiliateClicks = clickEvents.filter(c => c.isAffiliate).length;
-  const totalRevenue = commissions.reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
+  const verifiedCommissions = commissions.filter(c => c.status === 'approved' || c.status === 'paid');
+  const totalRevenue = verifiedCommissions.reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
   const epc = affiliateClicks > 0 ? (totalRevenue / affiliateClicks).toFixed(2) : '0.00';
-  const conversionRate = affiliateClicks > 0 ? ((commissions.length / affiliateClicks) * 100).toFixed(1) : '0.0';
+  const conversionRate = affiliateClicks > 0 ? ((verifiedCommissions.length / affiliateClicks) * 100).toFixed(1) : '0.0';
 
   // Filtered Programs list
   const programSlugs = Object.keys(programsRegistry).filter(slug => {
@@ -296,7 +297,7 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
               Revenue Decision Engine & Traffic Hub
             </h2>
             <p className="text-sm text-slate-300 max-w-2xl leading-relaxed">
-              Autonomous offer scoring (EPC, CTR, Conversion Rate), traffic allocation, cloaked link attribution, and Search Console intelligence.
+              Measured offer scoring, cloaked-link attribution, email automation, and Search Console intelligence. No traffic or revenue is estimated.
             </p>
           </div>
 
@@ -329,7 +330,7 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
               <Activity className="w-4 h-4 text-indigo-400" />
             </div>
             <div className="text-2xl font-black text-white font-mono">{affiliateClicks}</div>
-            <span className="text-[10px] text-emerald-400 mt-1 block">100% Network-Attributed SubIDs</span>
+            <span className="text-[10px] text-slate-400 mt-1 block">Measured /go and /r events only</span>
           </div>
 
           <div className="p-4 bg-slate-900/80 border border-slate-800 rounded-2xl">
@@ -338,7 +339,7 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
               <DollarSign className="w-4 h-4 text-emerald-400" />
             </div>
             <div className="text-2xl font-black text-emerald-400 font-mono">${totalRevenue.toFixed(2)}</div>
-            <span className="text-[10px] text-slate-400 mt-1 block">{commissions.length} Verified Conversions</span>
+            <span className="text-[10px] text-slate-400 mt-1 block">{verifiedCommissions.length} verified conversions</span>
           </div>
 
           <div className="p-4 bg-slate-900/80 border border-slate-800 rounded-2xl">
@@ -437,7 +438,7 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
                 <div>
                   <h3 className="text-base font-bold text-white">Prioritized Revenue Actions (Nightly Run)</h3>
                   <p className="text-xs text-slate-400">
-                    Calculated automatically from conversion rates, EPC thresholds, and traffic opportunities.
+                    Calculated from stored events. Planning recommendations are not traffic or revenue forecasts.
                   </p>
                 </div>
               </div>
@@ -467,9 +468,9 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
           <div className="p-6 sm:p-8 bg-slate-900 border border-slate-800 rounded-3xl space-y-5">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-lg font-bold text-white">Offer Scoring & Allocation (Scale / Optimize / Watch / Kill)</h3>
+                <h3 className="text-lg font-bold text-white">Offer Scoring (Measured Events Only)</h3>
                 <p className="text-xs text-slate-400">
-                  Automated nightly decisions based on minimum click thresholds, EPC, and conversion rate.
+                  Decisions use stored clicks and verified conversions. Empty programs remain Watch; they are not treated as winners.
                 </p>
               </div>
               <button
@@ -723,15 +724,15 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
             </div>
           )}
 
-          {/* Pinterest Traffic Machine */}
+          {/* Pinterest publishing plan */}
           <div className="p-6 sm:p-8 bg-slate-900 border border-slate-800 rounded-3xl space-y-5">
             <div>
               <h3 className="text-lg font-bold text-white flex items-center gap-2">
                 <Pin className="w-5 h-5 text-rose-400" />
-                Pinterest Automation Machine (High-CTR Concepts)
+                Pinterest Publishing Plan (Draft Concepts)
               </h3>
               <p className="text-xs text-slate-400">
-                Drive recurring organic visual search traffic straight to comparison pages and cloaked lead magnets.
+                These are manual publishing drafts. They are not published automatically and do not represent traffic or performance data.
               </p>
             </div>
 

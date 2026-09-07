@@ -19,7 +19,7 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
 
   const totalClicks = clicks.length;
   const totalLeads = leads.length;
-  const totalViews = Math.max(pageviews.length, 1);
+  const totalViews = pageviews.length;
   const totalConversions = commissions.filter(c => c.status === 'approved' || c.status === 'paid').length;
   const totalRevenue = commissions
     .filter(c => c.status === 'approved' || c.status === 'paid')
@@ -49,8 +49,10 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
     const convRate = clickCount > 0 ? (commCount / clickCount) * 100 : 0;
 
     let label: DecisionLabel = 'WATCH';
-    let recommendation = 'Monitor traffic and conversion patterns.';
-    let actionTrigger = 'Gathering baseline engagement data';
+    let recommendation = clickCount === 0
+      ? 'No tracked outbound clicks yet. Keep this offer in the test queue until real click data is collected.'
+      : 'Monitor tracked clicks and verified conversions before changing allocation.';
+    let actionTrigger = clickCount === 0 ? 'No measured click data' : 'Measured data below an action threshold';
 
     if (epc >= 1.50 || (clickCount >= 20 && convRate >= 3.5)) {
       label = 'SCALE';
@@ -64,7 +66,7 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
         title: `Scale Traffic to ${prog.name}`,
         description: `This program is delivering $${epc.toFixed(2)} EPC. Add 3 new Pinterest pins and highlight as the featured recommendation in the Day 1 welcome sequence.`,
         target: `/tools/${slug}`,
-        expectedImpact: `+$${Math.max(100, Math.round(epc * 50))}/mo potential revenue`
+        expectedImpact: 'Potential upside is not estimated until a larger measured sample is available'
       });
     } else if (clickCount >= 20 && rev === 0) {
       label = 'OPTIMIZE';
@@ -152,8 +154,10 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
     const epc = pageClicksCount > 0 ? pageRevenue / pageClicksCount : 0;
 
     let label: DecisionLabel = 'WATCH';
-    let recommendation = 'Traffic is within expected baseline parameters.';
-    let actionTrigger = 'Standard monitoring';
+    let recommendation = pageViewsCount === 0
+      ? 'No tracked page views yet. Connect analytics/page-view tracking before making a traffic decision.'
+      : 'Monitor measured page views, outbound clicks, and verified conversions.';
+    let actionTrigger = pageViewsCount === 0 ? 'No measured page-view data' : 'Measured data below an action threshold';
 
     if (ctr >= 8.0 && pageClicksCount >= 10) {
       label = 'SCALE';
@@ -202,7 +206,7 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
       conversions: totalConversions,
       revenue: totalRevenue,
       epc: overallEPC,
-      label: totalRevenue > 0 ? 'SCALE' : 'OPTIMIZE',
+      label: totalClicks > 0 || totalRevenue > 0 ? (totalRevenue > 0 ? 'SCALE' : 'WATCH') : 'WATCH',
       recommendation: 'Target high-intent striking distance queries in Top 4-15 with structured comparison tables.'
     },
     {
@@ -213,8 +217,8 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
       conversions: commissions.filter(c => c.source === 'pinterest').length,
       revenue: commissions.filter(c => c.source === 'pinterest').reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
       epc: 0,
-      label: 'SCALE',
-      recommendation: 'Publish 3 viral checklist pins per week targeting print-on-demand beginners and Shopify store owners.'
+      label: 'WATCH',
+      recommendation: 'Manual publishing plan only. Measure Pinterest clicks and leads after posts are published; no traffic is assumed here.'
     },
     {
       campaignName: 'Automated Email Nurture',
@@ -224,7 +228,7 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
       conversions: commissions.filter(c => c.clickId?.includes('seq_') || c.subid?.includes('seq_')).length,
       revenue: commissions.filter(c => c.clickId?.includes('seq_') || c.subid?.includes('seq_')).reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
       epc: 0,
-      label: 'SCALE',
+      label: 'WATCH',
       recommendation: 'Maintain lead-score routing (<30 educational, 30-59 comparison, 60-89 buyer-intent, 90+ conversion CTA).'
     }
   ];
@@ -240,7 +244,7 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
       conversions: commissions.filter(c => c.program === 'printify').length,
       revenue: commissions.filter(c => c.program === 'printify').reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
       revenuePerLead: leads.length > 0 ? totalRevenue / Math.max(1, leads.length) : 0,
-      label: 'SCALE',
+      label: 'WATCH',
       recommendation: 'Primary converting asset. Embed in all POD articles and top header navigation.'
     },
     {
@@ -252,7 +256,7 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
       conversions: commissions.filter(c => c.program === 'shopify').length,
       revenue: commissions.filter(c => c.program === 'shopify').reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
       revenuePerLead: 0,
-      label: 'SCALE',
+      label: 'WATCH',
       recommendation: 'High utility interactive tool. Pin to ecommerce guides and case studies.'
     },
     {
@@ -281,8 +285,8 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
       conversions: commissions.filter(c => c.program === 'printify').length,
       revenue: commissions.filter(c => c.program === 'printify').reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
       revenuePerLead: revenuePerLead,
-      label: 'SCALE',
-      recommendation: 'Highest engagement flow. Automatically triggers Day 0 checklist delivery, Day 1 provider comparison, and Day 3 margin breakdown.'
+      label: 'WATCH',
+      recommendation: 'Sequence delivery is automated. Review measured email clicks and verified conversions before scaling.'
     },
     {
       sequenceId: 'shopify-nurture',
@@ -308,7 +312,7 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
       title: 'Distribute Printify POD Checklist Pins',
       description: 'Pin the high-contrast 2:3 Pinterest graphics for the Printify tutorial to drive initial organic buyer traffic.',
       target: '/print-on-demand/printify-tutorial',
-      expectedImpact: 'Initial 100-300 qualified monthly visits'
+      expectedImpact: 'Measure qualified visits after manual publication; no visit volume is projected here'
     });
     tasks.push({
       id: 'task-initial-email',
@@ -317,7 +321,7 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
       title: 'Verify Day 0 & Day 1 Email Sequence Triggers',
       description: 'Test the automated email delivery for newly subscribed leads downloading the Ecommerce Margin Calculator.',
       target: '/admin',
-      expectedImpact: 'Instant 40%+ open rate on lead magnet delivery'
+      expectedImpact: 'Verify delivery and measure opens/clicks from the email provider; no rate is assumed here'
     });
   }
 
@@ -335,6 +339,11 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
       clickToSaleRate: parseFloat(clickToSaleRate.toFixed(2)),
       revenuePerLead: parseFloat(revenuePerLead.toFixed(2)),
       activeProgramsCount: Object.keys(programsRegistry).length
+    },
+    dataQuality: {
+      source: 'firestore_tracking_and_conversion_events',
+      measuredOnly: true,
+      note: 'Metrics are calculated from stored page views, outbound clicks, leads, and verified commission events. Planning recommendations are not traffic or revenue forecasts.'
     },
     offerDecisions,
     pageDecisions,

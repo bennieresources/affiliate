@@ -252,7 +252,8 @@ export function generateContentBrief(keyword: string): ContentBrief {
 }
 
 /**
- * Dynamically generates viral, high-CTR Pinterest pins derived from active guides and programs
+ * Generates manual Pinterest publishing drafts derived from active guides and programs.
+ * These are planning assets only; they are never presented as published posts or traffic.
  */
 export function generatePinterestPins(): PinterestPin[] {
   const pins: PinterestPin[] = [];
@@ -276,7 +277,7 @@ export function generatePinterestPins(): PinterestPin[] {
         colorPalette: ['#4F46E5', '#0F172A', '#F8FAFC', '#10B981'],
         tags: ['#printondemand', '#printify', '#etsyseller', '#passiveincome', '#ecommerce'],
         aspectRatio: '2:3',
-        status: 'published',
+        status: 'draft',
         createdAt: new Date().toISOString()
       });
     } else if (slug === 'shopify') {
@@ -296,7 +297,7 @@ export function generatePinterestPins(): PinterestPin[] {
         colorPalette: ['#10B981', '#0F172A', '#F1F5F9', '#6366F1'],
         tags: ['#shopify', '#etsytips', '#ecommercetips', '#pricingstrategy', '#sidehustle'],
         aspectRatio: '2:3',
-        status: 'published',
+        status: 'draft',
         createdAt: new Date().toISOString()
       });
     } else if (slug === 'leadpages') {
@@ -316,7 +317,7 @@ export function generatePinterestPins(): PinterestPin[] {
         colorPalette: ['#6366F1', '#1E293B', '#FFFFFF', '#38BDF8'],
         tags: ['#leadpages', '#cro', '#digitalmarketing', '#affiliatemarketing', '#landingpages'],
         aspectRatio: '2:3',
-        status: 'published',
+        status: 'draft',
         createdAt: new Date().toISOString()
       });
     }
@@ -341,7 +342,7 @@ export function generatePinterestPins(): PinterestPin[] {
         colorPalette: ['#0F172A', '#38BDF8', '#F8FAFC', '#4F46E5'],
         tags: guide.tags.map(t => `#${t.replace(/[^a-zA-Z0-9]/g, '').toLowerCase()}`),
         aspectRatio: '2:3',
-        status: 'published',
+        status: 'draft',
         createdAt: new Date().toISOString()
       });
     }
