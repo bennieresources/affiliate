@@ -213,6 +213,18 @@ function injectMetadata(template, page) {
 
   html = html.replace('</head>', `  ${ogTags}\n</head>`);
 
+  const canonicalUrl = page.canonical;
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': page.path.includes('/') ? 'Article' : 'WebPage',
+    name: page.title,
+    description: page.description,
+    url: canonicalUrl,
+    isPartOf: { '@type': 'WebSite', name: 'Bennie Tay Resources', url: 'https://resources.bennietay.com/' },
+    author: { '@type': 'Person', name: 'Bennie Tay', url: 'https://resources.bennietay.com/about' }
+  };
+  html = html.replace('</head>', `  <script type="application/ld+json">${JSON.stringify(schema)}</script>\n</head>`);
+
   if (page.noindex) {
     html = html.replace('</head>', '  <meta name="robots" content="noindex,nofollow">\n</head>');
   }
