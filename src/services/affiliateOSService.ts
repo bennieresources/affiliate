@@ -37,4 +37,14 @@ export const affiliateOSService = {
       method: 'POST',
       body: JSON.stringify(input),
     }),
+  updateWorkItem: (queue: 'content' | 'programmatic' | 'experiments' | 'refresh', id: string, action: 'approve' | 'dismiss' | 'activate' | 'pause' | 'reopen') =>
+    request('/api/affiliate-os/work/' + encodeURIComponent(queue) + '/' + encodeURIComponent(id), {
+      method: 'POST',
+      body: JSON.stringify({ action }),
+    }),
+  generateAIDraft: (id: string) =>
+    request('/api/affiliate-os/content/' + encodeURIComponent(id) + '/generate-ai-draft', {
+      method: 'POST',
+      body: '{}',
+    }),
 };
