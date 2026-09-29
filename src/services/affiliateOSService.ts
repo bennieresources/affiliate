@@ -32,4 +32,9 @@ export const affiliateOSService = {
       method: 'POST',
       body: JSON.stringify({ switchKey, enabled }),
     }),
+  recordAICitation: (input: { provider: string; query: string; url?: string; cited: boolean; notes?: string; observedAt?: string }) =>
+    request('/api/affiliate-os/ai-citations', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
 };
