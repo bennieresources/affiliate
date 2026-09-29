@@ -1,5 +1,6 @@
 import { serverDataStore } from './dataStore.ts';
-import { validateProductionAffiliateUrl } from './affiliateEngine.ts';
+import { validateProductionAffiliateUrl, validateProductionSecret } from './affiliateEngine.ts';
+import { saveOrganicArticle } from './organicEngine.ts';
 import type { AffiliateOSControl, AffiliateOSMode, AffiliateOSOpportunity } from '../src/types/affiliateOS.ts';
 import { isEnabled, modeRank } from './affiliateOSRegistry.ts';
 
@@ -418,4 +419,265 @@ export async function recordAICitationObservation(db: any, input: any, actor = '
   };
   const ref = await db.collection('affiliate_os_ai_citations').add(row);
   return { id: ref.id, ...row };
+}
+
+
+const queueCollections: Record<string, string> = {
+  content: 'affiliate_os_content_queue',
+  programmatic: 'affiliate_os_programmatic_candidates',
+  experiments: 'affiliate_os_experiment_queue',
+  refresh: 'affiliate_os_refresh_queue',
+};
+
+const supportedOrganicPrograms = new Set(['printify', 'printful', 'shopify', 'leadpages', 'hostinger', 'bluehost', 'everbee', 'erank']);
+
+export async function updateAffiliateOSWorkItem(
+  db: any,
+  queue: string,
+  id: string,
+  action: 'approve' | 'dismiss' | 'activate' | 'pause' | 'reopen',
+  actor = 'admin'
+) {
+  const collection = queueCollections[queue];
+  if (!collection) throw new Error('Unknown Affiliate OS queue.');
+  if (!id || id.length > 200) throw new Error('Invalid work item id.');
+  const ref = db.collection(collection).doc(id);
+  const snap = await ref.get();
+  if (!snap.exists) throw new Error('Work item not found.');
+  const data = snap.data() || {};
+  const at = nowIso();
+
+  if (action === 'dismiss') {
+    await ref.set({ status: 'dismissed', updatedAt: at, updatedBy: actor }, { merge: true });
+    return { queue, id, status: 'dismissed' };
+  }
+
+  if (action === 'reopen') {
+    await ref.set({ status: 'candidate', updatedAt: at, updatedBy: actor }, { merge: true });
+    return { queue, id, status: 'candidate' };
+  }
+
+  if (queue === 'experiments') {
+    const experimentId = 'affiliate-os-' + id;
+    const experimentRef = db.collection('experiments').doc(experimentId);
+    if (action === 'pause') {
+      await experimentRef.set({ status: 'paused', updatedAt: at }, { merge: true });
+      await ref.set({ status: 'paused', updatedAt: at, updatedBy: actor }, { merge: true });
+      return { queue, id, status: 'paused', experimentId };
+    }
+    if (action !== 'activate' && action !== 'approve') throw new Error('Use activate, pause or dismiss for experiment work.');
+    if (!data.page || !data.slot || !Array.isArray(data.variants) || data.variants.length < 2) {
+      throw new Error('Experiment candidate is incomplete.');
+    }
+    await experimentRef.set({
+      key: experimentId,
+      source: 'affiliate_os',
+      page: data.page,
+      program: data.program || null,
+      slot: data.slot,
+      status: 'active',
+      hypothesis: data.hypothesis || '',
+      variants: data.variants,
+      minimumExposuresPerVariant: Number(data.minimumExposuresPerVariant || 100),
+      createdAt: data.createdAt || at,
+      updatedAt: at,
+    }, { merge: true });
+    await ref.set({ status: 'active', experimentId, activatedAt: at, updatedBy: actor }, { merge: true });
+    return { queue, id, status: 'active', experimentId };
+  }
+
+  if (action !== 'approve') throw new Error('This work queue supports approve, dismiss or reopen.');
+
+  if (queue === 'content') {
+    const report = scoreArticleQuality(data.article);
+    if (!report.passed) {
+      const error: any = new Error('Content QA must reach 85 before approval.');
+      error.qualityReport = report;
+      throw error;
+    }
+    await ref.set({
+      status: 'approved',
+      approvalRequired: false,
+      qualityScore: report.score,
+      qualityReport: report,
+      approvedAt: at,
+      approvedBy: actor,
+      updatedAt: at,
+    }, { merge: true });
+    return { queue, id, status: 'approved', qualityScore: report.score };
+  }
+
+  if (queue === 'programmatic') {
+    const report = scoreArticleQuality(data.article);
+    if (report.score < 90) {
+      const error: any = new Error('Programmatic candidates require a QA score of at least 90.');
+      error.qualityReport = report;
+      throw error;
+    }
+    await ref.set({
+      status: 'approved',
+      qualityScore: report.score,
+      qualityReport: report,
+      approvedAt: at,
+      approvedBy: actor,
+      updatedAt: at,
+    }, { merge: true });
+    return { queue, id, status: 'approved', qualityScore: report.score };
+  }
+
+  if (queue === 'refresh') {
+    const report = scoreArticleQuality(data.proposedArticle);
+    if (!report.passed) {
+      const error: any = new Error('Refresh proposal must pass content QA before approval.');
+      error.qualityReport = report;
+      throw error;
+    }
+    await ref.set({
+      status: 'approved',
+      qualityScore: report.score,
+      qualityReport: report,
+      approvedAt: at,
+      approvedBy: actor,
+      updatedAt: at,
+    }, { merge: true });
+    return { queue, id, status: 'approved', qualityScore: report.score };
+  }
+
+  throw new Error('Unsupported work item action.');
+}
+
+function extractGeminiText(payload: any) {
+  return (payload?.candidates || [])
+    .flatMap((candidate: any) => candidate?.content?.parts || [])
+    .map((part: any) => part?.text || '')
+    .join('\n')
+    .trim();
+}
+
+function safeJsonFromModel(text: string) {
+  const clean = text.replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/i, '').trim();
+  return JSON.parse(clean);
+}
+
+function contentSlug(value: string) {
+  return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 96);
+}
+
+export async function generateAIDraftForQueueItem(db: any, id: string, control: AffiliateOSControl, actor = 'admin') {
+  if (!isEnabled(control.features.aiDrafting || 'off', 'assist')) throw new Error('AI drafting is not enabled.');
+  if (control.killSwitches.contentGeneration) throw new Error('Content generation kill switch is ON.');
+  if (control.killSwitches.externalRequests) throw new Error('External requests kill switch is ON.');
+
+  const keyCheck = validateProductionSecret('GEMINI_API_KEY', process.env.GEMINI_API_KEY);
+  if (!keyCheck.valid) throw new Error('GEMINI_API_KEY is not configured for AI drafting.');
+
+  const ref = db.collection('affiliate_os_content_queue').doc(id);
+  const snap = await ref.get();
+  if (!snap.exists) throw new Error('Content work item not found.');
+  const data = snap.data() || {};
+  const brief = data.brief || {};
+  const researchPack = data.researchPack || {};
+  const query = String(brief.query || researchPack.query || '').trim();
+  const program = String(brief.primaryProgram || researchPack.programEvidence?.slug || '').trim().toLowerCase();
+  if (!query) throw new Error('Content brief has no target query.');
+
+  const prompt = [
+    'You are preparing an editorial DRAFT for an affiliate decision resource.',
+    'Return strict JSON only with keys: title, description, keyword, body.',
+    'The body must be Markdown, 700-1400 words, with at least 5 H2 headings.',
+    'Write for a buyer making a decision, not for keyword stuffing.',
+    'Do not invent tests, customer results, prices, discounts, commissions, statistics, dates, rankings, or product capabilities.',
+    'Whenever a product-specific or time-sensitive fact is not explicitly present in the supplied evidence, write [VERIFY: what must be verified] instead of guessing.',
+    'Include who the option is for, who it is not for, trade-offs, alternatives, and a practical decision framework.',
+    'Do not make earnings promises. Do not claim first-hand testing unless supplied evidence says it occurred.',
+    '',
+    'TARGET QUERY:',
+    query,
+    '',
+    'CONTENT TYPE:',
+    String(brief.contentType || 'decision'),
+    '',
+    'PROGRAM:',
+    program || 'unassigned',
+    '',
+    'RESEARCH PACK:',
+    JSON.stringify(researchPack),
+    '',
+    'EVIDENCE REQUIREMENTS:',
+    JSON.stringify(brief.evidenceRequired || []),
+  ].join('\n');
+
+  const model = String(process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
+  const response = await fetch(
+    'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(process.env.GEMINI_API_KEY!),
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.2,
+          responseMimeType: 'application/json',
+        },
+      }),
+    }
+  );
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '');
+    throw new Error('AI draft request failed (' + response.status + '): ' + detail.slice(0, 300));
+  }
+
+  const payload = await response.json();
+  const raw = extractGeminiText(payload);
+  const parsed = safeJsonFromModel(raw);
+  const slug = contentSlug(query);
+  const officialUrl = researchPack.programEvidence?.standardUrl;
+  const article = {
+    slug,
+    title: String(parsed.title || brief.suggestedTitle || query).slice(0, 100),
+    description: String(parsed.description || ('Practical decision guide for ' + query + '.')).slice(0, 200),
+    keyword: String(parsed.keyword || query).slice(0, 150),
+    body: String(parsed.body || ''),
+    program: program || 'printify',
+    sources: officialUrl ? [{ label: (researchPack.programEvidence?.name || program || 'Official source') + ' official site', url: officialUrl }] : [],
+    status: 'draft',
+    publishAt: new Date(Date.now() + 86400000).toISOString(),
+    updatedAt: nowIso(),
+    revision: 0,
+  };
+
+  const qa = scoreArticleQuality(article);
+  await ref.set({
+    article,
+    aiDraft: {
+      model,
+      generatedAt: nowIso(),
+      generatedBy: actor,
+      containsVerifyMarkers: /\[VERIFY:/i.test(article.body),
+    },
+    qualityScore: qa.score,
+    qualityReport: qa,
+    qaStatus: qa.passed ? 'passed' : 'failed',
+    status: 'draft_generated',
+    updatedAt: nowIso(),
+  }, { merge: true });
+
+  let organicDraftSaved = false;
+  if (supportedOrganicPrograms.has(article.program)) {
+    try {
+      await saveOrganicArticle(db, { ...article, reviewed: false });
+      organicDraftSaved = true;
+    } catch {
+      // The queue retains the generated draft even if an existing slug/revision blocks sync.
+    }
+  }
+
+  return {
+    id,
+    article,
+    qualityReport: qa,
+    organicDraftSaved,
+    requiresVerification: /\[VERIFY:/i.test(article.body) || article.sources.length < 2,
+  };
 }
