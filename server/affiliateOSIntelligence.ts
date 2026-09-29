@@ -489,13 +489,21 @@ export async function updateAffiliateOSWorkItem(
   if (action !== 'approve') throw new Error('This work queue supports approve, dismiss or reopen.');
 
   if (queue === 'content') {
-    const report = scoreArticleQuality(data.article);
+    let article = data.article;
+    if (article?.slug) {
+      try {
+        const organic = await db.collection('organic_articles').doc(article.slug).get();
+        if (organic.exists) article = organic.data();
+      } catch {}
+    }
+    const report = scoreArticleQuality(article);
     if (!report.passed) {
-      const error: any = new Error('Content QA must reach 85 before approval.');
+      const error: any = new Error('Content QA must reach 85 before approval. Edit the synced organic draft, verify every claim/source, then retry.');
       error.qualityReport = report;
       throw error;
     }
     await ref.set({
+      article,
       status: 'approved',
       approvalRequired: false,
       qualityScore: report.score,
