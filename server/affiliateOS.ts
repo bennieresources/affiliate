@@ -2,7 +2,7 @@ import { serverDataStore } from './dataStore.ts';
 import { publishDueArticles, saveOrganicArticle } from './organicEngine.ts';
 import { allGuides } from '../src/data/guidesData.ts';
 import type { AffiliateOSControl, AffiliateOSMetrics, AffiliateOSMode, AffiliateOSOpportunity, AffiliateOSStage } from '../src/types/affiliateOS.ts';
-import { affiliateOSFeatures, classifyContentType, defaultFeatureModes, defaultKillSwitches, dependencyViolations, isEnabled, modeRank, scoreOpportunity } from './affiliateOSRegistry.ts';
+import { affiliateOSFeatures, classifyContentType, defaultFeatureModes, defaultKillSwitches, dependencyViolations, isEnabled, modeRank, scoreOpportunity } from './affiliateOSRegistry.ts';\nimport { buildConversionInsights, buildMerchantEconomics, buildQueryClusters, buildStaleOfferFindings, captureSearchSnapshot, createAutonomousExpansionCandidates, createExperimentCandidates, detectRankingDecay, loadAffiliateOSQueues, promoteValidatedProgrammaticCandidates, runContentQA } from './affiliateOSIntelligence.ts';
 
 const CONTROL_COLLECTION = 'affiliate_os';
 const CONTROL_DOC = 'control';
@@ -374,6 +374,16 @@ export async function getAffiliateOSOverview(db: any) {
   metrics.opportunityCount = opportunities.length;
   metrics.refreshCandidateCount = refreshQueue.length;
   const stages = evaluateStages(metrics);
+  const [merchantEconomics, conversionInsights, staleOffers, rankingDecay, queues] = await Promise.all([
+    isEnabled(control.features.merchantEconomics || 'off', 'observe') ? buildMerchantEconomics(db) : Promise.resolve([]),
+    isEnabled(control.features.conversionTracking || 'off', 'observe') ? buildConversionInsights(db) : Promise.resolve([]),
+    isEnabled(control.features.staleOfferDetection || 'off', 'observe') ? buildStaleOfferFindings(db) : Promise.resolve([]),
+    isEnabled(control.features.rankingDecayDetection || 'off', 'observe') ? detectRankingDecay(db) : Promise.resolve([]),
+    loadAffiliateOSQueues(db),
+  ]);
+  const queryClusters = isEnabled(control.features.queryClustering || 'off', 'observe')
+    ? buildQueryClusters(opportunities)
+    : [];
   let audit: any[] = [];
   try {
     const snap = await db.collection('affiliate_os_audit').orderBy('createdAt', 'desc').limit(25).get();
@@ -386,6 +396,14 @@ export async function getAffiliateOSOverview(db: any) {
     stages,
     opportunities: opportunities.slice(0, 30),
     refreshQueue: refreshQueue.slice(0, 30),
+    intelligence: {
+      merchantEconomics,
+      queryClusters,
+      conversionInsights,
+      staleOffers,
+      rankingDecay,
+      queues,
+    },
     recommendations: buildRecommendations(metrics, stages),
     audit,
     generatedAt: nowIso(),
@@ -613,15 +631,65 @@ export async function runAffiliateOSCycle(db: any, options: { dryRun?: boolean; 
   if (overview.control.killSwitches.maintenanceMode) {
     return { dryRun, skipped: true, reason: 'maintenanceMode', generatedAt: nowIso() };
   }
+  const searchSnapshot = isEnabled(overview.control.features.rankingDecayDetection || 'off', 'observe')
+    ? await captureSearchSnapshot(db, dryRun)
+    : null;
   const content = await enqueueContentTasks(db, overview.opportunities, overview.control, dryRun);
+  const qa = await runContentQA(db, overview.control.features.contentQA || 'off', dryRun);
+  const experiments = await createExperimentCandidates(db, overview.control, dryRun);
   const programmatic = await createProgrammaticCandidates(db, overview.opportunities, overview.control, dryRun);
+  const expansion = await createAutonomousExpansionCandidates(
+    db,
+    overview.control,
+    overview.intelligence.merchantEconomics,
+    dryRun
+  );
+  const validatedTemplates = await promoteValidatedProgrammaticCandidates(db, overview.control, dryRun);
   const publishing = await processApprovedPublications(db, overview.control, dryRun);
   const refresh = await processApprovedRefreshes(db, overview.control, dryRun);
   const allocation = await storeRevenueAllocation(db, overview.metrics, overview.control, dryRun);
+
+  if (!dryRun && isEnabled(overview.control.features.adaptiveMerchandising || 'off', 'observe')) {
+    const winner = overview.intelligence.merchantEconomics.find((item: any) => item.conversions > 0 && item.revenue > 0) || null;
+    await db.collection('affiliate_os_merchandising').doc('current').set({
+      recommendedProgram: winner?.program || null,
+      evidence: winner ? { conversions: winner.conversions, revenue: winner.revenue, epc: winner.epc } : null,
+      mode: overview.control.features.adaptiveMerchandising,
+      note: 'Recommendation only until Adaptive Merchandising is ACTIVE. No public ranking is changed from this document by default.',
+      updatedAt: nowIso(),
+    }, { merge: true });
+  }
+
+  if (!dryRun && isEnabled(overview.control.features.rankingDecayDetection || 'off', 'observe')) {
+    for (const item of overview.intelligence.rankingDecay.slice(0, 25)) {
+      const id = 'rank_' + slugify(String(item.query || '') + '-' + String(item.page || ''));
+      await db.collection('affiliate_os_refresh_queue').doc(id).set({
+        id,
+        type: 'ranking_decay',
+        ...item,
+        status: 'queued',
+        reason: 'Search visibility declined between stored Search Console snapshots.',
+        updatedAt: nowIso(),
+      }, { merge: true });
+    }
+  }
+
+  if (!dryRun && isEnabled(overview.control.features.staleOfferDetection || 'off', 'observe')) {
+    for (const item of overview.intelligence.staleOffers.slice(0, 50)) {
+      const id = 'offer_' + slugify(String(item.program || item.name || 'unknown'));
+      await db.collection('affiliate_os_offer_findings').doc(id).set({ ...item, id, updatedAt: nowIso() }, { merge: true });
+    }
+  }
+
   const result = {
     dryRun,
+    searchSnapshot,
     content,
+    qa,
+    experiments,
     programmatic,
+    expansion,
+    validatedTemplates,
     publishing,
     refresh,
     allocation,
