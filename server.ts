@@ -18,7 +18,7 @@ import { serverDataStore } from './server/dataStore.ts';
 import { builtGuideRoutes } from './server/seoRoutes.ts';
 import { installOrganicPack, saveOrganicArticle, runOrganicEngine, organicOverview, organicSettings, publishedArticles, renderOrganicPage, renderOrganicFeed, validSlug } from './server/organicEngine.ts';
 import { evaluateAffiliateOS, getAffiliateOSOverview, getAffiliateOSPublicConfig, runAffiliateOSCycle, updateAffiliateOSFeatureMode, updateAffiliateOSKillSwitch } from './server/affiliateOS.ts';
-import { recordAICitationObservation } from './server/affiliateOSIntelligence.ts';
+import { generateAIDraftForQueueItem, recordAICitationObservation, updateAffiliateOSWorkItem } from './server/affiliateOSIntelligence.ts';
 const isVercelRuntime = process.env.VERCEL === '1';
 let firebaseConfig: any = { projectId: 'gen-lang-client-0562766458', firestoreDatabaseId: 'ai-studio-bennietayresourc-1ea48fd5-b913-4794-99ea-c6cca4c2c512' };
 try {
@@ -1083,6 +1083,33 @@ export async function startServer() {
       res.json({ success: true, observation });
     } catch (e: any) {
       res.status(400).json({ error: e?.message || 'AI citation observation could not be saved' });
+    }
+  });
+
+  app.post('/api/affiliate-os/work/:queue/:id', requireDb, requireAdmin, async (req: any, res: any) => {
+    try {
+      const actor = req.user?.email || req.auth?.email || 'admin';
+      const result = await updateAffiliateOSWorkItem(
+        db,
+        String(req.params.queue || ''),
+        String(req.params.id || ''),
+        req.body?.action,
+        actor
+      );
+      res.json({ success: true, result });
+    } catch (e: any) {
+      res.status(400).json({ error: e?.message || 'Affiliate OS work item update failed', qualityReport: e?.qualityReport || null });
+    }
+  });
+
+  app.post('/api/affiliate-os/content/:id/generate-ai-draft', requireDb, requireAdmin, async (req: any, res: any) => {
+    try {
+      const actor = req.user?.email || req.auth?.email || 'admin';
+      const overview = await getAffiliateOSOverview(db);
+      const result = await generateAIDraftForQueueItem(db, String(req.params.id || ''), overview.control, actor);
+      res.json({ success: true, result });
+    } catch (e: any) {
+      res.status(400).json({ error: e?.message || 'AI draft generation failed' });
     }
   });
 
