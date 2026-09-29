@@ -585,12 +585,7 @@ export async function startServer() {
             to: smtp.adminNotifyEmail,
             replyTo: cleanEmail,
             subject: `[Contact Form] ${cleanTopic} from ${cleanName || cleanEmail}`,
-            text: `Name: ${cleanName}
-Email: ${cleanEmail}
-Topic: ${cleanTopic}
-
-Message:
-${cleanMessage}`,
+            text: `Name: ${cleanName}\nEmail: ${cleanEmail}\nTopic: ${cleanTopic}\n\nMessage:\n${cleanMessage}`,
             html: `
               <div style="font-family: sans-serif; max-width: 600px; padding: 20px; line-height: 1.6; color: #1e293b;">
                 <h3 style="color: #0f172a; margin-top: 0;">New Contact Form Message</h3>
@@ -2013,15 +2008,13 @@ ${cleanMessage}`,
     <loc>https://resources.bennietay.com${escapeHtml(route === '/' ? '/' : route)}</loc>
     <changefreq>weekly</changefreq>
     <priority>${route === '/' ? '1.0' : '0.8'}</priority>
-  </url>`).join('
-');
+  </url>`).join('\\n');
 
     res.header('Content-Type', 'application/xml');
     res.send(`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls}
-${organicArticles.map(a => `<url><loc>https://resources.bennietay.com/learn/${escapeHtml(a.slug)}</loc><lastmod>${escapeHtml(a.updatedAt)}</lastmod></url>`).join('
-')}
+${organicArticles.map(a => `<url><loc>https://resources.bennietay.com/learn/${escapeHtml(a.slug)}</loc><lastmod>${escapeHtml(a.updatedAt)}</lastmod></url>`).join('\\n')}
 </urlset>`);
     } catch { res.set({'Retry-After':'60','Cache-Control':'no-store'}).status(503).send('Sitemap temporarily unavailable'); }
   });
