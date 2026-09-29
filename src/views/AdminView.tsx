@@ -1,6 +1,7 @@
 import { SequenceEditorModal } from '../components/admin/SequenceEditorModal';
 import { AutomatedAffiliateHub } from '../components/admin/AutomatedAffiliateHub';
 import { OrganicTrafficPanel } from '../components/admin/OrganicTrafficPanel';
+import { AffiliateOSControlCenter } from '../components/admin/AffiliateOSControlCenter';
 import { auth } from '../App';
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -62,7 +63,7 @@ interface AdminViewProps {
   onNavigate: (path: string) => void;
 }
 
-type AdminTab = 'overview' | 'automated' | 'organic' | 'programs' | 'affiliates' | 'leads' | 'pipeline' | 'sequences' | 'cms' | 'analytics' | 'traffic' | 'commissions' | 'settings' | 'email';
+type AdminTab = 'overview' | 'affiliate-os' | 'automated' | 'organic' | 'programs' | 'affiliates' | 'leads' | 'pipeline' | 'sequences' | 'cms' | 'analytics' | 'traffic' | 'commissions' | 'settings' | 'email';
 
 export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
   // Navigation & UI State
@@ -844,6 +845,17 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
             </button>
 
             <button
+              onClick={() => setActiveTab('affiliate-os')}
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === 'affiliate-os' ? 'bg-emerald-600 text-white shadow-md' : 'text-slate-300 hover:text-white hover:bg-slate-800/60'}`}
+            >
+              <div className="flex items-center gap-3">
+                <Sliders className="w-4 h-4 text-emerald-300" />
+                <span>Affiliate OS V1–V6</span>
+              </div>
+              <span className="px-2 py-0.5 rounded-full text-[9px] bg-emerald-950 text-emerald-300 border border-emerald-800 font-black">NEW</span>
+            </button>
+
+            <button
               onClick={() => setActiveTab('automated')}
               className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 activeTab === 'automated'
@@ -1057,6 +1069,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
           {/* =====================================================================
               TAB: AUTOMATED AFFILIATE ENGINE HUB
               ===================================================================== */}
+          {activeTab === 'affiliate-os' && <AffiliateOSControlCenter />}
           {activeTab === 'organic' && <OrganicTrafficPanel />}
           {activeTab === 'automated' && (
             <AutomatedAffiliateHub

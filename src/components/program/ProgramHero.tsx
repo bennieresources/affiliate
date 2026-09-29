@@ -14,6 +14,7 @@ import {
 import { ProgramConfig } from '../../types';
 import { trackingService } from '../../services/trackingService';
 import { getEffectiveToolUrl } from '../../config/affiliateConfig';
+import { useAffiliateExperiment } from '../../hooks/useAffiliateExperiment';
 
 interface ProgramHeroProps {
   program: ProgramConfig;
@@ -21,10 +22,12 @@ interface ProgramHeroProps {
 }
 
 export const ProgramHero: React.FC<ProgramHeroProps> = ({ program, onNavigate }) => {
+  const experiment = useAffiliateExperiment('program-hero-primary-cta');
   const hasAffiliate = Boolean(program.affiliateUrl && program.affiliateUrl.trim().length > 0);
   const outboundUrl = getEffectiveToolUrl(program.slug, { placement: 'program-hero-primary-cta' });
 
   const handleAffiliateClick = () => {
+    experiment.trackConversion();
     trackingService.trackAffiliateClick({
       toolSlug: program.slug,
       toolName: program.name,
@@ -106,7 +109,7 @@ export const ProgramHero: React.FC<ProgramHeroProps> = ({ program, onNavigate })
                 whileTap={{ scale: 0.98 }}
                 className="inline-flex items-center justify-center gap-2.5 px-6 sm:px-7 py-3.5 rounded-2xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 active:bg-slate-950 transition-all shadow-md hover:shadow-indigo-500/10 cursor-pointer group"
               >
-                <span>{program.primaryCtaText}</span>
+                <span>{experiment.content.buttonText || program.primaryCtaText}</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
               </motion.a>
 

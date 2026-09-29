@@ -4,12 +4,14 @@ import { ArrowRight, ExternalLink, X, Sparkles } from 'lucide-react';
 import { ProgramConfig } from '../../types';
 import { trackingService } from '../../services/trackingService';
 import { getEffectiveToolUrl } from '../../config/affiliateConfig';
+import { useAffiliateExperiment } from '../../hooks/useAffiliateExperiment';
 
 interface StickyProgramCTAProps {
   program: ProgramConfig;
 }
 
 export const StickyProgramCTA: React.FC<StickyProgramCTAProps> = ({ program }) => {
+  const experiment = useAffiliateExperiment('sticky-bottom-bar');
   const [isVisible, setIsVisible] = useState(false);
   const [isDismissed, setIsDismissed] = useState(false);
   const [isLeadFormVisible, setIsLeadFormVisible] = useState(false);
@@ -43,6 +45,7 @@ export const StickyProgramCTA: React.FC<StickyProgramCTAProps> = ({ program }) =
   const outboundUrl = getEffectiveToolUrl(program.slug, { placement: 'sticky-bottom-bar' });
 
   const handleCtaClick = () => {
+    experiment.trackConversion();
     trackingService.trackAffiliateClick({
       toolSlug: program.slug,
       toolName: program.name,
@@ -87,7 +90,7 @@ export const StickyProgramCTA: React.FC<StickyProgramCTAProps> = ({ program }) =
                 onClick={handleCtaClick}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-slate-900 bg-white hover:bg-slate-100 transition-colors shadow-sm cursor-pointer whitespace-nowrap"
               >
-                <span>Get Started</span>
+                <span>{experiment.content.buttonText || 'Get Started'}</span>
                 {hasAffiliate ? <ArrowRight className="w-3.5 h-3.5" /> : <ExternalLink className="w-3.5 h-3.5" />}
               </a>
 
