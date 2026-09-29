@@ -462,7 +462,18 @@ async function enqueueContentTasks(db: any, opportunities: AffiliateOSOpportunit
   if (control.killSwitches.contentGeneration) return { planned: 0, created: 0 };
   const mode = control.features.contentBriefs || 'off';
   if (!isEnabled(mode, 'assist')) return { planned: 0, created: 0 };
+
   const selected = opportunities.slice(0, 5);
+  const admin = await serverDataStore.getAdminSettings(db);
+  const tools = Object.values(admin.tools || {}) as any[];
+  let published: any[] = [];
+  if (isEnabled(control.features.internalLinking || 'off', 'assist')) {
+    try {
+      const snap = await db.collection('organic_articles').where('status', '==', 'published').limit(100).get();
+      published = snap.docs.map((doc: any) => ({ id: doc.id, ...doc.data() }));
+    } catch {}
+  }
+
   let created = 0;
   if (!dryRun) {
     for (const item of selected) {
@@ -470,21 +481,59 @@ async function enqueueContentTasks(db: any, opportunities: AffiliateOSOpportunit
       const ref = db.collection('affiliate_os_content_queue').doc(id);
       const existing = await ref.get();
       if (existing.exists) continue;
+
       const brief = briefForOpportunity(item);
+      const program = tools.find((tool: any) => String(tool.slug || '').toLowerCase() === String(item.program || '').toLowerCase()) || null;
+      const related = published
+        .filter((article: any) => !item.program || String(article.program || '').toLowerCase() === String(item.program).toLowerCase())
+        .slice(0, 6)
+        .map((article: any) => ({
+          title: article.title,
+          path: '/learn/' + article.slug,
+          reason: 'Same monetization/topic cluster',
+        }));
+
+      const researchPack = isEnabled(control.features.contentResearch || 'off', 'assist')
+        ? {
+            generatedAt: nowIso(),
+            query: item.query,
+            searchEvidence: item.source === 'gsc'
+              ? { impressions: item.impressions || 0, clicks: item.clicks || 0, position: item.position || null, page: item.page || null }
+              : null,
+            programEvidence: program ? {
+              slug: program.slug,
+              name: program.name,
+              standardUrl: program.standardUrl || null,
+              pricingSummary: program.pricingSummary || null,
+              bestFor: program.bestFor || null,
+            } : null,
+            evidencePolicy: 'Treat merchant metadata as a research lead, not a verified current claim. Current pricing, terms and comparative claims require source verification before approval.',
+          }
+        : null;
+
       const draftSkeleton = isEnabled(control.features.aiDrafting || 'off', 'assist')
         ? {
             status: 'skeleton',
-            note: 'Draft skeleton only. Claims require source verification before publication.',
+            note: 'Draft scaffold only. The system intentionally does not invent product evidence or current pricing.',
             sections: brief.outline.map((heading) => ({ heading, evidenceStatus: 'required', copy: '' })),
           }
         : null;
+
       await ref.set({
         id,
         opportunityId: item.id,
         score: item.score,
         status: 'planned',
         approvalRequired: modeRank[mode] < modeRank.autonomous,
-        brief,
+        brief: {
+          ...brief,
+          internalLinkCandidates: [
+            { title: 'Recommended tools', path: '/tools', reason: 'Commercial hub' },
+            { title: 'Guides', path: '/guides', reason: 'Supporting content hub' },
+            ...related,
+          ],
+        },
+        researchPack,
         draftSkeleton,
         qualityScore: 0,
         createdAt: nowIso(),
