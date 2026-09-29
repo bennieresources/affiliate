@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Activity, AlertTriangle, Bot, CheckCircle2, DollarSign, PauseCircle, Play, Power, RefreshCw, ShieldAlert, SlidersHorizontal, Target, Zap } from 'lucide-react';
 import { affiliateOSService } from '../../services/affiliateOSService';
 import type { AffiliateOSMode, AffiliateOSOverview } from '../../types/affiliateOS';
+import { AffiliateOSOperationsPanel } from './AffiliateOSOperationsPanel';
 
 const MODES: AffiliateOSMode[] = ['off', 'observe', 'assist', 'active', 'autonomous'];
 
@@ -179,6 +180,15 @@ export const AffiliateOSControlCenter: React.FC = () => {
           </div>
         ))}
       </div>
+
+      <AffiliateOSOperationsPanel
+        data={data}
+        reload={load}
+        busy={busy}
+        setBusy={setBusy}
+        setMessage={setMessage}
+        setError={setError}
+      />
 
       <div className="grid xl:grid-cols-[1fr_320px] gap-5">
         <div className="space-y-5">
