@@ -1,0 +1,420 @@
+import { serverDataStore } from './dataStore.ts';
+import { validateProductionAffiliateUrl } from './affiliateEngine.ts';
+import type { AffiliateOSControl, AffiliateOSMode, AffiliateOSOpportunity } from '../src/types/affiliateOS.ts';
+import { isEnabled, modeRank } from './affiliateOSRegistry.ts';
+
+const nowIso = () => new Date().toISOString();
+const normalize = (value: unknown) => String(value || '').trim().toLowerCase();
+const amount = (item: any) => Number(item?.amount || item?.commission || item?.revenue || 0) || 0;
+const confirmed = (item: any) => ['approved', 'paid', 'confirmed', 'locked'].includes(normalize(item?.status));
+
+const programKey = (item: any) =>
+  normalize(item?.program || item?.affiliateProgram || item?.toolSlug || item?.toolName || item?.merchant || 'unknown');
+
+const pageKey = (item: any) =>
+  String(item?.sourcePage || item?.pagePath || item?.landingPage || item?.page || item?.path || 'unknown');
+
+const clickKey = (item: any) =>
+  String(item?.id || item?.clickId || item?.subId || item?.subid || '');
+
+export async function buildMerchantEconomics(db: any) {
+  const [dataset, admin] = await Promise.all([
+    serverDataStore.getDecisionEngineData(db),
+    serverDataStore.getAdminSettings(db),
+  ]);
+  const tools = Object.values(admin.tools || {}) as any[];
+  const clicks = (dataset.clicks || []).filter((item: any) => item?.isAffiliate !== false);
+  const commissions = (dataset.commissions || []).filter(confirmed);
+  const names = new Map<string, string>();
+
+  for (const tool of tools) {
+    if (!tool?.isAffiliate) continue;
+    const key = normalize(tool.slug || tool.name);
+    if (key) names.set(key, String(tool.name || tool.slug || key));
+  }
+
+  const stats = new Map<string, { clicks: number; conversions: number; revenue: number; pages: Set<string> }>();
+  const ensure = (key: string) => {
+    if (!stats.has(key)) stats.set(key, { clicks: 0, conversions: 0, revenue: 0, pages: new Set<string>() });
+    return stats.get(key)!;
+  };
+
+  for (const click of clicks) {
+    const key = programKey(click);
+    const row = ensure(key);
+    row.clicks += 1;
+    const page = pageKey(click);
+    if (page !== 'unknown') row.pages.add(page);
+  }
+  for (const commission of commissions) {
+    const key = programKey(commission);
+    const row = ensure(key);
+    row.conversions += 1;
+    row.revenue += amount(commission);
+  }
+
+  for (const key of names.keys()) ensure(key);
+
+  return [...stats.entries()]
+    .map(([key, row]) => ({
+      program: key,
+      name: names.get(key) || key,
+      clicks: row.clicks,
+      conversions: row.conversions,
+      revenue: Number(row.revenue.toFixed(2)),
+      epc: row.clicks ? Number((row.revenue / row.clicks).toFixed(4)) : 0,
+      conversionRate: row.clicks ? Number(((row.conversions / row.clicks) * 100).toFixed(2)) : 0,
+      averageCommission: row.conversions ? Number((row.revenue / row.conversions).toFixed(2)) : 0,
+      pageCount: row.pages.size,
+      evidenceState: row.conversions >= 5 ? 'proven' : row.clicks >= 20 ? 'learning' : 'unproven',
+    }))
+    .sort((a, b) => b.revenue - a.revenue || b.epc - a.epc || b.clicks - a.clicks);
+}
+
+const stopWords = new Set([
+  'a','an','and','are','as','at','be','best','for','from','how','in','is','it','of','on','or','review','the','to','vs','versus','what','which','with','worth','pricing','price','cost','alternatives','alternative'
+]);
+
+function queryFamily(item: AffiliateOSOpportunity) {
+  if (item.program) return item.program;
+  const tokens = item.query.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).filter((token) => !stopWords.has(token));
+  return tokens.slice(0, 2).join('-') || item.contentType;
+}
+
+export function buildQueryClusters(opportunities: AffiliateOSOpportunity[]) {
+  const groups = new Map<string, AffiliateOSOpportunity[]>();
+  for (const item of opportunities) {
+    const key = queryFamily(item);
+    const list = groups.get(key) || [];
+    list.push(item);
+    groups.set(key, list);
+  }
+
+  return [...groups.entries()].map(([key, items]) => {
+    const sorted = [...items].sort((a, b) => b.score - a.score);
+    return {
+      key,
+      count: items.length,
+      averageScore: Math.round(items.reduce((sum, item) => sum + item.score, 0) / Math.max(1, items.length)),
+      maxScore: sorted[0]?.score || 0,
+      commercialCount: items.filter((item) => item.contentType !== 'supporting').length,
+      sources: [...new Set(items.map((item) => item.source))],
+      topQueries: sorted.slice(0, 5).map((item) => item.query),
+    };
+  }).sort((a, b) => b.maxScore - a.maxScore || b.count - a.count);
+}
+
+export async function buildConversionInsights(db: any) {
+  const dataset = await serverDataStore.getDecisionEngineData(db);
+  const clicks = (dataset.clicks || []).filter((item: any) => item?.isAffiliate !== false);
+  const commissions = (dataset.commissions || []).filter(confirmed);
+  const commissionsByClick = new Map<string, number>();
+  for (const commission of commissions) {
+    const key = String(commission?.clickId || commission?.subId || commission?.subid || '');
+    if (key) commissionsByClick.set(key, (commissionsByClick.get(key) || 0) + amount(commission));
+  }
+
+  const placements = new Map<string, { clicks: number; conversions: number; revenue: number; programs: Set<string>; pages: Set<string> }>();
+  for (const click of clicks) {
+    const placement = String(click?.ctaPosition || click?.placement || click?.metadata?.placement || 'unknown');
+    const row = placements.get(placement) || { clicks: 0, conversions: 0, revenue: 0, programs: new Set<string>(), pages: new Set<string>() };
+    row.clicks += 1;
+    const pKey = programKey(click);
+    if (pKey !== 'unknown') row.programs.add(pKey);
+    const page = pageKey(click);
+    if (page !== 'unknown') row.pages.add(page);
+    const cKey = clickKey(click);
+    if (cKey && commissionsByClick.has(cKey)) {
+      row.conversions += 1;
+      row.revenue += commissionsByClick.get(cKey) || 0;
+    }
+    placements.set(placement, row);
+  }
+
+  return [...placements.entries()].map(([placement, row]) => ({
+    placement,
+    clicks: row.clicks,
+    conversions: row.conversions,
+    revenue: Number(row.revenue.toFixed(2)),
+    epc: row.clicks ? Number((row.revenue / row.clicks).toFixed(4)) : 0,
+    conversionRate: row.clicks ? Number(((row.conversions / row.clicks) * 100).toFixed(2)) : 0,
+    programs: [...row.programs],
+    pages: [...row.pages].slice(0, 10),
+  })).sort((a, b) => b.revenue - a.revenue || b.clicks - a.clicks);
+}
+
+export async function buildStaleOfferFindings(db: any) {
+  const admin = await serverDataStore.getAdminSettings(db);
+  const tools = Object.values(admin.tools || {}) as any[];
+  const findings: any[] = [];
+  for (const tool of tools) {
+    if (!tool?.isAffiliate) continue;
+    const slug = String(tool.slug || tool.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const check = validateProductionAffiliateUrl(tool.affiliateUrl, slug);
+    if (!check.valid) {
+      findings.push({
+        program: slug,
+        name: tool.name || slug,
+        severity: 'high',
+        status: 'needs_configuration',
+        reason: check.reason || 'Affiliate destination is not valid.',
+      });
+    }
+  }
+  return findings;
+}
+
+export function scoreArticleQuality(article: any) {
+  if (!article) return { score: 0, passed: false, checks: [{ id: 'article', passed: false, detail: 'No article payload.' }] };
+  const body = String(article.body || '');
+  const words = body.trim() ? body.trim().split(/\s+/).length : 0;
+  const headings = (body.match(/^##\s+/gm) || []).length;
+  const sources = Array.isArray(article.sources) ? article.sources.length : 0;
+  const placeholderFree = !/\b(TODO|lorem ipsum|placeholder|insert affiliate|TBD)\b/i.test(body);
+  const balanced = /\b(downside|limitation|not for|alternative|however|trade[- ]off)\b/i.test(body);
+  const decisionLanguage = /\b(recommend|best for|choose|worth|decision|fit|if you)\b/i.test(body);
+  const checks = [
+    { id: 'title', weight: 10, passed: typeof article.title === 'string' && article.title.trim().length >= 15 && article.title.length <= 100, detail: '15–100 character title' },
+    { id: 'description', weight: 10, passed: typeof article.description === 'string' && article.description.length >= 60 && article.description.length <= 200, detail: '60–200 character description' },
+    { id: 'keyword', weight: 10, passed: typeof article.keyword === 'string' && article.keyword.trim().length > 2, detail: 'Focused query/keyword' },
+    { id: 'depth', weight: 20, passed: words >= 600, detail: words + ' words; 600+ expected for automated QA' },
+    { id: 'headings', weight: 10, passed: headings >= 4, detail: headings + ' H2 headings; 4+ expected' },
+    { id: 'sources', weight: 15, passed: sources >= 2, detail: sources + ' sources; 2+ expected' },
+    { id: 'balance', weight: 10, passed: balanced, detail: 'Includes trade-offs, limitations or alternatives' },
+    { id: 'decision', weight: 5, passed: decisionLanguage, detail: 'Contains decision-oriented guidance' },
+    { id: 'program', weight: 5, passed: typeof article.program === 'string' && !!article.program, detail: 'Affiliate program mapped' },
+    { id: 'clean', weight: 5, passed: placeholderFree, detail: 'No placeholder language' },
+  ];
+  const score = checks.reduce((sum, check) => sum + (check.passed ? check.weight : 0), 0);
+  return { score, passed: score >= 85, words, headings, sources, checks };
+}
+
+export async function runContentQA(db: any, mode: AffiliateOSMode, dryRun: boolean) {
+  if (!isEnabled(mode, 'assist')) return { evaluated: 0, passed: 0, failed: 0 };
+  let docs: any[] = [];
+  try {
+    const snap = await db.collection('affiliate_os_content_queue').limit(100).get();
+    docs = snap.docs.filter((doc: any) => !!doc.data()?.article);
+  } catch {}
+  let passed = 0;
+  let failed = 0;
+  for (const doc of docs) {
+    const report = scoreArticleQuality(doc.data().article);
+    report.passed ? passed++ : failed++;
+    if (!dryRun) {
+      await doc.ref.set({
+        qualityScore: report.score,
+        qualityReport: report,
+        qaStatus: report.passed ? 'passed' : 'failed',
+        qaEvaluatedAt: nowIso(),
+      }, { merge: true });
+    }
+  }
+  return { evaluated: docs.length, passed, failed };
+}
+
+export async function loadAffiliateOSQueues(db: any) {
+  const read = async (collection: string, limit = 50) => {
+    try {
+      const snap = await db.collection(collection).limit(limit).get();
+      return snap.docs.map((doc: any) => ({ id: doc.id, ...doc.data() }));
+    } catch {
+      return [];
+    }
+  };
+  const [content, programmatic, experiments, citations] = await Promise.all([
+    read('affiliate_os_content_queue'),
+    read('affiliate_os_programmatic_candidates'),
+    read('affiliate_os_experiment_queue'),
+    read('affiliate_os_ai_citations'),
+  ]);
+  return { content, programmatic, experiments, citations };
+}
+
+export async function captureSearchSnapshot(db: any, dryRun: boolean) {
+  try {
+    const snap = await db.collection('organic_config').doc('search').get();
+    const data = snap.data();
+    if (!data || !Array.isArray(data.opportunities)) return { captured: false, reason: 'No Search Console snapshot available' };
+    const day = new Date().toISOString().slice(0, 10);
+    const payload = {
+      day,
+      capturedAt: nowIso(),
+      source: data.source || 'unknown',
+      isLiveGsc: !!data.isLiveGsc,
+      opportunities: data.opportunities.slice(0, 100),
+    };
+    if (!dryRun) await db.collection('affiliate_os_search_history').doc(day).set(payload, { merge: true });
+    return { captured: !dryRun, day, queryCount: payload.opportunities.length };
+  } catch (error: any) {
+    return { captured: false, reason: error?.message || 'Search snapshot failed' };
+  }
+}
+
+export async function detectRankingDecay(db: any) {
+  try {
+    const snap = await db.collection('affiliate_os_search_history').orderBy('capturedAt', 'desc').limit(2).get();
+    if (snap.docs.length < 2) return [];
+    const current = snap.docs[0].data();
+    const previous = snap.docs[1].data();
+    const prev = new Map<string, any>();
+    for (const item of previous.opportunities || []) prev.set(normalize(item.query) + '|' + String(item.page || ''), item);
+    const decay: any[] = [];
+    for (const item of current.opportunities || []) {
+      const key = normalize(item.query) + '|' + String(item.page || '');
+      const old = prev.get(key);
+      if (!old) continue;
+      const positionDelta = Number(item.position || 100) - Number(old.position || 100);
+      const clickDelta = Number(item.clicks || 0) - Number(old.clicks || 0);
+      if (positionDelta >= 3 || (Number(old.clicks || 0) >= 5 && clickDelta <= -3)) {
+        decay.push({
+          query: item.query,
+          page: item.page,
+          currentPosition: Number(item.position || 0),
+          previousPosition: Number(old.position || 0),
+          positionDelta: Number(positionDelta.toFixed(2)),
+          currentClicks: Number(item.clicks || 0),
+          previousClicks: Number(old.clicks || 0),
+          priority: positionDelta >= 8 ? 'high' : 'medium',
+        });
+      }
+    }
+    return decay.sort((a, b) => b.positionDelta - a.positionDelta);
+  } catch {
+    return [];
+  }
+}
+
+export async function createExperimentCandidates(db: any, control: AffiliateOSControl, dryRun: boolean) {
+  const mode = control.features.abTesting || 'off';
+  if (!isEnabled(mode, 'assist')) return { planned: 0, created: 0 };
+  const dataset = await serverDataStore.getDecisionEngineData(db);
+  const groups = new Map<string, { page: string; program: string; clicks: number }>();
+  for (const click of (dataset.clicks || []).filter((item: any) => item?.isAffiliate !== false)) {
+    const page = pageKey(click);
+    const program = programKey(click);
+    const key = page + '|' + program;
+    const row = groups.get(key) || { page, program, clicks: 0 };
+    row.clicks += 1;
+    groups.set(key, row);
+  }
+  const candidates = [...groups.values()]
+    .filter((row) => row.page !== 'unknown' && row.program !== 'unknown' && row.clicks >= 50)
+    .sort((a, b) => b.clicks - a.clicks)
+    .slice(0, 10)
+    .map((row) => ({
+      id: 'cta_' + Buffer.from(row.page + '|' + row.program).toString('base64url').slice(0, 48),
+      page: row.page,
+      program: row.program,
+      slot: 'affiliate-cta',
+      hypothesis: 'Decision-specific CTA copy may improve qualified outbound clicks without changing the recommendation.',
+      variants: [
+        { id: 'control', label: 'Current CTA' },
+        { id: 'decision', label: 'See pricing & fit' },
+      ],
+      minimumExposuresPerVariant: 100,
+      status: 'candidate',
+      approvalRequired: modeRank[mode] < modeRank.autonomous,
+      evidence: { affiliateClicks: row.clicks },
+    }));
+  let created = 0;
+  if (!dryRun) {
+    for (const candidate of candidates) {
+      const ref = db.collection('affiliate_os_experiment_queue').doc(candidate.id);
+      const existing = await ref.get();
+      if (!existing.exists) {
+        await ref.set({ ...candidate, createdAt: nowIso() });
+        created++;
+      }
+    }
+  }
+  return { planned: candidates.length, created };
+}
+
+export async function createAutonomousExpansionCandidates(
+  db: any,
+  control: AffiliateOSControl,
+  merchantEconomics: any[],
+  dryRun: boolean
+) {
+  const mode = control.features.autonomousExpansion || 'off';
+  if (!isEnabled(mode, 'assist')) return { planned: 0, created: 0 };
+  const winners = merchantEconomics.filter((item) => item.conversions >= 5 && item.revenue > 0).slice(0, 5);
+  const rows: any[] = [];
+  for (const winner of winners) {
+    for (const suffix of ['review', 'pricing', 'alternatives', 'worth it', 'for beginners']) {
+      rows.push({
+        id: 'expand_' + winner.program + '_' + suffix.replace(/[^a-z0-9]+/g, '_'),
+        program: winner.program,
+        query: winner.name + ' ' + suffix,
+        reason: 'Expanded from a merchant with measured conversions and positive revenue.',
+        evidence: { conversions: winner.conversions, revenue: winner.revenue, epc: winner.epc },
+        status: 'candidate',
+        approvalRequired: modeRank[mode] < modeRank.autonomous,
+      });
+    }
+  }
+  let created = 0;
+  if (!dryRun) {
+    for (const row of rows) {
+      const ref = db.collection('affiliate_os_expansion_candidates').doc(row.id);
+      const existing = await ref.get();
+      if (!existing.exists) {
+        await ref.set({ ...row, createdAt: nowIso() });
+        created++;
+      }
+    }
+  }
+  return { planned: rows.length, created };
+}
+
+export async function promoteValidatedProgrammaticCandidates(db: any, control: AffiliateOSControl, dryRun: boolean) {
+  const mode = control.features.validatedTemplatePublishing || 'off';
+  if (!isEnabled(mode, 'active') || control.killSwitches.contentGeneration) return { eligible: 0, promoted: 0 };
+  let docs: any[] = [];
+  try {
+    const snap = await db.collection('affiliate_os_programmatic_candidates').where('status', '==', 'approved').limit(10).get();
+    docs = snap.docs.filter((doc: any) => Number(doc.data()?.qualityScore || 0) >= 90 && !!doc.data()?.article);
+  } catch {}
+  let promoted = 0;
+  if (!dryRun) {
+    for (const doc of docs) {
+      const data = doc.data();
+      const queueRef = db.collection('affiliate_os_content_queue').doc('programmatic_' + doc.id);
+      const exists = await queueRef.get();
+      if (exists.exists) continue;
+      await queueRef.set({
+        opportunityId: data.opportunityId || null,
+        score: Number(data.score || 0),
+        status: 'approved',
+        approvalRequired: false,
+        qualityScore: Number(data.qualityScore || 0),
+        article: data.article,
+        source: 'validated_programmatic_template',
+        createdAt: nowIso(),
+      });
+      await doc.ref.set({ status: 'promoted', promotedAt: nowIso() }, { merge: true });
+      promoted++;
+    }
+  }
+  return { eligible: docs.length, promoted };
+}
+
+export async function recordAICitationObservation(db: any, input: any, actor = 'admin') {
+  const provider = String(input?.provider || '').trim().slice(0, 80);
+  const query = String(input?.query || '').trim().slice(0, 500);
+  const url = String(input?.url || '').trim().slice(0, 2048);
+  if (!provider || !query) throw new Error('provider and query are required');
+  const row = {
+    provider,
+    query,
+    url: url || null,
+    cited: !!input?.cited,
+    notes: String(input?.notes || '').trim().slice(0, 1000),
+    observedAt: input?.observedAt || nowIso(),
+    actor,
+    createdAt: nowIso(),
+  };
+  const ref = await db.collection('affiliate_os_ai_citations').add(row);
+  return { id: ref.id, ...row };
+}
