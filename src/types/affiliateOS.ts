@@ -95,6 +95,19 @@ export interface AffiliateOSOverview {
   stages: AffiliateOSStage[];
   opportunities: AffiliateOSOpportunity[];
   refreshQueue: any[];
+  intelligence: {
+    merchantEconomics: any[];
+    queryClusters: any[];
+    conversionInsights: any[];
+    staleOffers: any[];
+    rankingDecay: any[];
+    queues: {
+      content: any[];
+      programmatic: any[];
+      experiments: any[];
+      citations: any[];
+    };
+  };
   recommendations: string[];
   audit: any[];
   generatedAt: string;
