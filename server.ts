@@ -17,7 +17,8 @@ import { getLiveSearchConsoleData, generateContentBrief, generatePinterestPins }
 import { serverDataStore } from './server/dataStore.ts';
 import { builtGuideRoutes } from './server/seoRoutes.ts';
 import { installOrganicPack, saveOrganicArticle, runOrganicEngine, organicOverview, organicSettings, publishedArticles, renderOrganicPage, renderOrganicFeed, validSlug } from './server/organicEngine.ts';
-import { evaluateAffiliateOS, getAffiliateOSOverview, runAffiliateOSCycle, updateAffiliateOSFeatureMode, updateAffiliateOSKillSwitch } from './server/affiliateOS.ts';\nimport { recordAICitationObservation } from './server/affiliateOSIntelligence.ts';
+import { evaluateAffiliateOS, getAffiliateOSOverview, getAffiliateOSPublicConfig, runAffiliateOSCycle, updateAffiliateOSFeatureMode, updateAffiliateOSKillSwitch } from './server/affiliateOS.ts';
+import { recordAICitationObservation } from './server/affiliateOSIntelligence.ts';
 const isVercelRuntime = process.env.VERCEL === '1';
 let firebaseConfig: any = { projectId: 'gen-lang-client-0562766458', firestoreDatabaseId: 'ai-studio-bennietayresourc-1ea48fd5-b913-4794-99ea-c6cca4c2c512' };
 try {
@@ -1036,6 +1037,16 @@ export async function startServer() {
   // ==========================================
   // AFFILIATE OS V1-V6 CONTROL PLANE
   // ==========================================
+  app.get('/api/affiliate-os/public-config', async (req: any, res: any) => {
+    try {
+      if (!db) return res.json({ adaptiveMerchandising: { enabled: false, recommendedProgram: null }, experiments: [] });
+      res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+      res.json(await getAffiliateOSPublicConfig(db));
+    } catch {
+      res.json({ adaptiveMerchandising: { enabled: false, recommendedProgram: null }, experiments: [] });
+    }
+  });
+
   app.get('/api/affiliate-os/overview', requireDb, requireAdmin, async (req: any, res: any) => {
     try {
       res.json(await getAffiliateOSOverview(db));
