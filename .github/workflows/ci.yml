@@ -22,4 +22,5 @@ jobs:
       - run: npm run lint
       - run: node --import tsx scripts/test-production-fixes.ts
       - run: node --import tsx scripts/test-organic-engine.ts
+      - run: npm run test:affiliate-os
       - run: npm run build
