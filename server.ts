@@ -17,7 +17,7 @@ import { getLiveSearchConsoleData, generateContentBrief, generatePinterestPins }
 import { serverDataStore } from './server/dataStore.ts';
 import { builtGuideRoutes } from './server/seoRoutes.ts';
 import { installOrganicPack, saveOrganicArticle, runOrganicEngine, organicOverview, organicSettings, publishedArticles, renderOrganicPage, renderOrganicFeed, validSlug } from './server/organicEngine.ts';
-import { evaluateAffiliateOS, getAffiliateOSOverview, runAffiliateOSCycle, updateAffiliateOSFeatureMode, updateAffiliateOSKillSwitch } from './server/affiliateOS.ts';
+import { evaluateAffiliateOS, getAffiliateOSOverview, runAffiliateOSCycle, updateAffiliateOSFeatureMode, updateAffiliateOSKillSwitch } from './server/affiliateOS.ts';\nimport { recordAICitationObservation } from './server/affiliateOSIntelligence.ts';
 const isVercelRuntime = process.env.VERCEL === '1';
 let firebaseConfig: any = { projectId: 'gen-lang-client-0562766458', firestoreDatabaseId: 'ai-studio-bennietayresourc-1ea48fd5-b913-4794-99ea-c6cca4c2c512' };
 try {
@@ -1062,6 +1062,16 @@ export async function startServer() {
       res.json({ success: true, control });
     } catch (e: any) {
       res.status(400).json({ error: e?.message || 'Kill switch update failed' });
+    }
+  });
+
+  app.post('/api/affiliate-os/ai-citations', requireDb, requireAdmin, async (req: any, res: any) => {
+    try {
+      const actor = req.user?.email || req.auth?.email || 'admin';
+      const observation = await recordAICitationObservation(db, req.body || {}, actor);
+      res.json({ success: true, observation });
+    } catch (e: any) {
+      res.status(400).json({ error: e?.message || 'AI citation observation could not be saved' });
     }
   });
 
