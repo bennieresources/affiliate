@@ -1813,6 +1813,15 @@ export async function startServer() {
       const contentQueue = await serverDataStore.ensureWeeklyContentQueue(db);
       const weeklyOperations = await processWeeklyOperations(db);
       const experimentResult = await evaluateExperiments(db);
+      // Affiliate OS always runs through feature modes and kill switches. With
+      // default settings this records observations and prepares assist-mode
+      // work without enabling risky publishing or automatic edits.
+      let affiliateOSResult = null;
+      try {
+        affiliateOSResult = await runAffiliateOSCycle(db, { dryRun: false, actor: 'scheduler' });
+      } catch (osErr) {
+        console.warn('Affiliate OS scheduler note:', osErr);
+      }
       let decisionResult = null;
       try {
         decisionResult = await generateDecisionReport(db);
@@ -1827,7 +1836,8 @@ export async function startServer() {
         decisionSnapshot: decisionResult ? 'updated' : 'skipped',
         contentCadence: { planned: contentQueue.length, approvalRequired: true },
         weeklyOperations,
-        experiments: experimentResult
+        experiments: experimentResult,
+        affiliateOS: affiliateOSResult || { skipped: true }
       });
     } catch (e: any) {
       console.error('Scheduler execution error:', e);
