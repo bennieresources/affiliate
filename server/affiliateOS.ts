@@ -1,5 +1,5 @@
 import { serverDataStore } from './dataStore.ts';
-import { saveOrganicArticle } from './organicEngine.ts';
+import { publishDueArticles, saveOrganicArticle } from './organicEngine.ts';
 import { allGuides } from '../src/data/guidesData.ts';
 import type { AffiliateOSControl, AffiliateOSMetrics, AffiliateOSMode, AffiliateOSOpportunity, AffiliateOSStage } from '../src/types/affiliateOS.ts';
 import { affiliateOSFeatures, classifyContentType, defaultFeatureModes, defaultKillSwitches, dependencyViolations, isEnabled, modeRank, scoreOpportunity } from './affiliateOSRegistry.ts';
@@ -51,9 +51,13 @@ function getAmount(item: any): number {
 }
 
 function eventDate(item: any): Date | null {
-  const raw = item?.timestamp || item?.date || item?.createdAt || item?.serverTimestamp || item?.updatedAt;
+  if (!item) return null;
+  const isRecord = typeof item === 'object' && !(item instanceof Date) && typeof item?.toDate !== 'function';
+  const raw = isRecord
+    ? item?.timestamp || item?.date || item?.createdAt || item?.serverTimestamp || item?.updatedAt || item?.publishedAt
+    : item;
   if (!raw) return null;
-  const date = raw?.toDate ? raw.toDate() : new Date(raw);
+  const date = typeof raw?.toDate === 'function' ? raw.toDate() : new Date(raw);
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
@@ -250,9 +254,12 @@ async function buildOpportunityBoard(db: any): Promise<AffiliateOSOpportunity[]>
   const opportunities: AffiliateOSOpportunity[] = [];
 
   try {
-    const latest = await db.collection('organic_search_snapshots').orderBy('createdAt', 'desc').limit(1).get();
-    const payload = latest.docs[0]?.data();
-    const queries = Array.isArray(payload?.queries) ? payload.queries : [];
+    // Reuse the Search Console snapshot already maintained by organicEngine.
+    // This avoids duplicate external API calls and keeps the opportunity layer
+    // grounded in the exact resources.bennietay.com property.
+    const searchSnap = await db.collection('organic_config').doc('search').get();
+    const payload = searchSnap.data() || {};
+    const queries = Array.isArray(payload?.opportunities) ? payload.opportunities : [];
     for (const item of queries.slice(0, 100)) {
       const query = String(item.query || '').trim();
       if (!query) continue;
@@ -472,7 +479,9 @@ async function enqueueContentTasks(db: any, opportunities: AffiliateOSOpportunit
 
 async function processApprovedPublications(db: any, control: AffiliateOSControl, dryRun: boolean) {
   const mode = control.features.autoPublishing || 'off';
-  if (!isEnabled(mode, 'active') || control.killSwitches.autoPublishing || control.killSwitches.automaticEdits) return { eligible: 0, published: 0 };
+  if (!isEnabled(mode, 'active') || control.killSwitches.autoPublishing || control.killSwitches.automaticEdits) {
+    return { eligible: 0, queued: 0, published: 0 };
+  }
   let docs: any[] = [];
   try {
     const snap = await db.collection('affiliate_os_content_queue').where('status', '==', 'approved').limit(10).get();
@@ -480,22 +489,48 @@ async function processApprovedPublications(db: any, control: AffiliateOSControl,
   } catch {}
   const eligible = docs.filter((doc: any) => {
     const data = doc.data();
-    return Number(data.qualityScore || 0) >= 85 && data.article?.slug && data.article?.title && data.article?.body;
+    return Number(data.qualityScore || 0) >= 85 &&
+      data.article?.slug &&
+      data.article?.title &&
+      data.article?.description &&
+      data.article?.keyword &&
+      data.article?.body &&
+      Array.isArray(data.article?.sources) &&
+      data.article.sources.length > 0 &&
+      data.article?.program;
   });
-  let published = 0;
-  if (!dryRun) {
-    for (const doc of eligible) {
-      const data = doc.data();
+
+  if (dryRun) return { eligible: eligible.length, queued: eligible.length, published: 0 };
+
+  let queued = 0;
+  const queueBySlug = new Map<string, any>();
+  for (const doc of eligible) {
+    const data = doc.data();
+    const article = data.article;
+    try {
       await saveOrganicArticle(db, {
-        ...data.article,
-        status: 'published',
-        disclosure: data.article.disclosure || 'This page may contain affiliate links. We may earn a commission at no extra cost to you.',
+        ...article,
+        revision: Number(article.revision || 0),
+        status: 'approved',
+        publishAt: article.publishAt || new Date(Date.now() - 1000).toISOString(),
+        reviewed: true,
       });
-      await doc.ref.set({ status: 'published', publishedAt: nowIso() }, { merge: true });
-      published += 1;
+      queueBySlug.set(article.slug, doc);
+      await doc.ref.set({ status: 'queued_for_publish', queuedAt: nowIso() }, { merge: true });
+      queued += 1;
+    } catch (error: any) {
+      await doc.ref.set({ status: 'blocked', blockReason: error?.message || 'Organic article validation failed', updatedAt: nowIso() }, { merge: true });
     }
   }
-  return { eligible: eligible.length, published };
+
+  // Delegate the actual transition to "published" to the existing organic
+  // scheduler, preserving its approval validation and daily publishing cap.
+  const publishing = queued > 0 ? await publishDueArticles(db, new Date()) : { state: 'nothing_due', published: [] as string[] };
+  for (const slug of publishing.published || []) {
+    const doc = queueBySlug.get(slug);
+    if (doc) await doc.ref.set({ status: 'published', publishedAt: nowIso() }, { merge: true });
+  }
+  return { eligible: eligible.length, queued, published: (publishing.published || []).length, state: publishing.state };
 }
 
 async function processApprovedRefreshes(db: any, control: AffiliateOSControl, dryRun: boolean) {
@@ -509,7 +544,8 @@ async function processApprovedRefreshes(db: any, control: AffiliateOSControl, dr
   let refreshed = 0;
   if (!dryRun) {
     for (const doc of docs) {
-      await saveOrganicArticle(db, { ...doc.data().proposedArticle, status: 'published' });
+      const article = doc.data().proposedArticle;
+      await saveOrganicArticle(db, { ...article, revision: Number(article.revision || 0), status: 'published', reviewed: true });
       await doc.ref.set({ status: 'done', refreshedAt: nowIso() }, { merge: true });
       refreshed += 1;
     }
