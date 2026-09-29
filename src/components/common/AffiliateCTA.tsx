@@ -4,6 +4,7 @@ import { ExternalLink, CheckCircle2, ArrowRight, ShieldCheck, Sparkles } from 'l
 import { getProgramConfig } from '../../services/programService';
 import { ProgramConfig } from '../../types';
 import { trackingService } from '../../services/trackingService';
+import { useAffiliateExperiment } from '../../hooks/useAffiliateExperiment';
 
 interface AffiliateCTAProps {
   toolSlug: string;
@@ -32,13 +33,15 @@ export const AffiliateCTA: React.FC<AffiliateCTAProps> = ({
     return null;
   }
 
+  const experiment = useAffiliateExperiment(trackingPlacement);
   const destinationUrl = `/${tool.slug}`;
-  const buttonText = customButtonText || tool.primaryCtaText;
+  const buttonText = customButtonText || experiment.content.buttonText || tool.primaryCtaText;
   const title = customTitle || `Start with ${tool.name}`;
   const description = customDescription || tool.tagline;
   const features = highlightFeatures || tool.features.map(f => f.title).slice(0, 3);
 
   const handleClick = () => {
+    experiment.trackConversion();
     trackingService.trackArticleToProgram({
       articleSlug: typeof window !== 'undefined' ? window.location.pathname.replace(/^\/+/, '') : 'unknown',
       programSlug: toolSlug,
