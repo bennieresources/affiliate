@@ -289,12 +289,13 @@ export async function createExperimentCandidates(db: any, control: AffiliateOSCo
   const mode = control.features.abTesting || 'off';
   if (!isEnabled(mode, 'assist')) return { planned: 0, created: 0 };
   const dataset = await serverDataStore.getDecisionEngineData(db);
-  const groups = new Map<string, { page: string; program: string; clicks: number }>();
+  const groups = new Map<string, { page: string; program: string; placement: string; clicks: number }>();
   for (const click of (dataset.clicks || []).filter((item: any) => item?.isAffiliate !== false)) {
     const page = pageKey(click);
     const program = programKey(click);
-    const key = page + '|' + program;
-    const row = groups.get(key) || { page, program, clicks: 0 };
+    const placement = String(click?.ctaPosition || click?.placement || 'affiliate-cta');
+    const key = page + '|' + program + '|' + placement;
+    const row = groups.get(key) || { page, program, placement, clicks: 0 };
     row.clicks += 1;
     groups.set(key, row);
   }
@@ -303,14 +304,14 @@ export async function createExperimentCandidates(db: any, control: AffiliateOSCo
     .sort((a, b) => b.clicks - a.clicks)
     .slice(0, 10)
     .map((row) => ({
-      id: 'cta_' + Buffer.from(row.page + '|' + row.program).toString('base64url').slice(0, 48),
+      id: 'cta_' + Buffer.from(row.page + '|' + row.program + '|' + row.placement).toString('base64url').slice(0, 48),
       page: row.page,
       program: row.program,
-      slot: 'affiliate-cta',
+      slot: row.placement,
       hypothesis: 'Decision-specific CTA copy may improve qualified outbound clicks without changing the recommendation.',
       variants: [
-        { id: 'control', label: 'Current CTA' },
-        { id: 'decision', label: 'See pricing & fit' },
+        { id: 'control', name: 'Control', content: { buttonText: null } },
+        { id: 'decision', name: 'Decision CTA', content: { buttonText: 'See pricing & fit' } },
       ],
       minimumExposuresPerVariant: 100,
       status: 'candidate',
