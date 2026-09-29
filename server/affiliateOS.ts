@@ -2,7 +2,8 @@ import { serverDataStore } from './dataStore.ts';
 import { publishDueArticles, saveOrganicArticle } from './organicEngine.ts';
 import { allGuides } from '../src/data/guidesData.ts';
 import type { AffiliateOSControl, AffiliateOSMetrics, AffiliateOSMode, AffiliateOSOpportunity, AffiliateOSStage } from '../src/types/affiliateOS.ts';
-import { affiliateOSFeatures, classifyContentType, defaultFeatureModes, defaultKillSwitches, dependencyViolations, isEnabled, modeRank, scoreOpportunity } from './affiliateOSRegistry.ts';\nimport { buildConversionInsights, buildMerchantEconomics, buildQueryClusters, buildStaleOfferFindings, captureSearchSnapshot, createAutonomousExpansionCandidates, createExperimentCandidates, detectRankingDecay, loadAffiliateOSQueues, promoteValidatedProgrammaticCandidates, runContentQA } from './affiliateOSIntelligence.ts';
+import { affiliateOSFeatures, classifyContentType, defaultFeatureModes, defaultKillSwitches, dependencyViolations, isEnabled, modeRank, scoreOpportunity } from './affiliateOSRegistry.ts';
+import { buildConversionInsights, buildMerchantEconomics, buildQueryClusters, buildStaleOfferFindings, captureSearchSnapshot, createAutonomousExpansionCandidates, createExperimentCandidates, detectRankingDecay, loadAffiliateOSQueues, promoteValidatedProgrammaticCandidates, runContentQA } from './affiliateOSIntelligence.ts';
 
 const CONTROL_COLLECTION = 'affiliate_os';
 const CONTROL_DOC = 'control';
