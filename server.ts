@@ -16,7 +16,7 @@ import { generateDecisionReport } from './server/decisionEngine.ts';
 import { getLiveSearchConsoleData, generateContentBrief, generatePinterestPins } from './server/trafficEngine.ts';
 import { serverDataStore } from './server/dataStore.ts';
 import { builtGuideRoutes } from './server/seoRoutes.ts';
-import { installOrganicPack, saveOrganicArticle, runOrganicEngine, organicOverview, organicSettings, publishedArticles, renderOrganicPage, renderOrganicFeed, validSlug } from './server/organicEngine.ts';
+import { installOrganicPack, saveOrganicArticle, runOrganicEngine, organicOverview, organicSettings, publishedArticles, renderOrganicPage, renderOrganicFeed, validSlug } from './server/organicEngine.ts';\nimport { evaluateAffiliateOS, getAffiliateOSOverview, runAffiliateOSCycle, updateAffiliateOSFeatureMode, updateAffiliateOSKillSwitch } from './server/affiliateOS.ts';
 const isVercelRuntime = process.env.VERCEL === '1';
 let firebaseConfig: any = { projectId: 'gen-lang-client-0562766458', firestoreDatabaseId: 'ai-studio-bennietayresourc-1ea48fd5-b913-4794-99ea-c6cca4c2c512' };
 try {
@@ -1032,6 +1032,57 @@ export async function startServer() {
   });
 
   // ==========================================
+  // ==========================================
+  // AFFILIATE OS V1-V6 CONTROL PLANE
+  // ==========================================
+  app.get('/api/affiliate-os/overview', requireDb, requireAdmin, async (req: any, res: any) => {
+    try {
+      res.json(await getAffiliateOSOverview(db));
+    } catch (e: any) {
+      console.error('Affiliate OS overview error:', e);
+      res.status(500).json({ error: e?.message || 'Affiliate OS overview failed' });
+    }
+  });
+
+  app.patch('/api/affiliate-os/features/:key', requireDb, requireAdmin, async (req: any, res: any) => {
+    try {
+      const actor = req.user?.email || req.auth?.email || 'admin';
+      const result = await updateAffiliateOSFeatureMode(db, req.params.key, req.body?.mode, actor, !!req.body?.manualOverride, req.body?.reason || '');
+      res.json({ success: true, ...result });
+    } catch (e: any) {
+      res.status(e?.statusCode || 400).json({ error: e?.message || 'Feature update failed', violations: e?.violations || [] });
+    }
+  });
+
+  app.post('/api/affiliate-os/kill-switch', requireDb, requireAdmin, async (req: any, res: any) => {
+    try {
+      const actor = req.user?.email || req.auth?.email || 'admin';
+      const control = await updateAffiliateOSKillSwitch(db, req.body?.switchKey, !!req.body?.enabled, actor);
+      res.json({ success: true, control });
+    } catch (e: any) {
+      res.status(400).json({ error: e?.message || 'Kill switch update failed' });
+    }
+  });
+
+  app.post('/api/affiliate-os/evaluate', requireDb, requireAdmin, async (req: any, res: any) => {
+    try {
+      const actor = req.user?.email || req.auth?.email || 'admin';
+      res.json(await evaluateAffiliateOS(db, actor));
+    } catch (e: any) {
+      res.status(500).json({ error: e?.message || 'Affiliate OS evaluation failed' });
+    }
+  });
+
+  app.post('/api/affiliate-os/cycle', requireDb, requireAdmin, async (req: any, res: any) => {
+    try {
+      const actor = req.user?.email || req.auth?.email || 'admin';
+      const dryRun = req.body?.dryRun !== false;
+      res.json(await runAffiliateOSCycle(db, { dryRun, actor }));
+    } catch (e: any) {
+      res.status(500).json({ error: e?.message || 'Affiliate OS cycle failed' });
+    }
+  });
+
   // DECISION ENGINE & TRAFFIC MACHINE ROUTES
   // ==========================================
 
