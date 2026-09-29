@@ -171,7 +171,7 @@ export function scoreArticleQuality(article: any) {
   const words = body.trim() ? body.trim().split(/\s+/).length : 0;
   const headings = (body.match(/^##\s+/gm) || []).length;
   const sources = Array.isArray(article.sources) ? article.sources.length : 0;
-  const placeholderFree = !/\b(TODO|lorem ipsum|placeholder|insert affiliate|TBD)\b/i.test(body);
+  const placeholderFree = !/(\b(TODO|lorem ipsum|placeholder|insert affiliate|TBD)\b|\[VERIFY:)/i.test(body);
   const balanced = /\b(downside|limitation|not for|alternative|however|trade[- ]off)\b/i.test(body);
   const decisionLanguage = /\b(recommend|best for|choose|worth|decision|fit|if you)\b/i.test(body);
   const checks = [
