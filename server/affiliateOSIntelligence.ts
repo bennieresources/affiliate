@@ -435,7 +435,7 @@ export async function updateAffiliateOSWorkItem(
   db: any,
   queue: string,
   id: string,
-  action: 'approve' | 'dismiss' | 'activate' | 'pause' | 'reopen',
+  action: 'approve' | 'dismiss' | 'activate' | 'pause' | 'reopen' | 'promote',
   actor = 'admin'
 ) {
   const collection = queueCollections[queue];
@@ -486,7 +486,42 @@ export async function updateAffiliateOSWorkItem(
     return { queue, id, status: 'active', experimentId };
   }
 
-  if (action !== 'approve') throw new Error('This work queue supports approve, dismiss or reopen.');
+  if (queue === 'programmatic' && action === 'promote') {
+    const contentId = 'programmatic_' + id;
+    const contentRef = db.collection('affiliate_os_content_queue').doc(contentId);
+    const existing = await contentRef.get();
+    if (!existing.exists) {
+      await contentRef.set({
+        id: contentId,
+        opportunityId: data.opportunityId || null,
+        score: Number(data.score || 0),
+        status: 'planned',
+        approvalRequired: true,
+        source: 'programmatic_candidate',
+        brief: {
+          query: data.query,
+          suggestedTitle: String(data.query || '').replace(/\b\w/g, (char: string) => char.toUpperCase()),
+          contentType: 'decision',
+          primaryProgram: data.program || '',
+          evidenceRequired: ['Current primary-source product information', 'Meaningful differentiation from existing site pages', 'Buyer decision criteria', 'Trade-offs and alternatives'],
+          outline: ['Direct answer', 'Decision criteria', 'Evidence', 'Who this is for', 'Trade-offs', 'Alternatives', 'FAQ'],
+          monetization: data.program ? { program: data.program, placement: 'decision-context' } : null,
+        },
+        researchPack: {
+          generatedAt: at,
+          query: data.query,
+          programEvidence: data.program ? { slug: data.program } : null,
+          evidencePolicy: 'Programmatic candidates require unique evidence and a materially differentiated answer before approval.',
+        },
+        qualityScore: 0,
+        createdAt: at,
+      });
+    }
+    await ref.set({ status: 'promoted_to_content', contentId, promotedAt: at, updatedBy: actor }, { merge: true });
+    return { queue, id, status: 'promoted_to_content', contentId };
+  }
+
+  if (action !== 'approve') throw new Error('This work queue supports approve, promote, dismiss or reopen.');
 
   if (queue === 'content') {
     let article = data.article;
