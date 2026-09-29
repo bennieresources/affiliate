@@ -1,6 +1,7 @@
 import { SequenceEditorModal } from '../components/admin/SequenceEditorModal';
 import { AutomatedAffiliateHub } from '../components/admin/AutomatedAffiliateHub';
-import { OrganicTrafficPanel } from '../components/admin/OrganicTrafficPanel';\nimport { AffiliateOSControlCenter } from '../components/admin/AffiliateOSControlCenter';
+import { OrganicTrafficPanel } from '../components/admin/OrganicTrafficPanel';
+import { AffiliateOSControlCenter } from '../components/admin/AffiliateOSControlCenter';
 import { auth } from '../App';
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -432,7 +433,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
       `"${e.targetUrl}"`
     ]);
 
-    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('
+');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -458,7 +460,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
       `"${l.sourcePage}"`
     ]);
 
-    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('
+');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -500,7 +503,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
     reader.onload = (event) => {
       try {
         const text = event.target?.result as string;
-        const rows = text.split('\n').slice(1); // skip header
+        const rows = text.split('
+').slice(1); // skip header
         const newEntries: CommissionEntry[] = [];
         rows.forEach(row => {
           const cols = row.split(',');
@@ -610,7 +614,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
   };
 
   const handleImportAffiliates = async () => {
-    const rows = affiliateImportText.split(/\r?\n/).map(line => {
+    const rows = affiliateImportText.split(/\r?
+/).map(line => {
       const parts = line.split(/\t|\s*\|\s*/).map(value => value.trim()).filter(Boolean);
       return parts.length >= 2 ? { name: parts[0], affiliateUrl: parts[1] } : null;
     }).filter(Boolean) as Array<{ name: string; affiliateUrl: string }>;
@@ -1068,7 +1073,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
           {/* =====================================================================
               TAB: AUTOMATED AFFILIATE ENGINE HUB
               ===================================================================== */}
-          {activeTab === 'affiliate-os' && <AffiliateOSControlCenter />}\n          {activeTab === 'organic' && <OrganicTrafficPanel />}
+          {activeTab === 'affiliate-os' && <AffiliateOSControlCenter />}
+          {activeTab === 'organic' && <OrganicTrafficPanel />}
           {activeTab === 'automated' && (
             <AutomatedAffiliateHub
               tools={tools}
