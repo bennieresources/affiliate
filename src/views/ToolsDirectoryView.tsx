@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { trackingService } from '../services/trackingService';
 import { getEffectiveToolUrl } from '../config/affiliateConfig';
+import { affiliateOSPublicService } from '../services/affiliateOSPublicService';
 
 const launchStack = [
   ['printify', 'Printify', 'Create and fulfil products without holding inventory.'],
@@ -38,7 +39,15 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
-  const allPrograms = Object.values(getAllPrograms());
+  const merchandising = affiliateOSPublicService.getConfig().adaptiveMerchandising;
+  const allPrograms = affiliateOSPublicService.orderPrograms(Object.values(getAllPrograms()));
+  const orderedLaunchStack = [...launchStack].sort((a, b) => {
+    const preferred = merchandising.enabled ? merchandising.recommendedProgram : null;
+    if (!preferred) return 0;
+    if (a[0] === preferred && b[0] !== preferred) return -1;
+    if (b[0] === preferred && a[0] !== preferred) return 1;
+    return 0;
+  });
 
   const categories = [
     { id: 'all', label: 'All Tools' },
@@ -130,7 +139,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
           <h2 className="mt-3 text-2xl sm:text-3xl font-black tracking-tight">Choose the next action, not another subscription.</h2>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300">These recommendations are organised by launch task. Use one or two that solve today’s bottleneck, then return to your numbers before expanding the stack.</p>
           <div className="mt-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {launchStack.map(([slug, name, description]) => (
+            {orderedLaunchStack.map(([slug, name, description]) => (
               <a key={slug} href={getEffectiveToolUrl(slug, { placement: 'tools-stack', campaign: 'seven-day-launch' })} className="rounded-2xl border border-slate-700 bg-slate-800/70 p-4 hover:bg-slate-800 hover:border-indigo-400 transition-colors">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="font-bold text-white">{name}</h3>
