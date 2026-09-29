@@ -16,7 +16,8 @@ import { generateDecisionReport } from './server/decisionEngine.ts';
 import { getLiveSearchConsoleData, generateContentBrief, generatePinterestPins } from './server/trafficEngine.ts';
 import { serverDataStore } from './server/dataStore.ts';
 import { builtGuideRoutes } from './server/seoRoutes.ts';
-import { installOrganicPack, saveOrganicArticle, runOrganicEngine, organicOverview, organicSettings, publishedArticles, renderOrganicPage, renderOrganicFeed, validSlug } from './server/organicEngine.ts';\nimport { evaluateAffiliateOS, getAffiliateOSOverview, runAffiliateOSCycle, updateAffiliateOSFeatureMode, updateAffiliateOSKillSwitch } from './server/affiliateOS.ts';
+import { installOrganicPack, saveOrganicArticle, runOrganicEngine, organicOverview, organicSettings, publishedArticles, renderOrganicPage, renderOrganicFeed, validSlug } from './server/organicEngine.ts';
+import { evaluateAffiliateOS, getAffiliateOSOverview, runAffiliateOSCycle, updateAffiliateOSFeatureMode, updateAffiliateOSKillSwitch } from './server/affiliateOS.ts';
 const isVercelRuntime = process.env.VERCEL === '1';
 let firebaseConfig: any = { projectId: 'gen-lang-client-0562766458', firestoreDatabaseId: 'ai-studio-bennietayresourc-1ea48fd5-b913-4794-99ea-c6cca4c2c512' };
 try {
@@ -584,7 +585,12 @@ export async function startServer() {
             to: smtp.adminNotifyEmail,
             replyTo: cleanEmail,
             subject: `[Contact Form] ${cleanTopic} from ${cleanName || cleanEmail}`,
-            text: `Name: ${cleanName}\nEmail: ${cleanEmail}\nTopic: ${cleanTopic}\n\nMessage:\n${cleanMessage}`,
+            text: `Name: ${cleanName}
+Email: ${cleanEmail}
+Topic: ${cleanTopic}
+
+Message:
+${cleanMessage}`,
             html: `
               <div style="font-family: sans-serif; max-width: 600px; padding: 20px; line-height: 1.6; color: #1e293b;">
                 <h3 style="color: #0f172a; margin-top: 0;">New Contact Form Message</h3>
@@ -2007,13 +2013,15 @@ export async function startServer() {
     <loc>https://resources.bennietay.com${escapeHtml(route === '/' ? '/' : route)}</loc>
     <changefreq>weekly</changefreq>
     <priority>${route === '/' ? '1.0' : '0.8'}</priority>
-  </url>`).join('\n');
+  </url>`).join('
+');
 
     res.header('Content-Type', 'application/xml');
     res.send(`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls}
-${organicArticles.map(a => `<url><loc>https://resources.bennietay.com/learn/${escapeHtml(a.slug)}</loc><lastmod>${escapeHtml(a.updatedAt)}</lastmod></url>`).join('\n')}
+${organicArticles.map(a => `<url><loc>https://resources.bennietay.com/learn/${escapeHtml(a.slug)}</loc><lastmod>${escapeHtml(a.updatedAt)}</lastmod></url>`).join('
+')}
 </urlset>`);
     } catch { res.set({'Retry-After':'60','Cache-Control':'no-store'}).status(503).send('Sitemap temporarily unavailable'); }
   });
