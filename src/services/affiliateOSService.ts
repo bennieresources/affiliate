@@ -37,7 +37,7 @@ export const affiliateOSService = {
       method: 'POST',
       body: JSON.stringify(input),
     }),
-  updateWorkItem: (queue: 'content' | 'programmatic' | 'experiments' | 'refresh', id: string, action: 'approve' | 'dismiss' | 'activate' | 'pause' | 'reopen') =>
+  updateWorkItem: (queue: 'content' | 'programmatic' | 'experiments' | 'refresh', id: string, action: 'approve' | 'dismiss' | 'activate' | 'pause' | 'reopen' | 'promote') =>
     request('/api/affiliate-os/work/' + encodeURIComponent(queue) + '/' + encodeURIComponent(id), {
       method: 'POST',
       body: JSON.stringify({ action }),
