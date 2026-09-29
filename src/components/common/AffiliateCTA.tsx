@@ -27,13 +27,12 @@ export const AffiliateCTA: React.FC<AffiliateCTAProps> = ({
   highlightFeatures,
   showDisclosure = true,
 }) => {
+  const experiment = useAffiliateExperiment(trackingPlacement);
   const tool = getProgramConfig(toolSlug);
 
   if (!tool) {
     return null;
   }
-
-  const experiment = useAffiliateExperiment(trackingPlacement);
   const destinationUrl = `/${tool.slug}`;
   const buttonText = customButtonText || experiment.content.buttonText || tool.primaryCtaText;
   const title = customTitle || `Start with ${tool.name}`;
