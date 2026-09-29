@@ -410,6 +410,53 @@ export async function getAffiliateOSOverview(db: any) {
   };
 }
 
+export async function getAffiliateOSPublicConfig(db: any) {
+  const control = await readControl(db);
+  let recommendedProgram: string | null = null;
+  if (isEnabled(control.features.adaptiveMerchandising || 'off', 'active')) {
+    try {
+      const snap = await db.collection('affiliate_os_merchandising').doc('current').get();
+      recommendedProgram = snap.data()?.recommendedProgram || null;
+    } catch {}
+  }
+
+  let experiments: any[] = [];
+  if (isEnabled(control.features.abTesting || 'off', 'active')) {
+    try {
+      const snap = await db.collection('experiments').where('status', 'in', ['active', 'winner']).limit(30).get();
+      experiments = snap.docs
+        .map((doc: any) => ({ id: doc.id, ...doc.data() }))
+        .filter((item: any) => String(item.key || '').startsWith('affiliate-os-') || String(item.source || '') === 'affiliate_os')
+        .map((item: any) => ({
+          id: item.id,
+          key: item.key || item.id,
+          page: item.page || null,
+          slot: item.slot || null,
+          status: item.status,
+          winner: item.winner || null,
+          variants: Array.isArray(item.variants) ? item.variants.map((variant: any) => ({
+            id: String(variant.id || ''),
+            name: String(variant.name || variant.label || ''),
+            content: {
+              buttonText: variant.content?.buttonText || null,
+              title: variant.content?.title || null,
+              description: variant.content?.description || null,
+            },
+          })) : [],
+        }));
+    } catch {}
+  }
+
+  return {
+    adaptiveMerchandising: {
+      enabled: isEnabled(control.features.adaptiveMerchandising || 'off', 'active'),
+      recommendedProgram,
+    },
+    experiments,
+    generatedAt: nowIso(),
+  };
+}
+
 export async function updateAffiliateOSFeatureMode(db: any, featureKey: string, mode: AffiliateOSMode, actor = 'admin', manualOverride = false, reason = '') {
   if (!affiliateOSFeatures.some((feature) => feature.key === featureKey)) throw new Error('Unknown Affiliate OS feature');
   if (!Object.prototype.hasOwnProperty.call(modeRank, mode)) throw new Error('Invalid feature mode');
