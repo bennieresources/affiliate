@@ -2008,13 +2008,13 @@ export async function startServer() {
     <loc>https://resources.bennietay.com${escapeHtml(route === '/' ? '/' : route)}</loc>
     <changefreq>weekly</changefreq>
     <priority>${route === '/' ? '1.0' : '0.8'}</priority>
-  </url>`).join('\\n');
+  </url>`).join('\n');
 
     res.header('Content-Type', 'application/xml');
     res.send(`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls}
-${organicArticles.map(a => `<url><loc>https://resources.bennietay.com/learn/${escapeHtml(a.slug)}</loc><lastmod>${escapeHtml(a.updatedAt)}</lastmod></url>`).join('\\n')}
+${organicArticles.map(a => `<url><loc>https://resources.bennietay.com/learn/${escapeHtml(a.slug)}</loc><lastmod>${escapeHtml(a.updatedAt)}</lastmod></url>`).join('\n')}
 </urlset>`);
     } catch { res.set({'Retry-After':'60','Cache-Control':'no-store'}).status(503).send('Sitemap temporarily unavailable'); }
   });
