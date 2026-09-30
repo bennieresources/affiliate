@@ -159,6 +159,7 @@ export function evaluateStages(metrics: AffiliateOSMetrics): AffiliateOSStage[] 
     {
       phase: 1,
       name: 'Revenue Foundation',
+      readiness: 0,
       recommendedMode: 'active',
       gates: [
         gate('tracking', 'Tracking events exist', metrics.pageviews > 0 || metrics.affiliateClicks > 0, metrics.pageviews + ' pageviews / ' + metrics.affiliateClicks + ' affiliate clicks'),
@@ -169,6 +170,7 @@ export function evaluateStages(metrics: AffiliateOSMetrics): AffiliateOSStage[] 
     {
       phase: 2,
       name: 'Opportunity Intelligence',
+      readiness: 0,
       recommendedMode: 'assist',
       gates: [
         gate('opportunities', '20+ commercial opportunities recorded', metrics.opportunityCount >= 20, metrics.opportunityCount + ' opportunities'),
@@ -179,6 +181,7 @@ export function evaluateStages(metrics: AffiliateOSMetrics): AffiliateOSStage[] 
     {
       phase: 3,
       name: 'Content Production',
+      readiness: 0,
       recommendedMode: 'assist',
       gates: [
         gate('pages', '10+ commercial pages', metrics.commercialPages >= 10, metrics.commercialPages + ' pages'),
@@ -189,6 +192,7 @@ export function evaluateStages(metrics: AffiliateOSMetrics): AffiliateOSStage[] 
     {
       phase: 4,
       name: 'Conversion Optimisation',
+      readiness: 0,
       recommendedMode: 'assist',
       gates: [
         gate('sample', '100+ affiliate clicks', metrics.affiliateClicks >= 100, metrics.affiliateClicks + ' clicks'),
@@ -199,6 +203,7 @@ export function evaluateStages(metrics: AffiliateOSMetrics): AffiliateOSStage[] 
     {
       phase: 5,
       name: 'Optimisation & Refresh',
+      readiness: 0,
       recommendedMode: 'observe',
       gates: [
         gate('history', '30+ tracked days', metrics.trackedDays >= 30, metrics.trackedDays + ' days'),
@@ -209,6 +214,7 @@ export function evaluateStages(metrics: AffiliateOSMetrics): AffiliateOSStage[] 
     {
       phase: 6,
       name: 'Autonomous Scale',
+      readiness: 0,
       recommendedMode: 'off',
       gates: [
         gate('clusters', '3+ profitable programs/clusters', metrics.profitablePrograms >= 3, metrics.profitablePrograms + ' profitable programs'),
