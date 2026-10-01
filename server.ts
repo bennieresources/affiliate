@@ -390,7 +390,7 @@ export async function startServer() {
 
   // IndexNow verifies ownership by reading this exact key file from the site.
   // Keep the endpoint unavailable until the owner explicitly configures a key.
-  app.get('/indexnow-key.txt', (req, res) => {
+  app.get(['/indexnow-key.txt', '/api/indexnow-key'], (req, res) => {
     const key = String(process.env.INDEXNOW_KEY || '').trim();
     if (!/^[A-Za-z0-9_-]{8,128}$/.test(key)) return res.status(404).type('text/plain').send('Not configured');
     res.type('text/plain').send(key);

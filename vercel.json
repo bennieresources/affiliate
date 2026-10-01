@@ -16,6 +16,7 @@
     }
   },
   "rewrites": [
+    { "source": "/indexnow-key.txt", "destination": "/api/indexnow-key" },
     { "source": "/learn", "destination": "/api/organic-hub" },
     { "source": "/learn/:slug", "destination": "/api/organic-page?slug=:slug" },
     { "source": "/feed.xml", "destination": "/api/organic-feed" },
