@@ -328,6 +328,101 @@ export async function startServer() {
     return (settings.publicUrl || settings.siteUrl || 'https://resources.bennietay.com').trim();
   };
 
+  const notifyPublishedOrganicContent = async (dbRef: any, runResult: any) => {
+    const publishedSlugs = Array.isArray(runResult?.publishing?.published)
+      ? [...new Set(runResult.publishing.published.map((slug: unknown) => String(slug).trim()).filter(Boolean))]
+      : [];
+    if (!publishedSlugs.length) return { status: 'skipped', reason: 'no_new_content' };
+
+    const settings = await getAdminSettings(dbRef);
+    if (settings.contentPublicationNotificationsEnabled === false) {
+      return { status: 'skipped', reason: 'disabled_in_admin_settings', published: publishedSlugs.length };
+    }
+
+    const publishedAt = String(runResult?.publishing?.at || new Date().toISOString());
+    const dayKey = publishedAt.slice(0, 10);
+    const notificationRef = dbRef.collection('automation_runs').doc(`organic_publication_notification_${dayKey}`);
+
+    const smtp = await getEffectiveSmtpConfig(dbRef);
+    if (!smtp.isConfigured || !smtp.adminNotifyEmail) {
+      return { status: 'skipped', reason: 'smtp_not_configured', published: publishedSlugs.length };
+    }
+
+    let claimed = false;
+    try {
+      claimed = await dbRef.runTransaction(async (transaction: any) => {
+        const existing = await transaction.get(notificationRef);
+        if (existing.exists) return false;
+        transaction.create(notificationRef, {
+          type: 'organic_publication_notification',
+          publishedSlugs,
+          recipients: [smtp.adminNotifyEmail],
+          status: 'sending',
+          createdAt: FieldValue.serverTimestamp()
+        });
+        return true;
+      });
+    } catch {
+      return { status: 'already_sent', published: publishedSlugs.length };
+    }
+    if (!claimed) return { status: 'already_sent', published: publishedSlugs.length };
+
+    const publicBase = await getEffectivePublicUrl(dbRef);
+    const articles = await Promise.all(publishedSlugs.map(async (slug: string) => {
+      const snap = await dbRef.collection('organic_articles').doc(slug).get();
+      return snap.exists ? { slug, ...(snap.data() || {}) } : null;
+    }));
+    const validArticles = articles.filter(Boolean) as any[];
+    if (!validArticles.length) {
+      await notificationRef.delete();
+      return { status: 'skipped', reason: 'published_article_not_found' };
+    }
+
+    const articleRows = validArticles.map((article) => `
+      <tr>
+        <td style="padding:16px 0;border-bottom:1px solid #e2e8f0;">
+          <a href="${escapeHtml(publicBase)}/learn/${encodeURIComponent(article.slug)}" style="color:#4338ca;font-size:18px;font-weight:700;text-decoration:none;">${escapeHtml(article.title)}</a>
+          <p style="margin:6px 0 0;color:#475569;line-height:1.5;">${escapeHtml(article.description)}</p>
+          <p style="margin:8px 0 0;"><a href="${escapeHtml(publicBase)}/learn/${encodeURIComponent(article.slug)}" style="color:#4338ca;">Read the new playbook →</a></p>
+        </td>
+      </tr>`).join('');
+    const articleText = validArticles.map((article) => `${article.title}\n${publicBase}/learn/${article.slug}\n${article.description}`).join('\n\n');
+
+    const transporter = nodemailer.createTransport({
+      host: smtp.host,
+      port: smtp.port,
+      secure: smtp.secure,
+      auth: { user: smtp.user, pass: smtp.pass },
+      tls: { rejectUnauthorized: false }
+    });
+    const subject = validArticles.length === 1
+      ? `[New content] ${validArticles[0].title}`
+      : `[New content] ${validArticles.length} playbooks are live`;
+    try {
+      await transporter.sendMail({
+        from: smtp.from,
+        to: smtp.adminNotifyEmail,
+        subject,
+        text: `New Bennie Tay Resources content is live.\n\n${articleText}\n\nOpen the admin portal: ${publicBase}/admin`,
+        html: `<div style="font-family:Arial,sans-serif;max-width:650px;margin:auto;color:#1e293b;line-height:1.6;">
+          <p style="color:#6366f1;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:12px;">Bennie Tay Resources</p>
+          <h1 style="margin:0 0 8px;color:#0f172a;">New content is live</h1>
+          <p style="color:#475569;">The organic publishing engine successfully published ${validArticles.length === 1 ? 'a new playbook' : `${validArticles.length} new playbooks`}.</p>
+          <table role="presentation" style="width:100%;border-collapse:collapse;">${articleRows}</table>
+          <p style="margin-top:24px;"><a href="${escapeHtml(publicBase)}/admin" style="display:inline-block;padding:12px 18px;background:#4f46e5;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;">Open admin portal</a></p>
+          <hr style="border:0;border-top:1px solid #e2e8f0;margin:28px 0;">
+          <p style="font-size:12px;color:#64748b;">This is an operator notification. Affiliate links on public pages are disclosed and may earn a commission at no extra cost to the reader.</p>
+        </div>`
+      });
+      await notificationRef.update({ status: 'sent', sentAt: FieldValue.serverTimestamp() });
+    } catch (error) {
+      await notificationRef.delete().catch(() => undefined);
+      console.warn('Organic publication notification failed:', error);
+      return { status: 'error', published: validArticles.length, reason: 'smtp_send_failed' };
+    }
+    return { status: 'sent', published: validArticles.length, recipient: smtp.adminNotifyEmail };
+  };
+
   // --- Auth Middleware (Firebase Authentication) ---
   const requireAdmin = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
     // Fail closed. A missing Firebase Admin connection must never turn an
@@ -2037,7 +2132,12 @@ export async function startServer() {
     catch { res.status(503).json({error:'Could not load the organic engine. Retry shortly.'}); }
   });
   app.post('/api/organic-install', requireDb, requireAdmin, async (_req, res) => {
-    try { const result = await installOrganicPack(db); res.json({...result, result:await runOrganicEngine(db)}); }
+    try {
+      const result = await installOrganicPack(db);
+      const runResult = await runOrganicEngine(db);
+      const notification = await notifyPublishedOrganicContent(db, runResult);
+      res.json({...result, result: {...runResult, notification}});
+    }
     catch (e) { res.status(500).json({error:'Could not initialize publishing. It is safe to retry.'}); }
   });
   app.post('/api/organic-article', requireDb, requireAdmin, async (req,res) => {
@@ -2053,7 +2153,11 @@ export async function startServer() {
     catch { res.status(503).json({error:'Settings were not saved. Retry.'}); }
   });
   const organicRun = async (_req:express.Request,res:express.Response) => {
-    try { res.set('Cache-Control','no-store').json(await runOrganicEngine(db)); }
+    try {
+      const runResult = await runOrganicEngine(db);
+      const notification = await notifyPublishedOrganicContent(db, runResult);
+      res.set('Cache-Control','no-store').json({...runResult, notification});
+    }
     catch { res.status(503).json({error:'Publishing check failed. No duplicate articles will be created when retrying.'}); }
   };
   app.post('/api/organic-run',requireDb,requireAdmin,organicRun);

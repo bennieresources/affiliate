@@ -8,6 +8,7 @@
 - Search Console checks the last approximately 28 days with a three-day lag. Top query/page opportunities become a deduplicated improvement queue. Missing permissions and empty results never turn into demo traffic. Older opportunity entries retain their last-seen date.
 - Published articles create Pinterest caption drafts with UTM-tagged links. They are not posted automatically and need original images plus account scheduling.
 - When `INDEXNOW_KEY` is configured in Vercel, each newly published playbook is submitted to IndexNow and `/indexnow-key.txt` proves key ownership. A missing key is reported as `not_configured`; it never creates traffic data.
+- Each successful publication also sends one idempotent operator notification through the configured SMTP account to `adminNotifyEmail`. The message contains the live title, excerpt, article link, admin link, and affiliate disclosure. It does not broadcast to subscribers; subscriber communication remains governed by the separate weekly newsletter and lead sequences.
 - Lead-magnet emails and form responses use `/download/:assetId` for the built-in assets. The endpoint records a first-party `lead_asset_events` event and the last downloaded asset on the lead before serving the file.
 
 ## Initial activation and ongoing use
