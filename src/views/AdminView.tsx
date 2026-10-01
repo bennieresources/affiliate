@@ -50,7 +50,8 @@ import {
   Image as ImageIcon,
   Send,
   Server,
-  EyeOff
+  EyeOff,
+  LogOut
 } from 'lucide-react';
 import { ToolConfig, GuideArticle, ClickTrackingEvent, CategoryId, LeadSubscriber, LeadMagnetItem, CommissionEntry, Sequence } from '../types';
 import { adminDataService, getAuthHeaders, SiteSettings } from '../services/adminDataService';
@@ -76,6 +77,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
   const [tools, setTools] = useState<Record<string, ToolConfig>>({});
   const [guides, setGuides] = useState<GuideArticle[]>([]);
   const [clickEvents, setClickEvents] = useState<ClickTrackingEvent[]>([]);
+  const [pageviews, setPageviews] = useState<any[]>([]);
   const [leads, setLeads] = useState<any[]>([]);
   const [commissions, setCommissions] = useState<CommissionEntry[]>([]);
   const [leadMagnets, setLeadMagnets] = useState<LeadMagnetItem[]>([]);
@@ -181,6 +183,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
         if (data.tools) setTools(data.tools);
         if (data.guides) setGuides(data.guides);
         if (data.clicks) setClickEvents(data.clicks);
+        if (Array.isArray(data.pageviews)) setPageviews(data.pageviews);
         if (data.leads) setLeads(data.leads);
         if (data.commissions) setCommissions(data.commissions);
         if (data.leadMagnets && Array.isArray(data.leadMagnets)) {
@@ -286,6 +289,45 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
       monthPendingRevenue
     };
   }, [clickEvents, leads, commissions]);
+
+  const trafficSummary = useMemo(() => {
+    const now = new Date();
+    const start = new Date(now);
+    start.setDate(start.getDate() - 6);
+    start.setHours(0, 0, 0, 0);
+    const toDate = (value: any): Date | null => {
+      const raw = value?.toDate?.() || value;
+      if (!raw) return null;
+      if (typeof raw === 'object' && Number.isFinite(raw._seconds)) return new Date(raw._seconds * 1000);
+      const date = raw instanceof Date ? raw : new Date(raw);
+      return Number.isNaN(date.getTime()) ? null : date;
+    };
+    const inWindow = (item: any) => {
+      const date = toDate(item?.timestamp || item?.createdAt || item?.serverTimestamp || item?.date);
+      return date && date >= start && date <= now ? date : null;
+    };
+    const views = pageviews.map((item) => ({ item, date: inWindow(item) })).filter((entry) => entry.date);
+    const clicks = clickEvents.map((item) => ({ item, date: inWindow(item) })).filter((entry) => entry.date);
+    const capturedLeads = leads.map((item) => ({ item, date: inWindow(item) })).filter((entry) => entry.date);
+    const days = Array.from({ length: 7 }, (_, offset) => {
+      const day = new Date(start);
+      day.setDate(start.getDate() + offset);
+      const key = day.toISOString().slice(0, 10);
+      return {
+        name: day.toLocaleDateString(undefined, { weekday: 'short' }),
+        pageviews: views.filter(({ date }) => date!.toISOString().slice(0, 10) === key).length,
+        affiliateClicks: clicks.filter(({ item, date }) => date!.toISOString().slice(0, 10) === key && item.isAffiliate).length,
+        leads: capturedLeads.filter(({ date }) => date!.toISOString().slice(0, 10) === key).length,
+      };
+    });
+    const sources: Record<string, number> = {};
+    views.forEach(({ item }) => {
+      const source = String(item.trafficSource || item.referrer || 'direct').trim() || 'direct';
+      sources[source] = (sources[source] || 0) + 1;
+    });
+    const topSource = Object.entries(sources).sort((a, b) => b[1] - a[1])[0];
+    return { views: views.length, affiliateClicks: clicks.filter(({ item }) => item.isAffiliate).length, leads: capturedLeads.length, days, topSource };
+  }, [pageviews, clickEvents, leads]);
 
   // -------------------------------------------------------------
   // FILTERED TOOLS COMPUTATION
@@ -790,6 +832,15 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
+
+            <button
+              onClick={() => auth.signOut()}
+              className="p-2 rounded-xl bg-rose-950/50 hover:bg-rose-900 text-rose-300 hover:text-white text-xs flex items-center gap-1.5 transition-colors"
+              title="Sign out of the admin session"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Sign out</span>
+            </button>
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center font-black text-white text-xs">
                 BT
@@ -798,6 +849,9 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                 <span className="text-sm font-bold text-white block leading-tight">Admin Control Center</span>
                 <span className="text-[10px] text-slate-400 font-mono">resources.bennietay.com</span>
               </div>
+            </div>
+            <div className="hidden xl:block max-w-[220px] truncate text-[10px] text-slate-500" title={auth.currentUser?.email || ''}>
+              {auth.currentUser?.email || 'Authenticated admin'}
             </div>
           </div>
 
@@ -2336,25 +2390,28 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                   Traffic Analytics
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-400">
-                  Estimated organic visitor metrics, top referrers, and session trends.
+                  Verified first-party events from the last 7 days. Search Console measurements are shown in Organic Traffic.
                 </p>
+                <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-emerald-800 bg-emerald-950/40 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-300">
+                  <ShieldCheck className="w-3.5 h-3.5" /> No estimates or fabricated visitors
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl">
-                  <div className="text-slate-400 text-xs font-semibold mb-1">Unique Views (7d)</div>
-                  <div className="text-2xl font-bold text-white">2,829</div>
-                  <div className="text-xs text-emerald-400 mt-1 flex items-center gap-1"><TrendingUp className="w-3 h-3" /> +14.2% from last week</div>
+                  <div className="text-slate-400 text-xs font-semibold mb-1">Tracked pageviews (7d)</div>
+                  <div className="text-2xl font-bold text-white">{trafficSummary.views}</div>
+                  <div className="text-xs text-slate-500 mt-1">Raw events received by this app</div>
                 </div>
                 <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl">
-                  <div className="text-slate-400 text-xs font-semibold mb-1">Avg. Session Duration</div>
-                  <div className="text-2xl font-bold text-white">3m 42s</div>
-                  <div className="text-xs text-emerald-400 mt-1 flex items-center gap-1"><TrendingUp className="w-3 h-3" /> +5% from last week</div>
+                  <div className="text-slate-400 text-xs font-semibold mb-1">Affiliate clicks (7d)</div>
+                  <div className="text-2xl font-bold text-white">{trafficSummary.affiliateClicks}</div>
+                  <div className="text-xs text-slate-500 mt-1">Outbound clicks with affiliate flag</div>
                 </div>
                 <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl">
-                  <div className="text-slate-400 text-xs font-semibold mb-1">Top Referrer</div>
-                  <div className="text-2xl font-bold text-white">Pinterest</div>
-                  <div className="text-xs text-slate-400 mt-1">42% of total inbound traffic</div>
+                  <div className="text-slate-400 text-xs font-semibold mb-1">Leads captured (7d)</div>
+                  <div className="text-2xl font-bold text-white">{trafficSummary.leads}</div>
+                  <div className="text-xs text-slate-500 mt-1">Top source: {trafficSummary.topSource ? `${trafficSummary.topSource[0]} (${trafficSummary.topSource[1]})` : 'No measured source yet'}</div>
                 </div>
               </div>
 
@@ -2365,15 +2422,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                 </h2>
                 <div className="h-72 w-full mt-4">
                   <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={[
-                      { name: 'Mon', views: 400, visitors: 240 },
-                      { name: 'Tue', views: 800, visitors: 439 },
-                      { name: 'Wed', views: 950, visitors: 680 },
-                      { name: 'Thu', views: 1278, visitors: 890 },
-                      { name: 'Fri', views: 1489, visitors: 980 },
-                      { name: 'Sat', views: 1639, visitors: 1180 },
-                      { name: 'Sun', views: 2149, visitors: 1430 },
-                    ]}>
+                  <AreaChart data={trafficSummary.days}>
                       <defs>
                         <linearGradient id="colorViews" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="5%" stopColor="#818cf8" stopOpacity={0.3}/>
@@ -2387,11 +2436,14 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                         contentStyle={{ backgroundColor: '#0f172a', borderColor: '#1e293b', borderRadius: '0.75rem', fontSize: '12px' }}
                         itemStyle={{ color: '#e2e8f0' }}
                       />
-                      <Area type="monotone" dataKey="views" stroke="#818cf8" strokeWidth={3} fillOpacity={1} fill="url(#colorViews)" />
-                      <Area type="monotone" dataKey="visitors" stroke="#34d399" strokeWidth={3} fillOpacity={0} />
+                      <Area type="monotone" dataKey="pageviews" name="Pageviews" stroke="#818cf8" strokeWidth={3} fillOpacity={1} fill="url(#colorViews)" />
+                      <Area type="monotone" dataKey="affiliateClicks" name="Affiliate clicks" stroke="#34d399" strokeWidth={3} fillOpacity={0} />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
+                {!trafficSummary.views && !trafficSummary.affiliateClicks && !trafficSummary.leads && (
+                  <p className="text-xs text-slate-500">No verified traffic events have been recorded in the last 7 days. This is an empty state, not a traffic estimate.</p>
+                )}
               </div>
             </div>
           )}

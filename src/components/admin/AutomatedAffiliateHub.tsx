@@ -202,7 +202,6 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
     runHealthCheck();
     fetchDecisionReport();
     fetchTrafficMachineData();
-    generateBrief(selectedKeywordBrief);
   }, []);
 
   // Trigger manual webhook conversion test via secure admin test endpoint

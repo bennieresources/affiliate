@@ -111,4 +111,6 @@ export interface AffiliateOSOverview {
   recommendations: string[];
   audit: any[];
   generatedAt: string;
+  dataStatus?: 'live' | 'partial' | 'unavailable';
+  warnings?: string[];
 }

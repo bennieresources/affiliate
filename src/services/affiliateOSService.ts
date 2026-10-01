@@ -10,9 +10,11 @@ async function request(path: string, init: RequestInit = {}) {
   const response = await fetch(path, { ...init, headers });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const error: any = new Error(body?.error || 'Affiliate OS request failed');
+    const detail = body?.hint || body?.error || response.statusText || 'Unknown server error';
+    const error: any = new Error(`Affiliate OS request failed (${response.status}): ${detail}`);
     error.status = response.status;
     error.body = body;
+    error.path = path;
     throw error;
   }
   return body;

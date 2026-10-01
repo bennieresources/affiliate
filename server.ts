@@ -1193,7 +1193,11 @@ export async function startServer() {
       res.json(await getAffiliateOSOverview(db));
     } catch (e: any) {
       console.error('Affiliate OS overview error:', e);
-      res.status(500).json({ error: e?.message || 'Affiliate OS overview failed' });
+      res.status(500).json({
+        error: e?.message || 'Affiliate OS overview failed',
+        hint: 'The authenticated request reached the server, but the measured Affiliate OS data could not be assembled. Check Firebase Admin credentials, Firestore permissions, and server logs.',
+        route: '/api/affiliate-os/overview'
+      });
     }
   });
 

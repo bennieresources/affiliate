@@ -111,7 +111,12 @@ export const AffiliateOSControlCenter: React.FC = () => {
   };
 
   if (!data) {
-    return <div className="p-8 rounded-3xl border border-slate-800 bg-slate-950 text-slate-300">{busy ? 'Loading Affiliate OS…' : error || 'No Affiliate OS data.'}</div>;
+    return <div className="p-8 rounded-3xl border border-red-900/70 bg-red-950/20 text-slate-300">
+      <div className="flex items-center gap-2 text-red-300 font-black"><AlertTriangle className="w-5 h-5" /> Affiliate OS is unavailable</div>
+      <p className="mt-3 text-sm text-slate-400">{busy ? 'Loading measured Affiliate OS data…' : error || 'No Affiliate OS data was returned.'}</p>
+      <button onClick={load} disabled={!!busy} className="mt-5 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold inline-flex items-center gap-2 disabled:opacity-50"><RefreshCw className="w-4 h-4" /> Retry</button>
+      <p className="mt-4 text-[11px] text-slate-500">This panel does not fall back to demo metrics. If the error is 401/403, sign out and sign in with an authorized Google account; if it is 503/500, check Firebase Admin credentials and Firestore availability.</p>
+    </div>;
   }
 
   const m = data.metrics;
@@ -140,6 +145,13 @@ export const AffiliateOSControlCenter: React.FC = () => {
           {error || message}
         </div>
       )}
+
+      {data.warnings?.length ? (
+        <div className="p-4 rounded-2xl border border-amber-800 bg-amber-950/20 text-xs text-amber-200">
+          <div className="font-black">Partial data only</div>
+          <div className="mt-1 space-y-1">{data.warnings.map((warning, index) => <div key={index}>{warning}</div>)}</div>
+        </div>
+      ) : null}
 
       <div className="grid sm:grid-cols-2 xl:grid-cols-6 gap-3">
         {[
@@ -253,6 +265,7 @@ export const AffiliateOSControlCenter: React.FC = () => {
                 <div key={item.id} className="p-3 rounded-xl border border-slate-800 bg-slate-900/50">
                   <div className="flex justify-between gap-2"><div className="text-xs font-bold text-slate-200">{item.query}</div><div className="text-xs font-black text-indigo-300">{item.score}</div></div>
                   <div className="mt-1 text-[10px] text-slate-500">{item.contentType} · {item.source}{item.program ? ' · ' + item.program : ''}</div>
+                  {item.source !== 'gsc' && <div className="mt-1 text-[10px] text-amber-400">Planning seed — validate in Search Console before treating this as demand.</div>}
                 </div>
               ))}
             </div>

@@ -79,20 +79,20 @@ export async function getLiveSearchConsoleData(siteUrlOverride?: string): Promis
 
           let opportunity = 'NARROW_INTENT';
           let recommendation = 'Monitor keyword performance and user search intent.';
-          let potentialUpside = 'Moderate incremental traffic';
+          let potentialUpside = 'Test this change and compare measured clicks in Search Console.';
 
           if (position >= 4.0 && position <= 15.0 && impressions >= 300) {
             opportunity = 'HIGH_INTENT_STRIKING_DISTANCE';
             recommendation = `Striking distance (Position ${position}). Add side-by-side comparison tables, custom calculations, and clear H2/H3 coverage to move to Top 3.`;
-            potentialUpside = `+${Math.round(impressions * 0.15)} monthly clicks if pushed to Top 3`;
+            potentialUpside = 'Test stronger comparison coverage and re-check measured clicks/position.';
           } else if (position <= 3.0) {
             opportunity = 'FIRST_PAGE_WINNER';
             recommendation = `Top position holder (#${position}). Protect rank with fresh 2026 pricing updates and sticky comparison CTA widgets.`;
-            potentialUpside = 'Defend high commercial conversion traffic';
+            potentialUpside = 'Protect the page with verified pricing, comparisons and clear disclosures.';
           } else if (ctr < 3.0 && impressions >= 1000) {
             opportunity = 'LOW_CTR_HIGH_IMP';
             recommendation = `High impression volume (${impressions}) with low CTR (${ctr}%). Optimize title tag and meta description with clear action hook and pricing brackets.`;
-            potentialUpside = `+${Math.round(impressions * 0.04)} monthly clicks with title rewrite`;
+            potentialUpside = 'Test a clearer title/meta promise and re-check measured CTR.';
           }
 
           return {

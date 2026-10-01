@@ -372,22 +372,35 @@ function buildRecommendations(metrics: AffiliateOSMetrics, stages: AffiliateOSSt
 }
 
 export async function getAffiliateOSOverview(db: any) {
-  const [control, metrics, opportunities, refreshQueue] = await Promise.all([
-    readControl(db),
-    collectAffiliateOSMetrics(db),
-    buildOpportunityBoard(db),
-    buildRefreshQueue(db),
-  ]);
-  metrics.opportunityCount = opportunities.length;
+  const warnings: string[] = [];
+  const safe = async <T>(label: string, operation: () => Promise<T>, fallback: T): Promise<T> => {
+    try {
+      return await operation();
+    } catch (error: any) {
+      const detail = String(error?.message || 'unavailable').slice(0, 180);
+      warnings.push(`${label}: ${detail}`);
+      return fallback;
+    }
+  };
+  const emptyMetrics: AffiliateOSMetrics = {
+    pageviews: 0, affiliateClicks: 0, verifiedConversions: 0, confirmedRevenue: 0, monthRevenue: 0,
+    epc: 0, rpv: 0, conversionRate: 0, activePrograms: 0, configuredPrograms: 0, commercialPages: 0,
+    profitablePrograms: 0, profitablePages: 0, trackedDays: 0, attributionCoverage: 0, opportunityCount: 0,
+    refreshCandidateCount: 0,
+  };
+  const control = await safe('Control plane', () => readControl(db), mergeControl({}));
+  const metrics = await safe('Measured metrics', () => collectAffiliateOSMetrics(db), emptyMetrics);
+  const opportunities = await safe('Opportunity board', () => buildOpportunityBoard(db), []);
+  const refreshQueue = await safe('Refresh queue', () => buildRefreshQueue(db), []);
+  // Seeded opportunities are planning prompts, not measured demand.
+  metrics.opportunityCount = opportunities.filter((item) => item.source === 'gsc').length;
   metrics.refreshCandidateCount = refreshQueue.length;
   const stages = evaluateStages(metrics);
-  const [merchantEconomics, conversionInsights, staleOffers, rankingDecay, queues] = await Promise.all([
-    isEnabled(control.features.merchantEconomics || 'off', 'observe') ? buildMerchantEconomics(db) : Promise.resolve([]),
-    isEnabled(control.features.conversionTracking || 'off', 'observe') ? buildConversionInsights(db) : Promise.resolve([]),
-    isEnabled(control.features.staleOfferDetection || 'off', 'observe') ? buildStaleOfferFindings(db) : Promise.resolve([]),
-    isEnabled(control.features.rankingDecayDetection || 'off', 'observe') ? detectRankingDecay(db) : Promise.resolve([]),
-    loadAffiliateOSQueues(db),
-  ]);
+  const merchantEconomics = isEnabled(control.features.merchantEconomics || 'off', 'observe') ? await safe('Merchant economics', () => buildMerchantEconomics(db), []) : [];
+  const conversionInsights = isEnabled(control.features.conversionTracking || 'off', 'observe') ? await safe('Conversion insights', () => buildConversionInsights(db), []) : [];
+  const staleOffers = isEnabled(control.features.staleOfferDetection || 'off', 'observe') ? await safe('Stale offer detection', () => buildStaleOfferFindings(db), []) : [];
+  const rankingDecay = isEnabled(control.features.rankingDecayDetection || 'off', 'observe') ? await safe('Ranking decay detection', () => detectRankingDecay(db), []) : [];
+  const queues = await safe('Work queues', () => loadAffiliateOSQueues(db), { content: [], programmatic: [], experiments: [], citations: [] });
   const queryClusters = isEnabled(control.features.queryClustering || 'off', 'observe')
     ? buildQueryClusters(opportunities)
     : [];
@@ -414,6 +427,8 @@ export async function getAffiliateOSOverview(db: any) {
     recommendations: buildRecommendations(metrics, stages),
     audit,
     generatedAt: nowIso(),
+    dataStatus: warnings.length ? 'partial' : 'live',
+    warnings,
   };
 }
 
