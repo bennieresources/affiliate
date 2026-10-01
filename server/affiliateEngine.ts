@@ -2,6 +2,32 @@ import crypto from 'crypto';
 import { programsRegistry } from '../src/config/programsConfig.ts';
 import { serverDataStore } from './dataStore.ts';
 
+type AffiliateSettingsSnapshot = {
+  expiresAt: number;
+  tools: Record<string, any>;
+  affiliateUrls: Record<string, string>;
+};
+
+let affiliateSettingsCache: AffiliateSettingsSnapshot | null = null;
+
+async function getAffiliateSettingsSnapshot(db: any): Promise<AffiliateSettingsSnapshot | null> {
+  if (!db) return null;
+  if (affiliateSettingsCache && affiliateSettingsCache.expiresAt > Date.now()) return affiliateSettingsCache;
+  try {
+    const snap = await db.collection('admin_settings').doc('public').get();
+    const publicData = snap.exists ? (snap.data() || {}) : {};
+    affiliateSettingsCache = {
+      expiresAt: Date.now() + 60_000,
+      tools: publicData.tools || {},
+      affiliateUrls: publicData.settings?.affiliateUrls || {},
+    };
+    return affiliateSettingsCache;
+  } catch (dbErr) {
+    console.warn('[AffiliateEngine] Could not load tool settings from DB:', dbErr);
+    return null;
+  }
+}
+
 export interface OutboundClickResult {
   clickId: string;
   redirectUrl: string;
@@ -173,28 +199,23 @@ export async function resolveOutboundClick(
   let destinationUrl = '';
 
   if (db) {
-    try {
-      const snap = await db.collection('admin_settings').doc('public').get();
-      if (snap.exists) {
-        const publicData = snap.data();
-        const toolOverride = publicData?.tools?.[cleanSlug];
-        storedTool = toolOverride || null;
-        const settingsUrl = publicData?.settings?.affiliateUrls?.[cleanSlug];
-        const rawSettingsUrl = (toolOverride?.affiliateUrl || settingsUrl || '').toString().trim();
-        
-        if (rawSettingsUrl) {
-          const validation = validateProductionAffiliateUrl(rawSettingsUrl, cleanSlug);
-          if (validation.valid) {
-            destinationUrl = rawSettingsUrl;
-          } else {
-            console.warn(
-              `[AffiliateEngine] Settings affiliate URL for "${cleanSlug}" rejected: ${validation.reason}.`
-            );
-          }
+    const snapshot = await getAffiliateSettingsSnapshot(db);
+    if (snapshot) {
+      const toolOverride = snapshot.tools[cleanSlug];
+      storedTool = toolOverride || null;
+      const settingsUrl = snapshot.affiliateUrls[cleanSlug];
+      const rawSettingsUrl = (toolOverride?.affiliateUrl || settingsUrl || '').toString().trim();
+
+      if (rawSettingsUrl) {
+        const validation = validateProductionAffiliateUrl(rawSettingsUrl, cleanSlug);
+        if (validation.valid) {
+          destinationUrl = rawSettingsUrl;
+        } else {
+          console.warn(
+            `[AffiliateEngine] Settings affiliate URL for "${cleanSlug}" rejected: ${validation.reason}.`
+          );
         }
       }
-    } catch (dbErr) {
-      console.warn('[AffiliateEngine] Could not load tool settings from DB:', dbErr);
     }
   }
 
@@ -288,7 +309,12 @@ export async function resolveOutboundClick(
     };
 
     // Resilient recording with automatic fallback
-    await serverDataStore.recordClick(db, clickRecord);
+    // Do not make a visitor wait for Firestore analytics before leaving for
+    // the merchant. The destination is already validated; click logging is
+    // best-effort and can finish after the redirect response is prepared.
+    void serverDataStore.recordClick(db, clickRecord).catch((logErr: unknown) => {
+      console.warn('Notice in logging click:', logErr);
+    });
   } catch (logErr) {
     console.warn('Notice in logging click:', logErr);
   }

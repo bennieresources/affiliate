@@ -32,35 +32,42 @@ export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ onNavigate }) 
       setActiveMagnet(selected);
     }
 
-    const hasSeen = sessionStorage.getItem('exit_intent_seen');
-    if (hasSeen) return;
+    const storageKey = 'exit_intent_state_v2';
+    const readState = () => {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        return raw ? JSON.parse(raw) as { status?: string; at?: number } : null;
+      } catch {
+        try { return sessionStorage.getItem(storageKey) ? { status: 'seen' } : null; } catch { return null; }
+      }
+    };
+    const saveState = (status: 'seen' | 'dismissed' | 'submitted') => {
+      const value = JSON.stringify({ status, at: Date.now() });
+      try { localStorage.setItem(storageKey, value); } catch { try { sessionStorage.setItem(storageKey, value); } catch {} }
+    };
+    const previous = readState();
+    const cooldownMs = 14 * 24 * 60 * 60 * 1000;
+    if (previous?.status === 'submitted' || (previous?.at && Date.now() - previous.at < cooldownMs)) return;
 
     const handleMouseLeave = (e: MouseEvent) => {
-      // Trigger if mouse leaves top of viewport (typical tab close / URL bar focus behavior)
+      // Trigger only when the pointer genuinely leaves through the top edge.
       if (e.clientY <= 0) {
         setIsVisible(true);
-        sessionStorage.setItem('exit_intent_seen', 'true');
+        saveState('seen');
       }
     };
 
     document.addEventListener('mouseleave', handleMouseLeave);
-    
-    // Also trigger after 60 seconds as a fallback for mobile
-    const timer = setTimeout(() => {
-      if (!sessionStorage.getItem('exit_intent_seen')) {
-        setIsVisible(true);
-        sessionStorage.setItem('exit_intent_seen', 'true');
-      }
-    }, 60000);
 
     return () => {
       document.removeEventListener('mouseleave', handleMouseLeave);
-      clearTimeout(timer);
     };
   }, []);
 
   const handleClose = () => {
     setIsVisible(false);
+    try { localStorage.setItem('exit_intent_state_v2', JSON.stringify({ status: 'dismissed', at: Date.now() })); }
+    catch { try { sessionStorage.setItem('exit_intent_state_v2', JSON.stringify({ status: 'dismissed', at: Date.now() })); } catch {} }
   };
 
   const magnetId = activeMagnet?.id || 'exit-intent-toolkit';
@@ -99,6 +106,8 @@ export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ onNavigate }) 
       setIsSubmitting(false);
       
       if (response.ok) {
+        try { localStorage.setItem('exit_intent_state_v2', JSON.stringify({ status: 'submitted', at: Date.now() })); }
+        catch { try { sessionStorage.setItem('exit_intent_state_v2', JSON.stringify({ status: 'submitted', at: Date.now() })); } catch {} }
         setSuccessMessage(data.message || 'Your guide is on the way. Check your inbox.');
         setIsSuccess(true);
         setTimeout(() => {
@@ -131,6 +140,9 @@ export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ onNavigate }) 
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             className="relative bg-white rounded-3xl overflow-hidden shadow-2xl w-full max-w-lg text-left border border-slate-200"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="exit-intent-title"
           >
             <button 
               onClick={handleClose}
@@ -144,7 +156,7 @@ export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ onNavigate }) 
                 <Sparkles className="w-6 h-6 text-indigo-600" />
               </div>
               
-              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 mb-3 tracking-tight leading-tight">
+              <h2 id="exit-intent-title" className="text-2xl sm:text-3xl font-black text-slate-900 mb-3 tracking-tight leading-tight">
                 Last Chance! Before you go...
               </h2>
               <p className="text-slate-600 mb-6 text-sm sm:text-base">

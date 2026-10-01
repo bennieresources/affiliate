@@ -18,7 +18,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     standardUrl: 'https://printify.com',
     affiliateUrl: '/go/printify',
     isAffiliate: true,
-    pricingSummary: '100% Free tier available with unlimited product designs (5 stores per account). Printify Premium ($39/mo or $299/yr) offers up to 20% discount on base product costs.',
+    pricingSummary: 'Free plan available with unlimited product designs and up to 5 stores. Premium is optional; pricing, discounts, and eligibility can change, so check Printify’s current terms before upgrading.',
     badge: 'Primary POD Fulfillment Partner',
     headline: 'Start Your Print-on-Demand Business Without Holding Inventory',
     heroSubhead: 'Create custom desk mats, apparel, mugs, and home decor. Printify automatically prints, packs, and dropships directly to your customers whenever you make a sale.',
@@ -132,8 +132,8 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       },
       {
         title: 'Printify Premium Option',
-        description: 'Unlock up to 20% permanent discounts on all base catalog items for $29/month.',
-        highlight: 'Boosts Margins',
+        description: 'An optional paid plan can provide discounts and additional features. Confirm current pricing, savings, and eligibility directly with Printify.',
+        highlight: 'Check Current Terms',
         icon: 'TrendingUp'
       }
     ],
@@ -195,7 +195,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     faqs: [
       {
         question: 'Is Printify completely free to use?',
-        answer: 'Yes. Printify offers a 100% free account with up to 5 store connections and unlimited product creation. You only pay the wholesale base cost when a customer orders from your store. There is an optional Printify Premium plan ($39/month or $299/yr) allowing up to 10 stores, which gives up to 20% discount on base items (and up to 33% on certain new products), best suited once you sell more than 15-20 items a month.'
+        answer: 'Printify offers a free plan with no upfront platform fee for creating products and connecting stores. You pay product and shipping costs when an order is placed. Premium is optional; its price, discounts, features, and eligibility can change, so review Printify’s current pricing before subscribing.'
       },
       {
         question: 'How do I receive payments when an item sells on Etsy?',

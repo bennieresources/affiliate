@@ -113,6 +113,13 @@ export default function App() {
     return window.location.pathname || '/';
   });
   const [searchOpen, setSearchOpen] = useState(false);
+  const [publicSettingsReady, setPublicSettingsReady] = useState(false);
+
+  useEffect(() => {
+    const handlePublicSettingsReady = () => setPublicSettingsReady(true);
+    window.addEventListener('public-settings-ready', handlePublicSettingsReady);
+    return () => window.removeEventListener('public-settings-ready', handlePublicSettingsReady);
+  }, []);
 
   // Synchronize browser history
   useEffect(() => {
@@ -257,7 +264,7 @@ export default function App() {
       
       {/* Top Navigation (hidden in full admin mode for clean console aesthetic) */}
       {!isAdminRoute && <AnnouncementBar onNavigate={navigate} />}
-      {!isAdminRoute && <ExitIntentModal onNavigate={navigate} />}
+      {!isAdminRoute && <ExitIntentModal key={publicSettingsReady ? 'settings-ready' : 'settings-pending'} onNavigate={navigate} />}
       {!isAdminRoute && (
         <Header
           currentPath={currentPath}

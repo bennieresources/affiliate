@@ -122,12 +122,12 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
           </section>
 
           <section id="printify-premium" className="space-y-4">
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">Is Printify Premium Worth $29/Month?</h2>
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">Is Printify Premium Worth It?</h2>
             <p>
-              Printify is completely free to use with up to 5 integrated stores and unlimited product listings. They also offer a <strong>Printify Premium</strong> subscription for $29/month that grants up to a <strong>20% discount</strong> on all base product costs.
+              Printify has a free plan for getting started. Premium is an optional paid subscription with additional features and product discounts, but pricing, benefits, and eligibility can change by plan, currency, region, or promotion. Check the current official pricing before subscribing.
             </p>
             <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-sm text-emerald-950">
-              <strong>The Math on Printify Premium:</strong> If you sell approximately 15 to 20 units per month, the $2.00 - $3.50 savings per item completely pays for the $29 subscription fee, directly increasing your bottom-line profit margins. For beginners just starting, the free plan is more than sufficient.
+              <strong>How to decide:</strong> Compare the current subscription price with the actual discount shown for the products you sell. Upgrade only when the expected savings and features justify the fee; do not assume a promotion or a particular payback point applies to every account.
             </div>
           </section>
 
