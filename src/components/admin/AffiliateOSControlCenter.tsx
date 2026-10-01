@@ -229,7 +229,7 @@ export const AffiliateOSControlCenter: React.FC = () => {
             <p className="text-[11px] text-slate-500 mt-1">A switch set to ON blocks that class of action regardless of feature mode.</p>
             <div className="mt-4 space-y-2">
               {Object.entries(data.control.killSwitches).map(([key, enabled]) => (
-                <button key={key} onClick={() => toggleKill(key, enabled)} disabled={busy === 'kill-' + key} className="w-full flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-800 bg-slate-950 hover:border-slate-700">
+                <button key={key} onClick={() => toggleKill(key, Boolean(enabled))} disabled={busy === 'kill-' + key} className="w-full flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-800 bg-slate-950 hover:border-slate-700">
                   <span className="text-xs text-slate-300 font-semibold text-left">{key}</span>
                   <span className={'px-2 py-1 rounded-lg text-[10px] font-black ' + (enabled ? 'bg-red-950 text-red-300 border border-red-800' : 'bg-emerald-950 text-emerald-300 border border-emerald-800')}>{enabled ? 'ON' : 'OFF'}</span>
                 </button>

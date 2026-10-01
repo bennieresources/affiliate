@@ -388,6 +388,50 @@ export async function startServer() {
     res.json({ status: 'ok', time: new Date().toISOString() });
   });
 
+  // IndexNow verifies ownership by reading this exact key file from the site.
+  // Keep the endpoint unavailable until the owner explicitly configures a key.
+  app.get('/indexnow-key.txt', (req, res) => {
+    const key = String(process.env.INDEXNOW_KEY || '').trim();
+    if (!/^[A-Za-z0-9_-]{8,128}$/.test(key)) return res.status(404).type('text/plain').send('Not configured');
+    res.type('text/plain').send(key);
+  });
+
+  // First-party lead-magnet delivery endpoint. Email links use this route so
+  // the owner can measure which assets are actually opened without exposing
+  // email addresses or inventing download counts.
+  app.get('/download/:assetId', async (req, res) => {
+    const assetId = String(req.params.assetId || '').toLowerCase().trim();
+    const asset = LEAD_MAGNET_ASSETS[assetId];
+    if (!asset) return res.status(404).type('text/plain').send('Asset not found');
+
+    const leadId = String(req.query.lead_id || '').trim().slice(0, 128);
+    if (db) {
+      try {
+        await db.collection('lead_asset_events').add({
+          assetId,
+          leadId: leadId || null,
+          source: String(req.query.source || 'direct').slice(0, 80),
+          userAgent: String(req.headers['user-agent'] || '').slice(0, 300),
+          referer: String(req.headers.referer || '').slice(0, 500),
+          createdAt: FieldValue.serverTimestamp()
+        });
+        if (leadId) {
+          await db.collection('leads').doc(leadId).set({
+            lastAssetDownloadAt: FieldValue.serverTimestamp(),
+            lastAssetDownloaded: assetId
+          }, { merge: true });
+        }
+      } catch (error) {
+        console.warn('[LeadDelivery] Could not record asset download:', error);
+      }
+    }
+
+    const filePath = path.join(__dirname, 'dist', asset.url.replace(/^\//, ''));
+    if (!fs.existsSync(filePath)) return res.status(404).type('text/plain').send('Asset unavailable');
+    res.set({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
+    return res.download(filePath, asset.filename);
+  });
+
   app.get('/api/public-settings', async (req, res) => {
     try {
       const rawData = await serverDataStore.getAdminSettings(db);
@@ -787,9 +831,9 @@ export async function startServer() {
           auth: { user: smtp.user, pass: smtp.pass },
         });
         try {
-          const fullDownloadUrl = downloadUrl.startsWith('http') 
-            ? downloadUrl 
-            : `${publicBase}${downloadUrl}`;
+          const fullDownloadUrl = LEAD_MAGNET_ASSETS[resolvedLeadMagnet]
+            ? `${publicBase}/download/${encodeURIComponent(resolvedLeadMagnet)}?lead_id=${encodeURIComponent(leadId)}&source=email_delivery`
+            : (downloadUrl.startsWith('http') ? downloadUrl : `${publicBase}${downloadUrl}`);
           const unsubscribeUrl = `${publicBase}/unsubscribe?token=${activeUnsubscribeToken}`;
 
           await transporter.sendMail({
@@ -844,7 +888,9 @@ export async function startServer() {
       res.json({ 
         success: true, 
         leadId, 
-        downloadUrl,
+        downloadUrl: LEAD_MAGNET_ASSETS[resolvedLeadMagnet]
+          ? `${publicBase}/download/${encodeURIComponent(resolvedLeadMagnet)}?lead_id=${encodeURIComponent(leadId)}&source=lead_form`
+          : downloadUrl,
         message: 'Lead captured and immediate asset delivery scheduled.' 
       });
     } catch (e: any) {
@@ -1687,7 +1733,9 @@ export async function startServer() {
             .replace(/\{\{unsubscribe_url\}\}/g, unsubscribeUrl)
             .replace(/\{\{unsubscribeUrl\}\}/g, unsubscribeUrl)
             .replace(/\{\{affiliate_url\}\}/g, affiliateUrl)
-            .replace(/\{\{download_url\}\}/g, `${publicBase}${LEAD_MAGNET_ASSETS[lead.leadMagnet]?.url || '/downloads/affiliate-conversion-toolkit.pdf'}`)
+            .replace(/\{\{download_url\}\}/g, LEAD_MAGNET_ASSETS[lead.leadMagnet]
+              ? `${publicBase}/download/${encodeURIComponent(lead.leadMagnet)}?lead_id=${encodeURIComponent(leadId)}&source=email_sequence`
+              : `${publicBase}${LEAD_MAGNET_ASSETS[lead.leadMagnet]?.url || '/downloads/affiliate-conversion-toolkit.pdf'}`)
             .replace(/href="\//g, `href="${publicBase}/`);
 
           if (!htmlContent.includes(unsubscribeUrl)) {

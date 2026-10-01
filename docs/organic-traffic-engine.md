@@ -7,6 +7,8 @@
 - Public `/learn` pages return complete HTML without requiring JavaScript. The library, related links, RSS and sitemap reflect published content automatically (up to two minutes of cache delay).
 - Search Console checks the last approximately 28 days with a three-day lag. Top query/page opportunities become a deduplicated improvement queue. Missing permissions and empty results never turn into demo traffic. Older opportunity entries retain their last-seen date.
 - Published articles create Pinterest caption drafts with UTM-tagged links. They are not posted automatically and need original images plus account scheduling.
+- When `INDEXNOW_KEY` is configured in Vercel, each newly published playbook is submitted to IndexNow and `/indexnow-key.txt` proves key ownership. A missing key is reported as `not_configured`; it never creates traffic data.
+- Lead-magnet emails and form responses use `/download/:assetId` for the built-in assets. The endpoint records a first-party `lead_asset_events` event and the last downloaded asset on the lead before serving the file.
 
 ## Initial activation and ongoing use
 
@@ -29,6 +31,15 @@ The server can use dedicated `GSC_CLIENT_EMAIL` + `GSC_PRIVATE_KEY`, or the exis
 3. Improve one page based on evidence. Avoid making several pages compete for the same query.
 4. Reconcile resource visits, leads and affiliate commissions in the existing admin. Internal article links preserve article attribution as UTM content on entry to the resource page; downstream conversion attribution depends on the existing tracking implementation.
 5. Review distribution drafts and add original visual assets before posting. No automated community spam, link purchases or bulk submissions.
+
+## Monetization loop
+
+1. Configure each partner destination under Admin → Tools. Public CTAs route through `/go/:slug`, which creates a click ID and attaches the network-specific sub-ID.
+2. Capture a lead with a relevant worksheet. The immediate delivery link and later sequence emails route through tracked resource links and `/go/:slug` CTAs.
+3. Configure the partner-network webhook or use the custom conversion postback. Approved/paid commissions reconcile to the original click and lead when the network returns the sub-ID.
+4. Review confirmed revenue, EPC, RPV and service applications in Admin. Pending commissions remain separate from cash-realistic revenue.
+
+The site can automate delivery, follow-up and attribution, but it cannot manufacture partner commissions. Affiliate URLs, network postbacks, SMTP credentials and real audience distribution remain external prerequisites.
 
 ## Verification
 

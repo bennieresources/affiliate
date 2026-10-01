@@ -9,6 +9,34 @@ export const organicSettings = (db: Firestore) => db.collection('organic_config'
 export const articlesRef = (db: Firestore) => db.collection('organic_articles');
 export const validSlug = (slug: unknown): slug is string => typeof slug === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length <= 100;
 export const escape = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+
+/**
+ * Submit newly published URLs to IndexNow when the owner has configured a key.
+ * This is a discovery hint, not an indexing guarantee. Missing configuration
+ * is reported explicitly so the admin never sees synthetic traffic claims.
+ */
+export async function submitIndexNow(urls: string[]) {
+  const key = String(process.env.INDEXNOW_KEY || '').trim();
+  const uniqueUrls = [...new Set(urls.filter((url) => /^https:\/\//.test(url)))].slice(0, 10000);
+  if (!key || !uniqueUrls.length) {
+    return { status: 'not_configured' as const, submitted: 0, urls: uniqueUrls };
+  }
+
+  const host = new URL(ORGANIC_ORIGIN).hostname;
+  const keyLocation = String(process.env.INDEXNOW_KEY_LOCATION || `${ORGANIC_ORIGIN}/${key}.txt`).trim();
+  const response = await fetch('https://api.indexnow.org/indexnow', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json; charset=utf-8' },
+    body: JSON.stringify({ host, key, keyLocation, urlList: uniqueUrls })
+  });
+
+  return {
+    status: response.ok || response.status === 202 ? 'submitted' as const : 'rejected' as const,
+    submitted: response.ok || response.status === 202 ? uniqueUrls.length : 0,
+    httpStatus: response.status,
+    urls: uniqueUrls
+  };
+}
 export function validateArticle(a: OrganicArticle) {
   if (!validSlug(a.slug)) throw new Error('Use a lowercase hyphenated slug (up to 100 characters).');
   if (typeof a.title !== 'string' || a.title.trim().length < 15 || a.title.length > 100) throw new Error('Title must be 15–100 characters.');
@@ -128,7 +156,13 @@ export async function runOrganicEngine(db: Firestore) {
   let search: any;
   try { search = await syncOrganicSearch(db); }
   catch { search = {isLiveGsc:false, message:'Search sync could not be saved. Publishing result is unaffected.'}; }
-  return {pack, publishing, search};
+  let discovery: any = { status: 'not_configured', submitted: 0, urls: [] };
+  try {
+    discovery = await submitIndexNow((publishing.published || []).map((slug: string) => `${ORGANIC_ORIGIN}/learn/${slug}`));
+  } catch (error: any) {
+    discovery = { status: 'error', submitted: 0, urls: [], message: error?.message || 'IndexNow request failed.' };
+  }
+  return {pack, publishing, search, discovery};
 }
 
 export async function organicOverview(db: Firestore) {

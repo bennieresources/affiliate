@@ -214,28 +214,28 @@ class AdminDataService {
   }
 
   public async updateTool(tool: ToolConfig): Promise<void> {
-    this.state.tools[tool.slug.toLowerCase()] = tool;
-    this.saveTools(this.state.tools);
+    await this.saveTools({ ...this.state.tools, [tool.slug.toLowerCase()]: tool });
   }
 
   public async deleteTool(slug: string): Promise<void> {
-    delete this.state.tools[slug.toLowerCase()];
-    this.saveTools(this.state.tools);
+    const tools = { ...this.state.tools };
+    delete tools[slug.toLowerCase()];
+    await this.saveTools(tools);
   }
   
   public async saveGuide(guide: GuideArticle): Promise<void> {
-    const idx = this.state.guides.findIndex(g => g.id === guide.id || g.slug === guide.slug);
+    const guides = [...this.state.guides];
+    const idx = guides.findIndex(g => g.id === guide.id || g.slug === guide.slug);
     if (idx >= 0) {
-      this.state.guides[idx] = guide;
+      guides[idx] = guide;
     } else {
-      this.state.guides.push(guide);
+      guides.push(guide);
     }
-    this.saveGuides(this.state.guides);
+    await this.saveGuides(guides);
   }
   
   public async deleteGuide(id: string): Promise<void> {
-    this.state.guides = this.state.guides.filter(g => g.id !== id);
-    this.saveGuides(this.state.guides);
+    await this.saveGuides(this.state.guides.filter(g => g.id !== id));
   }
   
     public async saveCommissions(c: CommissionEntry[]): Promise<void> { await fetch('/api/commissions', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify(c) }); }
@@ -301,20 +301,24 @@ class AdminDataService {
     if (!response.ok) throw new Error('The server rejected these settings. Please retry.');
   }
   public async saveTools(tools: Record<string, ToolConfig>): Promise<void> {
+    const response = await fetch('/api/tools', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify(tools) });
+    if (!response.ok) throw new Error('The server rejected the affiliate tools. Check admin authentication and retry.');
     this.state.tools = tools;
-    fetch('/api/tools', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify(tools) }).catch(console.error);
   }
   public async saveGuides(guides: GuideArticle[]): Promise<void> {
+    const response = await fetch('/api/guides', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify(guides) });
+    if (!response.ok) throw new Error('The server rejected the guides. Check admin authentication and retry.');
     this.state.guides = guides;
-    fetch('/api/guides', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify(guides) }).catch(console.error);
   }
   public async saveLeadMagnets(magnets: LeadMagnetItem[]): Promise<void> {
+    const response = await fetch('/api/lead-magnets', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify(magnets) });
+    if (!response.ok) throw new Error('The server rejected the lead magnets. Check admin authentication and retry.');
     this.state.leadMagnets = magnets;
-    fetch('/api/lead-magnets', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify(magnets) }).catch(console.error);
   }
   public async saveSequences(seqs: Sequence[]): Promise<void> {
+    const response = await fetch('/api/sequences', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify(seqs) });
+    if (!response.ok) throw new Error('The server rejected the email sequences. Check admin authentication and retry.');
     this.state.sequences = seqs;
-    fetch('/api/sequences', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify(seqs) }).catch(console.error);
   }
 
   // Click Tracking (replaces direct localStorage in trackingService)
