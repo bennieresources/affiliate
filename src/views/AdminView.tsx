@@ -2,6 +2,7 @@ import { SequenceEditorModal } from '../components/admin/SequenceEditorModal';
 import { AutomatedAffiliateHub } from '../components/admin/AutomatedAffiliateHub';
 import { OrganicTrafficPanel } from '../components/admin/OrganicTrafficPanel';
 import { AffiliateOSControlCenter } from '../components/admin/AffiliateOSControlCenter';
+import { TrafficAutopilotPanel } from '../components/admin/TrafficAutopilotPanel';
 import { auth } from '../App';
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -2480,6 +2481,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                   <ShieldCheck className="w-3.5 h-3.5" /> Session + source + outbound link attribution
                 </div>
               </div>
+
+              <TrafficAutopilotPanel />
 
               <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
                 <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl">
