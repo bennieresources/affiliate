@@ -265,12 +265,20 @@ class AdminDataService {
       const deviceCategory = isMobile ? 'mobile' : 'desktop';
 
       let sessionId = '';
+      let acquisitionSource = trafficSource;
+      let landingPage = path;
       try {
         sessionId = sessionStorage.getItem('session_id') || '';
         if (!sessionId) {
           sessionId = `s_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
           sessionStorage.setItem('session_id', sessionId);
         }
+        const storedSource = sessionStorage.getItem('traffic_source');
+        const storedLandingPage = sessionStorage.getItem('landing_page');
+        if (!storedSource) sessionStorage.setItem('traffic_source', trafficSource);
+        if (!storedLandingPage) sessionStorage.setItem('landing_page', path);
+        acquisitionSource = storedSource || trafficSource;
+        landingPage = storedLandingPage || path;
       } catch {}
 
       await fetch('/api/track-pageview', {
@@ -282,7 +290,8 @@ class AdminDataService {
           referrer,
           source: deviceCategory,
           deviceCategory,
-          trafficSource,
+          trafficSource: acquisitionSource,
+          landingPage,
           utmSource,
           utmMedium,
           utmCampaign,
@@ -330,9 +339,14 @@ class AdminDataService {
       try {
         sessionId = sessionId || sessionStorage.getItem('session_id') || '';
       } catch {}
+      let trafficSource = event.trafficSource || '';
+      try {
+        trafficSource = trafficSource || sessionStorage.getItem('traffic_source') || '';
+      } catch {}
       const enriched = {
         ...event,
         sessionId,
+        trafficSource,
         pagePath: event.pagePath || (typeof window !== 'undefined' ? window.location.pathname : '/'),
         userAgent: event.userAgent || (typeof navigator !== 'undefined' ? navigator.userAgent : ''),
       };
