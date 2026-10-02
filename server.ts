@@ -1573,7 +1573,10 @@ export async function startServer() {
         160
       );
       const resolvedTrafficSource = classifyTrafficSource(utmSource, referrer);
-      const acquisitionSource = sanitizeTelemetryText(body.trafficSource, 120) || resolvedTrafficSource;
+      const clientAcquisitionSource = sanitizeTelemetryText(body.trafficSource, 120).toLowerCase();
+      const acquisitionSource = clientAcquisitionSource && clientAcquisitionSource !== 'referral'
+        ? clientAcquisitionSource
+        : resolvedTrafficSource;
       const landingPage = sanitizeTelemetryText(body.landingPage, 500) || pagePath;
       const resolvedDeviceCategory = /mobile|android|iphone|ipad/i.test(userAgent) ? 'mobile' : 'desktop';
 
