@@ -179,6 +179,79 @@ export function validateProductionAffiliateUrl(
   return { valid: true };
 }
 
+export interface AffiliateProgramRuntimeStatus {
+  slug: string;
+  name: string;
+  category: string;
+  isAffiliate: boolean;
+  isConfigured: boolean;
+  affiliateUrl: string | null;
+  configSource: 'firestore' | 'environment' | 'none';
+  network: string;
+  trackingParam: string;
+  commissionRate?: number;
+  commissionAmount?: number;
+  bestFor?: string;
+  pricingSummary?: string;
+}
+
+export async function getAffiliateProgramRuntimeStatus(db: any): Promise<AffiliateProgramRuntimeStatus[]> {
+  const snapshot = db ? await getAffiliateSettingsSnapshot(db) : null;
+  const customTools = snapshot?.tools || {};
+  const affiliateUrls = snapshot?.affiliateUrls || {};
+  const slugs = new Set([...Object.keys(programsRegistry), ...Object.keys(customTools)]);
+  const result: AffiliateProgramRuntimeStatus[] = [];
+
+  for (const rawSlug of slugs) {
+    const slug = String(rawSlug || '').toLowerCase().trim();
+    if (!slug) continue;
+    const builtIn: any = programsRegistry[slug];
+    const override: any = customTools[slug] || {};
+    const merged: any = { ...(builtIn || {}), ...override };
+    if (merged.isAffiliate === false) continue;
+
+    let affiliateUrl: string | null = null;
+    let configSource: AffiliateProgramRuntimeStatus['configSource'] = 'none';
+    const firestoreCandidates = [override.affiliateUrl, affiliateUrls[slug]]
+      .map((value) => String(value || '').trim())
+      .filter(Boolean);
+
+    for (const candidate of firestoreCandidates) {
+      if (validateProductionAffiliateUrl(candidate, slug).valid) {
+        affiliateUrl = candidate;
+        configSource = 'firestore';
+        break;
+      }
+    }
+
+    if (!affiliateUrl) {
+      const envCandidate = String(process.env[`AFFILIATE_${slug.toUpperCase()}`] || '').trim();
+      if (validateProductionAffiliateUrl(envCandidate, slug).valid) {
+        affiliateUrl = envCandidate;
+        configSource = 'environment';
+      }
+    }
+
+    result.push({
+      slug,
+      name: String(merged.name || slug),
+      category: String(merged.categorySlug || merged.category || 'creator-tools'),
+      isAffiliate: true,
+      isConfigured: !!affiliateUrl,
+      affiliateUrl,
+      configSource,
+      network: String(merged.network || 'custom'),
+      trackingParam: String(merged.trackingParam || 'subid'),
+      commissionRate: Number.isFinite(Number(merged.commissionRate)) ? Number(merged.commissionRate) : undefined,
+      commissionAmount: Number.isFinite(Number(merged.commissionAmount)) ? Number(merged.commissionAmount) : undefined,
+      bestFor: merged.bestFor ? String(merged.bestFor) : undefined,
+      pricingSummary: merged.pricingSummary ? String(merged.pricingSummary) : undefined,
+    });
+  }
+
+  return result.sort((a, b) => a.name.localeCompare(b.name));
+}
+
 /**
  * Resolves the outbound affiliate URL with network-specific attribution parameters.
  * Public web visitors never access raw affiliate links directly.
