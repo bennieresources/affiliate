@@ -13,17 +13,49 @@
     },
     "api/unsubscribe.ts": {
       "includeFiles": "{dist/**,server.ts,server/**,src/**}"
+    },
+    "api/affiliate-os/[...path].ts": {
+      "maxDuration": 120,
+      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
+    },
+    "api/traffic-autopilot/[...path].ts": {
+      "maxDuration": 120,
+      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
     }
   },
   "rewrites": [
-    { "source": "/indexnow-key.txt", "destination": "/api/indexnow-key" },
-    { "source": "/learn", "destination": "/api/organic-hub" },
-    { "source": "/learn/:slug", "destination": "/api/organic-page?slug=:slug" },
-    { "source": "/feed.xml", "destination": "/api/organic-feed" },
-    { "source": "/sitemap.xml", "destination": "/api/organic-sitemap" },
-    { "source": "/go/:slug", "destination": "/api/go/:slug" },
-    { "source": "/r/:slug", "destination": "/api/r/:slug" },
-    { "source": "/unsubscribe", "destination": "/api/unsubscribe" }
+    {
+      "source": "/indexnow-key.txt",
+      "destination": "/api/indexnow-key"
+    },
+    {
+      "source": "/learn",
+      "destination": "/api/organic-hub"
+    },
+    {
+      "source": "/learn/:slug",
+      "destination": "/api/organic-page?slug=:slug"
+    },
+    {
+      "source": "/feed.xml",
+      "destination": "/api/organic-feed"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/organic-sitemap"
+    },
+    {
+      "source": "/go/:slug",
+      "destination": "/api/go/:slug"
+    },
+    {
+      "source": "/r/:slug",
+      "destination": "/api/r/:slug"
+    },
+    {
+      "source": "/unsubscribe",
+      "destination": "/api/unsubscribe"
+    }
   ],
   "crons": [
     {
