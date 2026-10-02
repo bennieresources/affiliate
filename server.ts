@@ -1573,16 +1573,19 @@ export async function startServer() {
         160
       );
       const resolvedTrafficSource = classifyTrafficSource(utmSource, referrer);
+      const acquisitionSource = sanitizeTelemetryText(body.trafficSource, 120) || resolvedTrafficSource;
+      const landingPage = sanitizeTelemetryText(body.landingPage, 500) || pagePath;
       const resolvedDeviceCategory = /mobile|android|iphone|ipad/i.test(userAgent) ? 'mobile' : 'desktop';
 
       const record = await serverDataStore.recordPageview(db, {
         pagePath,
-        landingPage: pagePath,
+        landingPage,
         timestamp: new Date().toISOString(),
         clientTimestamp: sanitizeTelemetryText(body.timestamp, 80),
         referrer,
         referrerHost: getReferrerHost(referrer),
         trafficSource: resolvedTrafficSource,
+        acquisitionSource,
         source: resolvedTrafficSource,
         deviceCategory: resolvedDeviceCategory,
         device: resolvedDeviceCategory,
