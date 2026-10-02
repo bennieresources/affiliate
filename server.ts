@@ -19,6 +19,7 @@ import { builtGuideRoutes } from './server/seoRoutes.ts';
 import { installOrganicPack, saveOrganicArticle, runOrganicEngine, organicOverview, organicSettings, publishedArticles, renderOrganicPage, renderOrganicFeed, validSlug } from './server/organicEngine.ts';
 import { evaluateAffiliateOS, getAffiliateOSOverview, getAffiliateOSPublicConfig, runAffiliateOSCycle, updateAffiliateOSFeatureMode, updateAffiliateOSKillSwitch } from './server/affiliateOS.ts';
 import { generateAIDraftForQueueItem, recordAICitationObservation, updateAffiliateOSWorkItem } from './server/affiliateOSIntelligence.ts';
+import { getTrafficAutopilotOverview, runTrafficAutopilot, updateTrafficAutopilotConfig } from './server/trafficAutopilot.ts';
 const isVercelRuntime = process.env.VERCEL === '1';
 let firebaseConfig: any = { projectId: 'gen-lang-client-0562766458', firestoreDatabaseId: 'ai-studio-bennietayresourc-1ea48fd5-b913-4794-99ea-c6cca4c2c512' };
 try {
@@ -1375,6 +1376,53 @@ export async function startServer() {
     }
   });
 
+  app.get('/api/affiliate-os/ping', (_req: any, res: any) => {
+    res.json({
+      ok: true,
+      route: '/api/affiliate-os/ping',
+      backendReady: !!db,
+      firebaseAdminReady: getApps().length > 0,
+      time: new Date().toISOString()
+    });
+  });
+
+  // ==========================================
+  // TRAFFIC AUTOPILOT V1 + V2
+  // ==========================================
+  app.get('/api/traffic-autopilot/overview', requireDb, requireAdmin, async (req: any, res: any) => {
+    try {
+      res.set('Cache-Control', 'no-store');
+      res.json(await getTrafficAutopilotOverview(db));
+    } catch (e: any) {
+      console.error('Traffic Autopilot overview error:', e);
+      res.status(500).json({ error: e?.message || 'Traffic Autopilot overview failed' });
+    }
+  });
+
+  app.post('/api/traffic-autopilot/run', requireDb, requireAdmin, async (req: any, res: any) => {
+    try {
+      const actor = req.user?.email || req.auth?.email || 'admin';
+      const version = ['v1', 'v2', 'all'].includes(String(req.body?.version))
+        ? req.body.version
+        : 'all';
+      const refreshSearch = req.body?.refreshSearch !== false;
+      res.json(await runTrafficAutopilot(db, { actor, version, refreshSearch }));
+    } catch (e: any) {
+      console.error('Traffic Autopilot run error:', e);
+      res.status(500).json({ error: e?.message || 'Traffic Autopilot run failed' });
+    }
+  });
+
+  app.patch('/api/traffic-autopilot/settings', requireDb, requireAdmin, async (req: any, res: any) => {
+    try {
+      const actor = req.user?.email || req.auth?.email || 'admin';
+      const config = await updateTrafficAutopilotConfig(db, req.body || {}, actor);
+      res.json({ success: true, config });
+    } catch (e: any) {
+      res.status(400).json({ error: e?.message || 'Traffic Autopilot settings update failed' });
+    }
+  });
+
   // DECISION ENGINE & TRAFFIC MACHINE ROUTES
   // ==========================================
 
@@ -1994,6 +2042,14 @@ export async function startServer() {
 
     const newsletterRun = dbRef.collection('automation_runs').doc(`newsletter_${weekKey}`);
     if (settings.weeklyNewsletterEnabled !== false && !(await newsletterRun.get()).exists) {
+      const trafficEmailSnap = await dbRef.collection('traffic_autopilot_email').doc('current').get().catch(() => null);
+      const trafficEmail = trafficEmailSnap?.exists ? trafficEmailSnap.data() : null;
+      const newsletterSubject = trafficEmail?.title
+        ? `This week: ${String(trafficEmail.title).slice(0, 120)}`
+        : 'This week: one practical growth move before adding more tools';
+      const newsletterUrl = trafficEmail?.destinationUrl || `${publicBase}/programs?utm_source=email&utm_medium=newsletter&utm_campaign=weekly_resources`;
+      const newsletterDescription = trafficEmail?.description
+        || 'Use the calculators and launch blueprints in the program library to check unit economics and implementation gaps.';
       const leads = await dbRef.collection('leads').where('status', 'in', ['subscribed', 'sequence_completed']).limit(500).get();
       for (const leadDoc of leads.docs) {
         const lead = leadDoc.data();
@@ -2003,8 +2059,8 @@ export async function startServer() {
           await transporter.sendMail({
             from: smtp.from,
             to: lead.email,
-            subject: 'This week: one practical growth move before adding more tools',
-            html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#1e293b;line-height:1.6"><p>Hi ${escapeHtml(lead.name || 'there')},</p><p>This week, choose one commercial page and make its promise, proof, and next step consistent. Then measure the next-step click rate before adding more traffic.</p><p><strong>Recommended resource:</strong> use the calculators and launch blueprints in the <a href="${publicBase}/programs">program library</a> to check unit economics and implementation gaps.</p><p>If execution is the bottleneck, the <a href="${publicBase}/services#apply">fixed-scope sprints</a> turn the plan into a working system.</p><p>Bennie Tay</p><hr><p style="font-size:11px;color:#64748b"><a href="${unsubscribeUrl}">Unsubscribe</a></p></div>`
+            subject: newsletterSubject,
+            html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#1e293b;line-height:1.6"><p>Hi ${escapeHtml(lead.name || 'there')},</p><p>${escapeHtml(newsletterDescription)}</p><p><a href="${escapeHtml(newsletterUrl)}" style="display:inline-block;padding:11px 16px;background:#4f46e5;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;">Read the recommended resource →</a></p><p>This recommendation is selected from the current content library using measured engagement/revenue when available; otherwise the newest relevant published resource is used.</p><p>Bennie Tay</p><hr><p style="font-size:11px;color:#64748b"><a href="${unsubscribeUrl}">Unsubscribe</a></p></div>`
           });
           newsletterSent++;
         } catch (error) { console.warn(`Weekly newsletter failed for ${lead.email}:`, error); }
@@ -2092,6 +2148,16 @@ export async function startServer() {
       const contentQueue = await serverDataStore.ensureWeeklyContentQueue(db);
       const weeklyOperations = await processWeeklyOperations(db);
       const experimentResult = await evaluateExperiments(db);
+      let trafficAutopilotResult = null;
+      try {
+        trafficAutopilotResult = await runTrafficAutopilot(db, {
+          version: 'all',
+          actor: 'scheduler',
+          refreshSearch: false
+        });
+      } catch (trafficErr) {
+        console.warn('Traffic Autopilot scheduler note:', trafficErr);
+      }
       // Affiliate OS always runs through feature modes and kill switches. With
       // default settings this records observations and prepares assist-mode
       // work without enabling risky publishing or automatic edits.
@@ -2116,6 +2182,7 @@ export async function startServer() {
         contentCadence: { planned: contentQueue.length, approvalRequired: true },
         weeklyOperations,
         experiments: experimentResult,
+        trafficAutopilot: trafficAutopilotResult || { skipped: true },
         affiliateOS: affiliateOSResult || { skipped: true }
       });
     } catch (e: any) {
@@ -2243,7 +2310,17 @@ export async function startServer() {
     try {
       const runResult = await runOrganicEngine(db);
       const notification = await notifyPublishedOrganicContent(db, runResult);
-      res.set('Cache-Control','no-store').json({...runResult, notification});
+      let trafficAutopilot = null;
+      try {
+        trafficAutopilot = await runTrafficAutopilot(db, {
+          version: 'all',
+          actor: 'organic-cron',
+          refreshSearch: false
+        });
+      } catch (trafficErr) {
+        console.warn('Traffic Autopilot organic run note:', trafficErr);
+      }
+      res.set('Cache-Control','no-store').json({...runResult, notification, trafficAutopilot});
     }
     catch { res.status(503).json({error:'Publishing check failed. No duplicate articles will be created when retrying.'}); }
   };
