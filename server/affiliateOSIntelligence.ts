@@ -1,5 +1,5 @@
 import { serverDataStore } from './dataStore.ts';
-import { validateProductionAffiliateUrl, validateProductionSecret } from './affiliateEngine.ts';
+import { getAffiliateProgramRuntimeStatus, validateProductionAffiliateUrl, validateProductionSecret } from './affiliateEngine.ts';
 import { saveOrganicArticle } from './organicEngine.ts';
 import type { AffiliateOSControl, AffiliateOSMode, AffiliateOSOpportunity } from '../src/types/affiliateOS.ts';
 import { isEnabled, modeRank } from './affiliateOSRegistry.ts';
@@ -19,17 +19,15 @@ const clickKey = (item: any) =>
   String(item?.id || item?.clickId || item?.subId || item?.subid || '');
 
 export async function buildMerchantEconomics(db: any) {
-  const [dataset, admin] = await Promise.all([
+  const [dataset, runtimePrograms] = await Promise.all([
     serverDataStore.getDecisionEngineData(db),
-    serverDataStore.getAdminSettings(db),
+    getAffiliateProgramRuntimeStatus(db),
   ]);
-  const tools = Object.values(admin.tools || {}) as any[];
   const clicks = (dataset.clicks || []).filter((item: any) => item?.isAffiliate !== false);
   const commissions = (dataset.commissions || []).filter(confirmed);
   const names = new Map<string, string>();
 
-  for (const tool of tools) {
-    if (!tool?.isAffiliate) continue;
+  for (const tool of runtimePrograms) {
     const key = normalize(tool.slug || tool.name);
     if (key) names.set(key, String(tool.name || tool.slug || key));
   }
@@ -145,24 +143,16 @@ export async function buildConversionInsights(db: any) {
 }
 
 export async function buildStaleOfferFindings(db: any) {
-  const admin = await serverDataStore.getAdminSettings(db);
-  const tools = Object.values(admin.tools || {}) as any[];
-  const findings: any[] = [];
-  for (const tool of tools) {
-    if (!tool?.isAffiliate) continue;
-    const slug = String(tool.slug || tool.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    const check = validateProductionAffiliateUrl(tool.affiliateUrl, slug);
-    if (!check.valid) {
-      findings.push({
-        program: slug,
-        name: tool.name || slug,
-        severity: 'high',
-        status: 'needs_configuration',
-        reason: check.reason || 'Affiliate destination is not valid.',
-      });
-    }
-  }
-  return findings;
+  const programs = await getAffiliateProgramRuntimeStatus(db);
+  return programs
+    .filter((program) => !program.isConfigured)
+    .map((program) => ({
+      program: program.slug,
+      name: program.name || program.slug,
+      severity: 'high',
+      status: 'needs_configuration',
+      reason: 'No valid production affiliate destination is configured in Firestore or the runtime environment.',
+    }));
 }
 
 export function scoreArticleQuality(article: any) {

@@ -10,7 +10,7 @@ import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { programsRegistry } from './src/config/programsConfig.ts';
 import { allGuides, caseStudiesList } from './src/data/guidesData.ts';
-import { resolveOutboundClick, validateProductionAffiliateUrl, validateProductionSecret } from './server/affiliateEngine.ts';
+import { getAffiliateProgramRuntimeStatus, resolveOutboundClick, validateProductionAffiliateUrl, validateProductionSecret } from './server/affiliateEngine.ts';
 import { normalizeNetworkPayload, processConversion } from './server/conversionEngine.ts';
 import { generateDecisionReport } from './server/decisionEngine.ts';
 import { getLiveSearchConsoleData, generateContentBrief, generatePinterestPins } from './server/trafficEngine.ts';
@@ -1498,56 +1498,23 @@ export async function startServer() {
   });
 
   // 3. Automated Affiliate Partner Health Check Endpoint
-  app.get(['/api/affiliates/health-check', '/api/affiliates-health-check'], requireDb, requireAdmin, async (req, res) => {
+  app.get(['/api/affiliates/health-check', '/api/affiliates-health-check'], requireDb, requireAdmin, async (_req, res) => {
     try {
-      const results: Record<string, any> = {};
-      let customTools: Record<string, any> = {};
-
-      if (db) {
-        const snap = await db.collection('admin_settings').doc('public').get();
-        if (snap.exists) {
-          customTools = snap.data()?.tools || {};
-        }
-      }
-
-      const slugs = new Set([...Object.keys(programsRegistry), ...Object.keys(customTools)]);
-      for (const slug of slugs) {
-        const prog: any = programsRegistry[slug] || customTools[slug];
-        const override = customTools[slug];
-        let effectiveAffiliateUrl = '';
-        if (override?.affiliateUrl) {
-          const overrideVal = validateProductionAffiliateUrl(override.affiliateUrl, slug);
-          if (overrideVal.valid) {
-            effectiveAffiliateUrl = override.affiliateUrl;
-          }
-        }
-        if (!effectiveAffiliateUrl) {
-          const envKey = `AFFILIATE_${slug.toUpperCase()}`;
-          const envUrl = process.env[envKey];
-          const envVal = validateProductionAffiliateUrl(envUrl, slug);
-          if (envVal.valid) {
-            effectiveAffiliateUrl = envUrl!;
-          }
-        }
-
-        const isConfigured = Boolean(effectiveAffiliateUrl);
-
-        results[slug] = {
-          name: prog.name,
-          category: prog.categorySlug || prog.category || 'creator-tools',
-          isConfigured,
-          affiliateUrl: isConfigured ? effectiveAffiliateUrl : null,
-          cloakedUrl: `/go/${slug}`,
-          standardUrl: prog.standardUrl || '',
-          status: isConfigured ? 'active' : 'unconfigured'
-        };
-      }
-
+      const runtimePrograms = await getAffiliateProgramRuntimeStatus(db);
+      const programs = Object.fromEntries(runtimePrograms.map((program) => [program.slug, {
+        name: program.name,
+        category: program.category,
+        isConfigured: program.isConfigured,
+        configSource: program.configSource,
+        affiliateUrl: program.affiliateUrl,
+        cloakedUrl: `/go/${program.slug}`,
+        status: program.isConfigured ? 'active' : 'unconfigured'
+      }]));
       res.json({
         success: true,
-        totalPrograms: slugs.size,
-        configuredPrograms: Object.values(results).filter((r: any) => r.isConfigured).length,
-        programs: results
+        totalPrograms: runtimePrograms.length,
+        configuredPrograms: runtimePrograms.filter((program) => program.isConfigured).length,
+        programs
       });
     } catch (e: any) {
       res.status(500).json({ error: e?.message });
