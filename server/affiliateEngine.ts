@@ -258,12 +258,25 @@ export async function resolveOutboundClick(
   // 5. Generate unique immutable click ID for valid affiliate redirection
   const clickId = `clk_${cleanSlug}_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
   
-  // Extract contextual attribution metadata
-  const placement = (query.pos || query.placement || 'general').toString();
-  const sourceArticle = (query.src || query.source || query.article || '').toString();
-  const campaign = (query.campaign || query.utm_campaign || '').toString();
-  const sessionId = (query.sid || query.session || '').toString();
-  const leadId = (query.lead_id || query.leadId || query.lid || '').toString();
+  // Extract contextual attribution metadata. The first-party session cookie
+  // connects the outbound click back to the acquisition page/source.
+  const placement = (query.pos || query.placement || 'general').toString().slice(0, 120);
+  const referer = (headers.referer || headers.referrer || '').toString().slice(0, 1200);
+  let refererPath = '';
+  let refererHost = '';
+  try {
+    const parsedReferer = new URL(referer);
+    refererPath = parsedReferer.pathname || '/';
+    refererHost = parsedReferer.hostname.toLowerCase();
+  } catch {}
+  const cookieHeader = (headers.cookie || '').toString();
+  const cookieSessionMatch = cookieHeader.match(/(?:^|;\s*)bt_session=([^;]+)/);
+  const cookieSessionId = cookieSessionMatch ? decodeURIComponent(cookieSessionMatch[1]) : '';
+  const sourceArticle = (query.src || query.article || refererPath || '').toString().slice(0, 500);
+  const campaign = (query.campaign || query.utm_campaign || '').toString().slice(0, 160);
+  const sessionId = (query.sid || query.session || cookieSessionId || '').toString().slice(0, 160);
+  const leadId = (query.lead_id || query.leadId || query.lid || '').toString().slice(0, 160);
+  const trafficSource = (query.utm_source || query.traffic_source || '').toString().slice(0, 120);
 
   // Determine network and network-specific tracking parameter
   let network = prog?.network || storedTool?.network || 'custom';
@@ -286,25 +299,32 @@ export async function resolveOutboundClick(
     const ip = (headers['x-forwarded-for'] || headers['x-real-ip'] || '127.0.0.1').toString().split(',')[0].trim();
     const ipHash = crypto.createHash('sha256').update(ip).digest('hex').substring(0, 16);
 
+    let destinationHost = '';
+    try { destinationHost = new URL(finalDestinationUrl).hostname.toLowerCase(); } catch {}
     const clickRecord = {
       clickId,
       subid: clickId,
+      eventType: 'cloaked_redirect',
       toolSlug: cleanSlug,
       toolName: prog?.name || storedTool?.name || cleanSlug,
       ctaPosition: placement,
       sourceArticle,
+      sourcePage: sourceArticle,
+      trafficSource,
       campaign,
       sessionId,
       leadId,
       network,
       trackingParam,
       targetUrl: finalDestinationUrl,
+      destinationHost,
       isAffiliate: true,
       converted: false,
       commissionAmount: 0,
       ipHash,
-      referer: (headers.referer || '').toString(),
-      userAgent: (headers['user-agent'] || '').toString(),
+      referer,
+      referrerHost: refererHost,
+      userAgent: (headers['user-agent'] || '').toString().slice(0, 500),
       timestamp: new Date().toISOString()
     };
 

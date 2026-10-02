@@ -11,11 +11,41 @@ declare global {
 }
 
 class TrackingService {
+  private linkAttributionInitialized = false;
+
+  private initAffiliateLinkAttribution(): void {
+    if (this.linkAttributionInitialized || typeof window === 'undefined' || typeof document === 'undefined') return;
+    this.linkAttributionInitialized = true;
+    document.addEventListener('click', (event) => {
+      try {
+        const element = event.target instanceof Element ? event.target : null;
+        const anchor = element?.closest('a[href]') as HTMLAnchorElement | null;
+        if (!anchor) return;
+        const url = new URL(anchor.href, window.location.origin);
+        if (url.origin !== window.location.origin || !/^\/(go|r)\//i.test(url.pathname)) return;
+
+        let sessionId = '';
+        let trafficSource = '';
+        try {
+          sessionId = sessionStorage.getItem('session_id') || '';
+          trafficSource = sessionStorage.getItem('traffic_source') || '';
+        } catch {}
+        if (sessionId && !url.searchParams.has('sid')) url.searchParams.set('sid', sessionId);
+        if (!url.searchParams.has('src')) url.searchParams.set('src', window.location.pathname || '/');
+        if (trafficSource && !url.searchParams.has('traffic_source')) url.searchParams.set('traffic_source', trafficSource);
+        anchor.href = url.pathname + url.search + url.hash;
+      } catch {
+        // Navigation must never be blocked by attribution.
+      }
+    }, true);
+  }
+
   /**
    * Primary GA4 initialization
    */
   public initAnalytics(): void {
     if (typeof window === 'undefined') return;
+    this.initAffiliateLinkAttribution();
     const consent = localStorage.getItem('cookie-consent');
     if (consent !== 'accepted') return; // Do not load if not accepted
 
@@ -58,6 +88,7 @@ class TrackingService {
    */
   public trackPageView(pagePath: string): void {
     try {
+      if (!pagePath || pagePath.toLowerCase().startsWith('/admin')) return;
       const consent = typeof window !== 'undefined' ? localStorage.getItem('cookie-consent') : null;
       if (typeof window !== 'undefined' && typeof window.gtag === 'function' && consent === 'accepted') {
         const settings = adminDataService.getSettings();

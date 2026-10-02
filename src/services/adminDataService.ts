@@ -246,6 +246,7 @@ class AdminDataService {
       
   public async recordPageView(path: string) {
     try {
+      if (!path || path.toLowerCase().startsWith('/admin')) return;
       const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
       const utmSource = urlParams.get('utm_source') || '';
       const utmMedium = urlParams.get('utm_medium') || '';
@@ -264,12 +265,20 @@ class AdminDataService {
       const deviceCategory = isMobile ? 'mobile' : 'desktop';
 
       let sessionId = '';
+      let acquisitionSource = trafficSource;
+      let landingPage = path;
       try {
         sessionId = sessionStorage.getItem('session_id') || '';
         if (!sessionId) {
           sessionId = `s_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
           sessionStorage.setItem('session_id', sessionId);
         }
+        const storedSource = sessionStorage.getItem('traffic_source');
+        const storedLandingPage = sessionStorage.getItem('landing_page');
+        if (!storedSource) sessionStorage.setItem('traffic_source', trafficSource);
+        if (!storedLandingPage) sessionStorage.setItem('landing_page', path);
+        acquisitionSource = storedSource || trafficSource;
+        landingPage = storedLandingPage || path;
       } catch {}
 
       await fetch('/api/track-pageview', {
@@ -281,7 +290,8 @@ class AdminDataService {
           referrer,
           source: deviceCategory,
           deviceCategory,
-          trafficSource,
+          trafficSource: acquisitionSource,
+          landingPage,
           utmSource,
           utmMedium,
           utmCampaign,
@@ -321,10 +331,30 @@ class AdminDataService {
     this.state.sequences = seqs;
   }
 
-  // Click Tracking (replaces direct localStorage in trackingService)
+  // Click Tracking. /go/:slug remains authoritative for affiliate redirects;
+  // this enriches client-side non-redirect events with the same session id.
   public async recordClick(event: ClickTrackingEvent) {
     try {
-      await fetch('/api/track-click', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(event) });
+      let sessionId = event.sessionId || '';
+      try {
+        sessionId = sessionId || sessionStorage.getItem('session_id') || '';
+      } catch {}
+      let trafficSource = event.trafficSource || '';
+      try {
+        trafficSource = trafficSource || sessionStorage.getItem('traffic_source') || '';
+      } catch {}
+      const enriched = {
+        ...event,
+        sessionId,
+        trafficSource,
+        pagePath: event.pagePath || (typeof window !== 'undefined' ? window.location.pathname : '/'),
+        userAgent: event.userAgent || (typeof navigator !== 'undefined' ? navigator.userAgent : ''),
+      };
+      await fetch('/api/track-click', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(enriched)
+      });
     } catch (e) {
       console.error('Failed to track click', e);
     }

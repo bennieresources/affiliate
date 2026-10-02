@@ -295,6 +295,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
     const start = new Date(now);
     start.setDate(start.getDate() - 6);
     start.setHours(0, 0, 0, 0);
+
     const toDate = (value: any): Date | null => {
       const raw = value?.toDate?.() || value;
       if (!raw) return null;
@@ -306,27 +307,110 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
       const date = toDate(item?.timestamp || item?.createdAt || item?.serverTimestamp || item?.date);
       return date && date >= start && date <= now ? date : null;
     };
-    const views = pageviews.map((item) => ({ item, date: inWindow(item) })).filter((entry) => entry.date);
-    const clicks = clickEvents.map((item) => ({ item, date: inWindow(item) })).filter((entry) => entry.date);
-    const capturedLeads = leads.map((item) => ({ item, date: inWindow(item) })).filter((entry) => entry.date);
+    const isLikelyBot = (item: any) =>
+      /(bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|monitor|uptime|curl|wget|python-requests|postmanruntime|go-http-client)/i
+        .test(String(item?.userAgent || ''));
+    const isPublicView = (item: any) => {
+      const path = String(item?.pagePath || '/').toLowerCase();
+      return !path.startsWith('/admin') && !path.startsWith('/api') && !isLikelyBot(item);
+    };
+    const sourceName = (item: any) =>
+      String(item?.acquisitionSource || item?.trafficSource || item?.referrerHost || item?.source || 'direct').trim().toLowerCase() || 'direct';
+
+    const views = pageviews
+      .map((item) => ({ item, date: inWindow(item) }))
+      .filter((entry) => entry.date && isPublicView(entry.item)) as Array<{ item: any; date: Date }>;
+    const clicks = clickEvents
+      .map((item) => ({ item, date: inWindow(item) }))
+      .filter((entry) => entry.date && !isLikelyBot(entry.item)) as Array<{ item: any; date: Date }>;
+    const affiliateClicks = clicks.filter(({ item }) => !!item.isAffiliate);
+    const capturedLeads = leads
+      .map((item) => ({ item, date: inWindow(item) }))
+      .filter((entry) => entry.date) as Array<{ item: any; date: Date }>;
+
+    const sessionFirstView = new Map<string, { item: any; date: Date }>();
+    [...views].sort((a, b) => a.date.getTime() - b.date.getTime()).forEach((entry, index) => {
+      const sessionKey = String(entry.item?.sessionId || '').trim() || `legacy:${entry.item?.id || entry.item?.serverTimestamp || entry.item?.timestamp || index}`;
+      if (!sessionFirstView.has(sessionKey)) sessionFirstView.set(sessionKey, entry);
+    });
+
+    const sourceStats = new Map<string, { source: string; sessions: number; pageviews: number; affiliateClicks: number }>();
+    const ensureSource = (source: string) => {
+      const key = source || 'direct';
+      if (!sourceStats.has(key)) sourceStats.set(key, { source: key, sessions: 0, pageviews: 0, affiliateClicks: 0 });
+      return sourceStats.get(key)!;
+    };
+    views.forEach(({ item }) => ensureSource(sourceName(item)).pageviews++);
+    sessionFirstView.forEach(({ item }) => ensureSource(sourceName(item)).sessions++);
+    affiliateClicks.forEach(({ item }) => {
+      const sessionKey = String(item?.sessionId || '').trim();
+      const firstView = sessionKey ? sessionFirstView.get(sessionKey) : undefined;
+      const source = String(item?.trafficSource || (firstView ? sourceName(firstView.item) : '') || 'unknown').toLowerCase();
+      ensureSource(source).affiliateClicks++;
+    });
+    const sourceRows = [...sourceStats.values()]
+      .map((row) => ({
+        ...row,
+        clickRate: row.sessions > 0 ? (row.affiliateClicks / row.sessions) * 100 : 0,
+      }))
+      .sort((a, b) => b.sessions - a.sessions || b.pageviews - a.pageviews);
+
+    const landingStats = new Map<string, { page: string; sessions: number; pageviews: number; affiliateClicks: number }>();
+    const ensureLanding = (page: string) => {
+      const key = page || '/';
+      if (!landingStats.has(key)) landingStats.set(key, { page: key, sessions: 0, pageviews: 0, affiliateClicks: 0 });
+      return landingStats.get(key)!;
+    };
+    views.forEach(({ item }) => ensureLanding(String(item?.pagePath || '/')).pageviews++);
+    sessionFirstView.forEach(({ item }) => ensureLanding(String(item?.landingPage || item?.pagePath || '/')).sessions++);
+    affiliateClicks.forEach(({ item }) => ensureLanding(String(item?.sourcePage || item?.sourceArticle || item?.pagePath || '/')).affiliateClicks++);
+    const landingRows = [...landingStats.values()]
+      .sort((a, b) => b.sessions - a.sessions || b.affiliateClicks - a.affiliateClicks)
+      .slice(0, 12);
+
+    const sourceForClick = (item: any) => {
+      if (item?.trafficSource) return String(item.trafficSource).toLowerCase();
+      const sessionKey = String(item?.sessionId || '').trim();
+      const firstView = sessionKey ? sessionFirstView.get(sessionKey) : undefined;
+      return firstView ? sourceName(firstView.item) : 'unknown';
+    };
+    const recentClicks = [...affiliateClicks]
+      .sort((a, b) => b.date.getTime() - a.date.getTime())
+      .slice(0, 25)
+      .map(({ item, date }) => ({
+        ...item,
+        _date: date,
+        _source: sourceForClick(item),
+        _sourcePage: String(item?.sourcePage || item?.sourceArticle || item?.pagePath || '/'),
+        _destination: String(item?.destinationHost || (() => {
+          try { return new URL(String(item?.targetUrl || ''), window.location.origin).hostname; } catch { return ''; }
+        })() || item?.targetUrl || 'unknown'),
+      }));
+
     const days = Array.from({ length: 7 }, (_, offset) => {
       const day = new Date(start);
       day.setDate(start.getDate() + offset);
       const key = day.toISOString().slice(0, 10);
       return {
         name: day.toLocaleDateString(undefined, { weekday: 'short' }),
-        pageviews: views.filter(({ date }) => date!.toISOString().slice(0, 10) === key).length,
-        affiliateClicks: clicks.filter(({ item, date }) => date!.toISOString().slice(0, 10) === key && item.isAffiliate).length,
-        leads: capturedLeads.filter(({ date }) => date!.toISOString().slice(0, 10) === key).length,
+        pageviews: views.filter(({ date }) => date.toISOString().slice(0, 10) === key).length,
+        sessions: [...sessionFirstView.values()].filter(({ date }) => date.toISOString().slice(0, 10) === key).length,
+        affiliateClicks: affiliateClicks.filter(({ date }) => date.toISOString().slice(0, 10) === key).length,
+        leads: capturedLeads.filter(({ date }) => date.toISOString().slice(0, 10) === key).length,
       };
     });
-    const sources: Record<string, number> = {};
-    views.forEach(({ item }) => {
-      const source = String(item.trafficSource || item.referrer || 'direct').trim() || 'direct';
-      sources[source] = (sources[source] || 0) + 1;
-    });
-    const topSource = Object.entries(sources).sort((a, b) => b[1] - a[1])[0];
-    return { views: views.length, affiliateClicks: clicks.filter(({ item }) => item.isAffiliate).length, leads: capturedLeads.length, days, topSource };
+
+    return {
+      views: views.length,
+      sessions: sessionFirstView.size,
+      affiliateClicks: affiliateClicks.length,
+      leads: capturedLeads.length,
+      days,
+      sourceRows,
+      landingRows,
+      recentClicks,
+      topSource: sourceRows[0] || null,
+    };
   }, [pageviews, clickEvents, leads]);
 
   // -------------------------------------------------------------
@@ -2387,42 +2471,49 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
             <div className="space-y-6">
               <div>
                 <h1 className="text-2xl font-black text-white tracking-tight">
-                  Traffic Analytics
+                  Traffic & Affiliate Attribution
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-400">
-                  Verified first-party events from the last 7 days. Search Console measurements are shown in Organic Traffic.
+                  First-party measured traffic for the last 7 days, with admin routes and known automated user agents excluded.
                 </p>
                 <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-emerald-800 bg-emerald-950/40 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-300">
-                  <ShieldCheck className="w-3.5 h-3.5" /> No estimates or fabricated visitors
+                  <ShieldCheck className="w-3.5 h-3.5" /> Session + source + outbound link attribution
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
                 <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl">
-                  <div className="text-slate-400 text-xs font-semibold mb-1">Tracked pageviews (7d)</div>
+                  <div className="text-slate-400 text-xs font-semibold mb-1">Pageviews (7d)</div>
                   <div className="text-2xl font-bold text-white">{trafficSummary.views}</div>
-                  <div className="text-xs text-slate-500 mt-1">Raw events received by this app</div>
+                  <div className="text-xs text-slate-500 mt-1">Public pages only</div>
+                </div>
+                <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl">
+                  <div className="text-slate-400 text-xs font-semibold mb-1">Sessions (7d)</div>
+                  <div className="text-2xl font-bold text-white">{trafficSummary.sessions}</div>
+                  <div className="text-xs text-slate-500 mt-1">Distinct first-party sessions</div>
                 </div>
                 <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl">
                   <div className="text-slate-400 text-xs font-semibold mb-1">Affiliate clicks (7d)</div>
                   <div className="text-2xl font-bold text-white">{trafficSummary.affiliateClicks}</div>
-                  <div className="text-xs text-slate-500 mt-1">Outbound clicks with affiliate flag</div>
+                  <div className="text-xs text-slate-500 mt-1">Authoritative /go and /r redirects</div>
                 </div>
                 <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl">
                   <div className="text-slate-400 text-xs font-semibold mb-1">Leads captured (7d)</div>
                   <div className="text-2xl font-bold text-white">{trafficSummary.leads}</div>
-                  <div className="text-xs text-slate-500 mt-1">Top source: {trafficSummary.topSource ? `${trafficSummary.topSource[0]} (${trafficSummary.topSource[1]})` : 'No measured source yet'}</div>
+                  <div className="text-xs text-slate-500 mt-1">
+                    Top source: {trafficSummary.topSource ? trafficSummary.topSource.source : 'No measured source yet'}
+                  </div>
                 </div>
               </div>
 
               <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl space-y-4">
                 <h2 className="text-base font-bold text-white flex items-center gap-2">
                   <BarChart3 className="w-4 h-4 text-indigo-400" />
-                  <span>Visitor Traffic Trends</span>
+                  <span>7-Day Traffic & Affiliate Activity</span>
                 </h2>
                 <div className="h-72 w-full mt-4">
                   <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={trafficSummary.days}>
+                    <AreaChart data={trafficSummary.days}>
                       <defs>
                         <linearGradient id="colorViews" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="5%" stopColor="#818cf8" stopOpacity={0.3}/>
@@ -2432,22 +2523,132 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                       <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
                       <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} />
                       <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} />
-                      <RechartsTooltip 
+                      <RechartsTooltip
                         contentStyle={{ backgroundColor: '#0f172a', borderColor: '#1e293b', borderRadius: '0.75rem', fontSize: '12px' }}
                         itemStyle={{ color: '#e2e8f0' }}
                       />
                       <Area type="monotone" dataKey="pageviews" name="Pageviews" stroke="#818cf8" strokeWidth={3} fillOpacity={1} fill="url(#colorViews)" />
+                      <Area type="monotone" dataKey="sessions" name="Sessions" stroke="#38bdf8" strokeWidth={2} fillOpacity={0} />
                       <Area type="monotone" dataKey="affiliateClicks" name="Affiliate clicks" stroke="#34d399" strokeWidth={3} fillOpacity={0} />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
-                {!trafficSummary.views && !trafficSummary.affiliateClicks && !trafficSummary.leads && (
-                  <p className="text-xs text-slate-500">No verified traffic events have been recorded in the last 7 days. This is an empty state, not a traffic estimate.</p>
-                )}
               </div>
+
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+                  <div className="flex items-center justify-between gap-3 mb-4">
+                    <div>
+                      <h2 className="text-base font-bold text-white">Where traffic comes from</h2>
+                      <p className="text-xs text-slate-500 mt-1">First-touch acquisition source, with affiliate clicks joined back to the visitor session.</p>
+                    </div>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs">
+                      <thead>
+                        <tr className="text-left text-slate-500 border-b border-slate-800">
+                          <th className="py-2 pr-3">Source</th>
+                          <th className="py-2 pr-3 text-right">Sessions</th>
+                          <th className="py-2 pr-3 text-right">Views</th>
+                          <th className="py-2 pr-3 text-right">Aff. clicks</th>
+                          <th className="py-2 text-right">Click rate</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {trafficSummary.sourceRows.length ? trafficSummary.sourceRows.map((row) => (
+                          <tr key={row.source} className="border-b border-slate-800/70 text-slate-300">
+                            <td className="py-2.5 pr-3 font-bold text-white">{row.source}</td>
+                            <td className="py-2.5 pr-3 text-right">{row.sessions}</td>
+                            <td className="py-2.5 pr-3 text-right">{row.pageviews}</td>
+                            <td className="py-2.5 pr-3 text-right text-emerald-300">{row.affiliateClicks}</td>
+                            <td className="py-2.5 text-right">{row.clickRate.toFixed(1)}%</td>
+                          </tr>
+                        )) : (
+                          <tr><td colSpan={5} className="py-6 text-center text-slate-500">No measured acquisition traffic yet.</td></tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+                  <div className="mb-4">
+                    <h2 className="text-base font-bold text-white">Top landing & source pages</h2>
+                    <p className="text-xs text-slate-500 mt-1">Shows which pages start sessions and which pages send visitors to affiliate merchants.</p>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs">
+                      <thead>
+                        <tr className="text-left text-slate-500 border-b border-slate-800">
+                          <th className="py-2 pr-3">Page</th>
+                          <th className="py-2 pr-3 text-right">Sessions</th>
+                          <th className="py-2 pr-3 text-right">Views</th>
+                          <th className="py-2 text-right">Aff. clicks</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {trafficSummary.landingRows.length ? trafficSummary.landingRows.map((row) => (
+                          <tr key={row.page} className="border-b border-slate-800/70 text-slate-300">
+                            <td className="py-2.5 pr-3 max-w-[280px] truncate font-mono text-[11px]" title={row.page}>{row.page}</td>
+                            <td className="py-2.5 pr-3 text-right">{row.sessions}</td>
+                            <td className="py-2.5 pr-3 text-right">{row.pageviews}</td>
+                            <td className="py-2.5 text-right text-emerald-300">{row.affiliateClicks}</td>
+                          </tr>
+                        )) : (
+                          <tr><td colSpan={4} className="py-6 text-center text-slate-500">No landing-page data yet.</td></tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+                <div className="mb-4">
+                  <h2 className="text-base font-bold text-white">Recent affiliate links clicked</h2>
+                  <p className="text-xs text-slate-500 mt-1">Exact measured outbound journey: acquisition source → source page → CTA → merchant destination.</p>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs min-w-[900px]">
+                    <thead>
+                      <tr className="text-left text-slate-500 border-b border-slate-800">
+                        <th className="py-2 pr-3">Time</th>
+                        <th className="py-2 pr-3">Traffic source</th>
+                        <th className="py-2 pr-3">Source page</th>
+                        <th className="py-2 pr-3">Program / link</th>
+                        <th className="py-2 pr-3">CTA position</th>
+                        <th className="py-2">Destination</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {trafficSummary.recentClicks.length ? trafficSummary.recentClicks.map((click, index) => (
+                        <tr key={click.clickId || index} className="border-b border-slate-800/70 text-slate-300 align-top">
+                          <td className="py-2.5 pr-3 whitespace-nowrap">{click._date.toLocaleString()}</td>
+                          <td className="py-2.5 pr-3 font-bold text-sky-300">{click._source}</td>
+                          <td className="py-2.5 pr-3 max-w-[240px] truncate font-mono text-[11px]" title={click._sourcePage}>{click._sourcePage}</td>
+                          <td className="py-2.5 pr-3">
+                            <div className="font-bold text-white">{click.toolName || click.toolSlug || 'Affiliate link'}</div>
+                            <div className="text-[10px] text-slate-500 font-mono">{click.clickId || ''}</div>
+                          </td>
+                          <td className="py-2.5 pr-3">{click.ctaPosition || 'general'}</td>
+                          <td className="py-2.5 max-w-[280px]">
+                            <div className="font-semibold text-emerald-300">{click._destination}</div>
+                            <div className="text-[10px] text-slate-500 truncate" title={click.targetUrl || ''}>{click.targetUrl || ''}</div>
+                          </td>
+                        </tr>
+                      )) : (
+                        <tr><td colSpan={6} className="py-8 text-center text-slate-500">No affiliate link clicks measured in the last 7 days.</td></tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {!trafficSummary.views && !trafficSummary.affiliateClicks && !trafficSummary.leads && (
+                <p className="text-xs text-slate-500">No cleaned first-party traffic events have been recorded in the last 7 days. This is an empty state, not an estimate.</p>
+              )}
             </div>
           )}
-
 
 
           {activeTab === 'commissions' && (

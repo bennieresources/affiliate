@@ -62,6 +62,16 @@ function eventDate(item: any): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+function isLikelyAutomatedEvent(item: any): boolean {
+  const userAgent = String(item?.userAgent || '').toLowerCase();
+  return /(bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|monitor|uptime|curl|wget|python-requests|postmanruntime|go-http-client)/i.test(userAgent);
+}
+
+function isPublicTrafficEvent(item: any): boolean {
+  const page = String(item?.pagePath || item?.sourcePage || item?.page || '').toLowerCase();
+  return !page.startsWith('/admin') && !page.startsWith('/api') && !isLikelyAutomatedEvent(item);
+}
+
 async function countOrganicPublished(db: any): Promise<number> {
   try {
     const snap = await db.collection('organic_articles').limit(500).get();
@@ -78,8 +88,8 @@ export async function collectAffiliateOSMetrics(db: any): Promise<AffiliateOSMet
     countOrganicPublished(db),
   ]);
 
-  const pageviews = dataset.pageviews || [];
-  const clicks = dataset.clicks || [];
+  const pageviews = (dataset.pageviews || []).filter(isPublicTrafficEvent);
+  const clicks = (dataset.clicks || []).filter((item: any) => !isLikelyAutomatedEvent(item));
   const commissions = (dataset.commissions || []).filter(isConfirmedCommission);
   const affiliateClicks = clicks.filter((item: any) => item?.isAffiliate !== false);
   const revenue = commissions.reduce((sum: number, item: any) => sum + getAmount(item), 0);

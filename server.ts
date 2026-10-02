@@ -73,6 +73,51 @@ const escapeHtml = (value: unknown): string => String(value ?? '')
 const isValidEmail = (value: string): boolean =>
   /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i.test(value);
 
+const sanitizeTelemetryText = (value: unknown, maxLength = 500): string =>
+  String(value ?? '').trim().slice(0, maxLength);
+
+const isLikelyBotUserAgent = (value: unknown): boolean =>
+  /(bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|monitor|uptime|curl|wget|python-requests|postmanruntime|go-http-client)/i
+    .test(String(value || ''));
+
+const getReferrerHost = (value: unknown): string => {
+  try {
+    return new URL(String(value || '')).hostname.toLowerCase();
+  } catch {
+    return '';
+  }
+};
+
+const classifyTrafficSource = (utmSource: unknown, referrer: unknown): string => {
+  const explicit = sanitizeTelemetryText(utmSource, 80).toLowerCase();
+  const normalizeKnown = (value: string) => {
+    if (/google/.test(value)) return 'google';
+    if (/bing/.test(value)) return 'bing';
+    if (/pinterest/.test(value)) return 'pinterest';
+    if (/(facebook|instagram|meta)/.test(value)) return 'meta';
+    if (/reddit/.test(value)) return 'reddit';
+    if (/youtube/.test(value)) return 'youtube';
+    if (/linkedin/.test(value)) return 'linkedin';
+    if (/(twitter|x\.com|t\.co)/.test(value)) return 'x';
+    if (/(email|newsletter)/.test(value)) return 'email';
+    return value.replace(/[^a-z0-9._-]+/g, '-').slice(0, 80) || 'direct';
+  };
+  if (explicit) return normalizeKnown(explicit);
+
+  const host = getReferrerHost(referrer);
+  if (!host) return 'direct';
+  if (host === 'resources.bennietay.com' || host.endsWith('.resources.bennietay.com')) return 'internal';
+  const normalizedHost = normalizeKnown(host);
+  return normalizedHost.startsWith('www.') ? normalizedHost.slice(4) : normalizedHost;
+};
+
+const readCookieValue = (cookieHeader: unknown, name: string): string => {
+  const safeName = name.replace(/[^a-zA-Z0-9_-]/g, '');
+  const match = String(cookieHeader || '').match(new RegExp('(?:^|;\\s*)' + safeName + '=([^;]+)'));
+  if (!match) return '';
+  try { return decodeURIComponent(match[1]); } catch { return match[1]; }
+};
+
 const deriveIntentProfile = (input: { program?: unknown; leadMagnet?: unknown; source?: unknown }) => {
   const signal = [input.program, input.leadMagnet, input.source]
     .filter((value) => typeof value === 'string')
@@ -470,6 +515,8 @@ export async function startServer() {
         if (!adminEmails.includes(decodedToken.email.toLowerCase())) {
           return res.status(403).json({ error: 'Forbidden: User is not an authorized administrator' });
         }
+        (req as any).user = decodedToken;
+        (req as any).auth = decodedToken;
       }
       return next();
     } catch (e: any) {
@@ -480,7 +527,12 @@ export async function startServer() {
   // --- API Routes ---
   
   app.get('/api/health', (req, res) => {
-    res.json({ status: 'ok', time: new Date().toISOString() });
+    res.json({
+      status: 'ok',
+      time: new Date().toISOString(),
+      backendReady: !!db,
+      affiliateOSReady: !!db && getApps().length > 0
+    });
   });
 
   // IndexNow verifies ownership by reading this exact key file from the site.
@@ -751,13 +803,59 @@ export async function startServer() {
   });
 
   // --- Click Tracking Endpoint ---
-  // Authoritative affiliate clicks are created exclusively by /go/:slug and /r/:slug.
-  // This endpoint acknowledges client-side events without creating redundant duplicate click records.
+  // /go/:slug and /r/:slug remain authoritative for cloaked affiliate redirects.
+  // Other clicks are stored here so the admin can see the exact CTA/link journey.
   app.post(['/api/track/click', '/api/track-click'], async (req, res) => {
     try {
-      res.json({ success: true });
+      const body = req.body || {};
+      const userAgent = sanitizeTelemetryText(req.headers['user-agent'] || body.userAgent, 500);
+      const pagePath = sanitizeTelemetryText(body.pagePath || '/', 500) || '/';
+      if (pagePath.toLowerCase().startsWith('/admin') || isLikelyBotUserAgent(userAgent)) {
+        return res.json({ success: true, ignored: true });
+      }
+
+      const targetUrl = sanitizeTelemetryText(body.targetUrl || '', 2000);
+      let targetPath = '';
+      let destinationHost = '';
+      try {
+        const parsed = new URL(targetUrl || '/', 'https://resources.bennietay.com');
+        targetPath = parsed.pathname;
+        destinationHost = parsed.hostname.toLowerCase();
+      } catch {}
+      const isCloakedAffiliate = !!body.isAffiliate && /^\/(go|r)\//i.test(targetPath);
+      if (isCloakedAffiliate) {
+        return res.json({ success: true, authoritative: 'redirect' });
+      }
+
+      const referer = sanitizeTelemetryText(req.headers.referer || body.referer || body.referrer, 1200);
+      const sessionId = sanitizeTelemetryText(
+        body.sessionId || readCookieValue(req.headers.cookie, 'bt_session'),
+        160
+      );
+      const trafficSource = sanitizeTelemetryText(body.trafficSource, 120)
+        || classifyTrafficSource(body.utmSource, referer);
+
+      const record = await serverDataStore.recordClick(db, {
+        eventType: sanitizeTelemetryText(body.eventType || 'link_click', 80),
+        toolSlug: sanitizeTelemetryText(body.toolSlug || 'unknown', 120),
+        toolName: sanitizeTelemetryText(body.toolName || body.metadata?.linkText || 'Link', 180),
+        ctaPosition: sanitizeTelemetryText(body.ctaPosition || 'unknown', 160),
+        targetUrl,
+        destinationHost,
+        isAffiliate: !!body.isAffiliate,
+        pagePath,
+        sourcePage: pagePath,
+        trafficSource,
+        campaign: sanitizeTelemetryText(body.campaign || body.utmCampaign, 160),
+        sessionId,
+        referer,
+        referrerHost: getReferrerHost(referer),
+        userAgent,
+        timestamp: new Date().toISOString()
+      });
+      res.json({ success: true, id: record.clickId });
     } catch (e: any) {
-      console.error('Failed to process click event acknowledge:', e);
+      console.error('Failed to process click telemetry:', e);
       res.status(500).json({ error: 'Failed to record click' });
     }
   });
@@ -1458,39 +1556,57 @@ export async function startServer() {
 
   app.post('/api/track-pageview', async (req, res) => {
     try {
-      const { 
-        pagePath, 
-        timestamp, 
-        referrer, 
-        source, 
-        trafficSource, 
-        utmSource, 
-        utmMedium, 
-        utmCampaign, 
-        sessionId, 
-        deviceCategory, 
-        userAgent 
-      } = req.body;
+      const body = req.body || {};
+      const pagePath = sanitizeTelemetryText(body.pagePath || '/', 500) || '/';
+      const userAgent = sanitizeTelemetryText(req.headers['user-agent'] || body.userAgent, 500);
+      if (pagePath.toLowerCase().startsWith('/admin') || pagePath.toLowerCase().startsWith('/api') || isLikelyBotUserAgent(userAgent)) {
+        return res.json({ success: true, ignored: true });
+      }
 
-      const resolvedDeviceCategory = deviceCategory || (source === 'mobile' || source === 'desktop' ? source : (req.headers['user-agent']?.toLowerCase().includes('mobile') ? 'mobile' : 'desktop'));
-      const resolvedTrafficSource = trafficSource || utmSource || (referrer ? (referrer.includes('google') ? 'google' : referrer.includes('pinterest') ? 'pinterest' : 'referral') : (source && source !== 'mobile' && source !== 'desktop' ? source : 'direct'));
+      const referrer = sanitizeTelemetryText(body.referrer || req.headers.referer || '', 1200);
+      const utmSource = sanitizeTelemetryText(body.utmSource, 120);
+      const utmMedium = sanitizeTelemetryText(body.utmMedium, 120);
+      const utmCampaign = sanitizeTelemetryText(body.utmCampaign, 160);
+      const fallbackSessionId = 's_' + Date.now() + '_' + crypto.randomBytes(4).toString('hex');
+      const sessionId = sanitizeTelemetryText(
+        body.sessionId || readCookieValue(req.headers.cookie, 'bt_session') || fallbackSessionId,
+        160
+      );
+      const resolvedTrafficSource = classifyTrafficSource(utmSource, referrer);
+      const clientAcquisitionSource = sanitizeTelemetryText(body.trafficSource, 120).toLowerCase();
+      const acquisitionSource = clientAcquisitionSource && clientAcquisitionSource !== 'referral'
+        ? clientAcquisitionSource
+        : resolvedTrafficSource;
+      const landingPage = sanitizeTelemetryText(body.landingPage, 500) || pagePath;
+      const resolvedDeviceCategory = /mobile|android|iphone|ipad/i.test(userAgent) ? 'mobile' : 'desktop';
 
       const record = await serverDataStore.recordPageview(db, {
-        pagePath: pagePath || '/',
-        timestamp: timestamp || new Date().toISOString(),
-        referrer: referrer || '',
+        pagePath,
+        landingPage,
+        timestamp: new Date().toISOString(),
+        clientTimestamp: sanitizeTelemetryText(body.timestamp, 80),
+        referrer,
+        referrerHost: getReferrerHost(referrer),
         trafficSource: resolvedTrafficSource,
+        acquisitionSource,
         source: resolvedTrafficSource,
         deviceCategory: resolvedDeviceCategory,
         device: resolvedDeviceCategory,
-        utmSource: utmSource || '',
-        utmMedium: utmMedium || '',
-        utmCampaign: utmCampaign || '',
-        sessionId: sessionId || '',
-        userAgent: userAgent || req.headers['user-agent'] || ''
+        utmSource,
+        utmMedium,
+        utmCampaign,
+        sessionId,
+        userAgent
       });
 
-      res.json({ success: true, id: record.id });
+      res.cookie('bt_session', sessionId, {
+        maxAge: 30 * 60 * 1000,
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: isProd,
+        path: '/'
+      });
+      res.json({ success: true, id: record.id, sessionId });
     } catch (e) {
       console.error('Track pageview error:', e);
       res.json({ success: true });

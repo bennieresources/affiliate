@@ -643,8 +643,8 @@ class ServerDataStore {
         const [leadsSnap, commSnap, clicksSnap, viewsSnap, serviceSnap, contentSnap, emailSnap, automationSnap] = await Promise.allSettled([
           db.collection('leads').orderBy('createdAt', 'desc').limit(100).get(),
           db.collection('commissions').orderBy('timestamp', 'desc').limit(100).get(),
-          db.collection('tracking_clicks').orderBy('serverTimestamp', 'desc').limit(100).get(),
-          db.collection('tracking_pageviews').orderBy('serverTimestamp', 'desc').limit(100).get(),
+          db.collection('tracking_clicks').orderBy('serverTimestamp', 'desc').limit(2000).get(),
+          db.collection('tracking_pageviews').orderBy('serverTimestamp', 'desc').limit(3000).get(),
           db.collection('service_applications').orderBy('createdAt', 'desc').limit(100).get(),
           db.collection('content_queue').orderBy('dueAt', 'desc').limit(50).get(),
           db.collection('email_events').orderBy('createdAt', 'desc').limit(500).get(),
@@ -707,9 +707,9 @@ class ServerDataStore {
     if (db) {
       try {
         const [clicksSnap, commSnap, viewsSnap, leadsSnap] = await Promise.allSettled([
-          db.collection('tracking_clicks').limit(2000).get(),
+          db.collection('tracking_clicks').orderBy('serverTimestamp', 'desc').limit(2000).get(),
           db.collection('commissions').limit(1000).get(),
-          db.collection('tracking_pageviews').limit(3000).get(),
+          db.collection('tracking_pageviews').orderBy('serverTimestamp', 'desc').limit(3000).get(),
           db.collection('leads').limit(1000).get(),
         ]);
 
