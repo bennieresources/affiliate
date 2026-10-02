@@ -21,6 +21,14 @@
     "api/traffic-autopilot/[...path].ts": {
       "maxDuration": 120,
       "includeFiles": "{dist/**,server.ts,server/**,src/**}"
+    },
+    "api/affiliate-os/overview.ts": {
+      "maxDuration": 120,
+      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
+    },
+    "api/affiliate-os/public-config.ts": {
+      "maxDuration": 120,
+      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
     }
   },
   "rewrites": [
