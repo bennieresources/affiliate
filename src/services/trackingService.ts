@@ -58,6 +58,7 @@ class TrackingService {
    */
   public trackPageView(pagePath: string): void {
     try {
+      if (!pagePath || pagePath.toLowerCase().startsWith('/admin')) return;
       const consent = typeof window !== 'undefined' ? localStorage.getItem('cookie-consent') : null;
       if (typeof window !== 'undefined' && typeof window.gtag === 'function' && consent === 'accepted') {
         const settings = adminDataService.getSettings();
