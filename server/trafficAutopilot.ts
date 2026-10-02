@@ -63,8 +63,20 @@ function sourceProgramForQuery(query: string, programs: any[]) {
   });
   if (exact) return exact;
 
-  const brief = generateContentBrief(query);
-  return programs.find((program) => normalize(program.slug) === normalize(brief.primaryAffiliateProgram)) || null;
+  const topicRules: Array<[RegExp, string]> = [
+    [/\b(printify|print on demand|pod)\b/, 'printify'],
+    [/\bprintful\b/, 'printful'],
+    [/\b(shopify|ecommerce store|online store)\b/, 'shopify'],
+    [/\b(leadpages|landing page|sales funnel)\b/, 'leadpages'],
+    [/\bhostinger\b/, 'hostinger'],
+    [/\b(bluehost|wordpress hosting)\b/, 'bluehost'],
+    [/\b(everbee|etsy research|product research)\b/, 'everbee'],
+    [/\b(erank|etsy seo|etsy keyword)\b/, 'erank'],
+    [/\bnamecheap\b/, 'namecheap'],
+  ];
+  const matched = topicRules.find(([pattern]) => pattern.test(q));
+  if (!matched) return null;
+  return programs.find((program) => normalize(program.slug) === matched[1]) || null;
 }
 
 function classifySeoAction(item: any) {
