@@ -1,4 +1,5 @@
 import { serverDataStore } from './dataStore.ts';
+import { getAffiliateProgramRuntimeStatus } from './affiliateEngine.ts';
 import { publishDueArticles, saveOrganicArticle } from './organicEngine.ts';
 import { allGuides } from '../src/data/guidesData.ts';
 import type { AffiliateOSControl, AffiliateOSMetrics, AffiliateOSMode, AffiliateOSOpportunity, AffiliateOSStage } from '../src/types/affiliateOS.ts';
@@ -82,10 +83,11 @@ async function countOrganicPublished(db: any): Promise<number> {
 }
 
 export async function collectAffiliateOSMetrics(db: any): Promise<AffiliateOSMetrics> {
-  const [dataset, admin, organicCount] = await Promise.all([
+  const [dataset, admin, organicCount, runtimePrograms] = await Promise.all([
     serverDataStore.getDecisionEngineData(db),
     serverDataStore.getAdminSettings(db),
     countOrganicPublished(db),
+    getAffiliateProgramRuntimeStatus(db),
   ]);
 
   const pageviews = (dataset.pageviews || []).filter(isPublicTrafficEvent);
@@ -103,9 +105,8 @@ export async function collectAffiliateOSMetrics(db: any): Promise<AffiliateOSMet
     })
     .reduce((sum: number, item: any) => sum + getAmount(item), 0);
 
-  const tools = Object.values(admin.tools || {}) as any[];
-  const configuredPrograms = tools.filter((item: any) => !!item?.isAffiliate).length;
-  const activePrograms = tools.filter((item: any) => !!item?.isAffiliate && !!item?.affiliateUrl).length;
+  const configuredPrograms = runtimePrograms.length;
+  const activePrograms = runtimePrograms.filter((item) => item.isConfigured).length;
 
   const programRevenue = new Map<string, number>();
   const pageRevenue = new Map<string, number>();
@@ -265,9 +266,7 @@ function seedOpportunity(query: string, program: string, economicsScore = 65): A
 }
 
 async function buildOpportunityBoard(db: any): Promise<AffiliateOSOpportunity[]> {
-  const admin = await serverDataStore.getAdminSettings(db);
-  const tools = Object.values(admin.tools || {}) as any[];
-  const active = tools.filter((item: any) => item?.isAffiliate && item?.affiliateUrl);
+  const active = (await getAffiliateProgramRuntimeStatus(db)).filter((item) => item.isConfigured);
   const opportunities: AffiliateOSOpportunity[] = [];
 
   try {
