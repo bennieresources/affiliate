@@ -92,35 +92,40 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
     setTimeout(() => setCopiedKey(null), 2000);
   };
 
-  // Run automated health check across all registered partner programs
-  const runHealthCheck = () => {
+  // Run the authoritative server-side health check. A /go/ path alone is
+  // not considered healthy unless it resolves to a valid production affiliate destination.
+  const runHealthCheck = async () => {
     setIsRunningHealthCheck(true);
-    const newHealth: Record<string, { status: 'healthy' | 'warning' | 'missing'; message: string }> = {};
+    try {
+      const authHeaders = await getAuthHeaders();
+      const res = await fetch('/api/affiliates/health-check', { headers: { ...authHeaders } });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || `Health check failed (${res.status})`);
 
-    Object.entries(programsRegistry).forEach(([slug, prog]) => {
-      const liveTool = tools[slug];
-      const affiliateUrl = (liveTool && liveTool.affiliateUrl) || prog.affiliateUrl;
-
-      if (!affiliateUrl || affiliateUrl.trim().length === 0 || affiliateUrl.startsWith('#missing')) {
-        newHealth[slug] = {
-          status: 'missing',
-          message: 'No affiliate URL configured (defaults to standard direct link).'
-        };
-      } else if (!affiliateUrl.startsWith('http://') && !affiliateUrl.startsWith('https://') && !affiliateUrl.startsWith('/go/')) {
-        newHealth[slug] = {
-          status: 'warning',
-          message: 'Invalid URL format (missing https:// or /go/ prefix).'
-        };
-      } else {
-        newHealth[slug] = {
-          status: 'healthy',
-          message: 'Active & Verified for automated server-side cloaking & subID attribution.'
-        };
-      }
-    });
-
-    setHealthStatus(newHealth);
-    setIsRunningHealthCheck(false);
+      const newHealth: Record<string, { status: 'healthy' | 'warning' | 'missing'; message: string }> = {};
+      Object.entries(data?.programs || {}).forEach(([slug, value]: [string, any]) => {
+        if (value?.isConfigured) {
+          newHealth[slug] = {
+            status: 'healthy',
+            message: `Verified production destination via ${value.configSource || 'runtime configuration'}.`
+          };
+        } else {
+          newHealth[slug] = {
+            status: 'missing',
+            message: 'No valid production affiliate destination configured. This link cannot generate commission yet.'
+          };
+        }
+      });
+      setHealthStatus(newHealth);
+    } catch (e: any) {
+      const failed: Record<string, { status: 'healthy' | 'warning' | 'missing'; message: string }> = {};
+      Object.keys(programsRegistry).forEach((slug) => {
+        failed[slug] = { status: 'warning', message: e?.message || 'Unable to verify affiliate destination.' };
+      });
+      setHealthStatus(failed);
+    } finally {
+      setIsRunningHealthCheck(false);
+    }
   };
 
   const fetchDecisionReport = async () => {
