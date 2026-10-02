@@ -48,17 +48,27 @@ const AdminAuth = ({ children }: { children: React.ReactNode }) => {
         try {
           const token = await user.getIdToken();
           const res = await fetch('/api/admin-data', { headers: { 'Authorization': 'Bearer ' + token } });
+          const body = await res.json().catch(() => ({}));
           if (res.ok) {
             setIsAuthenticated(true);
+            setError('');
           } else {
-            await auth.signOut();
             setIsAuthenticated(false);
-            setError('Unauthorized Google Account. Please sign in with an authorized admin account.');
+            if (res.status === 401) {
+              await auth.signOut();
+              setError('Your admin session expired or is invalid. Sign in again.');
+            } else if (res.status === 403) {
+              await auth.signOut();
+              setError('This Google account is not authorized for the admin portal.');
+            } else if (res.status === 503) {
+              setError(body?.error || 'The backend database/authentication service is unavailable. Check Firebase Admin configuration.');
+            } else {
+              setError(body?.error || `Admin verification failed with server status ${res.status}.`);
+            }
           }
-        } catch (e) {
-          await auth.signOut();
+        } catch (e: any) {
           setIsAuthenticated(false);
-          setError('Unable to verify admin access. Please try again.');
+          setError(e?.message || 'Unable to verify admin access. Please retry.');
         }
       } else {
         setIsAuthenticated(false);
@@ -137,7 +147,9 @@ export default function App() {
 
   useEffect(() => {
     trackingService.initAnalytics();
-    trackingService.trackPageView(currentPath);
+    if (!currentPath.toLowerCase().startsWith('/admin')) {
+      trackingService.trackPageView(currentPath);
+    }
   }, [currentPath]);
 
   const navigate = (path: string) => {
