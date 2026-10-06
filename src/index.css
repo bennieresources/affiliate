@@ -3,15 +3,25 @@
 @layer base {
   :root {
     --font-display: 'Outfit', sans-serif;
-    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --paper: #f5f2eb;
+    --paper-deep: #e9e4d9;
+    --ink: #17242b;
+    --muted-ink: #657178;
+    --line: #d7d1c6;
+    --coral: #e05a43;
+    --coral-dark: #b84231;
+    --lime: #d7f36b;
+    --navy: #17242b;
     --font-mono: 'JetBrains Mono', monospace;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: var(--paper);
+    color: var(--ink);
     overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
   }
 
   h1, h2, h3, h4, .font-display {
@@ -23,32 +33,72 @@
   }
 }
 
-/* Glassmorphism & Micro-Interactions */
+/* Bennie Tay editorial system: tactile paper, hard rules, restrained color. */
+body {
+  background-image: linear-gradient(rgba(23, 36, 43, .028) 1px, transparent 1px), linear-gradient(90deg, rgba(23, 36, 43, .028) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+button, a { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--coral); outline-offset: 3px; }
+.rounded-3xl { border-radius: 1.15rem !important; }
+.rounded-2xl { border-radius: .8rem !important; }
+.rounded-xl { border-radius: .55rem !important; }
+.bg-gradient-to-br, .bg-gradient-to-b, .bg-gradient-to-tr, .bg-gradient-to-r { background-image: none !important; }
+.shadow-xl, .shadow-2xl, .shadow-lg, .shadow-md { box-shadow: 0 18px 40px rgba(23, 36, 43, .08) !important; }
+.backdrop-blur-xl, .backdrop-blur-md { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
+/* Palette migration: keep semantic states, replace the purple default. */
+.bg-indigo-600, .bg-indigo-700 { background-color: var(--coral) !important; }
+.bg-indigo-500 { background-color: #ef765f !important; }
+.bg-indigo-50, .bg-indigo-100 { background-color: #fff0eb !important; }
+.bg-indigo-950, .bg-indigo-900 { background-color: #3e2420 !important; }
+.text-indigo-600, .text-indigo-700, .text-indigo-800 { color: var(--coral-dark) !important; }
+.text-indigo-400, .text-indigo-300 { color: #f08a76 !important; }
+.text-indigo-900 { color: #7d2d22 !important; }
+.border-indigo-100, .border-indigo-200, .border-indigo-300 { border-color: #f1b3a5 !important; }
+.border-indigo-500, .border-indigo-700 { border-color: var(--coral) !important; }
+.hover\:bg-indigo-50:hover { background-color: #fff0eb !important; }
+.hover\:text-indigo-600:hover, .hover\:text-indigo-700:hover { color: var(--coral-dark) !important; }
+
+header.sticky {
+  background: rgba(245, 242, 235, .96) !important;
+  border-bottom-color: var(--ink) !important;
+  box-shadow: none !important;
+}
+header.sticky nav a { border-radius: .35rem !important; letter-spacing: -.01em; }
+header.sticky nav a[class*="bg-indigo-50"] { background: var(--ink) !important; color: var(--paper) !important; }
+[data-page-content] section > div > h2, [data-page-content] section > h2 { letter-spacing: -.04em; }
+[data-page-content] .border-slate-200, [data-page-content] [class*="border-slate-200/"], [data-page-content] .border-slate-100 { border-color: var(--line) !important; }
+::selection { background: var(--lime); color: var(--ink); }
+[data-gsap-reveal] { will-change: transform, opacity; }
+@media (prefers-reduced-motion: reduce) {
+  [data-gsap-reveal] { opacity: 1 !important; transform: none !important; }
+  html { scroll-behavior: auto !important; }
+}
+
+/* Compatibility classes retained for older components. */
 .glass-panel {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(226, 232, 240, 0.8);
+  background: var(--paper);
+  border: 1px solid var(--line);
 }
 
 .glass-panel-dark {
-  background: rgba(15, 23, 42, 0.88);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(51, 65, 85, 0.6);
+  background: var(--navy);
+  border: 1px solid #31434a;
 }
 
 /* Ambient Radial Gradients */
 .ambient-glow-indigo {
-  background: radial-gradient(circle at center, rgba(99, 102, 241, 0.12) 0%, rgba(99, 102, 241, 0) 70%);
+  background: none;
 }
 
 .ambient-glow-emerald {
-  background: radial-gradient(circle at center, rgba(16, 185, 129, 0.12) 0%, rgba(16, 185, 129, 0) 70%);
+  background: none;
 }
 
 .ambient-glow-purple {
-  background: radial-gradient(circle at center, rgba(168, 85, 247, 0.12) 0%, rgba(168, 85, 247, 0) 70%);
+  background: none;
 }
 
 /* Subtle Grid Background */
@@ -73,16 +123,16 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: var(--paper-deep);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #a9a398;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: var(--ink);
 }
 
 /* Animated Shimmer on Badges */

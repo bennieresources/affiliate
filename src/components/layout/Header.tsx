@@ -62,7 +62,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
             <motion.div 
               whileHover={{ rotate: 5, scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-indigo-700 text-white flex items-center justify-center font-black text-base shadow-sm group-hover:shadow-indigo-500/20 transition-all"
+              className="w-9 h-9 rounded-md bg-slate-900 text-white flex items-center justify-center font-black text-base border border-slate-900 transition-transform"
             >
               B
             </motion.div>
@@ -87,7 +87,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
                   className={`px-3 py-1.5 rounded-xl text-sm font-medium transition-all relative ${
                     active
                       ? 'text-indigo-600 bg-indigo-50/90 font-bold'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
                   }`}
                 >
                   <span className="relative z-10">{link.label}</span>
@@ -107,7 +107,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
               id="header-search-btn"
               onClick={onOpenSearch}
               aria-label="Search resources"
-              className="flex items-center gap-2 px-3.5 py-1.5 text-xs font-medium text-slate-500 bg-slate-100/90 hover:bg-slate-200/80 rounded-full border border-slate-200/80 transition-all shadow-2xs cursor-pointer hover:border-slate-300"
+              className="flex items-center gap-2 px-3.5 py-1.5 text-xs font-medium text-slate-600 bg-transparent hover:bg-white rounded-md border border-slate-300 transition-all cursor-pointer hover:border-slate-900"
             >
               <Search className="w-3.5 h-3.5 text-slate-400" />
               <span className="hidden sm:inline">Search resources...</span>
@@ -119,7 +119,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
             <button
               onClick={() => handleNav('/admin')}
               title="Open Admin Control Room (Firebase Auth Protected)"
-              className="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-700 hover:text-indigo-700 bg-slate-100/90 hover:bg-indigo-50 rounded-full border border-slate-200/80 transition-all cursor-pointer"
+              className="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-700 hover:text-white bg-transparent hover:bg-slate-900 rounded-md border border-slate-300 hover:border-slate-900 transition-all cursor-pointer"
             >
               <Shield className="w-3.5 h-3.5 text-indigo-600" />
               <span>Admin</span>

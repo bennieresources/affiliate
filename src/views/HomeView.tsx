@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
+import { gsap } from 'gsap';
 import { 
   ArrowRight, 
   Layers, 
@@ -49,6 +50,7 @@ interface HomeViewProps {
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
+  const pageRef = useRef<HTMLDivElement>(null);
   let allGuides = adminDataService.getGuides();
   if (!allGuides || allGuides.length === 0) {
     allGuides = builtInGuides;
@@ -69,6 +71,18 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
   const netProfit = Math.max(0, calcRetail - totalCost - etsyFees);
   const netMarginPercent = Math.round((netProfit / calcRetail) * 100);
 
+  useLayoutEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const context = gsap.context(() => {
+      const sections = gsap.utils.toArray<HTMLElement>('[data-gsap-reveal]');
+      gsap.fromTo(sections,
+        { autoAlpha: 0, y: 22 },
+        { autoAlpha: 1, y: 0, duration: .72, stagger: .08, ease: 'power3.out', clearProps: 'transform' }
+      );
+    }, pageRef);
+    return () => context.revert();
+  }, []);
+
   const handleProgramClick = (prog: ProgramConfig) => {
     trackingService.trackProgramToProgram({
       fromProgram: 'home-bento',
@@ -79,7 +93,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-16 pb-24">
+    <div ref={pageRef} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-16 pb-24">
       <SeoHead
         title="Build Your Online Business With Tested Tools | Bennie Tay Resources"
         description="A practical eight-tool stack for researching demand, creating products, capturing leads, launching a store, and publishing your online business."
@@ -89,7 +103,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
       {/* =========================================================================
           1. ULTRA-PREMIUM BENTO HERO SECTION (Varied Spans 7 / 5)
           ========================================================================= */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      <section data-gsap-reveal className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         
         {/* Hero Left Bento Card (Col span 12 lg:col-span-7) */}
         <motion.div 
@@ -257,7 +271,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
       {/* =========================================================================
           2. FEATURED AFFILIATE PROGRAMS (Dedicated Landing Pages)
           ========================================================================= */}
-      <section className="space-y-6">
+      <section data-gsap-reveal className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-md mb-2 inline-block">
@@ -348,7 +362,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
         </div>
       </section>
 
-      <section id="launch-sprint" className="scroll-mt-24 rounded-3xl bg-slate-900 p-7 sm:p-10 text-white shadow-xl">
+      <section data-gsap-reveal id="launch-sprint" className="scroll-mt-24 rounded-3xl bg-slate-900 p-7 sm:p-10 text-white shadow-xl">
         <div className="max-w-3xl">
           <span className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-300">7-day first-sale sprint</span>
           <h2 className="mt-3 text-2xl sm:text-3xl font-black tracking-tight">One outcome per day. No bloated tool stack.</h2>
@@ -376,14 +390,14 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
       {/* =========================================================================
           3. FREE RESOURCES: THE GROWTH VAULT
           ========================================================================= */}
-      <section id="free-launch-kit" className="scroll-mt-24">
+      <section data-gsap-reveal id="free-launch-kit" className="scroll-mt-24">
         <LeadMagnetsSection />
       </section>
 
       {/* =========================================================================
           4. START HERE: CORE PATHWAYS (Magazine Bento Grid with Varied Spans)
           ========================================================================= */}
-      <section className="space-y-6">
+      <section data-gsap-reveal className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-md mb-2 inline-block">
@@ -502,7 +516,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
       {/* =========================================================================
           5. MAGAZINE EDITORIAL BENTO GRID (Varied Spans 8 / 4 + 3-Col Lower Row)
           ========================================================================= */}
-      <section className="space-y-6">
+      <section data-gsap-reveal className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <div className="text-xs font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 inline-block px-2.5 py-1 rounded-md mb-2">
@@ -648,7 +662,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
       {/* =========================================================================
           6. SERVICE MONETIZATION: BENNIETAY.COM DIGITAL MARKETING & WEB SERVICES
           ========================================================================= */}
-      <section>
+      <section data-gsap-reveal>
         <ServiceCTA context="pod" placement="homepage-service-cross-sell" />
       </section>
     </div>

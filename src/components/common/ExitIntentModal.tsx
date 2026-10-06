@@ -139,7 +139,7 @@ export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ onNavigate }) 
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="relative bg-white rounded-3xl overflow-hidden shadow-2xl w-full max-w-lg text-left border border-slate-200"
+            className="relative bg-[#f5f2eb] rounded-xl overflow-hidden shadow-2xl w-full max-w-lg text-left border border-slate-900"
             role="dialog"
             aria-modal="true"
             aria-labelledby="exit-intent-title"
@@ -153,11 +153,11 @@ export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ onNavigate }) 
 
             <div className="p-8 sm:p-10">
               <div className="w-12 h-12 bg-indigo-100 rounded-2xl flex items-center justify-center mb-6">
-                <Sparkles className="w-6 h-6 text-indigo-600" />
+                <Sparkles className="w-6 h-6 text-[#e05a43]" />
               </div>
               
               <h2 id="exit-intent-title" className="text-2xl sm:text-3xl font-black text-slate-900 mb-3 tracking-tight leading-tight">
-                Last Chance! Before you go...
+                Take the useful bit with you.
               </h2>
               <p className="text-slate-600 mb-6 text-sm sm:text-base">
                 Download the <strong>{magnetTitle}</strong>. {magnetDesc}
@@ -174,7 +174,7 @@ export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ onNavigate }) 
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="Enter your best email address"
-                        className="w-full pl-12 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none transition-all"
+                        className="w-full pl-12 pr-4 py-3.5 bg-white border border-slate-300 rounded-md text-sm focus:ring-2 focus:ring-[#e05a43] focus:outline-none transition-all"
                       />
                     </div>
                   </div>
@@ -184,7 +184,7 @@ export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ onNavigate }) 
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full flex items-center justify-center gap-2 py-3.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm transition-all shadow-md active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed"
+                    className="w-full flex items-center justify-center gap-2 py-3.5 px-4 bg-slate-900 hover:bg-[#e05a43] text-white rounded-md font-bold text-sm transition-all shadow-md active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed"
                   >
                     {isSubmitting ? (
                       <span className="flex items-center gap-2">
@@ -221,7 +221,7 @@ export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ onNavigate }) 
               )}
             </div>
             
-            <div className="bg-slate-50 border-t border-slate-100 p-4 sm:px-10 flex items-center justify-center gap-4 text-xs font-medium text-slate-500">
+            <div className="bg-[#e9e4d9] border-t border-slate-300 p-4 sm:px-10 flex items-center justify-center gap-4 text-xs font-medium text-slate-600">
               <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-emerald-500" /> Print on Demand</span>
               <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-emerald-500" /> Etsy SEO</span>
               <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-emerald-500" /> Web Tools</span>

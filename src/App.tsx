@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { gsap } from 'gsap';
 import { Header } from './components/layout/Header';
 import { AnnouncementBar } from './components/common/AnnouncementBar';
 import { ExitIntentModal } from './components/common/ExitIntentModal';
@@ -150,6 +151,10 @@ export default function App() {
     if (!currentPath.toLowerCase().startsWith('/admin')) {
       trackingService.trackPageView(currentPath);
     }
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const page = document.querySelector('[data-page-content]');
+      if (page) gsap.fromTo(page, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: .42, ease: 'power2.out', overwrite: true });
+    }
   }, [currentPath]);
 
   const navigate = (path: string) => {
@@ -272,7 +277,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex flex-col font-sans selection:bg-indigo-100 selection:text-indigo-900 relative">
+    <div className="min-h-screen bg-[#f5f2eb] text-slate-900 flex flex-col font-sans selection:bg-indigo-100 selection:text-indigo-900 relative">
       
       {/* Top Navigation (hidden in full admin mode for clean console aesthetic) */}
       {!isAdminRoute && <AnnouncementBar onNavigate={navigate} />}
@@ -295,6 +300,7 @@ export default function App() {
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             className="w-full h-full"
+            data-page-content
           >
             {renderCurrentView()}
           </motion.div>
