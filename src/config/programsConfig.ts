@@ -27,15 +27,15 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     secondaryCtaPath: '/print-on-demand/printify-tutorial',
     benefits: [
       {
-        title: 'Zero Upfront Inventory & Low Capital Risk',
-        description: 'Never buy boxes of inventory or guess sizes in advance. Products are only produced after your customer pays.',
+        title: 'On-demand production without finished-stock inventory',
+        description: 'Products are made after an order, so sellers can avoid pre-buying finished stock. Sampling and production costs still apply.',
         problem: 'Traditional manufacturing requires large minimum order quantities (MOQs) and risk of unsold stock.',
-        benefit: 'Items are printed on demand one unit at a time with zero storage fees.',
-        outcome: 'Launch 50 product designs with zero warehouse liability.',
+        benefit: 'Items can be produced one order at a time; provider availability and costs vary.',
+        outcome: 'Test a product concept without holding a warehouse of finished items.',
         icon: 'PackageCheck'
       },
       {
-        title: '1000+ Customizable Physical Catalog Items',
+        title: 'A broad range of customizable products',
         description: 'Access premium desk mats, heavy-blend hoodies, Bella+Canvas tees, ceramic mugs, canvas wall art, and phone cases.',
         problem: 'Single-source printers have narrow product lines and frequent out-of-stock colors.',
         benefit: 'Massive multi-category catalog across apparel, home accessories, and desk gear.',
@@ -249,24 +249,24 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     secondaryCtaPath: '/website-tools/essential-stack',
     benefits: [
       {
-        title: 'Full Customer Data & Email List Ownership',
-        description: 'Capture customer emails, phone numbers, and purchase histories to build automated repeat-purchase email funnels.',
+        title: 'More control over storefront and customer relationships',
+        description: 'An independent storefront can support direct customer engagement, subject to platform policies and privacy requirements.',
         problem: 'Marketplaces like Etsy hide buyer emails, preventing you from building direct long-term customer relationships.',
-        benefit: 'Complete ownership of your customer list and lifetime value (LTV).',
-        outcome: 'Generate 30%+ of monthly revenue through free automated email campaigns.',
+        benefit: 'Build customer relationships through channels you configure and manage.',
+        outcome: 'Develop a direct sales channel alongside other marketplaces and channels.',
         icon: 'Mail'
       },
       {
-        title: 'Zero Marketplace Algorithm Vulnerability',
+        title: 'Reduced reliance on marketplace discovery',
         description: 'You control 100% of your store layout, checkout flow, custom domain branding, and visual identity.',
         problem: 'Marketplace policy changes or search algorithm shifts can cut your traffic overnight.',
-        benefit: 'Sovereign brand infrastructure that you own and control completely.',
-        outcome: 'Build a durable, sellable ecommerce asset with enterprise-grade stability.',
+        benefit: 'More control over storefront presentation and sales experience; the platform still has policies and service dependencies.',
+        outcome: 'Add an independent storefront to a broader business and traffic strategy.',
         icon: 'ShieldCheck'
       },
       {
-        title: 'High-Converting World-Class Checkout (Shop Pay)',
-        description: 'Benefit from Shop Pay, the internet’s highest-converting 1-click mobile checkout engine.',
+        title: 'Shop Pay accelerated checkout option',
+        description: 'Eligible shoppers may use Shop Pay for a faster checkout experience. Availability and functionality depend on region and configuration.',
         problem: 'Clunky checkout experiences cause high mobile shopping cart abandonment.',
         benefit: 'Pre-saved payment details for over 100 million Shop Pay users worldwide.',
         outcome: 'Up to 50% higher mobile checkout completion rates.',

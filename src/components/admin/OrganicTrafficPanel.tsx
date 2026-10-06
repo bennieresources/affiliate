@@ -30,6 +30,7 @@ export function OrganicTrafficPanel() {
   useEffect(() => {let active=true; request('overview').then(d=>{if(active)setData(d);}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[]);
   const edit = (a:OrganicArticle) => {setEditor({...a});setReviewed(false);setSourceText(a.sources.map(s=>`${s.label} | ${s.url}`).join('\n'));};
   const articles:OrganicArticle[] = data?.articles || [];
+  const dailyCap = Math.max(1,Math.min(5,Number(data?.config?.maxPerDay)||2));
   const approved = articles.filter(a=>a.status==='approved');
   const live = articles.filter(a=>a.status==='published');
   const save = async (status:OrganicArticle['status']) => {
@@ -55,7 +56,7 @@ export function OrganicTrafficPanel() {
       <div className="flex flex-wrap gap-3">
         <button disabled={busy} className={buttonStyle} onClick={()=>act(()=>request('install',{}),data.config.installedAt ? 'Commercial content pack synced. New approved articles were added to the queue without changing existing articles.' : 'Starter pack activated. The first article is published and the remaining playbooks are scheduled.')}>{data.config.installedAt?'Sync commercial content pack':'Activate launch content pack'}</button>
         <button disabled={busy} className={buttonStyle} onClick={()=>act(()=>request('settings',{enabled:!data.config.enabled,siteUrl:data.config.siteUrl || 'https://resources.bennietay.com/'}),'Publishing setting saved.')}>{data.config.enabled?'Pause publishing':'Resume publishing'}</button>
-        <button disabled={busy} className={buttonStyle} onClick={()=>act(async()=>{const result=await request('run',{});if(result.publishing.state==='paused')throw new Error('Publishing is paused. Search data refreshed; resume publishing to release due articles.');},'Check completed. At most one due article publishes per UTC day; see the run log below.')}>Run publishing + search check</button>
+        <button disabled={busy} className={buttonStyle} onClick={()=>act(async()=>{const result=await request('run',{});if(result.publishing.state==='paused')throw new Error('Publishing is paused. Search data refreshed; resume publishing to release due articles.');},`Check completed. Up to ${dailyCap} due article${dailyCap===1?'':'s'} may publish per UTC day; see the run log below.`)}>Run publishing + search check</button>
         <button disabled={busy} className={buttonStyle} onClick={()=>edit(newArticle())}>New draft</button>
       </div>
       <p className="text-sm text-slate-500">No emails are sent by this engine. Social captions are drafts only. Only approved, due content is published. Pausing stops new publishing, not existing pages. Sync the content pack after deployments to add new commercial playbooks without overwriting your editorial work.</p>

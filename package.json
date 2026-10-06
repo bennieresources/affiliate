@@ -10,7 +10,8 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "start": "NODE_ENV=production node dist/server.cjs",
-    "test:affiliate-os": "tsx scripts/test-affiliate-os.ts"
+    "test:affiliate-os": "tsx scripts/test-affiliate-os.ts",
+    "test:organic-engine": "tsx scripts/test-organic-engine.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

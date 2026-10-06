@@ -44,7 +44,7 @@ export const AffiliateDisclosureNotice: React.FC<AffiliateDisclosureNoticeProps>
           Reader Disclosure & Affiliate Transparency
         </p>
         <p className="text-amber-900/90 leading-relaxed">
-          {siteConfig.disclaimer.short} We only recommend tools that we actively test and believe offer genuine utility for online business builders.
+          {siteConfig.disclaimer.short} Recommendations are provided for comparison and educational context. Please verify current features, eligibility, pricing and terms with each provider.
         </p>
         <div className="pt-1">
           <a

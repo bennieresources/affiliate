@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { google } from 'googleapis';
-import { installOrganicPack, publishDueArticles, saveOrganicArticle, publishedArticles, validateArticle, renderBody, renderOrganicPage, renderOrganicFeed } from '../server/organicEngine.ts';
+import { installOrganicPack, organicPublishingEnabled, publishDueArticles, saveOrganicArticle, publishedArticles, validateArticle, renderBody, renderOrganicPage, renderOrganicFeed } from '../server/organicEngine.ts';
 import { organicSeeds } from '../server/organicSeeds.ts';
 import { getLiveSearchConsoleData } from '../server/trafficEngine.ts';
 import { builtGuideRoutes } from '../server/seoRoutes.ts';
@@ -35,6 +35,11 @@ class Store {
   }
 }
 
+assert.equal(organicPublishingEnabled(undefined),true,'first install activates the launch pack');
+assert.equal(organicPublishingEnabled({}),false,'existing settings without an enabled flag fail closed');
+assert.equal(organicPublishingEnabled({enabled:true}),true,'active publishing stays active');
+assert.equal(organicPublishingEnabled({enabled:false}),false,'an operator pause survives content sync');
+
 const store = new Store();const db:any=store;const now=new Date('2026-09-01T04:00:00.000Z');
 assert.deepEqual(builtGuideRoutes([{slug:'published'},{slug:'unbuilt'},{slug:'../invalid'}],s=>s==='published'),['/published'],'Sitemap excludes unavailable legacy routes');
 await installOrganicPack(db,now);
@@ -48,6 +53,8 @@ assert.equal((await publishDueArticles(db,now)).state,'daily_limit');
 const next = new Date('2026-09-08T04:00:00.000Z');
 await store.doc('organic_config/settings').update({enabled:false});
 assert.equal((await publishDueArticles(db,next)).state,'paused');
+await installOrganicPack(db,next);
+assert.equal(store.records.get('organic_config/settings').enabled,false,'content sync does not reactivate paused publishing');
 await store.doc('organic_config/settings').update({enabled:true});
 await publishDueArticles(db,next);
 assert.equal((await publishedArticles(db)).length,3,'Configured maxPerDay allows the next two due articles to publish');

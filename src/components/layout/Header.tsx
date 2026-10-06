@@ -26,15 +26,11 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [
-    { label: 'Home', path: '/' },
-    { label: 'Print on Demand', path: '/print-on-demand', badge: 'Hub' },
-    { label: 'Tools', path: '/tools' },
-    { label: 'Services', path: '/services' },
-    { label: 'Ecommerce', path: '/ecommerce' },
-    { label: 'Creator Tools', path: '/creator-tools' },
-    { label: 'Website Tools', path: '/website-tools' },
+    { label: 'Start here', path: '/' },
+    { label: 'Print on demand', path: '/print-on-demand' },
+    { label: 'Tool reviews', path: '/tools' },
     { label: 'Guides', path: '/guides' },
-    { label: 'Playbooks', path: '/learn' },
+    { label: 'About', path: '/about' },
   ];
 
   const handleNav = (path: string) => {
@@ -91,11 +87,6 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
                   }`}
                 >
                   <span className="relative z-10">{link.label}</span>
-                  {link.badge && (
-                    <span className="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-indigo-100 text-indigo-800 rounded-md">
-                      {link.badge}
-                    </span>
-                  )}
                 </a>
               );
             })}
@@ -163,11 +154,6 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
                   >
                     <div className="flex items-center gap-3">
                       <span>{link.label}</span>
-                      {link.badge && (
-                        <span className="px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-indigo-100 text-indigo-800 rounded">
-                          {link.badge}
-                        </span>
-                      )}
                     </div>
                     <ChevronRight className="w-4 h-4 text-slate-400" />
                   </a>

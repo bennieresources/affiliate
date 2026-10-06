@@ -117,7 +117,7 @@ export const CategoryView: React.FC<CategoryViewProps> = ({ categoryId = 'all', 
   const currentInsight = getCategoryInsight();
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 space-y-10">
+    <div className="category-library-view max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 space-y-10">
       <SeoHead
         title={getPageTitle()}
         description={getPageDescription()}
@@ -153,7 +153,7 @@ export const CategoryView: React.FC<CategoryViewProps> = ({ categoryId = 'all', 
       {/* =========================================================================
           INTERACTIVE SEARCH & BENTO FILTER TOOLBAR
           ========================================================================= */}
-      <div className="p-5 sm:p-6 bg-white border border-slate-200/90 rounded-3xl shadow-2xs space-y-4">
+      <div className="category-filter-panel p-5 sm:p-6 bg-white border border-slate-200/90 rounded-3xl shadow-2xs space-y-4">
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
           
           {/* Category Pill Filters */}
@@ -253,7 +253,7 @@ export const CategoryView: React.FC<CategoryViewProps> = ({ categoryId = 'all', 
           <div className="space-y-6">
             
             {/* Top Bento Row: 8-col Lead Story + 4-col Strategic Insight */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="category-feature-layout grid grid-cols-1 lg:grid-cols-12 gap-6">
               
               {/* Lead Feature Story Card (Col span 12 lg:col-span-8) */}
               {leadGuide && (
@@ -263,7 +263,7 @@ export const CategoryView: React.FC<CategoryViewProps> = ({ categoryId = 'all', 
                     onNavigate(`/${leadGuide.slug}`);
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className="lg:col-span-8 p-8 bg-white border border-slate-200/90 rounded-3xl shadow-2xs hover:border-indigo-300 hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between group relative overflow-hidden"
+                  className="category-feature-story lg:col-span-8 p-8 bg-white border border-slate-200/90 rounded-3xl shadow-2xs hover:border-indigo-300 hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between group relative overflow-hidden"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-4">
@@ -311,7 +311,7 @@ export const CategoryView: React.FC<CategoryViewProps> = ({ categoryId = 'all', 
               {/* Strategic Takeaway / Insight Card (Col span 12 lg:col-span-4) */}
               <motion.div
                 whileHover={{ y: -5, scale: 1.01, transition: { duration: 0.2 } }}
-                className="lg:col-span-4 p-8 bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-3xl shadow-lg border border-slate-800 flex flex-col justify-between"
+                className="category-insight lg:col-span-4 p-8 bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-3xl shadow-lg border border-slate-800 flex flex-col justify-between"
               >
                 <div>
                   <div className="w-10 h-10 rounded-2xl bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 flex items-center justify-center mb-4">
@@ -329,7 +329,7 @@ export const CategoryView: React.FC<CategoryViewProps> = ({ categoryId = 'all', 
                 </div>
 
                 <div className="pt-5 mt-5 border-t border-slate-800 flex items-center justify-between text-xs text-indigo-300 font-semibold">
-                  <span>Tested in Real Shops</span>
+                  <span>Practical planning note</span>
                   <div className="w-6 h-6 rounded-full bg-slate-800 text-indigo-300 flex items-center justify-center">
                     <Check className="w-3.5 h-3.5" />
                   </div>
@@ -340,7 +340,7 @@ export const CategoryView: React.FC<CategoryViewProps> = ({ categoryId = 'all', 
 
             {/* Secondary Bento Grid (3-Column Varied Cards with Motion) */}
             {secondaryGuides.length > 0 && (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="category-guide-list grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {secondaryGuides.map((guide) => (
                   <motion.div
                     key={guide.id}
@@ -349,7 +349,7 @@ export const CategoryView: React.FC<CategoryViewProps> = ({ categoryId = 'all', 
                       onNavigate(`/${guide.slug}`);
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
-                    className="p-7 bg-white border border-slate-200/90 rounded-3xl shadow-2xs hover:border-slate-300 hover:shadow-lg transition-all cursor-pointer flex flex-col justify-between group"
+                    className="category-guide-row p-7 bg-white border border-slate-200/90 rounded-3xl shadow-2xs hover:border-slate-300 hover:shadow-lg transition-all cursor-pointer flex flex-col justify-between group"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-3">

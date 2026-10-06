@@ -9,6 +9,10 @@ export const organicSettings = (db: Firestore) => db.collection('organic_config'
 export const articlesRef = (db: Firestore) => db.collection('organic_articles');
 export const validSlug = (slug: unknown): slug is string => typeof slug === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length <= 100;
 export const escape = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+// Only default to active during first-time installation. Existing operator
+// choices (especially an explicit pause) must survive routine cron syncs.
+export const organicPublishingEnabled = (settings: { enabled?: unknown } | undefined) =>
+  settings === undefined ? true : settings.enabled === true;
 
 /**
  * Submit newly published URLs to IndexNow when the owner has configured a key.
@@ -68,7 +72,14 @@ export async function installOrganicPack(db: Firestore, now = new Date()) {
       tx.create(articlesRef(db).doc(seed.slug), article);
       added += 1;
     });
-    tx.set(organicSettings(db), { enabled: true, installedAt: settings.data()?.installedAt || now.toISOString(), siteUrl: `${ORGANIC_ORIGIN}/`, maxPerDay: settings.data()?.maxPerDay || 2 }, {merge:true});
+    const currentSettings = settings.data();
+    const configuredMax = Number(currentSettings?.maxPerDay);
+    tx.set(organicSettings(db), {
+      enabled: organicPublishingEnabled(currentSettings),
+      installedAt: currentSettings?.installedAt || now.toISOString(),
+      siteUrl: currentSettings?.siteUrl || `${ORGANIC_ORIGIN}/`,
+      maxPerDay: Number.isFinite(configuredMax) && configuredMax > 0 ? configuredMax : 2
+    }, {merge:true});
     return { installed: added > 0, added, message: added ? `${added} new educational articles added to the publishing queue.` : 'Already installed; existing work was preserved.' };
   });
 }

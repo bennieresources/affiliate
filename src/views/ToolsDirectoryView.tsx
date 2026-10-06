@@ -76,7 +76,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc]">
+    <div className="tools-directory-view min-h-screen">
       <SeoHead
         title="Recommended Creator & Ecommerce Tools Stack (2026) | Bennie Tay"
         description="The eight-tool launch stack for Etsy research, product fulfilment, storefronts, lead capture, hosting, and SEO."
@@ -86,7 +86,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
       <AffiliateDisclosureNotice />
 
       {/* Directory Hero */}
-      <section className="py-12 sm:py-16 bg-white border-b border-slate-200">
+      <section className="tools-directory-hero py-12 sm:py-16 bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 text-center max-w-3xl">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">
             <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
@@ -133,14 +133,14 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
         </div>
       </section>
 
-      <section className="py-10 sm:py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="tools-stack-section py-10 sm:py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="rounded-3xl bg-slate-900 p-7 sm:p-9 text-white">
           <span className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-300">Start with the 8-tool stack</span>
           <h2 className="mt-3 text-2xl sm:text-3xl font-black tracking-tight">Choose the next action, not another subscription.</h2>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300">These recommendations are organised by launch task. Use one or two that solve today’s bottleneck, then return to your numbers before expanding the stack.</p>
-          <div className="mt-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="tools-stack-list mt-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {orderedLaunchStack.map(([slug, name, description]) => (
-              <a key={slug} href={getEffectiveToolUrl(slug, { placement: 'tools-stack', campaign: 'seven-day-launch' })} className="rounded-2xl border border-slate-700 bg-slate-800/70 p-4 hover:bg-slate-800 hover:border-indigo-400 transition-colors">
+              <a key={slug} href={getEffectiveToolUrl(slug, { placement: 'tools-stack', campaign: 'field-guide' })} className="tools-stack-row rounded-2xl border border-slate-700 bg-slate-800/70 p-4 hover:bg-slate-800 hover:border-indigo-400 transition-colors">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="font-bold text-white">{name}</h3>
                   <ArrowRight className="w-4 h-4 text-indigo-300" />
@@ -153,8 +153,8 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
       </section>
 
       {/* Directory Grid */}
-      <section className="py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+      <section className="tools-directory-listing py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        <div className="tools-program-list">
           {filteredPrograms.map((prog, index) => {
 
             return (
@@ -163,62 +163,27 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, delay: index * 0.05 }}
-                className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-7 shadow-xs hover:shadow-lg transition-all flex flex-col justify-between space-y-6 group"
+                className="tools-program-row group"
               >
-                <div className="space-y-4">
-                  {/* Top Row: Icon, Category & Badge */}
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="w-12 h-12 rounded-2xl bg-indigo-600 text-white font-black text-lg flex items-center justify-center shadow-xs">
-                      {prog.name.charAt(0)}
-                    </div>
-                    <div className="text-right">
-                      <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
-                        {prog.category}
-                      </span>
-                      {prog.badge && (
-                        <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full inline-block mt-0.5">
-                          {prog.badge}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Title & Tagline */}
-                  <div>
-                    <h3 className="text-xl font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">
-                      {prog.name}
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
-                      {prog.tagline}
-                    </p>
-                  </div>
-
-                  {/* Best For Box */}
-                  <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 text-xs text-slate-700 space-y-1">
-                    <span className="font-bold text-slate-900 block">Best For:</span>
-                    <p className="leading-relaxed text-slate-600">{prog.bestFor}</p>
-                  </div>
-
-                  {/* Quick Feature Checkmarks */}
-                  <div className="space-y-1.5 pt-1 text-xs text-slate-700">
-                    {prog.benefits.slice(0, 2).map((b, i) => (
-                      <div key={i} className="flex items-center gap-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                        <span className="line-clamp-1">{b.title}</span>
-                      </div>
-                    ))}
-                  </div>
+                <div className="tools-program-summary">
+                  <span className="tools-program-category">{prog.category}{prog.badge ? ` · ${prog.badge}` : ''}</span>
+                  <h3>{prog.name}</h3>
+                  <p className="tools-program-tagline">{prog.tagline}</p>
                 </div>
-
-                {/* Bottom Actions: View Program Landing Page vs Visit Link */}
-                <div className="pt-4 border-t border-slate-100 space-y-2">
+                <p className="tools-program-best"><strong>Useful for</strong> {prog.bestFor}</p>
+                <ul className="tools-program-benefits">
+                  {prog.benefits.slice(0, 2).map((benefit, i) => <li key={i}>{benefit.title}</li>)}
+                </ul>
+                <div className="tools-program-actions">
                   <button
                     onClick={() => handleProgramNavigate(prog)}
-                    className="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    className="tools-review-link"
                   >
-                    <span>Read Full Guide</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <span>Read the guide</span><ArrowRight className="w-3.5 h-3.5" />
                   </button>
+                  <a href={getEffectiveToolUrl(prog.slug, { placement: 'tools-directory-row', campaign: 'field-guide' })}>
+                    Visit {prog.name}<ExternalLink className="w-3.5 h-3.5" />
+                  </a>
                 </div>
               </motion.div>
             );

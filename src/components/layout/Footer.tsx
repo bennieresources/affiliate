@@ -19,7 +19,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2 text-slate-300">
             <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-            <span>Independent educational resources & business experiment logs by Bennie Tay.</span>
+            <span>Independent educational resources for practical online business building.</span>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="text-slate-400">Need help building your business website?</span>
@@ -52,7 +52,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             </div>
             
             <p className="text-xs text-slate-400 leading-relaxed max-w-sm">
-              Practical guides, tutorials and real experiments for building online businesses, print-on-demand stores, Etsy workflows, and creator tools.
+              Practical guides and tutorials for building online businesses, print-on-demand stores, Etsy workflows, and creator tools.
             </p>
 
             <div className="pt-2 text-xs text-slate-400 flex items-center gap-2">
@@ -193,7 +193,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
             <p className="leading-relaxed">
               <span className="font-semibold text-slate-300">Affiliate Disclaimer:</span> {siteConfig.disclaimer.short}{' '}
-              All recommendations reflect personal testing and editorial judgment. Read our{' '}
+              Recommendations are provided for comparison and editorial context. Features, availability, terms and pricing can change; verify details with each provider. Read our{' '}
               <button
                 onClick={() => handleNav('/affiliate-disclosure')}
                 className="text-slate-300 underline hover:text-white"
