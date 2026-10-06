@@ -7,31 +7,20 @@ import {
   ShoppingBag, 
   Globe, 
   Sparkles, 
-  BookOpen, 
   Clock, 
   Calculator,
   ArrowUpRight,
-  Palette,
-  ExternalLink,
-  Zap,
   Check,
-  TrendingUp,
-  Tag,
   ShieldCheck,
-  Award,
   Lightbulb,
-  CheckCircle2,
   ChevronRight
 } from 'lucide-react';
 import { SeoHead } from '../components/common/SeoHead';
 import { adminDataService } from '../services/adminDataService';
 import { allGuides as builtInGuides } from '../data/guidesData';
 import { siteConfig } from '../config/siteConfig';
-import { getAllPrograms } from '../services/programService';
 import { LeadMagnetsSection } from '../components/common/LeadMagnetsSection';
 import { ServiceCTA } from '../components/common/ServiceCTA';
-import { ProgramConfig } from '../types';
-import { trackingService } from '../services/trackingService';
 import { getEffectiveToolUrl } from '../config/affiliateConfig';
 
 const launchPartnerCards = [
@@ -59,8 +48,6 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
   const secondaryGuides = allGuides.filter((g) => g.id !== featuredGuide.id);
   const leadEditorialGuide = secondaryGuides[0] || featuredGuide;
   const remainingGuides = secondaryGuides.slice(1, 6);
-  const programs = Object.values(getAllPrograms());
-
   // Interactive Quick Margin Estimator state in the Hero section
   const [calcRetail, setCalcRetail] = useState<number>(38);
   const [calcBaseCost, setCalcBaseCost] = useState<number>(14.5);
@@ -83,15 +70,6 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
     return () => context.revert();
   }, []);
 
-  const handleProgramClick = (prog: ProgramConfig) => {
-    trackingService.trackProgramToProgram({
-      fromProgram: 'home-bento',
-      toProgram: prog.slug,
-      ctaPosition: 'home-featured-programs-grid',
-    });
-    onNavigate(`/${prog.slug}`);
-  };
-
   return (
     <div ref={pageRef} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-16 pb-24">
       <SeoHead
@@ -100,38 +78,31 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
         canonicalPath="/"
       />
 
-      {/* =========================================================================
-          1. ULTRA-PREMIUM BENTO HERO SECTION (Varied Spans 7 / 5)
-          ========================================================================= */}
-      <section data-gsap-reveal className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      {/* Editorial hero: one clear promise and a useful interactive pricing tool. */}
+      <section data-gsap-reveal className="home-hero grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         
-        {/* Hero Left Bento Card (Col span 12 lg:col-span-7) */}
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           whileHover={{ y: -4, transition: { duration: 0.25, ease: 'easeOut' } }}
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="lg:col-span-7 bg-white rounded-3xl border border-slate-200/90 p-8 sm:p-12 shadow-2xs hover:shadow-xl hover:border-slate-300 flex flex-col justify-between relative overflow-hidden group transition-all"
+          className="home-hero-copy lg:col-span-7 bg-transparent rounded-none border-0 p-0 sm:py-10 sm:pr-12 shadow-none flex flex-col justify-between relative overflow-hidden group"
         >
-          {/* Ambient Glows */}
-          <div className="absolute -right-20 -bottom-20 w-80 h-80 bg-indigo-50/70 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute top-0 right-0 w-48 h-48 bg-purple-50/50 rounded-full blur-2xl pointer-events-none" />
-
           <div className="space-y-6 relative z-10">
             <motion.div 
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: 0.1, duration: 0.4 }}
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-100/90"
+              className="hero-kicker inline-flex items-center gap-2 text-xs font-bold text-slate-900"
             >
               <Sparkles className="w-3.5 h-3.5 text-indigo-600 animate-pulse" />
               <span>Tested Practical Workflows & Software</span>
             </motion.div>
 
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-[1.12]">
-              Launch Your First Online Business With the{' '}
+              Start an Online Business{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 via-indigo-700 to-purple-600">
-                Right Tools
+                With a Clear Plan
               </span>
             </h1>
 
@@ -170,17 +141,13 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
           </div>
         </motion.div>
 
-        {/* Hero Right Bento Card: Interactive POD Margin Estimator (Col span 12 lg:col-span-5) */}
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           whileHover={{ y: -4, transition: { duration: 0.25, ease: 'easeOut' } }}
           transition={{ duration: 0.5, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-          className="lg:col-span-5 bg-slate-900 text-white rounded-3xl border border-slate-800 p-8 flex flex-col justify-between shadow-2xs hover:shadow-2xl hover:border-slate-700 relative overflow-hidden transition-all"
+          className="home-hero-calculator lg:col-span-5 bg-[#e9e4d9] text-slate-900 rounded-none border-0 p-8 sm:p-10 flex flex-col justify-between shadow-none relative overflow-hidden"
         >
-          {/* Ambient Glows */}
-          <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-
           <div className="space-y-5 relative z-10">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -294,69 +261,18 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
           </button>
         </div>
 
-        {/* 6 Core Programs Grid (3 Columns) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {programs.map((prog, index) => {
-            return (
-              <motion.div
-                key={prog.slug}
-                whileHover={{ y: -4 }}
-                transition={{ duration: 0.2 }}
-                onClick={() => handleProgramClick(prog)}
-                className="bg-white border border-slate-200 rounded-3xl p-6 shadow-2xs hover:shadow-lg hover:border-indigo-200 transition-all flex flex-col justify-between space-y-5 cursor-pointer group"
-              >
-                <div className="space-y-3.5">
-                  <div className="flex items-center justify-between">
-                    <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white font-black text-lg flex items-center justify-center shadow-xs">
-                      {prog.name.charAt(0)}
-                    </div>
-                    <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-                      {prog.category}
-                    </span>
-                  </div>
-
-                  <div>
-                    <h3 className="text-lg font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">
-                      {prog.name}
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-600 mt-1 line-clamp-2 leading-relaxed">
-                      {prog.tagline}
-                    </p>
-                  </div>
-
-                  <div className="space-y-1.5 text-xs text-slate-700">
-                    {prog.benefits.slice(0, 2).map((b, i) => (
-                      <div key={i} className="flex items-center gap-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                        <span className="line-clamp-1">{b.title}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-indigo-600">
-                  <span>Read Full Guide</span>
-                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-                </div>
-              </motion.div>
-            );
-          })}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
-          {launchPartnerCards.map((partner) => (
+        <div className="tool-lineup">
+          {launchPartnerCards.map((partner, index) => (
             <a
               key={partner.slug}
               href={getEffectiveToolUrl(partner.slug, { placement: 'home-eight-tool-stack', campaign: 'seven-day-launch' })}
-              className="group rounded-2xl border border-slate-200 bg-slate-50/70 p-5 hover:bg-white hover:border-indigo-300 hover:shadow-md transition-all"
+              className="group transition-colors"
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700">{partner.lane}</span>
-                <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600" />
-              </div>
-              <h3 className="mt-2 text-base font-black text-slate-900">{partner.name}</h3>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600">{partner.promise}</p>
-              <span className="mt-4 inline-flex text-xs font-bold text-indigo-600">See the recommended next step →</span>
+              <span className="tool-lineup-index">{String(index + 1).padStart(2, '0')}</span>
+              <span className="tool-lineup-lane">{partner.lane}</span>
+              <span className="tool-lineup-name">{partner.name}</span>
+              <span className="tool-lineup-action">Explore <ArrowUpRight className="inline w-3.5 h-3.5" /></span>
+              <span className="tool-lineup-promise">{partner.promise}</span>
             </a>
           ))}
         </div>
@@ -412,19 +328,18 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
           </p>
         </div>
 
-        {/* 12-Column Varied Spans: 6 + 3 + 3 Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+        <div className="home-pathway-grid grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-0">
           
           {/* Bento Card 1: Primary Featured Hub (Col span 12 md:col-span-6) */}
           <motion.div 
             id="start-here-pod"
             whileHover={{ y: -5, scale: 1.01, transition: { duration: 0.2 } }}
             onClick={() => onNavigate('/print-on-demand')}
-            className="md:col-span-6 group p-8 bg-gradient-to-br from-white to-indigo-50/40 rounded-3xl border border-indigo-100 shadow-2xs hover:border-indigo-300 hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between relative overflow-hidden"
+            className="md:col-span-1 group p-6 bg-transparent rounded-none border-0 border-t border-slate-300 shadow-none hover:border-indigo-300 transition-colors cursor-pointer flex flex-col justify-between relative overflow-hidden"
           >
             <div>
               <div className="flex items-center justify-between mb-5">
-                <div className="w-13 h-13 rounded-2xl bg-indigo-600 text-white flex items-center justify-center group-hover:scale-110 transition-transform shadow-md shadow-indigo-600/20">
+                <div className="home-pathway-icon flex items-center justify-center">
                   <Layers className="w-6 h-6" />
                 </div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-100/80 border border-indigo-200 px-3 py-1 rounded-full">
@@ -440,11 +355,11 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
               </p>
 
               <div className="mt-5 grid grid-cols-2 gap-2 text-xs">
-                <div className="p-2.5 rounded-xl bg-white/80 border border-slate-200/80 font-medium text-slate-700 flex items-center gap-1.5">
+                <div className="p-2.5 border-t border-slate-300 font-medium text-slate-700 flex items-center gap-1.5">
                   <Check className="w-3.5 h-3.5 text-emerald-600" />
                   <span>Zero Inventory Risk</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-white/80 border border-slate-200/80 font-medium text-slate-700 flex items-center gap-1.5">
+                <div className="p-2.5 border-t border-slate-300 font-medium text-slate-700 flex items-center gap-1.5">
                   <Check className="w-3.5 h-3.5 text-emerald-600" />
                   <span>Direct Etsy Sync</span>
                 </div>
@@ -462,10 +377,10 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
             id="start-here-ecommerce"
             whileHover={{ y: -5, scale: 1.01, transition: { duration: 0.2 } }}
             onClick={() => onNavigate('/ecommerce')}
-            className="md:col-span-6 lg:col-span-3 group p-7 bg-white rounded-3xl border border-slate-200/90 shadow-2xs hover:border-emerald-300 hover:shadow-lg transition-all cursor-pointer flex flex-col justify-between"
+            className="md:col-span-1 group p-6 bg-transparent rounded-none border-0 border-t border-slate-300 shadow-none hover:border-emerald-500 transition-colors cursor-pointer flex flex-col justify-between"
           >
             <div>
-              <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-100 text-emerald-700 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform shadow-2xs">
+              <div className="home-pathway-icon flex items-center justify-center">
                 <ShoppingBag className="w-6 h-6" />
               </div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full inline-block mb-2">
@@ -489,10 +404,10 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
             id="start-here-website"
             whileHover={{ y: -5, scale: 1.01, transition: { duration: 0.2 } }}
             onClick={() => onNavigate('/website-tools')}
-            className="md:col-span-12 lg:col-span-3 group p-7 bg-white rounded-3xl border border-slate-200/90 shadow-2xs hover:border-blue-300 hover:shadow-lg transition-all cursor-pointer flex flex-col justify-between"
+            className="md:col-span-1 group p-6 bg-transparent rounded-none border-0 border-t border-slate-300 shadow-none hover:border-blue-500 transition-colors cursor-pointer flex flex-col justify-between"
           >
             <div>
-              <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 text-blue-700 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform shadow-2xs">
+              <div className="home-pathway-icon flex items-center justify-center">
                 <Globe className="w-6 h-6" />
               </div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-blue-800 bg-blue-50 px-2.5 py-0.5 rounded-full inline-block mb-2">
@@ -547,7 +462,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
             <motion.div
               whileHover={{ y: -5, scale: 1.01, transition: { duration: 0.2 } }}
               onClick={() => onNavigate(`/${leadEditorialGuide.slug}`)}
-              className="lg:col-span-8 p-8 bg-white border border-slate-200/90 rounded-3xl shadow-2xs hover:border-indigo-300 hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between group"
+              className="home-editorial-feature lg:col-span-8 p-8 bg-transparent border-0 rounded-none shadow-none transition-colors cursor-pointer flex flex-col justify-between group"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-4">
@@ -593,7 +508,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
           {/* Strategic Takeaway / Quote Bento Card (Col span 12 lg:col-span-4) */}
           <motion.div
             whileHover={{ y: -5, scale: 1.01, transition: { duration: 0.2 } }}
-            className="lg:col-span-4 p-8 bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-3xl shadow-lg border border-slate-800 flex flex-col justify-between"
+            className="home-editorial-principle lg:col-span-4 p-8 bg-slate-900 text-white rounded-none shadow-none border-0 flex flex-col justify-between"
           >
             <div>
               <div className="w-10 h-10 rounded-2xl bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 flex items-center justify-center mb-4">
@@ -629,7 +544,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
               key={guide.id}
               whileHover={{ y: -5, scale: 1.01, transition: { duration: 0.2 } }}
               onClick={() => onNavigate(`/${guide.slug}`)}
-              className="p-6 bg-white border border-slate-200/90 rounded-3xl shadow-2xs hover:border-slate-300 hover:shadow-lg transition-all cursor-pointer flex flex-col justify-between group"
+              className="home-guide-row p-6 bg-transparent border-0 rounded-none shadow-none transition-colors cursor-pointer flex flex-col justify-between group"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">

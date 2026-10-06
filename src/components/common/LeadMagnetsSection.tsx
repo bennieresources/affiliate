@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Download, FileText, X, CheckCircle2, ChevronRight, BookOpen, Layers } from 'lucide-react';
+import { FileText, X, CheckCircle2, ChevronRight, BookOpen, Layers } from 'lucide-react';
 import { adminDataService } from '../../services/adminDataService';
 import { LeadMagnetCTA } from './LeadMagnetCTA';
 
@@ -26,48 +26,44 @@ export const LeadMagnetsSection: React.FC = () => {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="lead-magnet-list border-b border-slate-300">
         {magnets.map((magnet, idx) => (
           <motion.div
             key={`${magnet.id}-${idx}`}
-            whileHover={{ y: -5 }}
             onClick={() => setSelectedMagnet(magnet)}
-            className="group bg-white border border-slate-200 rounded-3xl p-6 shadow-sm hover:shadow-xl hover:border-indigo-300 transition-all cursor-pointer flex flex-col justify-between"
+            className="lead-magnet-row group grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-8 items-start border-t border-slate-300 py-6 cursor-pointer transition-colors"
           >
-            <div>
-              <div className="flex justify-between items-start mb-4">
-                <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+            <div className="md:col-span-1 flex items-center gap-3">
+                <span className="font-mono text-xs font-bold text-[#b84231]">{String(idx + 1).padStart(2, '0')}</span>
+                <div className="text-[#b84231]">
                   {idx % 2 === 0 ? <FileText className="w-6 h-6" /> : <Layers className="w-6 h-6" />}
                 </div>
-                {magnet.badge && (
-                  <span className="text-[10px] font-bold uppercase bg-amber-50 text-amber-700 px-2.5 py-1 rounded-full border border-amber-200">
-                    {magnet.badge}
-                  </span>
-                )}
-              </div>
+            </div>
+            <div className="md:col-span-5">
+              {magnet.badge && <span className="text-[10px] font-bold uppercase tracking-wider text-[#8b4b14]">{magnet.badge}</span>}
               <h3 className="text-lg font-black text-slate-900 mb-2 leading-tight group-hover:text-indigo-600 transition-colors">
                 {magnet.title}
               </h3>
               <p className="text-sm text-slate-600 line-clamp-3">
                 {magnet.description}
               </p>
-              
-              <ul className="mt-4 space-y-2">
+            </div>
+            <div className="md:col-span-4">
+              <ul className="space-y-2">
                 {magnet.features?.slice(0, 3).map((f, i) => (
                   <li key={i} className="flex items-start gap-2 text-xs text-slate-600">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />
                     <span>{f}</span>
                   </li>
                 ))}
               </ul>
             </div>
-            
-            <div className="mt-6 pt-5 border-t border-slate-100 flex items-center justify-between">
-              <div className="flex items-center gap-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+            <div className="md:col-span-2 flex md:flex-col md:items-end md:text-right md:justify-between gap-3">
+              <div className="flex items-center gap-2 text-[10px] font-bold text-slate-600 uppercase tracking-wider">
                 <BookOpen className="w-3.5 h-3.5" />
                 <span>{magnet.format}</span>
               </div>
-              <div className="text-xs font-bold text-indigo-600 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+              <div className="text-xs font-bold text-[#b84231] flex items-center gap-1">
                 <span>Download</span>
                 <ChevronRight className="w-4 h-4" />
               </div>
