@@ -45,6 +45,8 @@ export const allGuides: GuideArticle[] = [
     updatedDate: '2026-02-12',
     readTimeMinutes: 11,
     featured: false,
+    coverImage: '/og-printify.png',
+    coverAlt: 'Printify print-on-demand platform preview',
     author: {
       name: 'Bennie Tay',
       role: 'Online Business Experimenter',
@@ -74,6 +76,8 @@ export const allGuides: GuideArticle[] = [
     updatedDate: '2026-02-14',
     readTimeMinutes: 10,
     featured: false,
+    coverImage: '/images/editorial/field-guide-worktable.jpg',
+    coverAlt: 'A creator worktable used for planning a print-on-demand product workflow',
     author: {
       name: 'Bennie Tay',
       role: 'Online Business Experimenter',
@@ -102,6 +106,8 @@ export const allGuides: GuideArticle[] = [
     updatedDate: '2026-02-16',
     readTimeMinutes: 12,
     featured: false,
+    coverImage: '/images/editorial/field-guide-hero.jpg',
+    coverAlt: 'A practical ecommerce planning workspace for Etsy and print-on-demand operations',
     author: {
       name: 'Bennie Tay',
       role: 'Online Business Experimenter',
@@ -131,6 +137,8 @@ export const allGuides: GuideArticle[] = [
     updatedDate: '2026-02-17',
     readTimeMinutes: 9,
     featured: false,
+    coverImage: '/images/editorial/field-guide-worktable.jpg',
+    coverAlt: 'A design workspace for preparing print-ready product artwork',
     author: {
       name: 'Bennie Tay',
       role: 'Online Business Experimenter',
@@ -158,6 +166,8 @@ export const allGuides: GuideArticle[] = [
     updatedDate: '2026-02-18',
     readTimeMinutes: 10,
     featured: false,
+    coverImage: '/og-printful.png',
+    coverAlt: 'Print-on-demand products and fulfilment platform preview',
     author: {
       name: 'Bennie Tay',
       role: 'Online Business Experimenter',
@@ -186,6 +196,8 @@ export const allGuides: GuideArticle[] = [
     updatedDate: '2026-02-15',
     readTimeMinutes: 8,
     featured: false,
+    coverImage: '/og-shopify.png',
+    coverAlt: 'Ecommerce storefront and pricing strategy preview',
     author: {
       name: 'Bennie Tay',
       role: 'Online Business Experimenter',
@@ -212,6 +224,8 @@ export const allGuides: GuideArticle[] = [
     updatedDate: '2026-02-16',
     readTimeMinutes: 7,
     featured: false,
+    coverImage: '/images/editorial/field-guide-worktable.jpg',
+    coverAlt: 'A creator desk with tools used for design and product planning',
     author: {
       name: 'Bennie Tay',
       role: 'Online Business Experimenter',
@@ -237,6 +251,8 @@ export const allGuides: GuideArticle[] = [
     updatedDate: '2026-02-17',
     readTimeMinutes: 6,
     featured: false,
+    coverImage: '/og-bluehost.png',
+    coverAlt: 'Website hosting and online business infrastructure preview',
     author: {
       name: 'Bennie Tay',
       role: 'Online Business Experimenter',
