@@ -617,7 +617,7 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20">
+    <div className="article-reading-view max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20">
       <SeoHead
         title={guide.seoTitle}
         description={guide.metaDescription}
@@ -665,6 +665,16 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
           <span>Updated: {guide.updatedDate}</span>
         </div>
 
+        {guide.coverImage && (
+          <figure className="article-hero-media">
+            <img
+              src={guide.coverImage}
+              alt={guide.coverAlt || guide.title}
+              fetchPriority="high"
+            />
+          </figure>
+        )}
+
         {/* Affiliate disclosure banner */}
         <AffiliateDisclosureNotice onNavigate={onNavigate} compact />
       </header>
@@ -707,17 +717,27 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
                   onNavigate(`/${rel.slug}`);
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="p-4 bg-white border border-slate-200 rounded-xl hover:border-slate-300 hover:shadow-xs transition-all cursor-pointer group"
+                className="related-guide-row cursor-pointer group"
               >
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block mb-1">
-                  {rel.category.replace('-', ' ')}
-                </span>
-                <h4 className="text-sm font-bold text-slate-900 group-hover:text-emerald-700 transition-colors line-clamp-2">
-                  {rel.title}
-                </h4>
-                <span className="text-xs text-emerald-700 font-semibold mt-3 inline-flex items-center gap-1">
-                  <span>Read</span> <ChevronRight className="w-3 h-3" />
-                </span>
+                {rel.coverImage && (
+                  <img
+                    className="related-guide-thumb"
+                    src={rel.coverImage}
+                    alt=""
+                    loading="lazy"
+                  />
+                )}
+                <div>
+                  <span className="related-guide-meta">
+                    {rel.category.replace('-', ' ')}
+                  </span>
+                  <h4 className="text-sm font-bold text-slate-900 transition-colors line-clamp-2">
+                    {rel.title}
+                  </h4>
+                  <span className="related-guide-link">
+                    <span>Read</span> <ChevronRight className="w-3 h-3" />
+                  </span>
+                </div>
               </div>
             ))}
           </div>
