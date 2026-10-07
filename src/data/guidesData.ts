@@ -13,6 +13,8 @@ export const allGuides: GuideArticle[] = [
     updatedDate: '2026-02-18',
     readTimeMinutes: 14,
     featured: true,
+    coverImage: '/images/editorial/field-guide-hero.jpg',
+    coverAlt: 'A practical online business planning workspace with product notes and a laptop',
     author: {
       name: 'Bennie Tay',
       role: 'Online Business Experimenter',
