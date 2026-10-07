@@ -75,7 +75,7 @@ export const ServiceCTA: React.FC<ServiceCTAProps> = ({
 
   return (
     <div className={`my-8 ${className}`}>
-      <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white rounded-3xl p-6 sm:p-8 lg:p-10 shadow-xl relative overflow-hidden">
+      <div className="service-cta-card bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white rounded-3xl p-6 sm:p-8 lg:p-10 shadow-xl relative overflow-hidden">
         
         {/* Subtle Ambient Background */}
         <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
