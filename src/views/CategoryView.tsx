@@ -265,7 +265,16 @@ export const CategoryView: React.FC<CategoryViewProps> = ({ categoryId = 'all', 
                   }}
                   className="category-feature-story lg:col-span-8 p-8 bg-white border border-slate-200/90 rounded-3xl shadow-2xs hover:border-indigo-300 hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between group relative overflow-hidden"
                 >
-                  <div>
+                  {leadGuide.coverImage && (
+                    <figure className="category-feature-media">
+                      <img
+                        src={leadGuide.coverImage}
+                        alt={leadGuide.coverAlt || leadGuide.title}
+                        loading="eager"
+                      />
+                    </figure>
+                  )}
+                  <div className="category-feature-copy">
                     <div className="flex items-center justify-between gap-2 mb-4">
                       <div className="flex items-center gap-2">
                         <span className="text-[10px] font-bold uppercase tracking-wider px-3 py-1 bg-indigo-50 text-indigo-700 rounded-full border border-indigo-100 font-mono">
@@ -351,7 +360,16 @@ export const CategoryView: React.FC<CategoryViewProps> = ({ categoryId = 'all', 
                     }}
                     className="category-guide-row p-7 bg-white border border-slate-200/90 rounded-3xl shadow-2xs hover:border-slate-300 hover:shadow-lg transition-all cursor-pointer flex flex-col justify-between group"
                   >
-                    <div>
+                    {guide.coverImage && (
+                      <figure className="category-guide-media">
+                        <img
+                          src={guide.coverImage}
+                          alt={guide.coverAlt || guide.title}
+                          loading="lazy"
+                        />
+                      </figure>
+                    )}
+                    <div className="category-guide-copy">
                       <div className="flex items-center justify-between gap-2 mb-3">
                         <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 bg-slate-100 text-slate-700 rounded-full font-mono">
                           {guide.category.replace('-', ' ')}

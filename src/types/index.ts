@@ -152,6 +152,8 @@ export interface GuideArticle {
   updatedDate: string;
   readTimeMinutes: number;
   featured?: boolean;
+  coverImage?: string;
+  coverAlt?: string;
   author: {
     name: string;
     role: string;
