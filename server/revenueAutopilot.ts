@@ -15,6 +15,11 @@ export const REVENUE_PRODUCT = {
   priceCents: 7900,
 } as const;
 export const REVENUE_ORIGIN = 'https://resources.bennietay.com';
+/** A deliberately limited free example. The full 24-tab business workbook is premium. */
+export const TOOLKIT_PUBLIC_PREVIEW_CSV = '\uFEFF'
+  + '"Product","Sale price","Production cost","Shipping paid","Marketplace + processing fees","Ads per sale","Refund reserve","Estimated contribution","Input quality"\r\n'
+  + '"DEMO desk mat","34.99","12.50","5.25","3.10","2.50","1.00","=B2-C2-D2-E2-F2-G2","HYPOTHETICAL ONLY - verify every fee and cost"\r\n';
+
 
 export function checkoutReady(db: any): boolean {
   return Boolean(db && process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET);
