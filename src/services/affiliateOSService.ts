@@ -7,17 +7,35 @@ async function request(path: string, init: RequestInit = {}) {
     ...(await getAuthHeaders()),
     ...(init.headers || {}),
   };
-  const response = await fetch(path, { ...init, headers });
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const detail = body?.hint || body?.error || response.statusText || 'Unknown server error';
-    const error: any = new Error(`Affiliate OS request failed (${response.status}): ${detail}`);
-    error.status = response.status;
-    error.body = body;
-    error.path = path;
+  const timeoutMs = path.endsWith('/overview') ? 25000 : 90000;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(path, { ...init, headers, signal: controller.signal, cache: 'no-store' });
+    const contentType = response.headers.get('content-type') || '';
+    const body = contentType.includes('application/json')
+      ? await response.json().catch(() => ({}))
+      : {};
+    if (!response.ok) {
+      const detail = body?.hint || body?.error || response.statusText || 'Unknown server error';
+      const error: any = new Error('Affiliate OS request failed (' + response.status + '): ' + detail);
+      error.status = response.status;
+      error.body = body;
+      error.path = path;
+      throw error;
+    }
+    if (!contentType.includes('application/json')) {
+      throw new Error('Affiliate OS returned a non-JSON response. Check the API route and deployment.');
+    }
+    return body;
+  } catch (error: any) {
+    if (error?.name === 'AbortError') {
+      throw new Error('Affiliate OS timed out after ' + Math.round(timeoutMs / 1000) + ' seconds. Check database connectivity or function logs.');
+    }
     throw error;
+  } finally {
+    clearTimeout(timer);
   }
-  return body;
 }
 
 export const affiliateOSService = {
