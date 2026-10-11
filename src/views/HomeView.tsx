@@ -75,7 +75,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-indigo-700">For sellers ready to launch</p>
             <h2 className="text-xl sm:text-2xl font-black text-slate-900 mt-2">The editable POD Launch & Profit Operating Kit</h2>
-            <p className="text-sm text-slate-600 mt-2">Use a supplier scorecard, margin model and 30-day tracker to decide what is actually ready to sell. $79 USD, one-time purchase when checkout is enabled.</p>
+            <p className="text-sm text-slate-600 mt-2">A 24-sheet Excel workbook, 30 editable Pinterest copy starters, 20 evidence-first AI workflows and four practical playbooks. $79 USD once, when secure checkout is enabled.</p>
           </div>
           <button onClick={() => onNavigate('/toolkit')} className="bg-slate-900 hover:bg-indigo-700 text-white px-6 py-3 rounded-lg font-bold text-sm flex items-center gap-2">
             View the operating kit <ArrowRight size={16}/>
