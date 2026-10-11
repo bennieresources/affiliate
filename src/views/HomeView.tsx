@@ -70,6 +70,16 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
         </figure>
       </section>
 
+      <section className="max-w-7xl mx-auto px-5 sm:px-6 pt-8" data-editorial-reveal>
+        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 sm:p-8 flex flex-wrap justify-between gap-5 items-center">
+          <div>
+            <p className="uppercase tracking-widest text-emerald-700 text-xs font-bold">Start without spending</p>
+            <h2 className="text-slate-900 font-black text-xl sm:text-2xl mt-2">Free POD mini-kits with working Excel templates</h2>
+            <p className="text-slate-700 text-sm mt-2">Choose a pricing calculator, a 35-check launch roadmap, or 12 useful Pinterest content angles. Each includes three editable worksheets and a detailed guide.</p>
+          </div>
+          <button onClick={() => onNavigate('/free-pod-resources')} className="bg-emerald-800 text-white font-bold text-sm px-5 py-3 rounded-xl">Choose your free kit →</button>
+        </div>
+      </section>
       <section className="max-w-7xl mx-auto px-5 sm:px-6 py-8" data-editorial-reveal>
         <div className="grid md:grid-cols-[1fr_auto] items-center gap-5 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
           <div>
