@@ -46,7 +46,19 @@ const AdminAuth = ({ children }: { children: React.ReactNode }) => {
         // trust a client-side email allowlist, even as a convenience check.
         try {
           const token = await user.getIdToken();
-          const res = await fetch('/api/admin-data', { headers: { 'Authorization': 'Bearer ' + token } });
+          // Authorization should not wait for the full admin dataset or hang indefinitely.
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 15000);
+          let res: Response;
+          try {
+            res = await fetch('/api/admin/verify', {
+              headers: { 'Authorization': 'Bearer ' + token },
+              signal: controller.signal,
+              cache: 'no-store',
+            });
+          } finally {
+            clearTimeout(timeout);
+          }
           const body = await res.json().catch(() => ({}));
           if (res.ok) {
             setIsAuthenticated(true);
