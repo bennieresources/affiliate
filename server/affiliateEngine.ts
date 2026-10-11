@@ -10,6 +10,7 @@ type AffiliateSettingsSnapshot = {
 
 // Cache per Firestore client. Never reuse another database's affiliate destinations.
 const affiliateSettingsCache = new WeakMap<object, AffiliateSettingsSnapshot>();
+export function invalidateAffiliateSettingsCache(db: object): void { affiliateSettingsCache.delete(db); }
 
 async function getAffiliateSettingsSnapshot(db: any): Promise<AffiliateSettingsSnapshot | null> {
   if (!db) return null;
@@ -190,6 +191,9 @@ export interface AffiliateProgramRuntimeStatus {
   isConfigured: boolean;
   affiliateUrl: string | null;
   configSource: 'firestore' | 'environment' | 'none';
+  approvalStatus: 'unverified' | 'approved' | 'paused' | 'rejected';
+  verificationEvidence?: string;
+  verifiedAt?: string;
   network: string;
   trackingParam: string;
   commissionRate?: number;
@@ -243,6 +247,12 @@ export async function getAffiliateProgramRuntimeStatus(db: any): Promise<Affilia
       isConfigured: !!affiliateUrl,
       affiliateUrl,
       configSource,
+      // Owner-attested approval is separate from the presence of a redirect URL.
+      approvalStatus: ['approved', 'paused', 'rejected'].includes(String(override.approvalStatus)) &&
+        (override.approvalStatus !== 'approved' || String(override.verificationEvidence || '').trim())
+        ? override.approvalStatus : 'unverified',
+      verificationEvidence: String(override.verificationEvidence || '').slice(0, 300),
+      verifiedAt: String(override.verifiedAt || ''),
       network: String(merged.network || 'custom'),
       trackingParam: String(merged.trackingParam || 'subid'),
       commissionRate: Number.isFinite(Number(merged.commissionRate)) ? Number(merged.commissionRate) : undefined,
@@ -279,6 +289,12 @@ export async function resolveOutboundClick(
     if (snapshot) {
       const toolOverride = snapshot.tools[cleanSlug];
       storedTool = toolOverride || null;
+      // Explicit owner rejection/pausing must stop redirects and revenue leakage.
+      if (toolOverride?.approvalStatus === 'paused' || toolOverride?.approvalStatus === 'rejected') {
+        return { clickId: '', redirectUrl: '/tools', isAffiliate: false, toolSlug: cleanSlug,
+          toolName: prog?.name || toolOverride?.name || cleanSlug,
+          network: prog?.network || 'custom', trackingParam: prog?.trackingParam || 'subid' };
+      }
       const settingsUrl = snapshot.affiliateUrls[cleanSlug];
       const rawSettingsUrl = (toolOverride?.affiliateUrl || settingsUrl || '').toString().trim();
 
