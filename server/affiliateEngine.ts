@@ -8,20 +8,23 @@ type AffiliateSettingsSnapshot = {
   affiliateUrls: Record<string, string>;
 };
 
-let affiliateSettingsCache: AffiliateSettingsSnapshot | null = null;
+// Cache per Firestore client. Never reuse another database's affiliate destinations.
+const affiliateSettingsCache = new WeakMap<object, AffiliateSettingsSnapshot>();
 
 async function getAffiliateSettingsSnapshot(db: any): Promise<AffiliateSettingsSnapshot | null> {
   if (!db) return null;
-  if (affiliateSettingsCache && affiliateSettingsCache.expiresAt > Date.now()) return affiliateSettingsCache;
+  const cached = affiliateSettingsCache.get(db);
+  if (cached && cached.expiresAt > Date.now()) return cached;
   try {
     const snap = await db.collection('admin_settings').doc('public').get();
     const publicData = snap.exists ? (snap.data() || {}) : {};
-    affiliateSettingsCache = {
+    const snapshot: AffiliateSettingsSnapshot = {
       expiresAt: Date.now() + 60_000,
       tools: publicData.tools || {},
       affiliateUrls: publicData.settings?.affiliateUrls || {},
     };
-    return affiliateSettingsCache;
+    affiliateSettingsCache.set(db, snapshot);
+    return snapshot;
   } catch (dbErr) {
     console.warn('[AffiliateEngine] Could not load tool settings from DB:', dbErr);
     return null;
