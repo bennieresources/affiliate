@@ -1648,6 +1648,12 @@ export async function startServer() {
   });
 
   // Admin Only Routes
+  // Authentication must not require fetching the full admin data dashboard.
+  app.get('/api/admin/verify', requireDb, requireAdmin, (_req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    res.json({ authorized: true });
+  });
+
   app.get('/api/admin-data', requireAdmin, async (req, res) => {
     try {
       const data = await serverDataStore.getFullAdminData(db);
