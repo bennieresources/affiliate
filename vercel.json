@@ -77,6 +77,10 @@
       "destination": "/api/r/:slug"
     },
     {
+      "source": "/download/:assetId",
+      "destination": "/api/download/:assetId"
+    },
+    {
       "source": "/unsubscribe",
       "destination": "/api/unsubscribe"
     }
