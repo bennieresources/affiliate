@@ -84,3 +84,21 @@ const client=readFileSync(new URL('../src/components/common/PODLeadMagnetFunnel.
 for(const id of ids)assert.match(client,new RegExp(id));
 assert.match(client,/LeadMagnetCTA/);
 console.log('Free POD lead magnets passed: 3 substantive kits × 5 actual files, Excel formulas, 35 QA steps, 12 Pin ideas, 3 opt-in sequences and grant controls.');
+
+
+
+// Standalone acquisition page and working serverless download rewrite.
+const funnelView = readFileSync(new URL('../src/views/FreePODKitsView.tsx', import.meta.url), 'utf8');
+for (const id of ids) assert.ok(funnelView.includes(id), 'Landing page must use canonical free kit IDs: ' + id);
+assert.match(funnelView, /marketingConsent: false/, 'Marketing checkbox must start unchecked');
+assert.match(funnelView, /leadMagnetId: selected/, 'Chosen resource ID must be submitted, not a fixed default');
+assert.match(funnelView, /No payment and no compulsory promotional subscription/);
+const appSource = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+assert.match(appSource, /path === '\/free-pod-resources'/, 'Free resource page must be routable');
+const rewriteConfig = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+assert.ok(rewriteConfig.rewrites.some((r: any) =>
+  r.source === '/download/:assetId' && r.destination === '/api/download/:assetId'),
+  'Vercel must send free asset URLs to the authenticated Express download handler');
+assert.match(server, /app\.get\(\['\/download\/:assetId', '\/api\/download\/:assetId'\]/);
+assert.match(server, /res\.type\('application\/zip'\)\.send\(kit\)/);
+console.log('Canonical free POD landing page IDs, optional consent and Vercel download routing passed.');

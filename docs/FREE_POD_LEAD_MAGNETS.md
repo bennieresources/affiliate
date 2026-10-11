@@ -29,3 +29,20 @@ The API creates an independent 192-bit random grant for each signup, stores only
 ## Reporting
 
 Compare signups, qualified visits, kit downloads, email clicks, premium product purchases and refunded orders. Don't represent a download, Pin click or unapproved affiliate commission as revenue.
+## Standalone discovery and conversion page
+
+- Canonical landing page: `https://resources.bennietay.com/free-pod-resources`.
+- Homepage, header, footer and the premium product page link into this offer chooser.
+- The selectable form sends the chosen canonical resource ID to `POST /api/leads`, with an **unchecked** optional marketing email consent box.
+- Verified download link returns immediately; the three-sheet workbook, printable guide and three source CSVs are bundled in one ZIP.
+- Vercel rewrite: `/download/:assetId` → `/api/download/:assetId`; Express serves both paths. The grant remains verified server-side, including lead ownership and expiry.
+
+## Practical acceptance checklist
+
+1. View the stand-alone page with mobile and desktop widths, select each mini-kit, and verify descriptions and files match.
+2. Submit each with the optional marketing box **unchecked**. Download ZIP and open the actual 3-tab XLSX; verify no nurture emails are scheduled.
+3. Repeat for a consenting test account, inspect the planned 1/3/6 day subject sequence, and verify the unsubscribe link.
+4. Open the same token for a different kit and verify it is rejected; test expired or malformed grant.
+5. Confirm Stripe checkout is irrelevant to these free downloads; paid `/api/revenue/download` remains protected and separate.
+6. Check the landing-page links and conversion-source values in the lead data. No email marketing should be triggered solely by downloading a kit.
+7. Confirm the production Vercel alias points to the new commit and that both `/free-pod-resources` and `/download/:assetId` routing work before promoting the page.
