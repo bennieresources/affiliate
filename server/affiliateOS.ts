@@ -24,12 +24,8 @@ function mergeControl(raw: any): AffiliateOSControl {
 
 async function readControl(db: any): Promise<AffiliateOSControl> {
   const snap = await db.collection(CONTROL_COLLECTION).doc(CONTROL_DOC).get();
-  if (!snap.exists) {
-    const initial = mergeControl({});
-    await db.collection(CONTROL_COLLECTION).doc(CONTROL_DOC).set({ ...initial, createdAt: nowIso() }, { merge: true });
-    return initial;
-  }
-  return mergeControl(snap.data());
+  // The GET overview must not write database records.
+  return mergeControl(snap.exists ? snap.data() : {});
 }
 
 async function writeAudit(db: any, event: Record<string, any>) {
@@ -330,11 +326,7 @@ async function buildOpportunityBoard(db: any): Promise<AffiliateOSOpportunity[]>
     if (!existing || item.score > existing.score) deduped.set(key, item);
   }
   const sorted = [...deduped.values()].sort((a, b) => b.score - a.score);
-  for (const item of sorted.slice(0, 100)) {
-    try {
-      await db.collection('affiliate_os_opportunities').doc(item.id).set({ ...item, updatedAt: nowIso() }, { merge: true });
-    } catch {}
-  }
+  // Candidate persistence is performed only during an explicit execution cycle.
   return sorted;
 }
 
@@ -360,11 +352,7 @@ async function buildRefreshQueue(db: any): Promise<any[]> {
     }
   } catch {}
 
-  for (const item of queue) {
-    try {
-      await db.collection('affiliate_os_refresh_queue').doc(item.id).set({ ...item, updatedAt: nowIso() }, { merge: true });
-    } catch {}
-  }
+  // Never reset operator-managed refresh statuses during dashboard reads.
   return queue;
 }
 
@@ -382,13 +370,21 @@ function buildRecommendations(metrics: AffiliateOSMetrics, stages: AffiliateOSSt
 
 export async function getAffiliateOSOverview(db: any) {
   const warnings: string[] = [];
-  const safe = async <T>(label: string, operation: () => Promise<T>, fallback: T): Promise<T> => {
+  // Bound Firestore reads so an unhealthy dependency returns an honest partial view.
+  const safe = async <T>(label: string, operation: () => Promise<T>, fallback: T, timeoutMs = 8000): Promise<T> => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      return await operation();
+      return await Promise.race([
+        operation(),
+        new Promise<T>((_resolve, reject) => {
+          timer = setTimeout(() => reject(new Error('Timed out after ' + timeoutMs + 'ms')), timeoutMs);
+        }),
+      ]);
     } catch (error: any) {
-      const detail = String(error?.message || 'unavailable').slice(0, 180);
-      warnings.push(`${label}: ${detail}`);
+      warnings.push(label + ': ' + String(error?.message || 'unavailable').slice(0, 180));
       return fallback;
+    } finally {
+      if (timer) clearTimeout(timer);
     }
   };
   const emptyMetrics: AffiliateOSMetrics = {
@@ -397,27 +393,31 @@ export async function getAffiliateOSOverview(db: any) {
     profitablePrograms: 0, profitablePages: 0, trackedDays: 0, attributionCoverage: 0, opportunityCount: 0,
     refreshCandidateCount: 0,
   };
-  const control = await safe('Control plane', () => readControl(db), mergeControl({}));
-  const metrics = await safe('Measured metrics', () => collectAffiliateOSMetrics(db), emptyMetrics);
-  const opportunities = await safe('Opportunity board', () => buildOpportunityBoard(db), []);
-  const refreshQueue = await safe('Refresh queue', () => buildRefreshQueue(db), []);
-  // Seeded opportunities are planning prompts, not measured demand.
+  // Independent datasets load concurrently; the initial GET never performs writes.
+  const [control, metrics, opportunities, refreshQueue] = await Promise.all([
+    safe('Control plane', () => readControl(db), mergeControl({})),
+    safe('Measured metrics', () => collectAffiliateOSMetrics(db), emptyMetrics),
+    safe('Opportunity board', () => buildOpportunityBoard(db), [] as AffiliateOSOpportunity[]),
+    safe('Refresh queue', () => buildRefreshQueue(db), [] as any[]),
+  ]);
   metrics.opportunityCount = opportunities.filter((item) => item.source === 'gsc').length;
   metrics.refreshCandidateCount = refreshQueue.length;
   const stages = evaluateStages(metrics);
-  const merchantEconomics = isEnabled(control.features.merchantEconomics || 'off', 'observe') ? await safe('Merchant economics', () => buildMerchantEconomics(db), []) : [];
-  const conversionInsights = isEnabled(control.features.conversionTracking || 'off', 'observe') ? await safe('Conversion insights', () => buildConversionInsights(db), []) : [];
-  const staleOffers = isEnabled(control.features.staleOfferDetection || 'off', 'observe') ? await safe('Stale offer detection', () => buildStaleOfferFindings(db), []) : [];
-  const rankingDecay = isEnabled(control.features.rankingDecayDetection || 'off', 'observe') ? await safe('Ranking decay detection', () => detectRankingDecay(db), []) : [];
-  const queues = await safe('Work queues', () => loadAffiliateOSQueues(db), { content: [], programmatic: [], experiments: [], citations: [] });
-  const queryClusters = isEnabled(control.features.queryClustering || 'off', 'observe')
-    ? buildQueryClusters(opportunities)
-    : [];
-  let audit: any[] = [];
-  try {
-    const snap = await db.collection('affiliate_os_audit').orderBy('createdAt', 'desc').limit(25).get();
-    audit = snap.docs.map((doc: any) => ({ id: doc.id, ...doc.data() }));
-  } catch {}
+  const [merchantEconomics, conversionInsights, staleOffers, rankingDecay, queues, audit] = await Promise.all([
+    isEnabled(control.features.merchantEconomics || 'off', 'observe')
+      ? safe('Merchant economics', () => buildMerchantEconomics(db), [] as any[], 6000) : Promise.resolve([] as any[]),
+    isEnabled(control.features.conversionTracking || 'off', 'observe')
+      ? safe('Conversion insights', () => buildConversionInsights(db), [] as any[], 6000) : Promise.resolve([] as any[]),
+    isEnabled(control.features.staleOfferDetection || 'off', 'observe')
+      ? safe('Stale offer detection', () => buildStaleOfferFindings(db), [] as any[], 6000) : Promise.resolve([] as any[]),
+    isEnabled(control.features.rankingDecayDetection || 'off', 'observe')
+      ? safe('Ranking decay detection', () => detectRankingDecay(db), [] as any[], 6000) : Promise.resolve([] as any[]),
+    safe('Work queues', () => loadAffiliateOSQueues(db), { content: [], programmatic: [], experiments: [], citations: [] }, 6000),
+    safe('Audit log', async () => {
+      const snap = await db.collection('affiliate_os_audit').orderBy('createdAt', 'desc').limit(25).get();
+      return snap.docs.map((doc: any) => ({ id: doc.id, ...doc.data() }));
+    }, [] as any[], 6000),
+  ]);
   return {
     control,
     features: affiliateOSFeatures,
@@ -427,7 +427,7 @@ export async function getAffiliateOSOverview(db: any) {
     refreshQueue: refreshQueue.slice(0, 30),
     intelligence: {
       merchantEconomics,
-      queryClusters,
+      queryClusters: isEnabled(control.features.queryClustering || 'off', 'observe') ? buildQueryClusters(opportunities) : [],
       conversionInsights,
       staleOffers,
       rankingDecay,
@@ -738,6 +738,38 @@ async function storeRevenueAllocation(db: any, metrics: AffiliateOSMetrics, cont
   return allocation;
 }
 
+
+// Candidate persistence is only allowed when the owner explicitly executes a cycle.
+// Create refresh records without overwriting approvals, holds, or other manual edits.
+async function persistDiscoverySnapshot(db: any, opportunities: AffiliateOSOpportunity[], refreshQueue: any[]) {
+  const tasks: Array<() => Promise<void>> = [
+    ...opportunities.slice(0, 100).map((item) => async () => {
+      await db.collection('affiliate_os_opportunities').doc(item.id).set(
+        { ...item, updatedAt: nowIso() }, { merge: true }
+      );
+    }),
+    ...refreshQueue.slice(0, 100).map((item) => async () => {
+      try {
+        await db.collection('affiliate_os_refresh_queue').doc(item.id).create(
+          { ...item, updatedAt: nowIso() }
+        );
+      } catch (error: any) {
+        if (error?.code === 6 || error?.code === 'already-exists' || error?.code === 'ALREADY_EXISTS') return;
+        throw error;
+      }
+    }),
+  ];
+  let stored = 0;
+  let failed = 0;
+  for (let i = 0; i < tasks.length; i += 10) {
+    const results = await Promise.allSettled(tasks.slice(i, i + 10).map((task) => task()));
+    stored += results.filter((result) => result.status === 'fulfilled').length;
+    failed += results.filter((result) => result.status === 'rejected').length;
+  }
+  if (failed) console.warn('[Affiliate OS] Discovery sync failed operations:', failed);
+  return { stored, failed };
+}
+
 export async function evaluateAffiliateOS(db: any, actor = 'admin') {
   const overview = await getAffiliateOSOverview(db);
   await db.collection('affiliate_os_evaluations').add({
@@ -758,6 +790,9 @@ export async function runAffiliateOSCycle(db: any, options: { dryRun?: boolean; 
   if (overview.control.killSwitches.maintenanceMode) {
     return { dryRun, skipped: true, reason: 'maintenanceMode', generatedAt: nowIso() };
   }
+  const discoverySync = dryRun
+    ? { stored: 0, failed: 0 }
+    : await persistDiscoverySnapshot(db, overview.opportunities, overview.refreshQueue);
   const searchSnapshot = isEnabled(overview.control.features.rankingDecayDetection || 'off', 'observe')
     ? await captureSearchSnapshot(db, dryRun)
     : null;
@@ -810,6 +845,7 @@ export async function runAffiliateOSCycle(db: any, options: { dryRun?: boolean; 
 
   const result = {
     dryRun,
+    discoverySync,
     searchSnapshot,
     content,
     qa,
