@@ -35,6 +35,45 @@ export const getAuthHeaders = async (): Promise<Record<string, string>> => {
 
 export const defaultLeadMagnets: LeadMagnetItem[] = [
   {
+    id: 'pod-profit-starter',
+    title: 'Free POD Profit Calculator Starter Kit',
+    tagline: 'Excel profit calculator + three example products',
+    description: 'Editable 3-tab workbook with production, shipping, marketplace fees, ads and refund allowance. Includes a practical pricing lesson and fee-verification checklist.',
+    badge: 'FREE EXCEL STARTER',
+    format: '3-sheet Excel, CSV files + guide in one ZIP',
+    pages: 4,
+    features: ['Three real product scenarios with formulas', 'Supplier-cost and fee-verification checklist', 'Practical margin stress-testing guide'],
+    downloadUrl: '/download/pod-profit-starter',
+    associatedAffiliateProgram: 'printify',
+    sequenceId: 'pod-profit-starter-nurture'
+  },
+  {
+    id: 'pod-seven-day-launch',
+    title: 'Free 7-Day Print-on-Demand Launch Plan',
+    tagline: 'Structured first-week actions and product quality checks',
+    description: 'Seven daily tasks, realistic decision gates, supplier comparison, listing QA and an in-depth beginner launch guide.',
+    badge: 'FREE ACTION PLAN',
+    format: '3-sheet Excel, CSV files + guide in one ZIP',
+    pages: 4,
+    features: ['Seven actionable daily work plans', 'Supplier and product decision tracker', 'Listing-quality and evidence checklist'],
+    downloadUrl: '/download/pod-seven-day-launch',
+    associatedAffiliateProgram: 'printify',
+    sequenceId: 'pod-seven-day-nurture'
+  },
+  {
+    id: 'pod-pinterest-traffic',
+    title: 'Free Pinterest POD Traffic Starter Pack',
+    tagline: '10 adaptable Pin concepts and 7-day publishing planner',
+    description: 'Ten specific, adaptable Pinterest content frameworks with accurate product photo briefs, plus a 7-day content calendar, tracking checklist and practical guide.',
+    badge: 'FREE PINTEREST PACK',
+    format: '3-sheet Excel, CSV files + guide in one ZIP',
+    pages: 4,
+    features: ['10 useful Pin hook and description starters', 'Seven-day publishing calendar', 'Image quality, compliance and revenue tracking checklist'],
+    downloadUrl: '/download/pod-pinterest-traffic',
+    associatedAffiliateProgram: 'printify',
+    sequenceId: 'pod-pinterest-nurture'
+  },
+  {
     id: 'affiliate-conversion-toolkit',
     title: 'Affiliate Conversion & Compliance Blueprint',
     tagline: 'FTC Compliance & High-CTR Review Architecture',
