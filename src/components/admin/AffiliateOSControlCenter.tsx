@@ -37,8 +37,8 @@ export const AffiliateOSControlCenter: React.FC = () => {
   const setMerchantApproval = async (slug: string, approvalStatus: string) => {
     let evidence = '';
     if (approvalStatus === 'approved') {
-      const proof = window.prompt('Enter a non-secret reference to your actual affiliate-network acceptance (e.g. date and partner portal):');
-      if (!proof || proof.trim().length < 8) { setError('Approval requires non-secret evidence; nothing changed.'); return; }
+      const proof = window.prompt('Enter a non-secret reference to your actual partner approval (e.g. date and partner portal):');
+      if (!proof || proof.trim().length < 8) { setError('Approval needs a non-secret reference; nothing changed.'); return; }
       evidence = proof.trim();
     }
     if (approvalStatus === 'paused' || approvalStatus === 'rejected') {
@@ -48,10 +48,10 @@ export const AffiliateOSControlCenter: React.FC = () => {
     setError('');
     try {
       await affiliateOSService.setMerchantApproval(slug, approvalStatus, evidence);
-      setMessage('Merchant ' + slug + ' status updated to ' + approvalStatus + '.');
+      setMessage('Merchant ' + slug + ' updated to ' + approvalStatus + '.');
       await load();
     } catch (err: any) {
-      setError(err?.message || 'Could not update merchant.');
+      setError(err?.message || 'Merchant update failed.');
     } finally { setBusy(''); }
   };
 
@@ -176,7 +176,9 @@ export const AffiliateOSControlCenter: React.FC = () => {
 
       <div className="grid sm:grid-cols-2 xl:grid-cols-6 gap-3">
         {[
-          ['MTD approved USD', '
+          ['MTD approved USD', '$' + m.monthRevenue.toFixed(2), DollarSign],
+          ['Approved USD', '$' + m.confirmedRevenue.toFixed(2), DollarSign],
+          ['Paid USD', '$' + m.paidRevenue.toFixed(2), CheckCircle2],
           ['RPV', '$' + m.rpv.toFixed(3), Target],
           ['EPC', '$' + m.epc.toFixed(2), Activity],
           ['Affiliate clicks', String(m.affiliateClicks), Zap],
@@ -195,15 +197,15 @@ export const AffiliateOSControlCenter: React.FC = () => {
       <div className="rounded-2xl border border-slate-800 bg-slate-950 p-5 space-y-4">
         <div>
           <h2 className="text-lg font-black text-white">Merchant monetization readiness</h2>
-          <p className="mt-1 text-xs text-slate-400">A valid URL does not prove affiliate-network approval. APPROVED needs owner-supplied evidence. PAUSED and REJECTED stop redirects. Never enter passwords or API keys.</p>
+          <p className="mt-1 text-xs text-slate-400">A valid URL is not evidence of affiliate-network approval. APPROVED requires your confirmation reference. PAUSED and REJECTED stop redirects. Never enter secrets.</p>
         </div>
-        {m.excludedForeignCommissions > 0 && <p className="text-xs text-amber-300">Excluded {m.excludedForeignCommissions} approved commissions in {m.excludedCurrencies.join(', ')}. No exchange rate is guessed.</p>}
+        {m.excludedForeignCommissions > 0 && <p className="text-xs text-amber-300">Excluded {m.excludedForeignCommissions} commissions in {m.excludedCurrencies.join(', ')}. FX is not guessed.</p>}
         <div className="space-y-2">
           {(data.intelligence.merchantReadiness || []).map((merchant: any) => (
             <div key={merchant.slug} className="grid sm:grid-cols-[1fr_160px_160px] items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-3">
               <div>
                 <div className="text-sm font-bold text-slate-100">{merchant.name} <span className="font-normal text-slate-500">({merchant.network})</span></div>
-                <div className="text-[11px] text-slate-400">{merchant.isConfigured ? 'Destination configured' : 'Missing valid affiliate destination'} · {merchant.verificationEvidence ? 'Evidence on file' : 'Approval not evidenced'}</div>
+                <div className="text-[11px] text-slate-400">{merchant.isConfigured ? 'Destination configured' : 'Missing valid affiliate destination'} · {merchant.verificationEvidence ? 'Owner evidence recorded' : 'Approval not evidenced'}</div>
               </div>
               <div className={'text-xs font-semibold ' + (merchant.readyToPromote ? 'text-emerald-300' : 'text-amber-300')}>{merchant.readyToPromote ? 'Eligible for review' : 'Not promotion-ready'}</div>
               <select aria-label={'Approval status for ' + merchant.name} value={merchant.approvalStatus || 'unverified'} disabled={!!busy} onChange={(e) => setMerchantApproval(merchant.slug, e.target.value)} className="bg-slate-950 border border-slate-700 text-slate-200 rounded-lg p-2 text-xs">
@@ -214,385 +216,8 @@ export const AffiliateOSControlCenter: React.FC = () => {
               </select>
             </div>
           ))}
-          {!data.intelligence.merchantReadiness?.length && <p className="text-xs text-slate-500">Merchant readiness could not be loaded.</p>}
+          {!data.intelligence.merchantReadiness?.length && <p className="text-xs text-slate-500">Merchant readiness data is currently unavailable.</p>}
         </div>
-      </div>
-
-      <div className="grid lg:grid-cols-3 gap-4">
-        {data.stages.map((stage) => (
-          <div key={stage.phase} className="p-5 rounded-2xl border border-slate-800 bg-slate-950">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <div className="text-[10px] text-indigo-400 font-black uppercase tracking-widest">V{stage.phase}</div>
-                <h3 className="font-black text-white mt-1">{stage.name}</h3>
-              </div>
-              <div className={'px-2.5 py-1 rounded-lg text-xs font-black ' + (stage.readiness === 100 ? 'bg-emerald-950 text-emerald-300' : 'bg-slate-800 text-slate-300')}>{stage.readiness}%</div>
-            </div>
-            <div className="mt-4 h-1.5 rounded-full bg-slate-800 overflow-hidden"><div className="h-full bg-indigo-500" style={{ width: stage.readiness + '%' }} /></div>
-            <div className="mt-4 space-y-2">
-              {stage.gates.map((item) => (
-                <div key={item.id} className="flex gap-2 text-xs">
-                  {item.passed ? <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /> : <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />}
-                  <div><div className="text-slate-200 font-semibold">{item.label}</div><div className="text-slate-500">{item.detail}</div></div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <AffiliateOSOperationsPanel
-        data={data}
-        reload={load}
-        busy={busy}
-        setBusy={setBusy}
-        setMessage={setMessage}
-        setError={setError}
-      />
-
-      <div className="grid xl:grid-cols-[1fr_320px] gap-5">
-        <div className="space-y-5">
-          {[1,2,3,4,5,6].map((phase) => (
-            <div key={phase} className="rounded-2xl border border-slate-800 bg-slate-950 overflow-hidden">
-              <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
-                <div><div className="text-[10px] text-indigo-400 font-black uppercase tracking-widest">Version {phase}</div><div className="text-sm font-black text-white">{data.stages.find((s) => s.phase === phase)?.name}</div></div>
-                <div className="text-[10px] text-slate-500">Built now · activation controlled below</div>
-              </div>
-              <div className="divide-y divide-slate-900">
-                {(grouped[phase] || []).map((feature) => {
-                  const current = data.control.features[feature.key] || feature.defaultMode;
-                  return (
-                    <div key={feature.key} className="px-5 py-4 flex flex-col md:flex-row md:items-center gap-3 md:gap-5">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-bold text-white">{feature.label}</span>
-                          <span className={'px-2 py-0.5 rounded border text-[9px] font-black uppercase tracking-wider ' + modeClasses[current]}>{current}</span>
-                          {feature.risk === 'high' && <span className="px-2 py-0.5 rounded border border-amber-900 bg-amber-950/30 text-amber-400 text-[9px] font-black uppercase">high risk</span>}
-                        </div>
-                        <p className="text-xs text-slate-500 mt-1">{feature.purpose}</p>
-                        {!!feature.dependsOn?.length && <p className="text-[10px] text-slate-600 mt-1">Depends on: {feature.dependsOn.map((dep: any) => dep.key + ' ≥ ' + dep.minMode).join(', ')}</p>}
-                      </div>
-                      <select value={current} disabled={busy === feature.key} onChange={(e) => updateMode(feature.key, e.target.value as AffiliateOSMode)} className="bg-slate-900 border border-slate-700 text-slate-200 rounded-xl px-3 py-2 text-xs font-bold min-w-[145px] disabled:opacity-50">
-                        {MODES.map((mode) => <option key={mode} value={mode}>{mode.toUpperCase()}</option>)}
-                      </select>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="space-y-5">
-          <div className="p-5 rounded-2xl border border-red-900/70 bg-red-950/10">
-            <div className="flex items-center gap-2 text-red-300"><ShieldAlert className="w-5 h-5" /><h3 className="font-black">Global kill switches</h3></div>
-            <p className="text-[11px] text-slate-500 mt-1">A switch set to ON blocks that class of action regardless of feature mode.</p>
-            <div className="mt-4 space-y-2">
-              {Object.entries(data.control.killSwitches).map(([key, enabled]) => (
-                <button key={key} onClick={() => toggleKill(key, Boolean(enabled))} disabled={busy === 'kill-' + key} className="w-full flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-800 bg-slate-950 hover:border-slate-700">
-                  <span className="text-xs text-slate-300 font-semibold text-left">{key}</span>
-                  <span className={'px-2 py-1 rounded-lg text-[10px] font-black ' + (enabled ? 'bg-red-950 text-red-300 border border-red-800' : 'bg-emerald-950 text-emerald-300 border border-emerald-800')}>{enabled ? 'ON' : 'OFF'}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="p-5 rounded-2xl border border-slate-800 bg-slate-950">
-            <div className="flex items-center gap-2 text-white"><SlidersHorizontal className="w-5 h-5 text-indigo-400" /><h3 className="font-black">Roadmap guidance</h3></div>
-            <div className="mt-4 space-y-3">
-              {data.recommendations.map((note, index) => (
-                <div key={index} className="text-xs text-slate-400 leading-relaxed border-l-2 border-indigo-700 pl-3">{note}</div>
-              ))}
-            </div>
-          </div>
-
-          <div className="p-5 rounded-2xl border border-slate-800 bg-slate-950">
-            <div className="flex items-center justify-between"><h3 className="font-black text-white">Top opportunities</h3><span className="text-[10px] text-slate-500">{data.opportunities.length} shown</span></div>
-            <div className="mt-3 space-y-2 max-h-[420px] overflow-auto">
-              {data.opportunities.slice(0, 12).map((item) => (
-                <div key={item.id} className="p-3 rounded-xl border border-slate-800 bg-slate-900/50">
-                  <div className="flex justify-between gap-2"><div className="text-xs font-bold text-slate-200">{item.query}</div><div className="text-xs font-black text-indigo-300">{item.score}</div></div>
-                  <div className="mt-1 text-[10px] text-slate-500">{item.contentType} · {item.source}{item.program ? ' · ' + item.program : ''}</div>
-                  {item.source !== 'gsc' && <div className="mt-1 text-[10px] text-amber-400">Planning seed — validate in Search Console before treating this as demand.</div>}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="p-5 rounded-2xl border border-slate-800 bg-slate-950">
-            <div className="flex items-center gap-2 text-white"><Power className="w-4 h-4 text-indigo-400" /><h3 className="font-black">Control philosophy</h3></div>
-            <p className="text-xs text-slate-500 leading-relaxed mt-3">OFF blocks execution. OBSERVE measures only. ASSIST proposes work. ACTIVE executes bounded safe actions. AUTONOMOUS may make and execute decisions inside dependencies, quality gates and kill switches.</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
- + m.monthRevenue.toFixed(2), DollarSign],
-          ['Approved USD', '
-          ['RPV', '$' + m.rpv.toFixed(3), Target],
-          ['EPC', '$' + m.epc.toFixed(2), Activity],
-          ['Affiliate clicks', String(m.affiliateClicks), Zap],
-          ['Conversions', String(m.verifiedConversions), CheckCircle2],
-          ['Commercial pages', String(m.commercialPages), Bot],
-        ].map(([label, value, Icon]: any) => (
-          <div key={label} className="p-4 rounded-2xl border border-slate-800 bg-slate-950">
-            <Icon className="w-4 h-4 text-indigo-400 mb-3" />
-            <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500">{label}</div>
-            <div className="mt-1 text-xl font-black text-white font-mono">{value}</div>
-          </div>
-        ))}
-      </div>
-
-      <div className="grid lg:grid-cols-3 gap-4">
-        {data.stages.map((stage) => (
-          <div key={stage.phase} className="p-5 rounded-2xl border border-slate-800 bg-slate-950">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <div className="text-[10px] text-indigo-400 font-black uppercase tracking-widest">V{stage.phase}</div>
-                <h3 className="font-black text-white mt-1">{stage.name}</h3>
-              </div>
-              <div className={'px-2.5 py-1 rounded-lg text-xs font-black ' + (stage.readiness === 100 ? 'bg-emerald-950 text-emerald-300' : 'bg-slate-800 text-slate-300')}>{stage.readiness}%</div>
-            </div>
-            <div className="mt-4 h-1.5 rounded-full bg-slate-800 overflow-hidden"><div className="h-full bg-indigo-500" style={{ width: stage.readiness + '%' }} /></div>
-            <div className="mt-4 space-y-2">
-              {stage.gates.map((item) => (
-                <div key={item.id} className="flex gap-2 text-xs">
-                  {item.passed ? <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /> : <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />}
-                  <div><div className="text-slate-200 font-semibold">{item.label}</div><div className="text-slate-500">{item.detail}</div></div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <AffiliateOSOperationsPanel
-        data={data}
-        reload={load}
-        busy={busy}
-        setBusy={setBusy}
-        setMessage={setMessage}
-        setError={setError}
-      />
-
-      <div className="grid xl:grid-cols-[1fr_320px] gap-5">
-        <div className="space-y-5">
-          {[1,2,3,4,5,6].map((phase) => (
-            <div key={phase} className="rounded-2xl border border-slate-800 bg-slate-950 overflow-hidden">
-              <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
-                <div><div className="text-[10px] text-indigo-400 font-black uppercase tracking-widest">Version {phase}</div><div className="text-sm font-black text-white">{data.stages.find((s) => s.phase === phase)?.name}</div></div>
-                <div className="text-[10px] text-slate-500">Built now · activation controlled below</div>
-              </div>
-              <div className="divide-y divide-slate-900">
-                {(grouped[phase] || []).map((feature) => {
-                  const current = data.control.features[feature.key] || feature.defaultMode;
-                  return (
-                    <div key={feature.key} className="px-5 py-4 flex flex-col md:flex-row md:items-center gap-3 md:gap-5">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-bold text-white">{feature.label}</span>
-                          <span className={'px-2 py-0.5 rounded border text-[9px] font-black uppercase tracking-wider ' + modeClasses[current]}>{current}</span>
-                          {feature.risk === 'high' && <span className="px-2 py-0.5 rounded border border-amber-900 bg-amber-950/30 text-amber-400 text-[9px] font-black uppercase">high risk</span>}
-                        </div>
-                        <p className="text-xs text-slate-500 mt-1">{feature.purpose}</p>
-                        {!!feature.dependsOn?.length && <p className="text-[10px] text-slate-600 mt-1">Depends on: {feature.dependsOn.map((dep: any) => dep.key + ' ≥ ' + dep.minMode).join(', ')}</p>}
-                      </div>
-                      <select value={current} disabled={busy === feature.key} onChange={(e) => updateMode(feature.key, e.target.value as AffiliateOSMode)} className="bg-slate-900 border border-slate-700 text-slate-200 rounded-xl px-3 py-2 text-xs font-bold min-w-[145px] disabled:opacity-50">
-                        {MODES.map((mode) => <option key={mode} value={mode}>{mode.toUpperCase()}</option>)}
-                      </select>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="space-y-5">
-          <div className="p-5 rounded-2xl border border-red-900/70 bg-red-950/10">
-            <div className="flex items-center gap-2 text-red-300"><ShieldAlert className="w-5 h-5" /><h3 className="font-black">Global kill switches</h3></div>
-            <p className="text-[11px] text-slate-500 mt-1">A switch set to ON blocks that class of action regardless of feature mode.</p>
-            <div className="mt-4 space-y-2">
-              {Object.entries(data.control.killSwitches).map(([key, enabled]) => (
-                <button key={key} onClick={() => toggleKill(key, Boolean(enabled))} disabled={busy === 'kill-' + key} className="w-full flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-800 bg-slate-950 hover:border-slate-700">
-                  <span className="text-xs text-slate-300 font-semibold text-left">{key}</span>
-                  <span className={'px-2 py-1 rounded-lg text-[10px] font-black ' + (enabled ? 'bg-red-950 text-red-300 border border-red-800' : 'bg-emerald-950 text-emerald-300 border border-emerald-800')}>{enabled ? 'ON' : 'OFF'}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="p-5 rounded-2xl border border-slate-800 bg-slate-950">
-            <div className="flex items-center gap-2 text-white"><SlidersHorizontal className="w-5 h-5 text-indigo-400" /><h3 className="font-black">Roadmap guidance</h3></div>
-            <div className="mt-4 space-y-3">
-              {data.recommendations.map((note, index) => (
-                <div key={index} className="text-xs text-slate-400 leading-relaxed border-l-2 border-indigo-700 pl-3">{note}</div>
-              ))}
-            </div>
-          </div>
-
-          <div className="p-5 rounded-2xl border border-slate-800 bg-slate-950">
-            <div className="flex items-center justify-between"><h3 className="font-black text-white">Top opportunities</h3><span className="text-[10px] text-slate-500">{data.opportunities.length} shown</span></div>
-            <div className="mt-3 space-y-2 max-h-[420px] overflow-auto">
-              {data.opportunities.slice(0, 12).map((item) => (
-                <div key={item.id} className="p-3 rounded-xl border border-slate-800 bg-slate-900/50">
-                  <div className="flex justify-between gap-2"><div className="text-xs font-bold text-slate-200">{item.query}</div><div className="text-xs font-black text-indigo-300">{item.score}</div></div>
-                  <div className="mt-1 text-[10px] text-slate-500">{item.contentType} · {item.source}{item.program ? ' · ' + item.program : ''}</div>
-                  {item.source !== 'gsc' && <div className="mt-1 text-[10px] text-amber-400">Planning seed — validate in Search Console before treating this as demand.</div>}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="p-5 rounded-2xl border border-slate-800 bg-slate-950">
-            <div className="flex items-center gap-2 text-white"><Power className="w-4 h-4 text-indigo-400" /><h3 className="font-black">Control philosophy</h3></div>
-            <p className="text-xs text-slate-500 leading-relaxed mt-3">OFF blocks execution. OBSERVE measures only. ASSIST proposes work. ACTIVE executes bounded safe actions. AUTONOMOUS may make and execute decisions inside dependencies, quality gates and kill switches.</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
- + m.confirmedRevenue.toFixed(2), DollarSign],
-          ['Paid USD', '
-          ['RPV', '$' + m.rpv.toFixed(3), Target],
-          ['EPC', '$' + m.epc.toFixed(2), Activity],
-          ['Affiliate clicks', String(m.affiliateClicks), Zap],
-          ['Conversions', String(m.verifiedConversions), CheckCircle2],
-          ['Commercial pages', String(m.commercialPages), Bot],
-        ].map(([label, value, Icon]: any) => (
-          <div key={label} className="p-4 rounded-2xl border border-slate-800 bg-slate-950">
-            <Icon className="w-4 h-4 text-indigo-400 mb-3" />
-            <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500">{label}</div>
-            <div className="mt-1 text-xl font-black text-white font-mono">{value}</div>
-          </div>
-        ))}
-      </div>
-
-      <div className="grid lg:grid-cols-3 gap-4">
-        {data.stages.map((stage) => (
-          <div key={stage.phase} className="p-5 rounded-2xl border border-slate-800 bg-slate-950">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <div className="text-[10px] text-indigo-400 font-black uppercase tracking-widest">V{stage.phase}</div>
-                <h3 className="font-black text-white mt-1">{stage.name}</h3>
-              </div>
-              <div className={'px-2.5 py-1 rounded-lg text-xs font-black ' + (stage.readiness === 100 ? 'bg-emerald-950 text-emerald-300' : 'bg-slate-800 text-slate-300')}>{stage.readiness}%</div>
-            </div>
-            <div className="mt-4 h-1.5 rounded-full bg-slate-800 overflow-hidden"><div className="h-full bg-indigo-500" style={{ width: stage.readiness + '%' }} /></div>
-            <div className="mt-4 space-y-2">
-              {stage.gates.map((item) => (
-                <div key={item.id} className="flex gap-2 text-xs">
-                  {item.passed ? <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /> : <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />}
-                  <div><div className="text-slate-200 font-semibold">{item.label}</div><div className="text-slate-500">{item.detail}</div></div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <AffiliateOSOperationsPanel
-        data={data}
-        reload={load}
-        busy={busy}
-        setBusy={setBusy}
-        setMessage={setMessage}
-        setError={setError}
-      />
-
-      <div className="grid xl:grid-cols-[1fr_320px] gap-5">
-        <div className="space-y-5">
-          {[1,2,3,4,5,6].map((phase) => (
-            <div key={phase} className="rounded-2xl border border-slate-800 bg-slate-950 overflow-hidden">
-              <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
-                <div><div className="text-[10px] text-indigo-400 font-black uppercase tracking-widest">Version {phase}</div><div className="text-sm font-black text-white">{data.stages.find((s) => s.phase === phase)?.name}</div></div>
-                <div className="text-[10px] text-slate-500">Built now · activation controlled below</div>
-              </div>
-              <div className="divide-y divide-slate-900">
-                {(grouped[phase] || []).map((feature) => {
-                  const current = data.control.features[feature.key] || feature.defaultMode;
-                  return (
-                    <div key={feature.key} className="px-5 py-4 flex flex-col md:flex-row md:items-center gap-3 md:gap-5">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-bold text-white">{feature.label}</span>
-                          <span className={'px-2 py-0.5 rounded border text-[9px] font-black uppercase tracking-wider ' + modeClasses[current]}>{current}</span>
-                          {feature.risk === 'high' && <span className="px-2 py-0.5 rounded border border-amber-900 bg-amber-950/30 text-amber-400 text-[9px] font-black uppercase">high risk</span>}
-                        </div>
-                        <p className="text-xs text-slate-500 mt-1">{feature.purpose}</p>
-                        {!!feature.dependsOn?.length && <p className="text-[10px] text-slate-600 mt-1">Depends on: {feature.dependsOn.map((dep: any) => dep.key + ' ≥ ' + dep.minMode).join(', ')}</p>}
-                      </div>
-                      <select value={current} disabled={busy === feature.key} onChange={(e) => updateMode(feature.key, e.target.value as AffiliateOSMode)} className="bg-slate-900 border border-slate-700 text-slate-200 rounded-xl px-3 py-2 text-xs font-bold min-w-[145px] disabled:opacity-50">
-                        {MODES.map((mode) => <option key={mode} value={mode}>{mode.toUpperCase()}</option>)}
-                      </select>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="space-y-5">
-          <div className="p-5 rounded-2xl border border-red-900/70 bg-red-950/10">
-            <div className="flex items-center gap-2 text-red-300"><ShieldAlert className="w-5 h-5" /><h3 className="font-black">Global kill switches</h3></div>
-            <p className="text-[11px] text-slate-500 mt-1">A switch set to ON blocks that class of action regardless of feature mode.</p>
-            <div className="mt-4 space-y-2">
-              {Object.entries(data.control.killSwitches).map(([key, enabled]) => (
-                <button key={key} onClick={() => toggleKill(key, Boolean(enabled))} disabled={busy === 'kill-' + key} className="w-full flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-800 bg-slate-950 hover:border-slate-700">
-                  <span className="text-xs text-slate-300 font-semibold text-left">{key}</span>
-                  <span className={'px-2 py-1 rounded-lg text-[10px] font-black ' + (enabled ? 'bg-red-950 text-red-300 border border-red-800' : 'bg-emerald-950 text-emerald-300 border border-emerald-800')}>{enabled ? 'ON' : 'OFF'}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="p-5 rounded-2xl border border-slate-800 bg-slate-950">
-            <div className="flex items-center gap-2 text-white"><SlidersHorizontal className="w-5 h-5 text-indigo-400" /><h3 className="font-black">Roadmap guidance</h3></div>
-            <div className="mt-4 space-y-3">
-              {data.recommendations.map((note, index) => (
-                <div key={index} className="text-xs text-slate-400 leading-relaxed border-l-2 border-indigo-700 pl-3">{note}</div>
-              ))}
-            </div>
-          </div>
-
-          <div className="p-5 rounded-2xl border border-slate-800 bg-slate-950">
-            <div className="flex items-center justify-between"><h3 className="font-black text-white">Top opportunities</h3><span className="text-[10px] text-slate-500">{data.opportunities.length} shown</span></div>
-            <div className="mt-3 space-y-2 max-h-[420px] overflow-auto">
-              {data.opportunities.slice(0, 12).map((item) => (
-                <div key={item.id} className="p-3 rounded-xl border border-slate-800 bg-slate-900/50">
-                  <div className="flex justify-between gap-2"><div className="text-xs font-bold text-slate-200">{item.query}</div><div className="text-xs font-black text-indigo-300">{item.score}</div></div>
-                  <div className="mt-1 text-[10px] text-slate-500">{item.contentType} · {item.source}{item.program ? ' · ' + item.program : ''}</div>
-                  {item.source !== 'gsc' && <div className="mt-1 text-[10px] text-amber-400">Planning seed — validate in Search Console before treating this as demand.</div>}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="p-5 rounded-2xl border border-slate-800 bg-slate-950">
-            <div className="flex items-center gap-2 text-white"><Power className="w-4 h-4 text-indigo-400" /><h3 className="font-black">Control philosophy</h3></div>
-            <p className="text-xs text-slate-500 leading-relaxed mt-3">OFF blocks execution. OBSERVE measures only. ASSIST proposes work. ACTIVE executes bounded safe actions. AUTONOMOUS may make and execute decisions inside dependencies, quality gates and kill switches.</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
- + m.paidRevenue.toFixed(2), CheckCircle2],
-          ['RPV', '$' + m.rpv.toFixed(3), Target],
-          ['EPC', '$' + m.epc.toFixed(2), Activity],
-          ['Affiliate clicks', String(m.affiliateClicks), Zap],
-          ['Conversions', String(m.verifiedConversions), CheckCircle2],
-          ['Commercial pages', String(m.commercialPages), Bot],
-        ].map(([label, value, Icon]: any) => (
-          <div key={label} className="p-4 rounded-2xl border border-slate-800 bg-slate-950">
-            <Icon className="w-4 h-4 text-indigo-400 mb-3" />
-            <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500">{label}</div>
-            <div className="mt-1 text-xl font-black text-white font-mono">{value}</div>
-          </div>
-        ))}
       </div>
 
       <div className="grid lg:grid-cols-3 gap-4">
