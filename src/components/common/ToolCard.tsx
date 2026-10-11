@@ -125,7 +125,7 @@ export const ToolCard: React.FC<ToolCardProps> = ({ tool, trackingPlacement = 't
 
         <div className="flex items-center justify-between text-[11px] text-slate-400 px-1 font-medium">
           <span>{tool.pricingSummary.split('.')[0]}</span>
-          {tool.isAffiliate && <span className="text-slate-500 font-semibold">Verified Partner Link</span>}
+          {tool.isAffiliate && <span className="text-slate-500 font-semibold">Affiliate link — approval not independently verified</span>}
         </div>
       </div>
     </motion.div>
