@@ -476,7 +476,14 @@ export async function getAffiliateOSPublicConfig(db: any) {
   if (isEnabled(control.features.adaptiveMerchandising || 'off', 'active')) {
     try {
       const snap = await db.collection('affiliate_os_merchandising').doc('current').get();
-      recommendedProgram = snap.data()?.recommendedProgram || null;
+      const candidate = String(snap.data()?.recommendedProgram || '');
+      if (candidate) {
+        const approved = (await getAffiliateProgramRuntimeStatus(db)).find((item) =>
+          item.slug === candidate && item.isConfigured && item.approvalStatus === 'approved' &&
+          !!item.verificationEvidence
+        );
+        recommendedProgram = approved ? candidate : null;
+      }
     } catch {}
   }
 
@@ -841,7 +848,13 @@ export async function runAffiliateOSCycle(db: any, options: { dryRun?: boolean; 
   const allocation = await storeRevenueAllocation(db, overview.metrics, overview.control, dryRun);
 
   if (!dryRun && isEnabled(overview.control.features.adaptiveMerchandising || 'off', 'observe')) {
-    const winner = overview.intelligence.merchantEconomics.find((item: any) => item.conversions > 0 && item.revenue > 0) || null;
+    const approvedSlugs = new Set((overview.intelligence.merchantReadiness || [])
+      .filter((item: any) => item.readyToPromote && item.verificationEvidence)
+      .map((item: any) => item.slug));
+    const winner = overview.intelligence.merchantEconomics.find((item: any) =>
+      approvedSlugs.has(item.program) && item.conversions >= 5 && item.revenue > 0 &&
+      overview.metrics.excludedForeignCommissions === 0
+    ) || null;
     await db.collection('affiliate_os_merchandising').doc('current').set({
       recommendedProgram: winner?.program || null,
       evidence: winner ? { conversions: winner.conversions, revenue: winner.revenue, epc: winner.epc } : null,
