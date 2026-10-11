@@ -15,12 +15,12 @@ export function useAffiliateExperiment(slot: string) {
     );
   }, [assignment?.experiment.id, assignment?.variant.id, page]);
 
-  const trackConversion = () => {
+  const trackCtaClick = () => {
     if (!assignment) return;
     affiliateOSPublicService.trackExperiment(
       assignment.experiment.id,
       assignment.variant.id,
-      'conversion',
+      'cta_click',
       page
     );
   };
@@ -28,6 +28,6 @@ export function useAffiliateExperiment(slot: string) {
   return {
     assignment,
     content: assignment?.variant?.content || {},
-    trackConversion,
+    trackCtaClick,
   };
 }

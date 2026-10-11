@@ -1,5 +1,6 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import { programsRegistry } from '../src/config/programsConfig.ts';
+import { commissionDocumentId } from './monetizationIntegrity.ts';
 
 export interface WebhookPayload {
   network: 'impact' | 'shareasale' | 'cj' | 'custom';
@@ -49,7 +50,8 @@ function extractTransactionId(data: Record<string, any>, fallbackPrefix: string)
   if (possibleTxId) {
     return possibleTxId;
   }
-  return `${fallbackPrefix}_${Date.now()}`;
+  // Unstable fallback IDs would invent duplicate payouts on repeated postbacks.
+  return '';
 }
 
 /**
@@ -90,7 +92,8 @@ function extractLeadId(data: Record<string, any>, clickId: string): string {
     ''
   ).toString().trim();
   if (explicit) return explicit;
-  return clickId;
+  // A click identifier is not a lead identifier; resolve lead from click record.
+  return '';
 }
 
 /**
@@ -236,32 +239,51 @@ export async function processConversion(
   }
 
   const { network, transactionId, clickId, programSlug, amount, currency, status, rawPayload } = payload;
+  if (!transactionId || !String(transactionId).trim()) {
+    throw new Error('Network conversion rejected: a stable transaction identifier is required.');
+  }
+  if (!Number.isFinite(amount) || amount < 0) {
+    throw new Error('Network conversion rejected: commission amount must be nonnegative.');
+  }
+  const cleanCurrency = String(currency || 'USD').toUpperCase().trim();
+  if (!/^[A-Z]{3}$/.test(cleanCurrency)) {
+    throw new Error('Network conversion rejected: invalid currency code.');
+  }
   const isEarning = isEarningStatus(status);
 
-  // Verify program exists or match against known slugs
-  let matchedProgram = programSlug;
-  const knownSlugs = Object.keys(programsRegistry);
-  const foundSlug = knownSlugs.find(s => programSlug.includes(s) || s.includes(programSlug));
-  if (foundSlug) {
-    matchedProgram = foundSlug;
-  }
+  // Match canonical merchant keys only; substring matching can misassign revenue.
+  const cleanProgram = String(programSlug || '').toLowerCase().trim();
+  const matchedProgram = Object.keys(programsRegistry).find((slug) =>
+    cleanProgram === slug || cleanProgram.startsWith(slug + ' ') ||
+    cleanProgram.startsWith(slug + '-') || cleanProgram.startsWith(slug + '.')
+  ) || cleanProgram || 'unknown';
 
-  const commissionDocRef = db.collection('commissions').doc(`tx_${transactionId}`);
+  const commissionsCollection = db.collection('commissions');
+  const canonicalRef = commissionsCollection.doc(commissionDocumentId(network, transactionId));
+  // Keep legacy transactions when they genuinely belong to this same network.
+  const legacyId = 'tx_' + transactionId;
+  const legacyRef = /^[^/]{1,500}$/.test(legacyId) ? commissionsCollection.doc(legacyId) : null;
 
-  // Run atomic Firestore transaction
   return await db.runTransaction(async (transaction: any) => {
-    const commSnap = await transaction.get(commissionDocRef);
+    const canonicalSnap = await transaction.get(canonicalRef);
+    const legacySnap = legacyRef && legacyRef.id !== canonicalRef.id
+      ? await transaction.get(legacyRef) : null;
+    const useLegacy = !canonicalSnap.exists && !!legacySnap?.exists &&
+      String(legacySnap.data()?.network || '').toLowerCase() === network;
+    const commissionDocRef = useLegacy ? legacyRef! : canonicalRef;
+    const commSnap = useLegacy ? legacySnap! : canonicalSnap;
 
     if (commSnap.exists) {
       const prevData = commSnap.data();
       const prevStatus = prevData?.status || 'pending';
       const prevAmount = typeof prevData?.amount === 'number' ? prevData.amount : (parseFloat(prevData?.amount) || amount);
-      const assocLeadId = prevData?.leadId || '';
+      const assocLeadId = prevData?.leadId || payload.leadId || '';
       const assocClickId = prevData?.clickId || clickId || '';
       const wasEarning = isEarningStatus(prevStatus);
 
       // Check if this is a strict duplicate (same status and same amount)
-      if (prevStatus === status && Math.abs(prevAmount - amount) < 0.001) {
+      if (prevStatus === status && Math.abs(prevAmount - amount) < 0.001 &&
+          String(prevData?.currency || 'USD').toUpperCase() === cleanCurrency) {
         return {
           success: true,
           message: `Duplicate webhook ignored: transaction ${transactionId} already recorded with status ${status}.`,
@@ -289,7 +311,7 @@ export async function processConversion(
       transaction.update(commissionDocRef, {
         status,
         amount,
-        currency,
+        currency: cleanCurrency,
         rawPayload,
         updatedAt: FieldValue.serverTimestamp()
       });
@@ -374,7 +396,7 @@ export async function processConversion(
       platform: matchedProgram,
       program: matchedProgram,
       amount,
-      currency,
+      currency: cleanCurrency,
       status,
       date: new Date().toISOString().slice(0, 10),
       rawPayload,

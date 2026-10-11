@@ -38,6 +38,12 @@ export interface AffiliateOSMetrics {
   verifiedConversions: number;
   confirmedRevenue: number;
   monthRevenue: number;
+  reportingCurrency: 'USD';
+  paidRevenue: number;
+  excludedForeignCommissions: number;
+  excludedCurrencies: string[];
+  pendingConversions: number;
+  reversedConversions: number;
   epc: number;
   rpv: number;
   conversionRate: number;
@@ -97,6 +103,7 @@ export interface AffiliateOSOverview {
   refreshQueue: any[];
   intelligence: {
     merchantEconomics: any[];
+    merchantReadiness: any[];
     queryClusters: any[];
     conversionInsights: any[];
     staleOffers: any[];

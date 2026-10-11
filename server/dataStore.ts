@@ -262,6 +262,35 @@ const DEFAULT_SEQUENCES = [
   }
 ];
 
+
+// Fetch legacy timestamp-only records alongside modern server-created entries.
+// Firestore orderBy excludes documents without the indexed field.
+async function fetchRecentCommissionSnapshot(db: any, maxDocs: number) {
+  const queries = await Promise.allSettled([
+    db.collection('commissions').orderBy('createdAt', 'desc').limit(maxDocs).get(),
+    db.collection('commissions').orderBy('timestamp', 'desc').limit(maxDocs).get(),
+  ]);
+  const docs = new Map<string, any>();
+  let successes = 0;
+  for (const query of queries) {
+    if (query.status !== 'fulfilled') continue;
+    successes++;
+    for (const doc of query.value.docs) docs.set(String(doc.id), doc);
+  }
+  if (!successes) throw new Error('Unable to retrieve commission records from Firestore.');
+  const getTime = (doc: any) => {
+    const row = doc.data();
+    const raw = row?.createdAt || row?.timestamp || row?.updatedAt || row?.date;
+    const date = typeof raw?.toDate === 'function' ? raw.toDate() : new Date(raw || 0);
+    return Number.isNaN(date.getTime()) ? 0 : date.getTime();
+  };
+  const selected = [...docs.values()].sort((a, b) => getTime(b) - getTime(a)).slice(0, maxDocs);
+  return {
+    docs: selected,
+    forEach: (cb: (doc: any) => void) => selected.forEach(cb),
+  };
+}
+
 class ServerDataStore {
   private data: LocalDataSchema = {
     settings: {
@@ -642,7 +671,7 @@ class ServerDataStore {
       try {
         const [leadsSnap, commSnap, clicksSnap, viewsSnap, serviceSnap, contentSnap, emailSnap, automationSnap] = await Promise.allSettled([
           db.collection('leads').orderBy('createdAt', 'desc').limit(100).get(),
-          db.collection('commissions').orderBy('timestamp', 'desc').limit(100).get(),
+          fetchRecentCommissionSnapshot(db, 100),
           db.collection('tracking_clicks').orderBy('serverTimestamp', 'desc').limit(2000).get(),
           db.collection('tracking_pageviews').orderBy('serverTimestamp', 'desc').limit(3000).get(),
           db.collection('service_applications').orderBy('createdAt', 'desc').limit(100).get(),
@@ -708,7 +737,7 @@ class ServerDataStore {
       try {
         const [clicksSnap, commSnap, viewsSnap, leadsSnap] = await Promise.allSettled([
           db.collection('tracking_clicks').orderBy('serverTimestamp', 'desc').limit(2000).get(),
-          db.collection('commissions').limit(1000).get(),
+          fetchRecentCommissionSnapshot(db, 1000),
           db.collection('tracking_pageviews').orderBy('serverTimestamp', 'desc').limit(3000).get(),
           db.collection('leads').limit(1000).get(),
         ]);

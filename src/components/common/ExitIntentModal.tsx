@@ -12,6 +12,8 @@ interface ExitIntentModalProps {
 export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ onNavigate }) => {
   const [isVisible, setIsVisible] = useState(false);
   const [email, setEmail] = useState('');
+  const [marketingConsent, setMarketingConsent] = useState(false);
+  const [downloadUrl, setDownloadUrl] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -82,19 +84,13 @@ export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ onNavigate }) 
     setErrorMessage('');
 
     try {
-      // 1. Track submission
-      trackingService.trackLeadSubmit({
-        resourceId: magnetId,
-        resourceName: magnetTitle,
-        email,
-      });
-
-      // 2. Automate Lead Magnet Delivery via Email
+      // Capture the lead before counting a successful opt-in.
       const response = await fetch('/api/leads', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
-          email, 
+          email,
+          marketingConsent,
           leadMagnetId: magnetId, 
           resourceName: magnetTitle,
           sourcePage: window.location.pathname,
@@ -106,13 +102,13 @@ export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ onNavigate }) 
       setIsSubmitting(false);
       
       if (response.ok) {
+        trackingService.trackLeadSubmit({ resourceId: magnetId, resourceName: magnetTitle, email });
+        setDownloadUrl(typeof data.downloadUrl === 'string' ? data.downloadUrl : '');
         try { localStorage.setItem('exit_intent_state_v2', JSON.stringify({ status: 'submitted', at: Date.now() })); }
         catch { try { sessionStorage.setItem('exit_intent_state_v2', JSON.stringify({ status: 'submitted', at: Date.now() })); } catch {} }
         setSuccessMessage(data.message || 'Your guide is on the way. Check your inbox.');
         setIsSuccess(true);
-        setTimeout(() => {
-          setIsVisible(false);
-        }, 4000);
+        // Keep the success view visible so the reader can open the asset.
       } else {
         setErrorMessage(data.error || 'Failed to subscribe. Please try again.');
       }
@@ -181,6 +177,10 @@ export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ onNavigate }) 
                   {errorMessage && (
                     <p className="text-xs text-rose-600 font-semibold">{errorMessage}</p>
                   )}
+                  <label className="flex items-start gap-2 text-xs text-slate-600">
+                    <input type="checkbox" checked={marketingConsent} onChange={(e) => setMarketingConsent(e.target.checked)} className="mt-0.5 accent-indigo-600" />
+                    <span>Optional: send me relevant tutorials and tool recommendations. Unsubscribe anytime.</span>
+                  </label>
                   <button
                     type="submit"
                     disabled={isSubmitting}
@@ -201,7 +201,7 @@ export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ onNavigate }) 
                   </button>
                   <p className="text-center text-xs text-slate-500 pt-2 flex items-center justify-center gap-1.5">
                     <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span>Secure signup. We'll send your guide plus useful follow-up tips. Unsubscribe anytime.</span>
+                    <span>Free download. Marketing emails only with your opt-in.</span>
                   </p>
                 </form>
               ) : (
@@ -215,8 +215,9 @@ export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ onNavigate }) 
                   </div>
                   <h3 className="font-bold text-emerald-900 mb-1">Check Your Inbox!</h3>
                   <p className="text-xs text-emerald-700">
-                    {successMessage || `Your download link has been sent to ${email}.`}
+                    {successMessage || 'Your resource is ready.'}
                   </p>
+                  {downloadUrl && <a href={downloadUrl} target="_blank" rel="noopener noreferrer" className="inline-flex mt-3 px-4 py-2 bg-emerald-700 text-white rounded-lg text-xs font-bold">Open free resource</a>}
                 </motion.div>
               )}
             </div>

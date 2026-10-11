@@ -40,7 +40,7 @@ export const AffiliateCTA: React.FC<AffiliateCTAProps> = ({
   const features = highlightFeatures || tool.features.map(f => f.title).slice(0, 3);
 
   const handleClick = () => {
-    experiment.trackConversion();
+    experiment.trackCtaClick();
     trackingService.trackArticleToProgram({
       articleSlug: typeof window !== 'undefined' ? window.location.pathname.replace(/^\/+/, '') : 'unknown',
       programSlug: toolSlug,

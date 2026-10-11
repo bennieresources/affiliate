@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { validateProductionSecret, validateProductionAffiliateUrl, resolveOutboundClick } from '../server/affiliateEngine';
 import { processConversion } from '../server/conversionEngine';
+import { commissionDocumentId } from '../server/monetizationIntegrity';
 import { programsRegistry } from '../src/config/programsConfig';
 
 // Mock in-memory Firestore
@@ -381,7 +382,7 @@ async function runTestSuite() {
   assert(convResult1.success === true, 'Conversion webhook processed successfully');
   assert(convResult1.isDuplicate === false, 'First conversion execution isDuplicate: false');
 
-  const commRecord = e2eDb.collections['commissions']?.['tx_TX-VERIFY-001'];
+  const commRecord = e2eDb.collections['commissions']?.[commissionDocumentId('impact', 'TX-VERIFY-001')];
   assert(Boolean(commRecord), 'Commission record created in Firestore');
   assert(commRecord?.amount === 55.00, 'Commission amount is 55.00');
 

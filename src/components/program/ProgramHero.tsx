@@ -27,7 +27,7 @@ export const ProgramHero: React.FC<ProgramHeroProps> = ({ program, onNavigate })
   const outboundUrl = getEffectiveToolUrl(program.slug, { placement: 'program-hero-primary-cta' });
 
   const handleAffiliateClick = () => {
-    experiment.trackConversion();
+    experiment.trackCtaClick();
     trackingService.trackAffiliateClick({
       toolSlug: program.slug,
       toolName: program.name,

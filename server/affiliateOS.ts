@@ -3,6 +3,7 @@ import { getAffiliateProgramRuntimeStatus } from './affiliateEngine.ts';
 import { publishDueArticles, saveOrganicArticle } from './organicEngine.ts';
 import { allGuides } from '../src/data/guidesData.ts';
 import type { AffiliateOSControl, AffiliateOSMetrics, AffiliateOSMode, AffiliateOSOpportunity, AffiliateOSStage } from '../src/types/affiliateOS.ts';
+import { reportableCommission, summarizeCommissionLedger } from './monetizationIntegrity.ts';
 import { affiliateOSFeatures, classifyContentType, defaultFeatureModes, defaultKillSwitches, dependencyViolations, isEnabled, modeRank, scoreOpportunity } from './affiliateOSRegistry.ts';
 import { buildConversionInsights, buildMerchantEconomics, buildQueryClusters, buildStaleOfferFindings, captureSearchSnapshot, createAutonomousExpansionCandidates, createExperimentCandidates, detectRankingDecay, loadAffiliateOSQueues, promoteValidatedProgrammaticCandidates, runContentQA } from './affiliateOSIntelligence.ts';
 
@@ -88,7 +89,8 @@ export async function collectAffiliateOSMetrics(db: any): Promise<AffiliateOSMet
 
   const pageviews = (dataset.pageviews || []).filter(isPublicTrafficEvent);
   const clicks = (dataset.clicks || []).filter((item: any) => !isLikelyAutomatedEvent(item));
-  const commissions = (dataset.commissions || []).filter(isConfirmedCommission);
+  const ledger = summarizeCommissionLedger(dataset.commissions || []);
+  const commissions = (dataset.commissions || []).filter(reportableCommission);
   const affiliateClicks = clicks.filter((item: any) => item?.isAffiliate !== false);
   const revenue = commissions.reduce((sum: number, item: any) => sum + getAmount(item), 0);
   const monthStart = new Date();
@@ -142,6 +144,12 @@ export async function collectAffiliateOSMetrics(db: any): Promise<AffiliateOSMet
     verifiedConversions: commissions.length,
     confirmedRevenue: Number(revenue.toFixed(2)),
     monthRevenue: Number(monthRevenue.toFixed(2)),
+    reportingCurrency: 'USD',
+    paidRevenue: ledger.paidUsd,
+    excludedForeignCommissions: ledger.excludedForeignCurrencyConversions,
+    excludedCurrencies: ledger.excludedCurrencies,
+    pendingConversions: ledger.pendingConversions,
+    reversedConversions: ledger.reversedConversions,
     epc: affiliateClicks.length ? Number((revenue / affiliateClicks.length).toFixed(4)) : 0,
     rpv: pageviews.length ? Number((revenue / pageviews.length).toFixed(4)) : 0,
     conversionRate: affiliateClicks.length ? Number(((commissions.length / affiliateClicks.length) * 100).toFixed(2)) : 0,
@@ -389,6 +397,8 @@ export async function getAffiliateOSOverview(db: any) {
   };
   const emptyMetrics: AffiliateOSMetrics = {
     pageviews: 0, affiliateClicks: 0, verifiedConversions: 0, confirmedRevenue: 0, monthRevenue: 0,
+    reportingCurrency: 'USD', paidRevenue: 0, excludedForeignCommissions: 0, excludedCurrencies: [],
+    pendingConversions: 0, reversedConversions: 0,
     epc: 0, rpv: 0, conversionRate: 0, activePrograms: 0, configuredPrograms: 0, commercialPages: 0,
     profitablePrograms: 0, profitablePages: 0, trackedDays: 0, attributionCoverage: 0, opportunityCount: 0,
     refreshCandidateCount: 0,
@@ -403,9 +413,27 @@ export async function getAffiliateOSOverview(db: any) {
   metrics.opportunityCount = opportunities.filter((item) => item.source === 'gsc').length;
   metrics.refreshCandidateCount = refreshQueue.length;
   const stages = evaluateStages(metrics);
-  const [merchantEconomics, conversionInsights, staleOffers, rankingDecay, queues, audit] = await Promise.all([
+  if (metrics.excludedForeignCommissions) {
+    warnings.push(metrics.excludedForeignCommissions + ' approved commissions excluded from USD reporting: ' +
+      metrics.excludedCurrencies.join(', ') + '. Apply verified FX conversion before combining earnings.');
+  }
+  const [merchantEconomics, merchantReadiness, conversionInsights, staleOffers, rankingDecay, queues, audit] = await Promise.all([
     isEnabled(control.features.merchantEconomics || 'off', 'observe')
       ? safe('Merchant economics', () => buildMerchantEconomics(db), [] as any[], 6000) : Promise.resolve([] as any[]),
+    safe('Merchant readiness', async () => {
+      const programs = await getAffiliateProgramRuntimeStatus(db);
+      return programs.map((program: any) => ({
+        slug: program.slug,
+        name: program.name,
+        network: program.network,
+        isConfigured: program.isConfigured,
+        configSource: program.configSource,
+        approvalStatus: program.approvalStatus || 'unverified',
+        verificationEvidence: program.verificationEvidence || '',
+        verifiedAt: program.verifiedAt || null,
+        readyToPromote: program.isConfigured && program.approvalStatus === 'approved',
+      }));
+    }, [] as any[], 6000),
     isEnabled(control.features.conversionTracking || 'off', 'observe')
       ? safe('Conversion insights', () => buildConversionInsights(db), [] as any[], 6000) : Promise.resolve([] as any[]),
     isEnabled(control.features.staleOfferDetection || 'off', 'observe')
@@ -427,6 +455,7 @@ export async function getAffiliateOSOverview(db: any) {
     refreshQueue: refreshQueue.slice(0, 30),
     intelligence: {
       merchantEconomics,
+      merchantReadiness,
       queryClusters: isEnabled(control.features.queryClustering || 'off', 'observe') ? buildQueryClusters(opportunities) : [],
       conversionInsights,
       staleOffers,
@@ -447,7 +476,14 @@ export async function getAffiliateOSPublicConfig(db: any) {
   if (isEnabled(control.features.adaptiveMerchandising || 'off', 'active')) {
     try {
       const snap = await db.collection('affiliate_os_merchandising').doc('current').get();
-      recommendedProgram = snap.data()?.recommendedProgram || null;
+      const candidate = String(snap.data()?.recommendedProgram || '');
+      if (candidate) {
+        const approved = (await getAffiliateProgramRuntimeStatus(db)).find((item) =>
+          item.slug === candidate && item.isConfigured && item.approvalStatus === 'approved' &&
+          !!item.verificationEvidence
+        );
+        recommendedProgram = approved ? candidate : null;
+      }
     } catch {}
   }
 
@@ -812,7 +848,13 @@ export async function runAffiliateOSCycle(db: any, options: { dryRun?: boolean; 
   const allocation = await storeRevenueAllocation(db, overview.metrics, overview.control, dryRun);
 
   if (!dryRun && isEnabled(overview.control.features.adaptiveMerchandising || 'off', 'observe')) {
-    const winner = overview.intelligence.merchantEconomics.find((item: any) => item.conversions > 0 && item.revenue > 0) || null;
+    const approvedSlugs = new Set((overview.intelligence.merchantReadiness || [])
+      .filter((item: any) => item.readyToPromote && item.verificationEvidence)
+      .map((item: any) => item.slug));
+    const winner = overview.intelligence.merchantEconomics.find((item: any) =>
+      approvedSlugs.has(item.program) && item.conversions >= 5 && item.revenue > 0 &&
+      overview.metrics.excludedForeignCommissions === 0
+    ) || null;
     await db.collection('affiliate_os_merchandising').doc('current').set({
       recommendedProgram: winner?.program || null,
       evidence: winner ? { conversions: winner.conversions, revenue: winner.revenue, epc: winner.epc } : null,
