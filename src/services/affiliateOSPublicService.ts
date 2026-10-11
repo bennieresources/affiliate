@@ -110,7 +110,7 @@ class AffiliateOSPublicService {
     return { experiment, variant, visitorId: this.visitorId() };
   }
 
-  async trackExperiment(experimentId: string, variantId: string, event: 'exposure' | 'conversion', page: string) {
+  async trackExperiment(experimentId: string, variantId: string, event: 'exposure' | 'cta_click', page: string) {
     try {
       const key = 'affiliate_os_exp_' + event + '_' + experimentId + '_' + variantId + '_' + page;
       if (event === 'exposure' && typeof window !== 'undefined') {
