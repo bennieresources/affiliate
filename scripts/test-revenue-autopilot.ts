@@ -6,7 +6,7 @@ import {
   isToolkitPayment, verifyStripeSignature, calculateWeeklyRevenueMetrics,
   toolkitManualHtml, pinterestFeed, processStripeRevenueEvent,
   TOOLKIT_COMPLETE_FILES, TOOLKIT_ARCHIVE_NAME, TOOLKIT_WORKBOOK_NAME,
-  TOOLKIT_DOWNLOAD_FILE_NAMES, createToolkitWorkbook, createCompleteToolkitArchive
+  TOOLKIT_DOWNLOAD_FILE_NAMES, createToolkitWorkbook, createCompleteToolkitArchive, TOOLKIT_PUBLIC_PREVIEW_CSV
 } from '../server/revenueAutopilot.ts';
 import { TOOLKIT_BONUS_DOWNLOADS, TOOLKIT_GUIDES } from '../server/toolkitExpansion.ts';
 import { TOOLKIT_COPY_VAULT_DOWNLOADS } from '../server/toolkitCopyVault.ts';
@@ -178,3 +178,6 @@ assert.match(srcServer, /filename === TOOLKIT_ARCHIVE_NAME/);
 assert.match(srcServer, /filename === TOOLKIT_WORKBOOK_NAME/);
 assert.match(srcServer, /await verifyDelivery\(req.query.session_id\)/);
 console.log('Premium bundle validated: 24 Excel worksheets with formulas, 30 copy briefs, 20 prompts, 4 guides, 29 ZIP contents.');
+
+assert.match(TOOLKIT_PUBLIC_PREVIEW_CSV, /HYPOTHETICAL ONLY/);
+assert.match(srcServer, /app.get\('\/api\/revenue\/sample'/);
