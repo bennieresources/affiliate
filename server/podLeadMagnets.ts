@@ -89,7 +89,9 @@ export const FREE_KITS = {
         [5,'Create accurate images','Obtain supplier template dimensions, prepare original artwork and compliant mockups','Licence records, image files, product size evidence','Order sample before calling a mockup a real product','60-90 minutes','N','',''],
         [6,'Prepare a listing','Draft accurate material, sizing, options, fulfilment and policy copy','Draft listing and mobile quality checklist','Do not promise unverifiable delivery or returns','45-60 minutes','N','',''],
         [7,'Launch readiness review','Review sample status, listing facts, economics, shop policy and acquisition plan','Signed-off launch checklist and next-week experiment','Publish only if mandatory compliance and product quality gates pass','30-60 minutes','N','',''],
-      ]),
+      ].map((row, i) => i === 0
+        ? [...row, 'Completed: 1 yes / 0 no']
+        : [...row, '=IF(G' + (i + 1) + '="Y",1,0)'])),
       '02-product-and-provider-decision-sheet.csv': csv([
         ['Product or provider','Who it serves','Real competitor evidence URL','Quoted product cost','Quoted delivery cost','Quoted dispatch estimate','Sample inspected Y/N','Artwork specs checked Y/N','Verified risks','Decision'],
         ['DEMO: desk mat','Remote-working gift buyer','ENTER OBSERVED LINK','','','','N','N','Supplier sample not inspected','HOLD'],
@@ -163,7 +165,9 @@ export const FREE_KITS = {
         [5,'Personalisation workflow','Pin 4','Rights-cleared illustrative proof','','','N','N','','',''],
         [6,'Supplier-check process','Pin 8','Photo of inspected sample','','','N','N','','',''],
         [7,'Launch checklist','Pin 10','Original annotated planning sheet','','','N','N','','',''],
-      ]),
+      ].map((row, i) => i === 0
+        ? [...row, 'Published: 1 yes / 0 no']
+        : [...row, '=IF(H' + (i + 1) + '="Y",1,0)'])),
       '03-pin-quality-and-attribution-check.csv': csv([
         ['Check','How to validate','Pass Y/N','What to change'],
         ['Landing page matches the Pin promise','Open URL and verify buyer intent plus item details','N','Update target or pin copy'],
