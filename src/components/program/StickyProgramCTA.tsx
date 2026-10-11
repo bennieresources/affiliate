@@ -45,7 +45,7 @@ export const StickyProgramCTA: React.FC<StickyProgramCTAProps> = ({ program }) =
   const outboundUrl = getEffectiveToolUrl(program.slug, { placement: 'sticky-bottom-bar' });
 
   const handleCtaClick = () => {
-    experiment.trackConversion();
+    experiment.trackCtaClick();
     trackingService.trackAffiliateClick({
       toolSlug: program.slug,
       toolName: program.name,
