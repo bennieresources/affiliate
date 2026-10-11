@@ -197,7 +197,14 @@ export async function startServer() {
   let dbTools: Record<string, any> = {};
   if (db) {
     try {
-      const snap = await db.collection('admin_settings').doc('public').get();
+      // Diagnostics on a cold start are best-effort, never an unbounded blocker.
+      let settingsTimer: ReturnType<typeof setTimeout> | undefined;
+      const snap = await Promise.race([
+        db.collection('admin_settings').doc('public').get(),
+        new Promise<never>((_resolve, reject) => {
+          settingsTimer = setTimeout(() => reject(new Error('Startup settings read timed out')), 2500);
+        }),
+      ]).finally(() => { if (settingsTimer) clearTimeout(settingsTimer); });
       if (snap.exists) {
         const raw = snap.data() || {};
         dbSettings = raw.settings || {};
@@ -319,7 +326,18 @@ export async function startServer() {
     standardHeaders: true,
     legacyHeaders: false,
   });
-  app.use('/api/', apiLimiter);
+  // Keep public traffic throttled while allowing authenticated admin workflows
+  // sufficient headroom. A bearer header alone does NOT bypass requireAdmin.
+  const adminApiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 300,
+    standardHeaders: true,
+    legacyHeaders: false,
+  });
+  app.use('/api/', (req, res, next) => {
+    const isAdminApi = /^\/(affiliate-os|traffic-autopilot|admin-data)(\/|$)/.test(req.path);
+    return (isAdminApi ? adminApiLimiter : apiLimiter)(req, res, next);
+  });
 
 
   const requireDb = (req: express.Request, res: express.Response, next: express.NextFunction) => {
@@ -1288,6 +1306,7 @@ export async function startServer() {
   });
 
   app.get('/api/affiliate-os/overview', requireDb, requireAdmin, async (req: any, res: any) => {
+    res.set('Cache-Control', 'private, no-store');
     try {
       res.json(await getAffiliateOSOverview(db));
     } catch (e: any) {
