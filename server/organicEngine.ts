@@ -46,6 +46,7 @@ export function validateArticle(a: OrganicArticle) {
   if (typeof a.title !== 'string' || a.title.trim().length < 15 || a.title.length > 100) throw new Error('Title must be 15–100 characters.');
   if (typeof a.description !== 'string' || a.description.length < 60 || a.description.length > 200) throw new Error('Description must be 60–200 characters.');
   if (typeof a.keyword !== 'string' || !a.keyword.trim() || a.keyword.length > 150) throw new Error('Add a focused keyword (up to 150 characters).');
+  if (a.coverImage && !/^\/(?:images\/[a-z0-9/_-]+\.(?:png|jpg|jpeg|webp)|og-[a-z0-9-]+\.png)$/i.test(a.coverImage)) throw new Error('Cover image must be an approved first-party asset under /images/ or /og-*.png.');
   if (typeof a.body !== 'string' || a.body.length > 50000) throw new Error('Article body is missing or too long.');
   if (!['draft', 'approved', 'published'].includes(a.status)) throw new Error('Invalid publication status.');
   if (!['printify', 'printful', 'shopify', 'leadpages', 'hostinger', 'bluehost', 'everbee', 'erank'].includes(a.program)) throw new Error('Choose a supported resource.');
@@ -97,6 +98,7 @@ export async function saveOrganicArticle(db: Firestore, input: any) {
     if (status !== 'draft' && input.reviewed !== true) throw new Error('Confirm you reviewed accuracy, rights, and usefulness before approving.');
     const article: OrganicArticle = {
       slug: input.slug, title: input.title, description: input.description, keyword: input.keyword,
+      coverImage: input.coverImage || previous?.coverImage || undefined,
       body: input.body, program: input.program, sources: input.sources, status,
       publishAt: input.publishAt, updatedAt: new Date().toISOString(), revision: (previous?.revision || 0) + 1,
       ...(previous?.publishedAt ? {publishedAt: previous.publishedAt} : {})
