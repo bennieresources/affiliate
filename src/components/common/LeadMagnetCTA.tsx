@@ -41,6 +41,13 @@ export const LeadMagnetCTA: React.FC<LeadMagnetCTAProps> = ({
           email,
           name,
           marketingConsent,
+          source: new URLSearchParams(window.location.search).get('utm_source') || undefined,
+          sourceCampaign: new URLSearchParams(window.location.search).get('utm_campaign') || undefined,
+          utm: {
+            source: new URLSearchParams(window.location.search).get('utm_source') || '',
+            medium: new URLSearchParams(window.location.search).get('utm_medium') || '',
+            campaign: new URLSearchParams(window.location.search).get('utm_campaign') || '',
+          },
           leadMagnetId: resourceId,
           sourceArticle,
           sourcePage: window.location.pathname
@@ -160,7 +167,7 @@ export const LeadMagnetCTA: React.FC<LeadMagnetCTAProps> = ({
                       disabled={status === 'submitting'}
                       className="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm cursor-pointer disabled:opacity-70"
                     >
-                      <span>{status === 'submitting' ? 'Sending...' : 'Send Me the Guide'}</span>
+                      <span>{status === 'submitting' ? 'Sending...' : resourceId.startsWith('pod-') ? 'Get My Free Mini-Kit' : 'Send Me the Guide'}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                     <div className="flex items-center justify-center gap-1 text-[10px] text-slate-400 pt-1 text-center">
