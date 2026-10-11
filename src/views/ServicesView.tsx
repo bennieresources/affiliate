@@ -77,7 +77,7 @@ export const ServicesView: React.FC<ServicesViewProps> = () => {
     setSelectedService(service);
     const targetUrl = `/services?service=${service}#apply`;
     trackingService.trackServiceClick({ servicePrompt: service, targetUrl, ctaPosition: 'services-offer-card' });
-    if (experimentAssignment) fetch('/api/experiment-event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...experimentAssignment, event: 'conversion', page: '/services' }) }).catch(() => undefined);
+    if (experimentAssignment) fetch('/api/experiment-event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...experimentAssignment, event: 'cta_click', page: '/services' }) }).catch(() => undefined);
     window.setTimeout(() => document.getElementById('apply')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
   };
 
