@@ -50,6 +50,10 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
         modifiedTime={guide?.updatedDate}
       />
 
+      <aside className="mt-6 rounded-xl bg-indigo-50 border border-indigo-200 px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div><p className="text-xs uppercase tracking-widest text-indigo-700 font-bold">Editable launch system</p><p className="text-sm text-slate-700 mt-1">Margin calculator, supplier scorecard, and a 30-day launch checklist, all in one $79 kit.</p></div>
+        <a href="/toolkit?utm_source=pod_guide&utm_medium=internal&utm_campaign=pod_toolkit" className="px-4 py-2.5 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white text-sm font-bold">Explore paid toolkit →</a>
+      </aside>
       {/* Breadcrumbs */}
       <Breadcrumbs
         items={[
