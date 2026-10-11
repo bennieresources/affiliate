@@ -23,6 +23,7 @@ import { AffiliateCTA } from '../components/common/AffiliateCTA';
 import { AuthorBox } from '../components/common/AuthorBox';
 import { AffiliateDisclosureNotice } from '../components/common/AffiliateDisclosureNotice';
 import { InteractiveProfitCalculator } from '../components/common/InteractiveProfitCalculator';
+import { PODLeadMagnetFunnel } from '../components/common/PODLeadMagnetFunnel';
 import { ComparisonTable } from '../components/common/ComparisonTable';
 import { getGuideBySlug } from '../data/guidesData';
 
@@ -54,6 +55,8 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
         <div><p className="text-xs uppercase tracking-widest text-indigo-700 font-bold">Editable launch system</p><p className="text-sm text-slate-700 mt-1">One $79 kit: a 24-sheet Excel workbook, supplier and pricing models, 30 Pin captions, and four action guides.</p></div>
         <a href="/toolkit?utm_source=pod_guide&utm_medium=internal&utm_campaign=pod_toolkit" className="px-4 py-2.5 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white text-sm font-bold">Explore paid toolkit →</a>
       </aside>
+      {/* A free, usable mini-kit before the commercial content */}
+      <PODLeadMagnetFunnel compact />
       {/* Breadcrumbs */}
       <Breadcrumbs
         items={[
