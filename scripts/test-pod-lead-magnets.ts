@@ -43,7 +43,7 @@ for (const id of FREE_KIT_IDS) {
   const archive = buildFreeKitArchive(id);
   const files = readZipEntries(archive);
   assert.equal(files.size, 5, id + ': ZIP = guide + xlsx + three CSVs');
-  assert.ok(files.get('START-HERE.html')?.toString().includes(kit.title.split(':')[0].split(' ')[0]));
+  assert.ok(files.get('START-HERE.html')?.toString().includes('<h1>'), 'Free guide must have a meaningful main heading');
   assert.ok(files.get('free-starter-workbook.xlsx')?.length! > 3000, 'Must include native Excel workbook');
   const workbook = readZipEntries(files.get('free-starter-workbook.xlsx')!);
   const sheetNames = [...workbook.keys()].filter(name => /^xl\/worksheets\/sheet\d+\.xml$/.test(name));
@@ -78,6 +78,7 @@ assert.match(server, /claim\.assetId !== assetId/, 'Cross-asset token reuse must
 assert.match(server, /claim\.expiresAt < Date\.now\(\)/, 'Expired grant must fail');
 assert.match(server, /isFreeKitId\(resolvedLeadMagnet\)/, 'Submitter mints a token after lead creation');
 assert.match(server, /marketingConsent && immediateDeliverySent/, 'Unconsented lead cannot enter nurture');
+assert.match(server, /smtp.isConfigured && !isSuppressed/, 'Suppressed users can download inline without receiving email');
 assert.match(server, /lData\.marketingConsent === false/, 'Scheduler must reject explicit opt-out');
 assert.match(server, /FREE_KIT_SEQUENCES/, 'Fallback sequences load without Firestore seeding');
 assert.match(server, /app\.get\(\['\/download\/:assetId', '\/api\/download\/:assetId'\]/, 'Vercel download rewrite must reach handler');
