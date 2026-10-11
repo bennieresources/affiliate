@@ -882,7 +882,7 @@ export async function startServer() {
         source: 'services-page'
       });
       const smtp = await getEffectiveSmtpConfig(db);
-      if (smtp.isConfigured && !isSuppressed) {
+      if (smtp.isConfigured) {
         const transporter = nodemailer.createTransport({ host: smtp.host, port: smtp.port, secure: smtp.secure, auth: { user: smtp.user, pass: smtp.pass } });
         try {
           await transporter.sendMail({
@@ -1219,7 +1219,7 @@ export async function startServer() {
       const smtp = await getEffectiveSmtpConfig(db);
       const publicBase = await getEffectivePublicUrl(db);
       let immediateDeliverySent = false;
-      if (smtp.isConfigured) {
+      if (smtp.isConfigured && !isSuppressed) {
         const transporter = nodemailer.createTransport({
           host: smtp.host,
           port: smtp.port,
@@ -1292,7 +1292,7 @@ export async function startServer() {
             : downloadUrl,
         message: marketingConsent
           ? 'Your resource is ready. You are subscribed to relevant follow-up emails.'
-          : 'Your resource is ready. No marketing follow-up emails will be sent.' 
+          : 'Your resource is ready. This download does not add you to a new marketing email series.' 
       });
     } catch (e: any) {
       console.error('Lead subscription error:', e);
