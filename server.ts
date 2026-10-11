@@ -13,6 +13,11 @@ import { allGuides, caseStudiesList } from './src/data/guidesData.ts';
 import { getAffiliateProgramRuntimeStatus, invalidateAffiliateSettingsCache, resolveOutboundClick, validateProductionAffiliateUrl, validateProductionSecret } from './server/affiliateEngine.ts';
 import { normalizeNetworkPayload, processConversion } from './server/conversionEngine.ts';
 import { generateDecisionReport } from './server/decisionEngine.ts';
+import {
+  checkoutReady, createToolkitCheckout, retrieveToolkitPayment, recordToolkitOrder,
+  verifyStripeSignature, processStripeRevenueEvent, TOOLKIT_DOWNLOADS, toolkitManualHtml,
+  pinterestFeed, generateWeeklyRevenueReport, REVENUE_PRODUCT
+} from './server/revenueAutopilot.ts';
 import { getLiveSearchConsoleData, generateContentBrief, generatePinterestPins } from './server/trafficEngine.ts';
 import { serverDataStore } from './server/dataStore.ts';
 import { builtGuideRoutes } from './server/seoRoutes.ts';
@@ -317,6 +322,23 @@ export async function startServer() {
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' }
   }));
 
+  // Stripe signs the exact request bytes; register raw-body webhook BEFORE JSON parsing.
+  app.post('/api/revenue/stripe-webhook', express.raw({ type: 'application/json', limit: '1mb' }), async (req, res) => {
+    const secret = process.env.STRIPE_WEBHOOK_SECRET || '';
+    const signature = String(req.headers['stripe-signature'] || '');
+    if (!secret || !Buffer.isBuffer(req.body) || !verifyStripeSignature(req.body, signature, secret)) {
+      return res.status(400).json({ error: 'Invalid Stripe signature or webhook configuration.' });
+    }
+    try {
+      const event = JSON.parse(req.body.toString('utf8'));
+      const outcome = await processStripeRevenueEvent(db, event);
+      return res.json(outcome);
+    } catch (error) {
+      console.error('[Revenue Autopilot] Signed payment event could not be processed:', error);
+      return res.status(500).json({ error: 'Payment event could not be recorded. Stripe should retry.' });
+    }
+  });
+
   app.use(express.json({ limit: '1mb' }));
 
   // Rate Limiting
@@ -346,6 +368,86 @@ export async function startServer() {
     }
     next();
   };
+
+  // The digital product is never downloadable from a public static directory.
+  app.get('/api/revenue/status', (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({
+      checkoutReady: checkoutReady(db), productId: REVENUE_PRODUCT.id,
+      productName: REVENUE_PRODUCT.name, priceUsd: REVENUE_PRODUCT.priceCents / 100,
+    });
+  });
+  app.post('/api/revenue/checkout', requireDb, async (req, res) => {
+    if (!checkoutReady(db)) return res.status(503).json({ error: 'Secure checkout is not configured yet.' });
+    if (req.body?.productId !== REVENUE_PRODUCT.id) return res.status(400).json({ error: 'Unsupported product.' });
+    try {
+      const outcome = await createToolkitCheckout(req.body || {});
+      res.set('Cache-Control', 'no-store');
+      return res.json(outcome);
+    } catch (error: any) {
+      return res.status(502).json({ error: error?.message || 'Checkout is temporarily unavailable.' });
+    }
+  });
+  const verifyDelivery = async (sessionId: unknown) => {
+    if (!checkoutReady(db)) throw new Error('Order verification is unavailable.');
+    const session = await retrieveToolkitPayment(String(sessionId || ''));
+    // Check order status before granting access and never reverse a recorded refund.
+    const order = await db.collection('revenue_orders').doc(session.id).get();
+    if (order.exists && ['refunded', 'disputed', 'cancelled'].includes(String(order.data()?.status))) {
+      throw new Error('Order is no longer eligible for delivery.');
+    }
+    await recordToolkitOrder(db, session);
+    return session;
+  };
+  app.get('/api/revenue/receipt', requireDb, async (req, res) => {
+    try {
+      const session = await verifyDelivery(req.query.session_id);
+      res.set('Cache-Control', 'private, no-store');
+      return res.json({
+        paid: true, productId: REVENUE_PRODUCT.id,
+        files: ['operating-manual.html', ...Object.keys(TOOLKIT_DOWNLOADS)],
+        sessionId: session.id,
+      });
+    } catch {
+      return res.status(403).json({ error: 'Payment could not be verified. If you paid, contact support with your Stripe receipt.' });
+    }
+  });
+  app.get('/api/revenue/download', requireDb, async (req, res) => {
+    try {
+      await verifyDelivery(req.query.session_id);
+      const filename = String(req.query.file || '');
+      res.set({
+        'Cache-Control': 'private, no-store',
+        'X-Robots-Tag': 'noindex, nofollow',
+        'Content-Disposition': 'attachment; filename="' + filename.replace(/[^a-z0-9_.-]/gi, '') + '"',
+      });
+      if (filename === 'operating-manual.html') return res.type('text/html').send(toolkitManualHtml());
+      if (Object.prototype.hasOwnProperty.call(TOOLKIT_DOWNLOADS, filename)) {
+        return res.type('text/csv').send(TOOLKIT_DOWNLOADS[filename as keyof typeof TOOLKIT_DOWNLOADS]);
+      }
+      return res.status(404).json({ error: 'Unknown resource.' });
+    } catch {
+      return res.status(403).json({ error: 'Resource requires a verified, non-refunded payment.' });
+    }
+  });
+  app.get('/api/revenue/weekly', requireDb, requireAdmin, async (_req, res) => {
+    try {
+      res.set('Cache-Control', 'private, no-store');
+      return res.json({ success: true, report: await generateWeeklyRevenueReport(db) });
+    } catch (error: any) {
+      return res.status(503).json({ error: 'Could not prepare weekly revenue report.', detail: String(error?.message || '').slice(0, 150) });
+    }
+  });
+  app.get(['/pinterest-feed.xml', '/api/pinterest-feed'], async (_req, res) => {
+    try {
+      const articles = db ? await publishedArticles(db) : [];
+      res.set({ 'Cache-Control': 'public, max-age=0, s-maxage=3600, stale-while-revalidate=3600' });
+      return res.type('application/rss+xml').send(pinterestFeed(articles));
+    } catch {
+      // Existing approved editorial guides can still be distributed if Firestore is offline.
+      return res.type('application/rss+xml').send(pinterestFeed());
+    }
+  });
 
   // --- Dynamic Configuration Resolvers (Admin Settings & Env Fallbacks) ---
   const getAdminSettings = async (dbRef: any): Promise<Record<string, any>> => {
@@ -2244,9 +2346,52 @@ export async function startServer() {
         console.warn('Decision report note during scheduler run:', decErr);
       }
 
+      let revenueAutopilot = null;
+      try {
+        revenueAutopilot = await generateWeeklyRevenueReport(db);
+        // The dashboard refreshes daily; only the Monday run sends one digest.
+        if (new Date().getUTCDay() === 1) {
+          const weekKey = new Date().toISOString().slice(0, 10);
+          const marker = db.collection('revenue_digest_runs').doc(weekKey);
+          const smtp = await getEffectiveSmtpConfig(db);
+          if (smtp.isConfigured) {
+            try {
+              await marker.create({ status: 'sending', startedAt: new Date().toISOString() });
+              try {
+                const transporter = nodemailer.createTransport({
+                  host: smtp.host, port: smtp.port, secure: smtp.secure,
+                  auth: { user: smtp.user, pass: smtp.pass }, tls: { rejectUnauthorized: true },
+                });
+                await transporter.sendMail({
+                  from: smtp.from, to: smtp.adminNotifyEmail,
+                  subject: '[Bennie Resources] Weekly revenue autopilot report — ' + weekKey,
+                  text: 'Last 7 days (USD): digital product gross $' + revenueAutopilot.productGrossUsd.toFixed(2)
+                    + ', affiliate approved $' + revenueAutopilot.affiliateApprovedUsd.toFixed(2)
+                    + ', affiliate paid $' + revenueAutopilot.affiliatePaidUsd.toFixed(2)
+                    + ', product orders ' + revenueAutopilot.productSales
+                    + ', outbound affiliate clicks ' + revenueAutopilot.affiliateOutboundClicks
+                    + ', foreign currency commissions excluded ' + revenueAutopilot.excludedForeignCurrencyCommissions
+                    + '. Gross is not profit. Review /admin > Affiliate OS for details.',
+                });
+                await marker.set({ status: 'sent', finishedAt: new Date().toISOString() }, { merge: true });
+              } catch (sendError) {
+                await marker.delete();
+                throw sendError;
+              }
+            } catch (digestError: any) {
+              if (digestError?.code !== 6 && digestError?.code !== 'already-exists') {
+                console.warn('Weekly revenue digest not delivered:', digestError);
+              }
+            }
+          }
+        }
+      } catch (reportError) {
+        console.warn('Revenue Autopilot report unavailable:', reportError);
+      }
       res.json({
         success: true,
         timestamp: new Date().toISOString(),
+        revenueAutopilot: revenueAutopilot || { unavailable: true },
         emails: emailResult,
         decisionSnapshot: decisionResult ? 'updated' : 'skipped',
         contentCadence: { planned: contentQueue.length, approvalRequired: true },
@@ -2425,7 +2570,7 @@ export async function startServer() {
     if (!db) throw new Error('Database unavailable');
     const organicArticles = await publishedArticles(db);
     const staticRoutes = [
-      '/', '/learn', '/guides', '/tools', '/programs', '/services', '/print-on-demand', '/ecommerce',
+      '/', '/learn', '/guides', '/tools', '/programs', '/services', '/toolkit', '/print-on-demand', '/ecommerce',
       '/creator-tools', '/website-tools', '/about', '/contact', 
       '/affiliate-disclosure', '/privacy', '/terms', '/cookie-policy'
     ];
@@ -2461,7 +2606,7 @@ ${organicArticles.map(a => `<url><loc>https://resources.bennietay.com/learn/${es
     const staticRoutes = [
       '/tools', '/programs', '/software', '/print-on-demand', '/ecommerce', 
       '/creator-tools', '/website-tools', '/guides', '/programs', '/services', '/about', '/contact',
-      '/affiliate-disclosure', '/sitemap', '/privacy', '/terms', '/cookie-policy', '/admin'
+      '/affiliate-disclosure', '/sitemap', '/privacy', '/terms', '/cookie-policy', '/admin', '/toolkit'
     ];
     
     if (staticRoutes.includes(normalized)) return true;
