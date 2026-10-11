@@ -22,3 +22,23 @@ const violations = dependencyViolations('autoPublishing', 'active', modes);
 assert.ok(violations.some((item) => item.includes('contentQA')));
 
 console.log('Affiliate OS registry tests passed');
+
+
+// Regression: overview reads must not mutate persistent control, opportunities, or refresh jobs.
+import { readFileSync } from 'node:fs';
+const source = readFileSync(new URL('../server/affiliateOS.ts', import.meta.url), 'utf8');
+const readSection = (from: string, to: string) => {
+  const first = source.indexOf(from);
+  const last = source.indexOf(to, first + from.length);
+  assert.ok(first >= 0 && last > first, 'Section not found: ' + from);
+  return source.slice(first, last);
+};
+for (const [from, to] of [
+  ['async function readControl(', 'async function writeAudit('],
+  ['async function buildOpportunityBoard(', 'async function buildRefreshQueue('],
+  ['async function buildRefreshQueue(', 'function buildRecommendations('],
+  ['export async function getAffiliateOSOverview(', 'export async function getAffiliateOSPublicConfig('],
+] as const) {
+  assert.doesNotMatch(readSection(from, to), /\.(set|create|add|update|delete)\s*\(/,
+    'GET overview must be read-only: ' + from);
+}
