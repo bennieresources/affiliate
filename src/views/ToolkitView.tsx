@@ -75,7 +75,7 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
 
   return (
     <div className="bg-slate-50 min-h-[70vh] pb-20">
-      <SeoHead title="POD Launch & Profit Operating Kit — 22-Tab Excel Workbook & 4 Playbooks | Bennie Tay Resources"
+      <SeoHead title="POD Launch & Profit Operating Kit — 24-Tab Excel Workbook & 4 Playbooks | Bennie Tay Resources"
         description="Get a 24-tab Excel workbook, 24 editable POD templates and 4 actionable playbooks for pricing, supplier research, listing SEO, Pinterest and launch operations. $79 USD one-time."
         canonicalPath="/toolkit" />
       <section className="bg-[#101d35] text-white px-5 py-16 sm:py-24">
@@ -83,7 +83,7 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
           <div className="space-y-6">
             <p className="text-amber-300 uppercase tracking-[.22em] text-xs font-bold">THE PRACTICAL SELLER WORKSPACE</p>
             <h1 className="text-4xl md:text-6xl font-black tracking-tight leading-tight">Stop guessing your POD margins.<br/><span className="text-sky-300">Get a launch system you can use today.</span></h1>
-            <p className="text-slate-300 text-lg max-w-xl">Instead of starting with a blank spreadsheet, get an organised 24-tab business workbook, worked examples and four practical guides and 50 ready-to-edit marketing assets—from product selection and cost modelling to listings, traffic and customer support.</p>
+            <p className="text-slate-300 text-lg max-w-xl">Instead of starting with a blank spreadsheet, get an organised 24-tab business workbook, worked examples and four practical guides plus 50 ready-to-customize Pinterest and AI workflow assets—covering research, pricing, listings, traffic and customer support.</p>
             <div className="flex flex-wrap gap-4 text-sm">
               <span className="inline-flex gap-2 items-center"><CheckCircle2 size={17} className="text-emerald-300"/> 24 editable sheets + 1 Excel workbook</span>
               <span className="inline-flex gap-2 items-center"><CheckCircle2 size={17} className="text-emerald-300"/> 4 practical guides + 30 Pin drafts</span>
@@ -160,7 +160,7 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
             <p className="text-xs text-slate-500 mt-4">No fabricated search volume, guaranteed sales or supplier ratings are included.</p>
           </div>
           <div className="bg-slate-900 text-slate-100 rounded-2xl p-7">
-            <p className="text-xs font-bold uppercase tracking-widest text-sky-300">Real sample: pricing decision</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-sky-300">An example: the pricing decision</p>
             <h3 className="text-2xl font-black mt-2">Where does the sale price go?</h3>
             <p className="mt-3 text-sm text-slate-300">Your workbook deducts production, shipping paid, marketplace charges, payment processing, ads and refund allowance before calling a number contribution.</p>
             <div className="mt-5 rounded-xl bg-slate-800 p-4 font-mono text-xs leading-relaxed">Selling price − production − shipping − fees − ads − returns reserve = unit contribution</div>
