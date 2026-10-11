@@ -14,7 +14,7 @@ import { getAffiliateProgramRuntimeStatus, invalidateAffiliateSettingsCache, res
 import { normalizeNetworkPayload, processConversion } from './server/conversionEngine.ts';
 import { generateDecisionReport } from './server/decisionEngine.ts';
 import { FREE_POD_KITS, FREE_POD_NURTURE_SEQUENCES, getFreePodKitArchive, isFreePodKit } from './server/freePodKits.ts';
-import { enqueueLeadKitDelivery, processLeadKitDelivery, processLeadKitQueue, getLeadDeliveryHealth } from './server/leadDeliveryQueue.ts';
+import { enqueueLeadKitDelivery, processLeadKitDelivery, processLeadKitQueue, getLeadDeliveryHealth, nextLeadStepInterval } from './server/leadDeliveryQueue.ts';
 import {
   checkoutReady, createToolkitCheckout, retrieveToolkitPayment, recordToolkitOrder,
   verifyStripeSignature, processStripeRevenueEvent, TOOLKIT_COMPLETE_FILES,
@@ -2146,7 +2146,8 @@ export async function startServer() {
             if (!freshSnap.exists) return { claimed: false, reason: 'doc_deleted' };
             const lData = freshSnap.data();
 
-            if (lData.status !== 'subscribed' || lData.marketingConsent === false)
+            if (lData.status !== 'subscribed' || lData.marketingConsent === false ||
+                (isFreePodKit(lData.leadMagnet) && lData.marketingConsent !== true))
               return { claimed: false, reason: 'not_consented_or_unsubscribed' };
             if (lData.nextSendAt && lData.nextSendAt > nowISO) return { claimed: false, reason: 'not_due_yet' };
             
@@ -2176,7 +2177,8 @@ export async function startServer() {
               const nextStepIdx = currentStepIdx + 1;
               const nextStep = targetSeq.steps[nextStepIdx];
               if (nextStep) {
-                const stepDelay = nextStep.delayDays !== undefined && nextStep.delayDays !== null ? Number(nextStep.delayDays) : 1;
+                const stepDelay = nextLeadStepInterval(targetSeq.id,
+                  Number(currentStep.delayDays ?? 0), Number(nextStep.delayDays ?? 1));
                 const nextDate = new Date();
                 if (stepDelay === 0) {
                   nextDate.setMinutes(nextDate.getMinutes() + 1);
@@ -2245,9 +2247,9 @@ export async function startServer() {
           const resourceTitle = lead.leadMagnet ? lead.leadMagnet.replace(/-/g, ' ').toUpperCase() : 'Requested Resource';
 
           let htmlContent = step.emailContent
-            .replace(/\{\{name\}\}/g, lead.name || 'there')
-            .replace(/\{\{lead_name\}\}/g, lead.name || 'there')
-            .replace(/\{\{email\}\}/g, lead.email)
+            .replace(/\{\{name\}\}/g, escapeHtml(lead.name || 'there'))
+            .replace(/\{\{lead_name\}\}/g, escapeHtml(lead.name || 'there'))
+            .replace(/\{\{email\}\}/g, escapeHtml(lead.email))
             .replace(/\{\{resource_title\}\}/g, resourceTitle)
             .replace(/\{\{resource_name\}\}/g, resourceTitle)
             .replace(/\{\{unsubscribe_url\}\}/g, unsubscribeUrl)
@@ -2279,7 +2281,8 @@ export async function startServer() {
           const nextStepIndex = stepIndex + 1;
           const nextStep = sequence.steps[nextStepIndex];
           if (nextStep) {
-            const stepDelay = nextStep.delayDays !== undefined && nextStep.delayDays !== null ? Number(nextStep.delayDays) : 1;
+            const stepDelay = nextLeadStepInterval(sequence.id,
+              Number(step.delayDays ?? 0), Number(nextStep.delayDays ?? 1));
             const nextDate = new Date();
             if (stepDelay === 0) {
               nextDate.setMinutes(nextDate.getMinutes() + 1);
