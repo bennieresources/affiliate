@@ -689,7 +689,7 @@ export async function startServer() {
   // First-party lead-magnet delivery endpoint. Email links use this route so
   // the owner can measure which assets are actually opened without exposing
   // email addresses or inventing download counts.
-  app.get('/download/:assetId', async (req, res) => {
+  app.get(['/download/:assetId', '/api/download/:assetId'], async (req, res) => {
     const assetId = String(req.params.assetId || '').toLowerCase().trim();
     const asset = LEAD_MAGNET_ASSETS[assetId];
     if (!asset) return res.status(404).type('text/plain').send('Asset not found');
@@ -2663,7 +2663,7 @@ export async function startServer() {
     if (!db) throw new Error('Database unavailable');
     const organicArticles = await publishedArticles(db);
     const staticRoutes = [
-      '/', '/learn', '/guides', '/tools', '/programs', '/services', '/toolkit', '/print-on-demand', '/ecommerce',
+      '/', '/learn', '/guides', '/tools', '/programs', '/services', '/toolkit', '/free-pod-resources', '/print-on-demand', '/ecommerce',
       '/creator-tools', '/website-tools', '/about', '/contact', 
       '/affiliate-disclosure', '/privacy', '/terms', '/cookie-policy'
     ];
@@ -2699,7 +2699,7 @@ ${organicArticles.map(a => `<url><loc>https://resources.bennietay.com/learn/${es
     const staticRoutes = [
       '/tools', '/programs', '/software', '/print-on-demand', '/ecommerce', 
       '/creator-tools', '/website-tools', '/guides', '/programs', '/services', '/about', '/contact',
-      '/affiliate-disclosure', '/sitemap', '/privacy', '/terms', '/cookie-policy', '/admin', '/toolkit'
+      '/affiliate-disclosure', '/sitemap', '/privacy', '/terms', '/cookie-policy', '/admin', '/toolkit', '/free-pod-resources'
     ];
     
     if (staticRoutes.includes(normalized)) return true;
