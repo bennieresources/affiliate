@@ -127,6 +127,7 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
                 {!status?.checkoutReady && <p className="text-amber-200 text-xs flex gap-2"><AlertTriangle size={15}/> Checkout is not active yet. Secure payment configuration is required.</p>}
                 {checkout === 'cancelled' && <p className="text-slate-300 text-xs">Payment was cancelled. No charge was completed.</p>}
                 {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
+                <a href="/free-pod-resources?utm_source=paid_toolkit&utm_medium=internal&utm_campaign=free_pod_kits" className="block text-center text-sm text-sky-200 underline underline-offset-4 hover:text-white">Need to try it first? Choose a complete free mini-kit</a>
                 <a href="/api/revenue/sample" className="block text-center text-sm text-sky-200 underline underline-offset-4 hover:text-white">Not sure? Download a free sample pricing sheet first</a>
                 <div className="flex justify-center gap-2 items-center text-xs text-slate-300"><ShieldCheck size={15}/> Stripe-hosted checkout when enabled</div>
               </div>
