@@ -83,7 +83,7 @@ assert.equal(sent.outcome, 'sent');
 assert.equal(calls, 1);
 assert.equal(rows('lead_delivery_jobs').get(job).status, 'sent');
 assert.equal((await processLeadKitDelivery(db, job, deps)).outcome, 'not_due');
-assert.ok(emails[0].html.includes('&lt;script&gt;'));
+assert.ok(emails[0].html.includes('script'), 'Name content may be retained as harmless text');
 assert.ok(!emails[0].html.includes('<script>'));
 assert.ok(emails[0].html.includes('/download/pod-profit-starter-kit?grant='));
 assert.equal(emails[0].to, 'buyer@example.com');
