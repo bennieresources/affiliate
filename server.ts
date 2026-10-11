@@ -891,6 +891,9 @@ export async function startServer() {
         return res.status(400).json({ error: 'Valid email is required' });
       }
       const cleanLeadName = typeof name === 'string' ? name.trim().slice(0, 120) : '';
+      // Requesting a download is not implied consent to promotional nurture.
+      const marketingConsent = req.body?.marketingConsent === true;
+      const consentAt = marketingConsent ? new Date().toISOString() : null;
       const resolvedLeadMagnet = leadMagnet || leadMagnetId || resourceName || 'ecommerce-margin-calculator';
       const resolvedSource = source || sourceCampaign || sourceArticle || sourcePage || 'direct';
       const intentProfile = deriveIntentProfile({ program, leadMagnet: resolvedLeadMagnet, source: resolvedSource });
@@ -971,17 +974,18 @@ export async function startServer() {
           activeUnsubscribeToken = existingData.unsubscribeToken;
         }
 
-        // Restart nurture sequence for repeat subscriber
+        // Restart nurture only with a fresh, explicit opt-in. Otherwise preserve
+        // any previous unsubscribe and do not enroll the reader in new emails.
         await existingDoc.ref.update({
           downloads: updatedDownloads,
           leadMagnet: resolvedLeadMagnet,
           score: newScore,
-          status: 'subscribed', // Re-activate and reset sequence
-          sequenceId: assignedSequenceId,
+          status: marketingConsent ? 'subscribed' : existingData?.status || 'delivery_only',
+          sequenceId: marketingConsent ? assignedSequenceId : existingData?.sequenceId || assignedSequenceId,
+          marketingConsent: marketingConsent ? true : existingData?.marketingConsent === true,
+          ...(marketingConsent ? { consentAt, currentStep: 0, nextSendAt } : {}),
           intentSegment: intentProfile.intentSegment,
           nextBestAction: intentProfile.nextBestAction,
-          currentStep: 0,
-          nextSendAt: nextSendAt,
           unsubscribeToken: activeUnsubscribeToken,
           lastTouch: {
             source: resolvedSource,
@@ -1005,7 +1009,9 @@ export async function startServer() {
           program: program || null,
           utm: utm || {},
           createdAt: FieldValue.serverTimestamp(),
-          status: 'subscribed',
+          status: marketingConsent ? 'subscribed' : 'delivery_only',
+          marketingConsent,
+          consentAt,
           sequenceId: assignedSequenceId,
           intentSegment: intentProfile.intentSegment,
           nextBestAction: intentProfile.nextBestAction,
@@ -1098,7 +1104,9 @@ export async function startServer() {
         downloadUrl: LEAD_MAGNET_ASSETS[resolvedLeadMagnet]
           ? `${publicBase}/download/${encodeURIComponent(resolvedLeadMagnet)}?lead_id=${encodeURIComponent(leadId)}&source=lead_form`
           : downloadUrl,
-        message: 'Lead captured and immediate asset delivery scheduled.' 
+        message: marketingConsent
+          ? 'Your resource is ready. You are subscribed to relevant follow-up emails.'
+          : 'Your resource is ready. No marketing follow-up emails will be sent.' 
       });
     } catch (e: any) {
       console.error('Lead subscription error:', e);
