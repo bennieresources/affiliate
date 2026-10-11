@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, CheckCircle2, Download, FileSpreadsheet, LockKeyhole, ShieldCheck, ShoppingBag, AlertTriangle } from 'lucide-react';
 import { SeoHead } from '../components/common/SeoHead';
+import { PODLeadMagnetFunnel } from '../components/common/PODLeadMagnetFunnel';
 
 type Receipt = { paid: boolean; sessionId: string; files: string[] };
 type ProductStatus = { checkoutReady: boolean; productId: string; priceUsd: number };
@@ -147,6 +148,7 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
             </div>
           ))}
         </div>
+        <PODLeadMagnetFunnel />
         <div className="mt-12 grid lg:grid-cols-2 gap-6">
           <div className="bg-white border border-slate-200 rounded-2xl p-7">
             <p className="text-xs font-bold tracking-widest text-indigo-700 uppercase">Your first 30 minutes</p>
