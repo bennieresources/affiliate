@@ -882,7 +882,7 @@ export async function startServer() {
         source: 'services-page'
       });
       const smtp = await getEffectiveSmtpConfig(db);
-      if (smtp.isConfigured) {
+      if (smtp.isConfigured && !isSuppressed) {
         const transporter = nodemailer.createTransport({ host: smtp.host, port: smtp.port, secure: smtp.secure, auth: { user: smtp.user, pass: smtp.pass } });
         try {
           await transporter.sendMail({
@@ -1068,10 +1068,12 @@ export async function startServer() {
         return res.status(503).json({ error: 'Database service unavailable' });
       }
 
-      // Check global suppression
+      // Suppression blocks marketing re-enrolment, not a requested free resource.
+      // A suppressed address may access a new free kit inline, but no email is sent.
       const suppressionSnap = await db.collection('suppressions').doc(email).get();
-      if (suppressionSnap.exists) {
-        return res.status(400).json({ error: 'This email address is currently suppressed from communications.' });
+      const isSuppressed = suppressionSnap.exists;
+      if (isSuppressed && (marketingConsent || !isFreeKitId(resolvedLeadMagnet))) {
+        return res.status(400).json({ error: 'This address is suppressed from marketing communications. Uncheck the optional email box to access the free kit without re-subscribing.' });
       }
 
       // Resolve asset mapping from canonical dictionary
