@@ -9,7 +9,7 @@ const INCLUDED = [
   { name: 'Profit & pricing control', detail: 'POD margin model, Etsy fee planner, Shopify economics, discounts, ad break-even, cash-flow and weekly KPI sheets.', count: '8 worksheets' },
   { name: 'Product research & supplier proof', detail: 'Buyer-demand scoring, competitor research, supplier comparison and real sample quality checks.', count: '4 worksheets' },
   { name: 'High-trust listing preparation', detail: 'Etsy listing SEO brief, listing-photo QA, fulfilment readiness and evidence-based descriptions.', count: '2 worksheets' },
-  { name: 'Pinterest, email & conversion measurement', detail: 'Pin planning, consent-based email journeys, channel attribution and controlled tests.', count: '4 worksheets' },
+  { name: 'Pinterest, email & conversion measurement', detail: 'Pin planner plus 30 ready-to-customize Pin captions, 20 evidence-first AI prompts, consent-based email journeys, attribution and controlled tests.', count: '6 worksheets' },
   { name: 'Operations & risk reduction', detail: '30-day launch plan, buyer-issue tracker, automation SOP and compliance risk register.', count: '4 worksheets' },
   { name: 'Four practical guides', detail: 'Start Here, launch operating manual, 30-day marketing sprint and ready-to-adapt customer-service/listing scripts.', count: '4 HTML playbooks' },
 ];
@@ -76,17 +76,17 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
   return (
     <div className="bg-slate-50 min-h-[70vh] pb-20">
       <SeoHead title="POD Launch & Profit Operating Kit — 22-Tab Excel Workbook & 4 Playbooks | Bennie Tay Resources"
-        description="Get a 22-tab Excel workbook, 22 editable POD templates and 4 actionable playbooks for pricing, supplier research, listing SEO, Pinterest and launch operations. $79 USD one-time."
+        description="Get a 24-tab Excel workbook, 24 editable POD templates and 4 actionable playbooks for pricing, supplier research, listing SEO, Pinterest and launch operations. $79 USD one-time."
         canonicalPath="/toolkit" />
       <section className="bg-[#101d35] text-white px-5 py-16 sm:py-24">
         <div className="max-w-6xl mx-auto grid lg:grid-cols-[1.4fr_.85fr] gap-12 items-center">
           <div className="space-y-6">
             <p className="text-amber-300 uppercase tracking-[.22em] text-xs font-bold">THE PRACTICAL SELLER WORKSPACE</p>
             <h1 className="text-4xl md:text-6xl font-black tracking-tight leading-tight">Stop guessing your POD margins.<br/><span className="text-sky-300">Get a launch system you can use today.</span></h1>
-            <p className="text-slate-300 text-lg max-w-xl">Instead of starting with a blank spreadsheet, get an organised 22-tab business workbook, worked examples and four practical guides—from product selection and cost modelling to listings, traffic and customer support.</p>
+            <p className="text-slate-300 text-lg max-w-xl">Instead of starting with a blank spreadsheet, get an organised 24-tab business workbook, worked examples and four practical guides and 50 ready-to-edit marketing assets—from product selection and cost modelling to listings, traffic and customer support.</p>
             <div className="flex flex-wrap gap-4 text-sm">
-              <span className="inline-flex gap-2 items-center"><CheckCircle2 size={17} className="text-emerald-300"/> 22 editable sheets + 1 Excel workbook</span>
-              <span className="inline-flex gap-2 items-center"><CheckCircle2 size={17} className="text-emerald-300"/> 4 practical guides and scripts</span>
+              <span className="inline-flex gap-2 items-center"><CheckCircle2 size={17} className="text-emerald-300"/> 24 editable sheets + 1 Excel workbook</span>
+              <span className="inline-flex gap-2 items-center"><CheckCircle2 size={17} className="text-emerald-300"/> 4 practical guides + 30 Pin drafts</span>
               <span className="inline-flex gap-2 items-center"><CheckCircle2 size={17} className="text-emerald-300"/> One-click complete ZIP</span>
               <span className="inline-flex gap-2 items-center"><CheckCircle2 size={17} className="text-emerald-300"/> One-time purchase</span>
             </div>
@@ -94,14 +94,14 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
           <div className="rounded-3xl border border-slate-600 bg-white/10 p-7 shadow-2xl">
             <p className="text-xs tracking-widest text-slate-300 font-bold">COMPLETE SELF-SERVICE BUSINESS KIT</p>
             <div className="flex items-baseline gap-2 mt-3"><span className="text-6xl font-black">$79</span><span className="text-slate-300">USD / once</span></div>
-            <p className="text-slate-200 mt-3 text-sm">All 22 worksheets, the multi-tab Excel file, four guides, and a single ZIP download. One purchase, no recurring fee. No earnings guarantee.</p>
+            <p className="text-slate-200 mt-3 text-sm">All 24 worksheets, the multi-tab Excel file, four guides, and a single ZIP download. One purchase, no recurring fee. No earnings guarantee.</p>
             {receipt?.paid ? (
               <div className="mt-6 space-y-3">
                 <div className="flex items-center gap-2 rounded-lg bg-emerald-900/50 px-3 py-2 text-sm text-emerald-200"><CheckCircle2 size={16}/> Payment verified. Your resources are ready.</div>
                 {receipt.files.filter(file => file === 'complete-pod-operating-kit.zip' || file === 'pod-business-workbook.xlsx').map((file) => (
                   <a key={file} href={'/api/revenue/download?session_id=' + encodeURIComponent(receipt.sessionId) + '&file=' + encodeURIComponent(file)}
                     className="flex items-center justify-between gap-3 rounded-xl bg-white text-slate-900 hover:bg-sky-50 px-4 py-3 text-sm font-bold">
-                    {file.endsWith('.zip') ? 'Download everything · ZIP' : 'Open the 22-tab Excel workbook'} <Download size={16}/>
+                    {file.endsWith('.zip') ? 'Download everything · ZIP' : 'Open the 24-tab Excel workbook'} <Download size={16}/>
                   </a>
                 ))}
                 <details className="rounded-xl border border-slate-500/40 p-3 text-sm">
@@ -136,7 +136,7 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
         <div className="max-w-2xl">
           <p className="text-xs uppercase text-indigo-700 tracking-widest font-bold">WHAT YOU RECEIVE</p>
           <h2 className="text-3xl md:text-4xl font-black text-slate-900 mt-2">Everything you need to plan, launch and improve one POD product.</h2>
-          <p className="text-slate-600 mt-3">One organised Excel workbook with 22 colour-coded worksheets and working formulas, plus individual CSVs and four printable guides. Real workflows, example rows and clear instructions—not just empty templates. Replace every example with your own verified costs.</p>
+          <p className="text-slate-600 mt-3">One organised Excel workbook with 24 colour-coded worksheets and working formulas, plus individual CSVs and four printable guides. Real workflows, example rows and clear instructions—not just empty templates. Replace every example with your own verified costs.</p>
         </div>
         <div className="grid md:grid-cols-2 gap-5 mt-9">
           {INCLUDED.map((item) => (
