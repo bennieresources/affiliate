@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { FREE_POD_KITS, FREE_POD_NURTURE_SEQUENCES, freePodKitFiles, getFreePodKitArchive, isFreePodKit } from '../server/freePodKits.ts';
+
+const ids=Object.keys(FREE_POD_KITS);
+assert.deepEqual(ids,['pod-profit-starter-kit','pod-7-day-launch-plan','pod-pinterest-traffic-kit']);
+assert.equal(FREE_POD_NURTURE_SEQUENCES.length,3);
+assert.equal(isFreePodKit(ids[0]),true);
+assert.equal(isFreePodKit('complete-pod-operating-kit.zip'),false);
+assert.equal(isFreePodKit('constructor'),false);
+assert.equal(isFreePodKit('__proto__'),false);
+
+function unpack(zip:Buffer):Map<string,Buffer>{
+  const files=new Map<string,Buffer>();
+  let pos=0;
+  while(pos+30<=zip.length && zip.readUInt32LE(pos)===0x04034b50){
+    assert.equal(zip.readUInt16LE(pos+8),0);
+    const n=zip.readUInt16LE(pos+26),extra=zip.readUInt16LE(pos+28),length=zip.readUInt32LE(pos+18);
+    const name=zip.subarray(pos+30,pos+30+n).toString('utf8');
+    const start=pos+30+n+extra;
+    assert.ok(start+length<=zip.length);
+    assert.ok(!files.has(name));
+    files.set(name,zip.subarray(start,start+length));
+    pos=start+length;
+  }
+  assert.equal(zip.readUInt32LE(pos),0x02014b50,'Central directory missing');
+  assert.equal(zip.readUInt32LE(zip.length-22),0x06054b50,'ZIP end missing');
+  assert.equal(zip.readUInt16LE(zip.length-22+10),files.size);
+  return files;
+}
+
+for(const id of ids){
+  if(!isFreePodKit(id))throw Error('Not a canonical kit');
+  const config=FREE_POD_KITS[id];
+  assert.ok(config.title.includes('Free '));
+  const assets=freePodKitFiles(id);
+  assert.equal(Object.keys(assets).length,5,'Guide, three CSVs and one editable workbook');
+  assert.match(String(assets['START-HERE.html']),/https:\/\/resources\.bennietay\.com\/toolkit/);
+  assert.match(String(assets['START-HERE.html']),/no purchase is necessary/i);
+  const files=unpack(getFreePodKitArchive(id));
+  assert.equal(files.size,5);
+  assert.equal(files.get('editable-workbook.xlsx')?.subarray(0,2).toString(),'PK');
+  const sheetArchive=unpack(files.get('editable-workbook.xlsx')!);
+  assert.equal([...sheetArchive.keys()].filter(key=>/^xl\/worksheets\/sheet\d+\.xml$/.test(key)).length,3);
+  assert.match(sheetArchive.get('xl/worksheets/sheet1.xml')!.toString(),/<f>/);
+  for(const [name,content] of Object.entries(assets)){
+    if(name==='editable-workbook.xlsx')continue;
+    assert.equal(files.get(name)?.toString(),content);
+  }
+}
+const launch=freePodKitFiles('pod-7-day-launch-plan');
+assert.equal(String(launch['35-point-launch-qa.csv']).split('\r\n').filter(Boolean).length,36);
+assert.equal(String(launch['7-day-action-plan.csv']).split('\r\n').filter(Boolean).length,8);
+const pinterest=freePodKitFiles('pod-pinterest-traffic-kit');
+assert.equal(String(pinterest['12-pinterest-content-angles.csv']).split('\r\n').filter(Boolean).length,13);
+assert.equal(String(pinterest['7-day-publishing-calendar.csv']).split('\r\n').filter(Boolean).length,8);
+assert.match(String(pinterest['pinterest-traffic-tracker.csv']),/Paid sales/);
+const margin=freePodKitFiles('pod-profit-starter-kit');
+assert.match(String(margin['profit-calculator.csv']),/Contribution margin/);
+assert.match(String(margin['price-stress-test.csv']),/Discounted price/);
+assert.match(String(margin['cost-evidence-checklist.csv']),/Refund reserve/);
+
+for(const seq of FREE_POD_NURTURE_SEQUENCES){
+  assert.equal(seq.steps.length,3);
+  assert.deepEqual(seq.steps.map(x=>x.delayDays),[1,3,6]);
+  for(const email of seq.steps){
+    assert.match(email.emailContent, /\{\{unsubscribe_url\}\}/);
+    assert.match(email.emailContent, /free|pricing|pinterest|POD|sample/i);
+  }
+}
+const server=readFileSync(new URL('../server.ts',import.meta.url),'utf8');
+assert.match(server,/lead_asset_grants/);
+assert.match(server,/crypto\.randomBytes\(24\)/);
+assert.match(server,/crypto\.createHash\('sha256'\)/);
+assert.match(server,/expiresAt:/);
+assert.match(server,/isFreePodKit\(assetId\)/);
+assert.match(server,/isFreePodKit\(resolvedLeadMagnet\)/);
+assert.match(server,/!isFreePodKit\(resolvedLeadMagnet\)/);
+assert.match(server,/marketingConsent && !isFreePodKit/);
+assert.match(server,/FREE_POD_NURTURE_SEQUENCES/);
+const client=readFileSync(new URL('../src/components/common/PODLeadMagnetFunnel.tsx',import.meta.url),'utf8');
+for(const id of ids)assert.match(client,new RegExp(id));
+assert.match(client,/LeadMagnetCTA/);
+console.log('Free POD lead magnets passed: 3 substantive kits × 5 actual files, Excel formulas, 35 QA steps, 12 Pin ideas, 3 opt-in sequences and grant controls.');
