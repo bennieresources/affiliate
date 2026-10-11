@@ -40,6 +40,7 @@ async function request(path: string, init: RequestInit = {}) {
 
 export const affiliateOSService = {
   overview: () => request('/api/affiliate-os/overview') as Promise<AffiliateOSOverview>,
+  weeklyRevenue: () => request('/api/revenue/weekly'),
   setMerchantApproval: (slug: string, approvalStatus: string, verificationEvidence = '') =>
     request('/api/affiliate-os/merchants/' + encodeURIComponent(slug) + '/approval', {
       method: 'PATCH',
