@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { TOOLKIT_BONUS_DOWNLOADS, TOOLKIT_GUIDES } from './toolkitExpansion.ts';
+import { TOOLKIT_COPY_VAULT_DOWNLOADS } from './toolkitCopyVault.ts';
 import { createZipArchive } from './toolkitZip.ts';
 import { buildToolkitWorkbook } from './toolkitWorkbook.ts';
 import { allGuides } from '../src/data/guidesData.ts';
@@ -9,7 +10,7 @@ import { serverDataStore } from './dataStore.ts';
 export const REVENUE_PRODUCT = {
   id: 'pod-operating-kit',
   name: 'POD Launch & Profit Operating Kit',
-  description: 'Complete 22-sheet POD business workbook, 4 practical guides and 22 editable templates for launch, pricing and marketing.',
+  description: 'Complete 24-sheet POD business workbook, 4 practical guides and ready-to-edit marketing scripts for launch, pricing and marketing.',
   currency: 'usd',
   priceCents: 7900,
 } as const;
@@ -222,6 +223,7 @@ export const TOOLKIT_COMPLETE_FILES: Readonly<Record<string, string>> = Object.f
   'operating-manual.html': toolkitManualHtml(),
   ...TOOLKIT_DOWNLOADS,
   ...TOOLKIT_BONUS_DOWNLOADS,
+  ...TOOLKIT_COPY_VAULT_DOWNLOADS,
   ...TOOLKIT_GUIDES,
 });
 export const TOOLKIT_WORKBOOK_NAME = 'pod-business-workbook.xlsx';
@@ -229,7 +231,7 @@ export const TOOLKIT_ARCHIVE_NAME = 'complete-pod-operating-kit.zip';
 export const TOOLKIT_DOWNLOAD_FILE_NAMES = [TOOLKIT_ARCHIVE_NAME, TOOLKIT_WORKBOOK_NAME, ...Object.keys(TOOLKIT_COMPLETE_FILES)];
 
 export function createToolkitWorkbook(): Buffer {
-  return buildToolkitWorkbook({ ...TOOLKIT_DOWNLOADS, ...TOOLKIT_BONUS_DOWNLOADS });
+  return buildToolkitWorkbook({ ...TOOLKIT_DOWNLOADS, ...TOOLKIT_BONUS_DOWNLOADS, ...TOOLKIT_COPY_VAULT_DOWNLOADS });
 }
 let cachedCompleteBundle: Buffer | undefined;
 export function createCompleteToolkitArchive(): Buffer {
