@@ -1,5 +1,6 @@
 import { programsRegistry } from '../src/config/programsConfig.ts';
 import { serverDataStore } from './dataStore.ts';
+import { reportableCommission } from './monetizationIntegrity.ts';
 import type {
   DecisionEngineReport,
   OfferDecision,
@@ -15,7 +16,29 @@ import type {
  * Calculates complete decision engine report ranking offers, pages, campaigns, lead magnets, and email sequences
  */
 export async function generateDecisionReport(db: any): Promise<DecisionEngineReport> {
-  const { clicks, commissions, pageviews, leads } = await serverDataStore.getDecisionEngineData(db);
+  const { clicks, commissions: allCommissions, pageviews, leads } = await serverDataStore.getDecisionEngineData(db);
+  // Report USD only; foreign-currency commissions remain in the ledger for reconciliation.
+  const commissions = allCommissions.filter(reportableCommission);
+  const clicksById = new Map(clicks.map((c: any) => [String(c.clickId || c.id || ''), c]));
+  const leadsById = new Map(leads.map((lead: any) => [String(lead.id || ''), lead]));
+  const conversionClick = (commission: any): any =>
+    clicksById.get(String(commission?.clickId || commission?.subid || '')) || null;
+  const attributedToSource = (commission: any, source: string): boolean => {
+    const click = conversionClick(commission);
+    return String(click?.trafficSource || click?.source || commission?.trafficSource || commission?.source || '').toLowerCase() === source;
+  };
+  const attributedToEmail = (commission: any): boolean => {
+    const click = conversionClick(commission);
+    return !!click && (
+      String(click.ctaPosition || '').startsWith('email_step_') ||
+      String(click.sourceArticle || click.sourcePage || '').startsWith('seq_')
+    );
+  };
+  const attributedToMagnet = (commission: any, magnet: string): boolean => {
+    const leadId = commission?.leadId || conversionClick(commission)?.leadId;
+    const lead: any = leadsById.get(String(leadId || ''));
+    return !!lead && (lead.leadMagnet === magnet || lead.downloads?.includes(magnet));
+  };
 
   const totalClicks = clicks.length;
   const totalLeads = leads.length;
@@ -214,8 +237,8 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
       source: 'pinterest',
       clicks: clicks.filter(c => c.source === 'pinterest').length,
       leads: leads.filter(l => l.source === 'pinterest').length,
-      conversions: commissions.filter(c => c.source === 'pinterest').length,
-      revenue: commissions.filter(c => c.source === 'pinterest').reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
+      conversions: commissions.filter(c => attributedToSource(c, 'pinterest')).length,
+      revenue: commissions.filter(c => attributedToSource(c, 'pinterest')).reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
       epc: 0,
       label: 'WATCH',
       recommendation: 'Manual publishing plan only. Measure Pinterest clicks and leads after posts are published; no traffic is assumed here.'
@@ -225,8 +248,8 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
       source: 'email_sequence',
       clicks: clicks.filter(c => c.source?.includes('email') || c.source?.includes('seq_')).length,
       leads: totalLeads,
-      conversions: commissions.filter(c => c.clickId?.includes('seq_') || c.subid?.includes('seq_')).length,
-      revenue: commissions.filter(c => c.clickId?.includes('seq_') || c.subid?.includes('seq_')).reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
+      conversions: commissions.filter(attributedToEmail).length,
+      revenue: commissions.filter(attributedToEmail).reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
       epc: 0,
       label: 'WATCH',
       recommendation: 'Maintain lead-score routing (<30 educational, 30-59 comparison, 60-89 buyer-intent, 90+ conversion CTA).'
@@ -241,9 +264,11 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
       downloads: leads.filter(l => l.leadMagnet === 'pod-launch-checklist' || !l.leadMagnet).length,
       leads: leads.filter(l => l.leadMagnet === 'pod-launch-checklist' || !l.leadMagnet).length,
       affiliateClicks: clicks.filter(c => c.toolSlug === 'printify').length,
-      conversions: commissions.filter(c => c.program === 'printify').length,
-      revenue: commissions.filter(c => c.program === 'printify').reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
-      revenuePerLead: leads.length > 0 ? totalRevenue / Math.max(1, leads.length) : 0,
+      conversions: commissions.filter(c => attributedToMagnet(c, 'pod-launch-checklist')).length,
+      revenue: commissions.filter(c => attributedToMagnet(c, 'pod-launch-checklist')).reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
+      revenuePerLead: leads.filter(l => l.leadMagnet === 'pod-launch-checklist').length
+        ? commissions.filter(c => attributedToMagnet(c, 'pod-launch-checklist')).reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0) /
+          leads.filter(l => l.leadMagnet === 'pod-launch-checklist').length : 0,
       label: 'WATCH',
       recommendation: 'Primary converting asset. Embed in all POD articles and top header navigation.'
     },
@@ -253,8 +278,8 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
       downloads: leads.filter(l => l.leadMagnet === 'ecommerce-margin-calculator').length,
       leads: leads.filter(l => l.leadMagnet === 'ecommerce-margin-calculator').length,
       affiliateClicks: clicks.filter(c => c.toolSlug === 'shopify').length,
-      conversions: commissions.filter(c => c.program === 'shopify').length,
-      revenue: commissions.filter(c => c.program === 'shopify').reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
+      conversions: commissions.filter(c => attributedToMagnet(c, 'ecommerce-margin-calculator')).length,
+      revenue: commissions.filter(c => attributedToMagnet(c, 'ecommerce-margin-calculator')).reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
       revenuePerLead: 0,
       label: 'WATCH',
       recommendation: 'High utility interactive tool. Pin to ecommerce guides and case studies.'
@@ -265,8 +290,8 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
       downloads: leads.filter(l => l.leadMagnet === 'affiliate-conversion-toolkit').length,
       leads: leads.filter(l => l.leadMagnet === 'affiliate-conversion-toolkit').length,
       affiliateClicks: clicks.filter(c => c.toolSlug === 'leadpages' || c.toolSlug === 'kit').length,
-      conversions: commissions.filter(c => c.program === 'leadpages' || c.program === 'kit').length,
-      revenue: commissions.filter(c => c.program === 'leadpages' || c.program === 'kit').reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
+      conversions: commissions.filter(c => attributedToMagnet(c, 'affiliate-conversion-toolkit')).length,
+      revenue: commissions.filter(c => attributedToMagnet(c, 'affiliate-conversion-toolkit')).reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
       revenuePerLead: 0,
       label: 'OPTIMIZE',
       recommendation: 'Target intermediate creators and marketers seeking conversion rate optimization blueprints.'
@@ -282,9 +307,9 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
       activeLeads: leads.filter(l => (l.sequenceId === 'pod-nurture' || !l.sequenceId) && l.status === 'subscribed').length,
       completedLeads: leads.filter(l => l.status === 'sequence_completed').length,
       clicksGenerated: clicks.filter(c => c.source?.includes('seq_pod') || c.ctaPosition?.includes('email')).length,
-      conversions: commissions.filter(c => c.program === 'printify').length,
-      revenue: commissions.filter(c => c.program === 'printify').reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
-      revenuePerLead: revenuePerLead,
+      conversions: commissions.filter(c => attributedToEmail(c) && conversionClick(c)?.sourceArticle?.includes('pod-nurture')).length,
+      revenue: commissions.filter(c => attributedToEmail(c) && conversionClick(c)?.sourceArticle?.includes('pod-nurture')).reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
+      revenuePerLead: 0,
       label: 'WATCH',
       recommendation: 'Sequence delivery is automated. Review measured email clicks and verified conversions before scaling.'
     },
@@ -295,8 +320,8 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
       activeLeads: leads.filter(l => l.sequenceId === 'shopify-nurture' && l.status === 'subscribed').length,
       completedLeads: 0,
       clicksGenerated: clicks.filter(c => c.source?.includes('seq_shopify')).length,
-      conversions: commissions.filter(c => c.program === 'shopify').length,
-      revenue: commissions.filter(c => c.program === 'shopify').reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
+      conversions: commissions.filter(c => attributedToEmail(c) && conversionClick(c)?.sourceArticle?.includes('shopify-nurture')).length,
+      revenue: commissions.filter(c => attributedToEmail(c) && conversionClick(c)?.sourceArticle?.includes('shopify-nurture')).reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
       revenuePerLead: 0,
       label: 'WATCH',
       recommendation: 'Delivers fee analysis and promotional store creation link.'
