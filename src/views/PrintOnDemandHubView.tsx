@@ -23,6 +23,7 @@ import { AffiliateCTA } from '../components/common/AffiliateCTA';
 import { AuthorBox } from '../components/common/AuthorBox';
 import { AffiliateDisclosureNotice } from '../components/common/AffiliateDisclosureNotice';
 import { InteractiveProfitCalculator } from '../components/common/InteractiveProfitCalculator';
+import { LeadMagnetCTA } from '../components/common/LeadMagnetCTA';
 import { ComparisonTable } from '../components/common/ComparisonTable';
 import { getGuideBySlug } from '../data/guidesData';
 
@@ -365,6 +366,12 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
 
           {/* Interactive Calculator Component */}
           <InteractiveProfitCalculator />
+          <LeadMagnetCTA
+            resourceId="pod-profit-starter"
+            resourceTitle="Free: Download the POD Profit Starter Workbook"
+            resourceSubtitle="Keep your numbers. Get the three-tab Excel calculator, three worked product examples, a current-fee verification checklist and a guided margin stress test. No payment needed."
+            sourceArticle="print-on-demand"
+          />
         </section>
 
         {/* Section 8 */}
