@@ -19,7 +19,7 @@ const KITS: Array<{ id: KitId; number: string; badge: string; title: string; sub
   {
     id: 'pod-pinterest-traffic-kit', number: '03', badge: 'Organic traffic starter', title: 'Pinterest POD Traffic Starter Pack',
     subtitle: 'Turn buyer questions into twelve accurate Pin concepts and a practical one-week posting test.',
-    includes: ['12 adaptable Pin angles with photo briefs and ready-to-customize copy', 'Editable seven-day Pinterest publishing calendar', 'Pin quality, contwelvet rights and attribution checklist', 'Guide to keywords, landing-page fit and tracking paid outcomes'],
+    includes: ['12 adaptable Pin angles with photo briefs and ready-to-customize copy', 'Editable seven-day Pinterest publishing calendar', 'Pin quality, content rights and attribution checklist', 'Guide to keywords, landing-page fit and tracking paid outcomes'],
     audience: 'For sellers asking: How do I attract relevant visitors?',
   },
 ];
@@ -33,12 +33,14 @@ export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> =
   const [error, setError] = useState('');
   const [downloadUrl, setDownloadUrl] = useState('');
   const [message, setMessage] = useState('');
+  const [emailStatus, setEmailStatus] = useState('');
   const kit = KITS.find(k => k.id === selected)!;
   const activate = (id: KitId) => {
     setSelected(id);
     setDownloadUrl('');
     setError('');
     setMessage('');
+    setEmailStatus('');
     document.getElementById('free-kit-signup')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -47,7 +49,7 @@ export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> =
     try {
       const query = new URLSearchParams(window.location.search);
       const result = await fetch('/api/leads', {
-        method: 'POST', headers: { 'Contwelvet-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...form, leadMagnetId: selected,
           source: query.get('utm_source') || 'free_pod_kits',
@@ -64,6 +66,7 @@ export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> =
       }
       setDownloadUrl(data.downloadUrl);
       setMessage(data.message || 'Your resource is ready.');
+      setEmailStatus(data.deliveryEmailStatus || 'queued');
     } catch (err: any) {
       setError(err?.message || 'Unable to deliver the resource. Please retry.');
     } finally { setBusy(false); }
@@ -72,7 +75,7 @@ export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> =
     <div className="min-h-[75vh] bg-[#f7f9fc]">
       <SeoHead
         title="Free POD Profit, Launch & Pinterest Starter Kits"
-        description="Download free, practical POD starter packs: an Excel profit calculator, seven-day launch checklist and Pinterest contwelvet planner, with worked examples and templates."
+        description="Download free, practical POD starter packs: an Excel profit calculator, seven-day launch checklist and Pinterest content planner, with worked examples and templates."
         canonicalPath="/free-pod-resources"
       />
       <section className="bg-[#10213b] text-white px-5 py-14 sm:py-20">
@@ -80,7 +83,7 @@ export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> =
           <div>
             <div className="text-xs uppercase tracking-[.18em] text-sky-300 font-bold flex items-center gap-2"><Gift size={16}/> BENNIE TAY RESOURCES — FREE WORKSHOPS</div>
             <h1 className="font-black text-4xl sm:text-5xl leading-tight tracking-tight mt-5">Practical POD mini-kits.<br/><span className="text-sky-300">Real tools. Zero cost.</span></h1>
-            <p className="text-slate-300 mt-6 text-base sm:text-lg leading-relaxed">Start with the part of print on demand you're working on now—profit, launch preparation or Pinterest contwelvet. Each download includes an Excel workbook, practical guide and ready-to-edit worksheets.</p>
+            <p className="text-slate-300 mt-6 text-base sm:text-lg leading-relaxed">Start with the part of print on demand you're working on now—profit, launch preparation or Pinterest content. Each download includes an Excel workbook, practical guide and ready-to-edit worksheets.</p>
             <div className="flex flex-wrap gap-4 mt-6 text-sm text-emerald-200">
               <span className="flex items-center gap-2"><CheckCircle2 size={17}/> No payment required</span>
               <span className="flex items-center gap-2"><CheckCircle2 size={17}/> Actual templates, not empty promises</span>
@@ -107,7 +110,7 @@ export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> =
             <h3 className="text-xl font-black text-slate-900 mt-3">{k.title}</h3>
             <p className="text-sm text-slate-600 leading-relaxed mt-3">{k.subtitle}</p>
             <p className="text-xs font-semibold text-slate-700 mt-4">{k.audience}</p>
-            <div className="flex gap-2 text-indigo-700 font-bold text-xs mt-5">See free contwelvets <ArrowRight size={15}/></div>
+            <div className="flex gap-2 text-indigo-700 font-bold text-xs mt-5">See free contents <ArrowRight size={15}/></div>
           </button>)}
         </div>
         <div id="free-kit-signup" className="grid lg:grid-cols-[1.1fr_.85fr] gap-8 mt-10 scroll-mt-28">
@@ -127,10 +130,11 @@ export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> =
               <CheckCircle2 className="mx-auto text-emerald-600" size={45}/>
               <h2 className="text-2xl font-black text-slate-900">Your mini-kit is ready</h2>
               <p className="text-sm text-slate-600">{message}</p>
+              <p className="text-xs text-indigo-700">{emailStatus === 'sent' ? 'A copy of your link was emailed automatically.' : emailStatus === 'waiting_for_smtp' ? 'Email delivery is not yet configured; use your download link now.' : 'Your download is available now; email delivery is queued for automatic retry.'}</p>
               <a href={downloadUrl} className="inline-flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-600 rounded-xl px-5 py-4 text-white font-bold w-full">
                 <Download size={19}/> Download complete free ZIP
               </a>
-              <p className="text-xs text-slate-500">The link is private and expires after 14 days. Save a local copy. You can request a fresh free link anytime.</p>
+              <p className="text-xs text-slate-500">The link is private and expires after 30 days. Save a local copy. You can request a fresh free link anytime.</p>
               <div className="border-t border-slate-200 pt-5 text-left">
                 <p className="text-sm font-black text-slate-900">Want the next level?</p>
                 <p className="text-xs text-slate-600 mt-2">The optional $79 POD operating system includes 24 spreadsheet tabs, detailed comparisons, additional copy briefs and operating playbooks.</p>
