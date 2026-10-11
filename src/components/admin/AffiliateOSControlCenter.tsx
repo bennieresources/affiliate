@@ -3,6 +3,7 @@ import { Activity, AlertTriangle, Bot, CheckCircle2, DollarSign, PauseCircle, Pl
 import { affiliateOSService } from '../../services/affiliateOSService';
 import type { AffiliateOSMode, AffiliateOSOverview } from '../../types/affiliateOS';
 import { AffiliateOSOperationsPanel } from './AffiliateOSOperationsPanel';
+import { RevenueAutopilotPanel } from './RevenueAutopilotPanel';
 
 const MODES: AffiliateOSMode[] = ['off', 'observe', 'assist', 'active', 'autonomous'];
 
@@ -219,6 +220,8 @@ export const AffiliateOSControlCenter: React.FC = () => {
           {!data.intelligence.merchantReadiness?.length && <p className="text-xs text-slate-500">Merchant readiness data is currently unavailable.</p>}
         </div>
       </div>
+
+      <RevenueAutopilotPanel />
 
       <div className="grid lg:grid-cols-3 gap-4">
         {data.stages.map((stage) => (

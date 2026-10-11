@@ -1,0 +1,72 @@
+import React, { useEffect, useState } from 'react';
+import { ArrowUpRight, BarChart3, DollarSign, RefreshCw, AlertTriangle } from 'lucide-react';
+import { affiliateOSService } from '../../services/affiliateOSService';
+
+type WeeklyReport = {
+  currency: string; start: string; end: string; targetGrossUsd: number;
+  productSales: number; productGrossUsd: number; affiliateApprovedUsd: number; affiliatePaidUsd: number;
+  grossRecognizedUsd: number; cashAndPaidPayoutUsd: number; excludedForeignCurrencyCommissions: number;
+  affiliateOutboundClicks: number; refundedOrDisputedOrders: number;
+  bySource: Array<{ source: string; orders: number; grossUsd: number }>; note: string;
+};
+
+export const RevenueAutopilotPanel: React.FC = () => {
+  const [report, setReport] = useState<WeeklyReport | null>(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const refresh = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const response = await affiliateOSService.weeklyRevenue() as { report: WeeklyReport };
+      setReport(response.report);
+    } catch (err: any) {
+      setError(err?.message || 'Revenue report is unavailable.');
+    } finally { setLoading(false); }
+  };
+  useEffect(() => { refresh(); }, []);
+  const fmt = (v: number) => '$' + (Number(v || 0)).toFixed(2);
+  return (
+    <section className="rounded-2xl border border-indigo-800/60 bg-indigo-950/20 p-5 sm:p-6 space-y-5">
+      <div className="flex flex-wrap justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2 text-indigo-300"><BarChart3 size={19}/><h2 className="text-lg font-black">Revenue Autopilot — 7-day scoreboard</h2></div>
+          <p className="text-xs text-slate-400 mt-2">Actual verified product orders and network-recorded approved payouts. The gross target is illustrative; profit requires verified fees and costs.</p>
+        </div>
+        <button onClick={refresh} disabled={loading} className="bg-slate-800 text-white rounded-lg px-4 py-2 text-xs font-bold flex items-center gap-2 disabled:opacity-50"><RefreshCw size={15}/>{loading ? 'Calculating…' : 'Refresh revenue'}</button>
+      </div>
+      {error && <p className="flex gap-2 text-xs text-amber-300"><AlertTriangle size={16}/>{error}</p>}
+      {report && <>
+        <p className="text-[11px] text-slate-500">{new Date(report.start).toLocaleDateString()} – {new Date(report.end).toLocaleDateString()} · USD gross reporting</p>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {[
+            ['Product gross sales', fmt(report.productGrossUsd)],
+            ['Affiliate approved', fmt(report.affiliateApprovedUsd)],
+            ['Affiliate paid', fmt(report.affiliatePaidUsd)],
+            ['Cash + paid payouts', fmt(report.cashAndPaidPayoutUsd)],
+            ['Product orders', String(report.productSales)],
+            ['Affiliate outbound clicks', String(report.affiliateOutboundClicks)],
+            ['Refunded or disputed', String(report.refundedOrDisputedOrders)],
+            ['Foreign-currency exclusions', String(report.excludedForeignCurrencyCommissions)],
+          ].map(([label, value]) => (
+            <div key={label} className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <p className="text-[10px] text-slate-500 uppercase tracking-wider">{label}</p>
+              <p className="text-lg font-black text-white mt-1 tabular-nums">{value}</p>
+            </div>
+          ))}
+        </div>
+        <div className="space-y-2">
+          <div className="flex justify-between text-xs text-slate-300"><span>Approved-revenue progress against illustrative $1,250 weekly gross target</span><span>{fmt(report.grossRecognizedUsd)} / {fmt(report.targetGrossUsd)}</span></div>
+          <div className="h-2.5 bg-slate-800 rounded-full overflow-hidden"><div className="bg-indigo-400 h-full rounded-full" style={{ width: Math.min(100, Math.max(0, report.grossRecognizedUsd / Math.max(1, report.targetGrossUsd) * 100)) + '%' }}/></div>
+        </div>
+        {report.bySource.length > 0 && <div className="space-y-2">
+          <p className="text-sm font-bold text-slate-200">Product orders by acquisition source</p>
+          {report.bySource.slice(0, 8).map((source) => <div className="text-xs text-slate-300 flex justify-between" key={source.source}>
+            <span>{source.source} · {source.orders} orders</span><span>{fmt(source.grossUsd)}</span></div>)}
+        </div>}
+        <p className="text-xs text-amber-200 flex gap-2"><AlertTriangle size={15} className="shrink-0"/> {report.note}</p>
+      </>}
+      <a className="inline-flex text-xs font-bold text-sky-300 items-center gap-2 hover:text-sky-100" href="/pinterest-feed.xml" target="_blank" rel="noopener noreferrer">View approval-gated Pinterest RSS feed <ArrowUpRight size={15}/></a>
+    </section>
+  );
+};

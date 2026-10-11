@@ -70,6 +70,19 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
         </figure>
       </section>
 
+      <section className="max-w-7xl mx-auto px-5 sm:px-6 py-8" data-editorial-reveal>
+        <div className="grid md:grid-cols-[1fr_auto] items-center gap-5 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-indigo-700">For sellers ready to launch</p>
+            <h2 className="text-xl sm:text-2xl font-black text-slate-900 mt-2">The editable POD Launch & Profit Operating Kit</h2>
+            <p className="text-sm text-slate-600 mt-2">Use a supplier scorecard, margin model and 30-day tracker to decide what is actually ready to sell. $79 USD, one-time purchase when checkout is enabled.</p>
+          </div>
+          <button onClick={() => onNavigate('/toolkit')} className="bg-slate-900 hover:bg-indigo-700 text-white px-6 py-3 rounded-lg font-bold text-sm flex items-center gap-2">
+            View the operating kit <ArrowRight size={16}/>
+          </button>
+        </div>
+      </section>
+
       <section className="field-pathways" id="start-here" data-editorial-reveal>
         <div className="field-section-heading">
           <div><p className="field-eyebrow">Start where you are</p><h2>Three useful ways in.</h2></div>

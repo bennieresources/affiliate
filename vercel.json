@@ -61,6 +61,10 @@
       "destination": "/api/organic-feed"
     },
     {
+      "source": "/pinterest-feed.xml",
+      "destination": "/api/pinterest-feed"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/organic-sitemap"
     },

@@ -65,6 +65,13 @@ const pages = [
     canonical: 'https://resources.bennietay.com/tools'
   },
   {
+    path: 'toolkit',
+    title: 'POD Launch & Profit Operating Kit — Editable Templates | Bennie Tay Resources',
+    description: 'Editable POD contribution-margin model, supplier scorecard and 30-day launch planner for sellers. One-time purchase when secure checkout is enabled.',
+    ogImage: 'https://resources.bennietay.com/og-printify.png',
+    canonical: 'https://resources.bennietay.com/toolkit'
+  },
+  {
     path: 'services',
     title: 'Done-for-You Website, Funnel & SEO Services | Bennie Tay Resources',
     description: 'Fixed-scope website, ecommerce, landing page, and SEO implementation services for creators and small businesses.',
