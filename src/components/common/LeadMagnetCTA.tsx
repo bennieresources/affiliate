@@ -19,6 +19,8 @@ export const LeadMagnetCTA: React.FC<LeadMagnetCTAProps> = ({
   sourceArticle
 }) => {
   const [name, setName] = useState('');
+  const [marketingConsent, setMarketingConsent] = useState(false);
+  const [downloadUrl, setDownloadUrl] = useState('');
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
@@ -38,6 +40,7 @@ export const LeadMagnetCTA: React.FC<LeadMagnetCTAProps> = ({
         body: JSON.stringify({
           email,
           name,
+          marketingConsent,
           leadMagnetId: resourceId,
           sourceArticle,
           sourcePage: window.location.pathname
@@ -46,7 +49,8 @@ export const LeadMagnetCTA: React.FC<LeadMagnetCTAProps> = ({
 
       const data = await response.json().catch(() => ({}));
       if (response.ok) {
-        setSuccessMessage(data.message || 'Your guide is on the way. Check your inbox.');
+        setSuccessMessage(data.message || 'Your guide is ready.');
+        setDownloadUrl(typeof data.downloadUrl === 'string' ? data.downloadUrl : '');
         setStatus('success');
       } else {
         setErrorMessage(data.error || 'Something went wrong. Please try again.');
@@ -94,8 +98,9 @@ export const LeadMagnetCTA: React.FC<LeadMagnetCTAProps> = ({
                     <div className="space-y-1">
                       <h4 className="font-bold text-slate-900 text-base">You're All Set!</h4>
                       <p className="text-xs text-slate-600">
-                        {successMessage || 'Your guide is on the way. Check your inbox.'}
+                        {successMessage || 'Your guide is ready.'}
                       </p>
+                      {downloadUrl && <a href={downloadUrl} target="_blank" rel="noopener noreferrer" className="inline-flex bg-emerald-700 text-white rounded-lg px-4 py-2 text-xs font-bold">Open your resource</a>}
                     </div>
                   </motion.div>
                 ) : (
@@ -146,6 +151,10 @@ export const LeadMagnetCTA: React.FC<LeadMagnetCTAProps> = ({
                     {errorMessage && (
                       <p className="text-[11px] text-rose-600 font-medium">{errorMessage}</p>
                     )}
+                    <label className="flex items-start gap-2 text-[11px] text-slate-600">
+                      <input type="checkbox" checked={marketingConsent} onChange={(e) => setMarketingConsent(e.target.checked)} className="mt-0.5 accent-indigo-600" />
+                      <span>Optional: send me relevant tutorials and tool recommendations by email. I can unsubscribe anytime.</span>
+                    </label>
                     <button
                       type="submit"
                       disabled={status === 'submitting'}
@@ -156,7 +165,7 @@ export const LeadMagnetCTA: React.FC<LeadMagnetCTAProps> = ({
                     </button>
                     <div className="flex items-center justify-center gap-1 text-[10px] text-slate-400 pt-1 text-center">
                       <Lock className="w-3 h-3 shrink-0" />
-                      <span>Secure signup. We'll send your guide plus useful follow-up tips. Unsubscribe anytime.</span>
+                      <span>Free resource delivery; promotional email only if you opt in.</span>
                     </div>
                   </motion.form>
                 )}
