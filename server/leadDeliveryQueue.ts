@@ -13,6 +13,14 @@ export type LeadDeliveryDeps = {
   now?: () => number;
 };
 const getNow = (deps: LeadDeliveryDeps) => deps.now?.() ?? Date.now();
+/** Existing custom email sequences retain their per-step delay semantics.
+ * The three free-POD sequences express milestone days after signup: 1, 3, 6.
+ */
+export function nextLeadStepInterval(sequenceId: string, currentDelay: number, nextDelay: number) {
+  const isFreeSeries = Object.values(FREE_POD_KITS).some((kit) => kit.sequenceId === sequenceId);
+  if (!Number.isFinite(nextDelay) || nextDelay < 0) return 1;
+  return isFreeSeries ? Math.max(0, nextDelay - (Number.isFinite(currentDelay) ? currentDelay : 0)) : nextDelay;
+}
 const maxAttempts = 5;
 const retryMinutes = [15, 60, 240, 1440, 1440];
 const textSafe = (value: unknown, max = 120) => String(value ?? '').replace(/[\r\n<>]/g, ' ').trim().slice(0, max);
