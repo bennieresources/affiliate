@@ -25,6 +25,7 @@ export const LeadMagnetCTA: React.FC<LeadMagnetCTAProps> = ({
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  const [emailStatus, setEmailStatus] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,6 +59,7 @@ export const LeadMagnetCTA: React.FC<LeadMagnetCTAProps> = ({
       if (response.ok) {
         setSuccessMessage(data.message || 'Your guide is ready.');
         setDownloadUrl(typeof data.downloadUrl === 'string' ? data.downloadUrl : '');
+        setEmailStatus(typeof data.deliveryEmailStatus === 'string' ? data.deliveryEmailStatus : '');
         setStatus('success');
       } else {
         setErrorMessage(data.error || 'Something went wrong. Please try again.');
@@ -108,6 +110,7 @@ export const LeadMagnetCTA: React.FC<LeadMagnetCTAProps> = ({
                         {successMessage || 'Your guide is ready.'}
                       </p>
                       {downloadUrl && <a href={downloadUrl} target="_blank" rel="noopener noreferrer" className="inline-flex bg-emerald-700 text-white rounded-lg px-4 py-2 text-xs font-bold">Open your resource</a>}
+                      {resourceId.startsWith('pod-') && <p className="text-[11px] text-slate-600">{emailStatus === 'sent' ? 'A copy was sent to your email.' : emailStatus === 'waiting_for_smtp' ? 'Email delivery is not yet configured. Your download is available above.' : 'Your email is queued for automatic retry; download your files now.'}</p>}
                     </div>
                   </motion.div>
                 ) : (
