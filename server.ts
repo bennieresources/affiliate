@@ -1291,7 +1291,7 @@ export async function startServer() {
         success: true, 
         leadId, 
         downloadUrl: freeGrant
-          ? `${publicBase}/download/${encodeURIComponent(resolvedLeadMagnet)}?grant=${freeGrant}`
+          ? `/download/${encodeURIComponent(resolvedLeadMagnet)}?grant=${freeGrant}`
           : LEAD_MAGNET_ASSETS[resolvedLeadMagnet]
           ? `${publicBase}/download/${encodeURIComponent(resolvedLeadMagnet)}?lead_id=${encodeURIComponent(leadId)}&source=lead_form`
           : downloadUrl,
