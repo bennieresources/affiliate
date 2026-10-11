@@ -134,7 +134,7 @@ export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> =
               <div className="border-t border-slate-200 pt-5 text-left">
                 <p className="text-sm font-black text-slate-900">Want the next level?</p>
                 <p className="text-xs text-slate-600 mt-2">The optional $79 POD operating system includes 24 spreadsheet tabs, detailed comparisons, additional copy briefs and operating playbooks.</p>
-                <button onClick={() => onNavigate('/toolkit?utm_source=free_pod_kits&utm_medium=onsite&utm_campaign=lead_magnet')} className="mt-4 text-sm text-indigo-700 font-bold flex items-center gap-2">Explore complete toolkit <ArrowRight size={16}/></button>
+                <button onClick={() => onNavigate('/toolkit')} className="mt-4 text-sm text-indigo-700 font-bold flex items-center gap-2">Explore complete toolkit <ArrowRight size={16}/></button>
               </div>
             </div> : <form onSubmit={submit} className="space-y-4">
               <p className="font-black text-xl text-slate-900">Get your free mini-kit</p>
