@@ -126,6 +126,7 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
                 {!status?.checkoutReady && <p className="text-amber-200 text-xs flex gap-2"><AlertTriangle size={15}/> Checkout is not active yet. Secure payment configuration is required.</p>}
                 {checkout === 'cancelled' && <p className="text-slate-300 text-xs">Payment was cancelled. No charge was completed.</p>}
                 {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
+                <a href="/free-pod-resources?utm_source=paid_toolkit&utm_medium=internal&utm_campaign=mini_kit" className="block text-center text-sm text-sky-200 underline underline-offset-4 hover:text-white">Not ready to buy? Get one of three complete free starter kits</a>
                 <a href="/api/revenue/sample" className="block text-center text-sm text-sky-200 underline underline-offset-4 hover:text-white">Not sure? Download a free sample pricing sheet first</a>
                 <div className="flex justify-center gap-2 items-center text-xs text-slate-300"><ShieldCheck size={15}/> Stripe-hosted checkout when enabled</div>
               </div>
@@ -187,6 +188,7 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
         <div className="mt-12 p-7 bg-indigo-50 border border-indigo-100 rounded-3xl flex flex-col md:flex-row gap-5 justify-between items-start md:items-center">
           <div><h3 className="text-xl font-black text-slate-900">Not ready for the paid kit?</h3><p className="text-sm text-slate-600 mt-1">Start with the free Print-on-Demand guide, or get professional help with your storefront.</p></div>
           <div className="flex flex-wrap gap-3">
+            <button className="px-4 py-2.5 bg-white border border-indigo-200 rounded-lg text-indigo-800 font-bold text-sm" onClick={() => onNavigate('/free-pod-resources')}>Get the 3 free mini-kits</button>
             <button className="px-4 py-2.5 bg-white border border-indigo-200 rounded-lg text-indigo-800 font-bold text-sm" onClick={() => onNavigate('/print-on-demand')}>Free POD guide</button>
             <button className="px-4 py-2.5 bg-indigo-700 rounded-lg text-white font-bold text-sm" onClick={() => onNavigate('/services')}>Done-for-you service</button>
           </div>
