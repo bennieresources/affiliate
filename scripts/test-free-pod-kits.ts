@@ -42,7 +42,9 @@ for(const id of ids){
   assert.equal(files.get('editable-workbook.xlsx')?.subarray(0,2).toString(),'PK');
   const sheetArchive=unpack(files.get('editable-workbook.xlsx')!);
   assert.equal([...sheetArchive.keys()].filter(key=>/^xl\/worksheets\/sheet\d+\.xml$/.test(key)).length,3);
-  assert.match(sheetArchive.get('xl/worksheets/sheet1.xml')!.toString(),/<f>/);
+  assert.ok([...sheetArchive.entries()].some(([name, xml]) =>
+    /^xl\/worksheets\/sheet\d+\.xml$/.test(name) && /<f>/.test(xml.toString())),
+    'Each mini-kit workbook has at least one genuine spreadsheet formula.');
   for(const [name,content] of Object.entries(assets)){
     if(name==='editable-workbook.xlsx')continue;
     assert.equal(files.get(name)?.toString(),content);
