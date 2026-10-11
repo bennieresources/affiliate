@@ -1080,7 +1080,9 @@ export async function startServer() {
         return res.status(400).json({ error: 'Invalid free resource identifier' });
       }
       const resolvedSource = source || sourceCampaign || sourceArticle || sourcePage || 'direct';
-      const intentProfile = deriveIntentProfile({ program, leadMagnet: resolvedLeadMagnet, source: resolvedSource });
+      const intentProfile = isFreePodKit(resolvedLeadMagnet)
+        ? { intentSegment: 'pod-seller', nextBestAction: 'send_pod_launch_sequence' }
+        : deriveIntentProfile({ program, leadMagnet: resolvedLeadMagnet, source: resolvedSource });
 
       if (!db) {
         return res.status(503).json({ error: 'Database service unavailable' });
