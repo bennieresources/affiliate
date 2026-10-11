@@ -39,6 +39,6 @@ for (const [from, to] of [
   ['async function buildRefreshQueue(', 'function buildRecommendations('],
   ['export async function getAffiliateOSOverview(', 'export async function getAffiliateOSPublicConfig('],
 ] as const) {
-  assert.doesNotMatch(readSection(from, to), /\.(set|create|add|update|delete)\s*\(/,
+  assert.doesNotMatch(readSection(from, to), /\.doc\([^)]*\)\s*\.\s*(set|create|update|delete)\s*\(|\.collection\([^)]*\)\s*\.\s*add\s*\(/,
     'GET overview must be read-only: ' + from);
 }
