@@ -13,6 +13,7 @@ import { allGuides, caseStudiesList } from './src/data/guidesData.ts';
 import { getAffiliateProgramRuntimeStatus, invalidateAffiliateSettingsCache, resolveOutboundClick, validateProductionAffiliateUrl, validateProductionSecret } from './server/affiliateEngine.ts';
 import { normalizeNetworkPayload, processConversion } from './server/conversionEngine.ts';
 import { generateDecisionReport } from './server/decisionEngine.ts';
+import { FREE_POD_KITS, FREE_POD_NURTURE_SEQUENCES, getFreePodKitArchive, isFreePodKit } from './server/freePodKits.ts';
 import {
   checkoutReady, createToolkitCheckout, retrieveToolkitPayment, recordToolkitOrder,
   verifyStripeSignature, processStripeRevenueEvent, TOOLKIT_COMPLETE_FILES,
@@ -146,6 +147,12 @@ const deriveIntentProfile = (input: { program?: unknown; leadMagnet?: unknown; s
 
 // Canonical Lead Magnet Asset Registry
 const LEAD_MAGNET_ASSETS: Record<string, { filename: string; url: string; title: string; sequenceId: string }> = {
+  ...Object.fromEntries(Object.entries(FREE_POD_KITS).map(([id, meta]) => [id, {
+    filename: meta.filename,
+    url: '/download/' + id,
+    title: meta.title,
+    sequenceId: meta.sequenceId,
+  }])),
   'affiliate-conversion-toolkit': {
     filename: 'affiliate-conversion-toolkit.pdf',
     url: '/downloads/affiliate-conversion-toolkit.pdf',
@@ -686,6 +693,32 @@ export async function startServer() {
     const assetId = String(req.params.assetId || '').toLowerCase().trim();
     const asset = LEAD_MAGNET_ASSETS[assetId];
     if (!asset) return res.status(404).type('text/plain').send('Asset not found');
+    if (isFreePodKit(assetId)) {
+      // Unpredictable 192-bit grant, independently stored and expiring. Never
+      // accept a caller-supplied lead ID as free-kit download permission.
+      const grant = String(req.query.grant || '');
+      if (!db || !/^[a-f0-9]{48}$/.test(grant)) return res.status(403).type('text/plain').send('This free kit needs a valid signup link.');
+      try {
+        const hash = crypto.createHash('sha256').update(grant).digest('hex');
+        const snap = await db.collection('lead_asset_grants').doc(hash).get();
+        const proof = snap.exists ? snap.data() : null;
+        if (proof?.assetId !== assetId || !proof?.leadId || Date.parse(proof.expiresAt || '') < Date.now()) {
+          return res.status(403).type('text/plain').send('This download link has expired. Request a fresh free kit.');
+        }
+        const leadSnap = await db.collection('leads').doc(proof.leadId).get();
+        if (!leadSnap.exists || !(leadSnap.data()?.downloads || []).includes(assetId)) {
+          return res.status(403).type('text/plain').send('Download not authorized.');
+        }
+        const kit = getFreePodKitArchive(assetId);
+        res.set({ 'Cache-Control':'private, no-store', 'X-Robots-Tag':'noindex, nofollow',
+          'X-Content-Type-Options':'nosniff', 'Referrer-Policy':'no-referrer',
+          'Content-Disposition':'attachment; filename="' + FREE_POD_KITS[assetId].filename + '"' });
+        return res.type('application/zip').send(kit);
+      } catch (error) {
+        console.warn('[FreePODKit] Verified download temporarily unavailable:', error);
+        return res.status(503).type('text/plain').send('Download temporarily unavailable. Please retry.');
+      }
+    }
 
     const leadId = String(req.query.lead_id || '').trim().slice(0, 128);
     if (db) {
@@ -1012,6 +1045,10 @@ export async function startServer() {
       const marketingConsent = req.body?.marketingConsent === true;
       const consentAt = marketingConsent ? new Date().toISOString() : null;
       const resolvedLeadMagnet = leadMagnet || leadMagnetId || resourceName || 'ecommerce-margin-calculator';
+      // Free-kit names must come from the server registry, never the client.
+      if (typeof resolvedLeadMagnet !== 'string' || resolvedLeadMagnet.length > 90) {
+        return res.status(400).json({ error: 'Invalid free resource identifier' });
+      }
       const resolvedSource = source || sourceCampaign || sourceArticle || sourcePage || 'direct';
       const intentProfile = deriveIntentProfile({ program, leadMagnet: resolvedLeadMagnet, source: resolvedSource });
 
@@ -1037,6 +1074,12 @@ export async function startServer() {
       let title = canonicalAsset.title;
       let assignedSequenceId = canonicalAsset.sequenceId;
       let nextSendAt = new Date().toISOString();
+      // Curated sequence works even for accounts that have not seeded admin settings.
+      const builtInSequence = FREE_POD_NURTURE_SEQUENCES.find((item) => item.id === assignedSequenceId);
+      if (builtInSequence) {
+        const firstDelay = Number(builtInSequence.steps[0]?.delayDays || 1);
+        nextSendAt = new Date(Date.now() + firstDelay * 86400000).toISOString();
+      }
 
       try {
         const snap = await db.collection('admin_settings').doc('public').get();
@@ -1055,7 +1098,8 @@ export async function startServer() {
           }
 
           // Preserve each lead magnet's program-specific nurture sequence.
-          const sequence = sequences.find((s: any) => s.id === assignedSequenceId);
+          const sequence = sequences.find((s: any) => s.id === assignedSequenceId) ||
+            FREE_POD_NURTURE_SEQUENCES.find((s) => s.id === assignedSequenceId);
           if (sequence && sequence.steps && sequence.steps.length > 0) {
             const firstStep = sequence.steps[0];
             const firstDelay = firstStep.delayDays !== undefined && firstStep.delayDays !== null ? Number(firstStep.delayDays) : 1;
@@ -1149,7 +1193,16 @@ export async function startServer() {
         leadId = newLeadRef.id;
       }
 
-      // Immediate Day 0 delivery via nodemailer if configured
+      // Generate an independent short-lived download entitlement for these 3
+      // free ZIPs. Link is also returned in the signup response if SMTP fails.
+      const freeGrant = isFreePodKit(resolvedLeadMagnet) ? crypto.randomBytes(24).toString('hex') : '';
+      if (freeGrant) {
+        await db.collection('lead_asset_grants').doc(crypto.createHash('sha256').update(freeGrant).digest('hex')).set({
+          leadId, assetId: resolvedLeadMagnet,
+          createdAt: new Date().toISOString(),
+          expiresAt: new Date(Date.now() + 30 * 86400000).toISOString(),
+        });
+      }
       const smtp = await getEffectiveSmtpConfig(db);
       const publicBase = await getEffectivePublicUrl(db);
       let immediateDeliverySent = false;
@@ -1161,7 +1214,9 @@ export async function startServer() {
           auth: { user: smtp.user, pass: smtp.pass },
         });
         try {
-          const fullDownloadUrl = LEAD_MAGNET_ASSETS[resolvedLeadMagnet]
+          const fullDownloadUrl = freeGrant
+            ? `${publicBase}/download/${encodeURIComponent(resolvedLeadMagnet)}?grant=${freeGrant}`
+            : LEAD_MAGNET_ASSETS[resolvedLeadMagnet]
             ? `${publicBase}/download/${encodeURIComponent(resolvedLeadMagnet)}?lead_id=${encodeURIComponent(leadId)}&source=email_delivery`
             : (downloadUrl.startsWith('http') ? downloadUrl : `${publicBase}${downloadUrl}`);
           const unsubscribeUrl = `${publicBase}/unsubscribe?token=${activeUnsubscribeToken}`;
@@ -1182,7 +1237,9 @@ export async function startServer() {
                     </a>
                   </p>
                   <p style="font-size: 14px; color: #64748b;">
-                    Over the coming days, I'll share firsthand testing frameworks, pricing formulas, and setup workflows to help you build and scale.
+                    ${marketingConsent
+                      ? 'You opted in to practical follow-up tips. You can unsubscribe at any time.'
+                      : 'This message delivers only the free resource you requested. You are not enrolled in promotional follow-ups.'}
                   </p>
                   <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
                   <p style="font-size: 11px; color: #94a3b8; margin-bottom: 0;">
@@ -1200,7 +1257,7 @@ export async function startServer() {
 
       // The asset was already sent inline. Advance the sequence cursor so the
       // scheduler cannot send the Day 0 delivery a second time.
-      if (immediateDeliverySent && db) {
+      if (immediateDeliverySent && db && marketingConsent && !isFreePodKit(resolvedLeadMagnet)) {
         const sequenceSnap = await db.collection('admin_settings').doc('public').get();
         const sequence = sequenceSnap.data()?.sequences?.find((item: any) => item.id === assignedSequenceId);
         const nextStep = sequence?.steps?.[1];
@@ -1218,7 +1275,9 @@ export async function startServer() {
       res.json({ 
         success: true, 
         leadId, 
-        downloadUrl: LEAD_MAGNET_ASSETS[resolvedLeadMagnet]
+        downloadUrl: freeGrant
+          ? `${publicBase}/download/${encodeURIComponent(resolvedLeadMagnet)}?grant=${freeGrant}`
+          : LEAD_MAGNET_ASSETS[resolvedLeadMagnet]
           ? `${publicBase}/download/${encodeURIComponent(resolvedLeadMagnet)}?lead_id=${encodeURIComponent(leadId)}&source=lead_form`
           : downloadUrl,
         message: marketingConsent
@@ -1998,6 +2057,9 @@ export async function startServer() {
       const snap = await dbRef.collection('admin_settings').doc('public').get();
       let sequences: any[] = [];
       if (snap.exists) sequences = snap.data()?.sequences || [];
+      for (const builtIn of FREE_POD_NURTURE_SEQUENCES) {
+        if (!sequences.some((seq: any) => seq.id === builtIn.id)) sequences.push(builtIn);
+      }
       const smtp = await getEffectiveSmtpConfig(dbRef);
       const publicBase = await getEffectivePublicUrl(dbRef);
 
@@ -2038,7 +2100,8 @@ export async function startServer() {
             if (!freshSnap.exists) return { claimed: false, reason: 'doc_deleted' };
             const lData = freshSnap.data();
 
-            if (lData.status !== 'subscribed') return { claimed: false, reason: 'not_subscribed' };
+            if (lData.status !== 'subscribed' || lData.marketingConsent === false)
+              return { claimed: false, reason: 'not_consented_or_unsubscribed' };
             if (lData.nextSendAt && lData.nextSendAt > nowISO) return { claimed: false, reason: 'not_due_yet' };
             
             // Check if another instance currently holds an active lock
