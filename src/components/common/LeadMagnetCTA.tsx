@@ -167,7 +167,7 @@ export const LeadMagnetCTA: React.FC<LeadMagnetCTAProps> = ({
                       disabled={status === 'submitting'}
                       className="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm cursor-pointer disabled:opacity-70"
                     >
-                      <span>{status === 'submitting' ? 'Sending...' : 'Send My Free Mini-Kit'}</span>
+                      <span>{status === 'submitting' ? 'Sending...' : resourceId.startsWith('pod-') ? 'Get My Free Mini-Kit' : 'Send Me the Guide'}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                     <div className="flex items-center justify-center gap-1 text-[10px] text-slate-400 pt-1 text-center">
