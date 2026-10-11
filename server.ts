@@ -17,7 +17,7 @@ import {
   checkoutReady, createToolkitCheckout, retrieveToolkitPayment, recordToolkitOrder,
   verifyStripeSignature, processStripeRevenueEvent, TOOLKIT_COMPLETE_FILES,
   TOOLKIT_ARCHIVE_NAME, TOOLKIT_WORKBOOK_NAME, TOOLKIT_DOWNLOAD_FILE_NAMES,
-  createToolkitWorkbook, createCompleteToolkitArchive,
+  createToolkitWorkbook, createCompleteToolkitArchive, TOOLKIT_PUBLIC_PREVIEW_CSV,
   pinterestFeed, generateWeeklyRevenueReport, REVENUE_PRODUCT
 } from './server/revenueAutopilot.ts';
 import { getLiveSearchConsoleData, generateContentBrief, generatePinterestPins } from './server/trafficEngine.ts';
@@ -378,6 +378,15 @@ export async function startServer() {
       checkoutReady: checkoutReady(db), productId: REVENUE_PRODUCT.id,
       productName: REVENUE_PRODUCT.name, priceUsd: REVENUE_PRODUCT.priceCents / 100,
     });
+  });
+  // Public preview lets prospects check the template before paying.
+  app.get('/api/revenue/sample', (_req, res) => {
+    res.set({
+      'Cache-Control': 'public, max-age=300',
+      'X-Robots-Tag': 'noindex, nofollow',
+      'Content-Disposition': 'attachment; filename="pod-margin-sample.csv"',
+    });
+    return res.type('text/csv').send(TOOLKIT_PUBLIC_PREVIEW_CSV);
   });
   app.post('/api/revenue/checkout', requireDb, async (req, res) => {
     if (!checkoutReady(db)) return res.status(503).json({ error: 'Secure checkout is not configured yet.' });
