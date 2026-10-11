@@ -30,6 +30,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
     { label: 'Print on demand', path: '/print-on-demand' },
     { label: 'Tool reviews', path: '/tools' },
     { label: 'Guides', path: '/guides' },
+    { label: 'Seller toolkit', path: '/toolkit' },
     { label: 'About', path: '/about' },
   ];
 
