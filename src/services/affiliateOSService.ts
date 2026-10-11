@@ -41,6 +41,8 @@ async function request(path: string, init: RequestInit = {}) {
 export const affiliateOSService = {
   overview: () => request('/api/affiliate-os/overview') as Promise<AffiliateOSOverview>,
   weeklyRevenue: () => request('/api/revenue/weekly'),
+  leadDeliveryStatus: () => request('/api/lead-delivery/status'),
+  retryLeadDelivery: () => request('/api/lead-delivery/retry', { method: 'POST', body: '{}' }),
   setMerchantApproval: (slug: string, approvalStatus: string, verificationEvidence = '') =>
     request('/api/affiliate-os/merchants/' + encodeURIComponent(slug) + '/approval', {
       method: 'PATCH',
