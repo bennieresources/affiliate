@@ -41,6 +41,13 @@ export const LeadMagnetCTA: React.FC<LeadMagnetCTAProps> = ({
           email,
           name,
           marketingConsent,
+          source: new URLSearchParams(window.location.search).get('utm_source') || undefined,
+          sourceCampaign: new URLSearchParams(window.location.search).get('utm_campaign') || undefined,
+          utm: {
+            source: new URLSearchParams(window.location.search).get('utm_source') || '',
+            medium: new URLSearchParams(window.location.search).get('utm_medium') || '',
+            campaign: new URLSearchParams(window.location.search).get('utm_campaign') || '',
+          },
           leadMagnetId: resourceId,
           sourceArticle,
           sourcePage: window.location.pathname
