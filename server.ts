@@ -710,6 +710,20 @@ export async function startServer() {
         if (!leadSnap.exists || !(leadSnap.data()?.downloads || []).includes(assetId)) {
           return res.status(403).type('text/plain').send('Download not authorized.');
         }
+        // Record verified asset downloads separately from signups and purchases.
+        try {
+          await db.collection('lead_asset_events').add({
+            assetId, leadId: proof.leadId,
+            source: String(req.query.source || 'verified_grant').slice(0, 80),
+            createdAt: FieldValue.serverTimestamp(),
+          });
+          await db.collection('leads').doc(proof.leadId).set({
+            lastAssetDownloadAt: FieldValue.serverTimestamp(),
+            lastAssetDownloaded: assetId,
+          }, { merge: true });
+        } catch (eventError) {
+          console.warn('[FreePODKit] Could not record completed download:', eventError);
+        }
         const kit = getFreePodKitArchive(assetId);
         res.set({ 'Cache-Control':'private, no-store', 'X-Robots-Tag':'noindex, nofollow',
           'X-Content-Type-Options':'nosniff', 'Referrer-Policy':'no-referrer',
