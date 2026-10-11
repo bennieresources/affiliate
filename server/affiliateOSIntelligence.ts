@@ -1,4 +1,5 @@
 import { serverDataStore } from './dataStore.ts';
+import { reportableCommission } from './monetizationIntegrity.ts';
 import { getAffiliateProgramRuntimeStatus, validateProductionAffiliateUrl, validateProductionSecret } from './affiliateEngine.ts';
 import { saveOrganicArticle } from './organicEngine.ts';
 import type { AffiliateOSControl, AffiliateOSMode, AffiliateOSOpportunity } from '../src/types/affiliateOS.ts';
@@ -24,7 +25,7 @@ export async function buildMerchantEconomics(db: any) {
     getAffiliateProgramRuntimeStatus(db),
   ]);
   const clicks = (dataset.clicks || []).filter((item: any) => item?.isAffiliate !== false);
-  const commissions = (dataset.commissions || []).filter(confirmed);
+  const commissions = (dataset.commissions || []).filter(reportableCommission);
   const names = new Map<string, string>();
 
   for (const tool of runtimePrograms) {
@@ -106,7 +107,7 @@ export function buildQueryClusters(opportunities: AffiliateOSOpportunity[]) {
 export async function buildConversionInsights(db: any) {
   const dataset = await serverDataStore.getDecisionEngineData(db);
   const clicks = (dataset.clicks || []).filter((item: any) => item?.isAffiliate !== false);
-  const commissions = (dataset.commissions || []).filter(confirmed);
+  const commissions = (dataset.commissions || []).filter(reportableCommission);
   const commissionsByClick = new Map<string, number>();
   for (const commission of commissions) {
     const key = String(commission?.clickId || commission?.subId || commission?.subid || '');
@@ -331,7 +332,13 @@ export async function createAutonomousExpansionCandidates(
 ) {
   const mode = control.features.autonomousExpansion || 'off';
   if (!isEnabled(mode, 'assist')) return { planned: 0, created: 0 };
-  const winners = merchantEconomics.filter((item) => item.conversions >= 5 && item.revenue > 0).slice(0, 5);
+  // Autonomous expansion requires independently configured, owner-attested approval.
+  const approved = new Set((await getAffiliateProgramRuntimeStatus(db))
+    .filter((item) => item.isConfigured && item.approvalStatus === 'approved' && item.verificationEvidence)
+    .map((item) => item.slug));
+  const winners = merchantEconomics.filter((item) =>
+    approved.has(item.program) && item.conversions >= 5 && item.revenue > 0
+  ).slice(0, 5);
   const rows: any[] = [];
   for (const winner of winners) {
     for (const suffix of ['review', 'pricing', 'alternatives', 'worth it', 'for beginners']) {
