@@ -10,7 +10,7 @@ import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { programsRegistry } from './src/config/programsConfig.ts';
 import { allGuides, caseStudiesList } from './src/data/guidesData.ts';
-import { getAffiliateProgramRuntimeStatus, resolveOutboundClick, validateProductionAffiliateUrl, validateProductionSecret } from './server/affiliateEngine.ts';
+import { getAffiliateProgramRuntimeStatus, invalidateAffiliateSettingsCache, resolveOutboundClick, validateProductionAffiliateUrl, validateProductionSecret } from './server/affiliateEngine.ts';
 import { normalizeNetworkPayload, processConversion } from './server/conversionEngine.ts';
 import { generateDecisionReport } from './server/decisionEngine.ts';
 import { getLiveSearchConsoleData, generateContentBrief, generatePinterestPins } from './server/trafficEngine.ts';
@@ -457,7 +457,7 @@ export async function startServer() {
       port: smtp.port,
       secure: smtp.secure,
       auth: { user: smtp.user, pass: smtp.pass },
-      tls: { rejectUnauthorized: false }
+      tls: { rejectUnauthorized: true }
     });
     const subject = validArticles.length === 1
       ? `[New content] ${validArticles[0].title}`
@@ -934,12 +934,7 @@ export async function startServer() {
             }
           }
 
-          // New opt-ins enter the focused 7-day launch sprint. Existing leads
-          // keep their current sequence until they request a fresh asset.
-          if (['affiliate-conversion-toolkit', 'pod-launch-checklist', 'ecommerce-profit-calculator-sheet', 'ecommerce-margin-calculator', 'website-stack-blueprint'].includes(resolvedLeadMagnet)) {
-            assignedSequenceId = 'launch-week-nurture';
-          }
-
+          // Preserve each lead magnet's program-specific nurture sequence.
           const sequence = sequences.find((s: any) => s.id === assignedSequenceId);
           if (sequence && sequence.steps && sequence.steps.length > 0) {
             const firstStep = sequence.steps[0];
@@ -1305,6 +1300,42 @@ export async function startServer() {
     }
   });
 
+  app.patch('/api/affiliate-os/merchants/:slug/approval', requireDb, requireAdmin, async (req: any, res: any) => {
+    const slug = String(req.params.slug || '').toLowerCase().trim();
+    const approvalStatus = String(req.body?.approvalStatus || '').toLowerCase().trim();
+    const evidence = String(req.body?.verificationEvidence || '').trim().slice(0, 300);
+    if (!/^[a-z0-9_-]{2,60}$/.test(slug) ||
+        !['approved', 'unverified', 'paused', 'rejected'].includes(approvalStatus)) {
+      return res.status(400).json({ error: 'Invalid merchant or approval status.' });
+    }
+    if (approvalStatus === 'approved' && evidence.length < 8) {
+      return res.status(400).json({ error: 'Approval requires a non-secret reference to your partner-network acceptance.' });
+    }
+    try {
+      const ref = db.collection('admin_settings').doc('public');
+      await db.runTransaction(async (transaction: any) => {
+        const snap = await transaction.get(ref);
+        const current = snap.exists ? snap.data() || {} : {};
+        if (!Object.prototype.hasOwnProperty.call(programsRegistry, slug) &&
+            !Object.prototype.hasOwnProperty.call(current.tools || {}, slug)) {
+          throw new Error('Unknown merchant.');
+        }
+        const tools = { ...(current.tools || {}) };
+        tools[slug] = {
+          ...(tools[slug] || {}),
+          approvalStatus,
+          verificationEvidence: approvalStatus === 'approved' ? evidence : '',
+          verifiedAt: approvalStatus === 'approved' ? new Date().toISOString() : null,
+        };
+        transaction.set(ref, { tools }, { merge: true });
+      });
+      invalidateAffiliateSettingsCache(db);
+      res.json({ success: true, slug, approvalStatus });
+    } catch (error: any) {
+      res.status(error?.message === 'Unknown merchant.' ? 404 : 500).json({ error: error?.message || 'Approval update failed' });
+    }
+  });
+
   app.get('/api/affiliate-os/overview', requireDb, requireAdmin, async (req: any, res: any) => {
     res.set('Cache-Control', 'private, no-store');
     try {
@@ -1558,7 +1589,7 @@ export async function startServer() {
   app.post(['/api/experiments/event', '/api/experiment-event'], async (req, res) => {
     try {
       const { experimentId, variantId, event, visitorId, page } = req.body || {};
-      if (!experimentId || !variantId || !['exposure', 'conversion'].includes(event)) return res.status(400).json({ error: 'Invalid experiment event.' });
+      if (!experimentId || !variantId || !['exposure', 'cta_click'].includes(event)) return res.status(400).json({ error: 'Invalid experiment event.' });
       if (db) await db.collection('experiment_events').add({ experimentId: String(experimentId), variantId: String(variantId), event, visitorId: String(visitorId || '').slice(0, 120), page: String(page || '').slice(0, 500), createdAt: FieldValue.serverTimestamp() });
       res.json({ success: true });
     } catch { res.json({ success: true }); }
@@ -1866,7 +1897,7 @@ export async function startServer() {
         port: smtp.port || 465,
         secure: smtp.secure !== undefined ? smtp.secure : (smtp.port === 465),
         auth: { user: smtp.user, pass: smtp.pass },
-        tls: { rejectUnauthorized: false }
+        tls: { rejectUnauthorized: true }
       });
 
       for (const doc of leadsSnap.docs) {
@@ -2062,7 +2093,7 @@ export async function startServer() {
     const smtp = await getEffectiveSmtpConfig(dbRef);
     if (!smtp.isConfigured) return { skipped: true, reason: 'SMTP not configured.' };
     const publicBase = await getEffectivePublicUrl(dbRef);
-    const transporter = nodemailer.createTransport({ host: smtp.host, port: smtp.port, secure: smtp.secure, auth: { user: smtp.user, pass: smtp.pass }, tls: { rejectUnauthorized: false } });
+    const transporter = nodemailer.createTransport({ host: smtp.host, port: smtp.port, secure: smtp.secure, auth: { user: smtp.user, pass: smtp.pass }, tls: { rejectUnauthorized: true } });
     let newsletterSent = 0;
 
     const newsletterRun = dbRef.collection('automation_runs').doc(`newsletter_${weekKey}`);
@@ -2134,19 +2165,25 @@ export async function startServer() {
     let winners = 0;
     for (const experimentDoc of experiments.docs) {
       const events = await dbRef.collection('experiment_events').where('experimentId', '==', experimentDoc.id).limit(5000).get();
-      const stats: Record<string, { exposures: number; conversions: number }> = {};
+      const stats: Record<string, { exposures: number; ctaClicks: number }> = {};
       events.docs.forEach((eventDoc: any) => {
         const event = eventDoc.data();
-        stats[event.variantId] ||= { exposures: 0, conversions: 0 };
+        stats[event.variantId] ||= { exposures: 0, ctaClicks: 0 };
         if (event.event === 'exposure') stats[event.variantId].exposures++;
-        if (event.event === 'conversion') stats[event.variantId].conversions++;
+        if (event.event === 'cta_click') stats[event.variantId].ctaClicks++;
       });
-      const ranked = Object.entries(stats).map(([id, value]) => ({ id, ...value, rate: value.exposures ? value.conversions / value.exposures : 0 })).sort((a, b) => b.rate - a.rate);
+      // Browser CTA clicks are not verified merchant sales. Never declare an
+      // automatic revenue winner from click events; surface CTR for human review.
+      const ranked = Object.entries(stats)
+        .map(([id, value]) => ({ id, ...value, ctr: value.exposures ? value.ctaClicks / value.exposures : 0 }))
+        .sort((a, b) => b.ctr - a.ctr);
       evaluated++;
-      if (ranked.length >= 2 && ranked.every((item) => item.exposures >= 100) && ranked[0].rate >= ranked[1].rate * 1.2) {
-        await experimentDoc.ref.update({ status: 'winner', winner: ranked[0].id, stats, decidedAt: FieldValue.serverTimestamp() });
-        winners++;
-      }
+      await experimentDoc.ref.update({
+        stats,
+        optimizationMetric: 'cta_ctr_not_revenue',
+        reviewReady: ranked.length >= 2 && ranked.every((item) => item.exposures >= 100),
+        evaluatedAt: FieldValue.serverTimestamp(),
+      });
     }
     return { evaluated, winners };
   }
@@ -2274,7 +2311,7 @@ export async function startServer() {
             user: smtp.user,
             pass: smtp.pass,
           },
-          tls: { rejectUnauthorized: false }
+          tls: { rejectUnauthorized: true }
         });
         await transporter.sendMail({
           from: smtp.from,
