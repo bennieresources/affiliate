@@ -13,6 +13,7 @@ import { allGuides, caseStudiesList } from './src/data/guidesData.ts';
 import { getAffiliateProgramRuntimeStatus, invalidateAffiliateSettingsCache, resolveOutboundClick, validateProductionAffiliateUrl, validateProductionSecret } from './server/affiliateEngine.ts';
 import { normalizeNetworkPayload, processConversion } from './server/conversionEngine.ts';
 import { generateDecisionReport } from './server/decisionEngine.ts';
+import { FREE_KIT_IDS, FREE_KIT_SEQUENCES, getFreeKit, isFreeKitId, buildFreeKitArchive } from './server/podLeadMagnets.ts';
 import {
   checkoutReady, createToolkitCheckout, retrieveToolkitPayment, recordToolkitOrder,
   verifyStripeSignature, processStripeRevenueEvent, TOOLKIT_COMPLETE_FILES,
@@ -181,7 +182,16 @@ const LEAD_MAGNET_ASSETS: Record<string, { filename: string; url: string; title:
     url: '/downloads/website-stack-blueprint.html',
     title: 'Website Stack & Domain Launch Blueprint',
     sequenceId: 'website-nurture'
-  }
+  },
+  ...Object.fromEntries(FREE_KIT_IDS.map((id) => {
+    const kit = getFreeKit(id)!;
+    return [id, {
+      filename: kit.fileName,
+      url: '/download/' + id,
+      title: kit.title,
+      sequenceId: kit.sequenceId,
+    }];
+  }))
 };
 
 export async function startServer() {
@@ -687,6 +697,42 @@ export async function startServer() {
     const asset = LEAD_MAGNET_ASSETS[assetId];
     if (!asset) return res.status(404).type('text/plain').send('Asset not found');
 
+    // New downloadable mini-kits are gated by an opaque, expiring token tied
+    // to the specific lead and asset; arbitrary lead_id parameters are not proof.
+    if (isFreeKitId(assetId)) {
+      const token = String(req.query.token || '');
+      if (!db) return res.status(503).type('text/plain').send('Download service temporarily unavailable');
+      if (!/^[0-9a-f]{64}$/.test(token)) return res.status(403).type('text/plain').send('Use the download link issued after signup');
+      try {
+        const tokenDocId = crypto.createHash('sha256').update(token).digest('hex');
+        const proof = await db.collection('lead_download_tokens').doc(tokenDocId).get();
+        const claim = proof.exists ? proof.data() : null;
+        if (claim?.assetId !== assetId || !Number.isFinite(claim?.expiresAt) || claim.expiresAt < Date.now()) {
+          return res.status(403).type('text/plain').send('Download link expired; request another free copy');
+        }
+        const kit = getFreeKit(assetId)!;
+        res.set({
+          'Cache-Control': 'private, no-store',
+          'X-Robots-Tag': 'noindex, nofollow',
+          'X-Content-Type-Options': 'nosniff',
+          'Referrer-Policy': 'no-referrer',
+          'Content-Disposition': 'attachment; filename="' + kit.fileName + '"',
+        });
+        try {
+          await db.collection('lead_asset_events').add({
+            assetId, leadId: claim.leadId || null, source: String(req.query.source || 'lead_form').slice(0, 80),
+            createdAt: FieldValue.serverTimestamp()
+          });
+        } catch (logError) {
+          console.warn('[FreeKit] Could not record optional download event:', logError);
+        }
+        return res.type('application/zip').send(buildFreeKitArchive(assetId));
+      } catch (error) {
+        console.error('[FreeKit] Asset delivery failed:', error);
+        return res.status(503).type('text/plain').send('Download currently unavailable; please retry');
+      }
+    }
+
     const leadId = String(req.query.lead_id || '').trim().slice(0, 128);
     if (db) {
       try {
@@ -1012,6 +1058,9 @@ export async function startServer() {
       const marketingConsent = req.body?.marketingConsent === true;
       const consentAt = marketingConsent ? new Date().toISOString() : null;
       const resolvedLeadMagnet = leadMagnet || leadMagnetId || resourceName || 'ecommerce-margin-calculator';
+      if (typeof resolvedLeadMagnet !== 'string' || !Object.prototype.hasOwnProperty.call(LEAD_MAGNET_ASSETS, resolvedLeadMagnet)) {
+        return res.status(400).json({ error: 'Unsupported resource selected.' });
+      }
       const resolvedSource = source || sourceCampaign || sourceArticle || sourcePage || 'direct';
       const intentProfile = deriveIntentProfile({ program, leadMagnet: resolvedLeadMagnet, source: resolvedSource });
 
@@ -1055,7 +1104,8 @@ export async function startServer() {
           }
 
           // Preserve each lead magnet's program-specific nurture sequence.
-          const sequence = sequences.find((s: any) => s.id === assignedSequenceId);
+          const sequence = sequences.find((s: any) => s.id === assignedSequenceId) ||
+            FREE_KIT_SEQUENCES.find((s) => s.id === assignedSequenceId);
           if (sequence && sequence.steps && sequence.steps.length > 0) {
             const firstStep = sequence.steps[0];
             const firstDelay = firstStep.delayDays !== undefined && firstStep.delayDays !== null ? Number(firstStep.delayDays) : 1;
@@ -1149,6 +1199,20 @@ export async function startServer() {
         leadId = newLeadRef.id;
       }
 
+      // Mint a per-lead free download grant, 14 days valid; only a hash of the
+      // random token is retained in Firestore. No payment or marketing opt-in required.
+      let freeKitDownloadUrl = '';
+      if (isFreeKitId(resolvedLeadMagnet)) {
+        const token = crypto.randomBytes(32).toString('hex');
+        const docId = crypto.createHash('sha256').update(token).digest('hex');
+        await db.collection('lead_download_tokens').doc(docId).set({
+          assetId: resolvedLeadMagnet, leadId,
+          expiresAt: Date.now() + 14 * 24 * 60 * 60 * 1000,
+          createdAt: new Date().toISOString(),
+        });
+        freeKitDownloadUrl = '/download/' + encodeURIComponent(resolvedLeadMagnet) + '?token=' + token;
+      }
+
       // Immediate Day 0 delivery via nodemailer if configured
       const smtp = await getEffectiveSmtpConfig(db);
       const publicBase = await getEffectivePublicUrl(db);
@@ -1161,9 +1225,11 @@ export async function startServer() {
           auth: { user: smtp.user, pass: smtp.pass },
         });
         try {
-          const fullDownloadUrl = LEAD_MAGNET_ASSETS[resolvedLeadMagnet]
-            ? `${publicBase}/download/${encodeURIComponent(resolvedLeadMagnet)}?lead_id=${encodeURIComponent(leadId)}&source=email_delivery`
-            : (downloadUrl.startsWith('http') ? downloadUrl : `${publicBase}${downloadUrl}`);
+          const fullDownloadUrl = freeKitDownloadUrl
+            ? `${publicBase}${freeKitDownloadUrl}&source=email_delivery`
+            : LEAD_MAGNET_ASSETS[resolvedLeadMagnet]
+              ? `${publicBase}/download/${encodeURIComponent(resolvedLeadMagnet)}?lead_id=${encodeURIComponent(leadId)}&source=email_delivery`
+              : (downloadUrl.startsWith('http') ? downloadUrl : `${publicBase}${downloadUrl}`);
           const unsubscribeUrl = `${publicBase}/unsubscribe?token=${activeUnsubscribeToken}`;
 
           await transporter.sendMail({
@@ -1181,9 +1247,7 @@ export async function startServer() {
                       Download Asset
                     </a>
                   </p>
-                  <p style="font-size: 14px; color: #64748b;">
-                    Over the coming days, I'll share firsthand testing frameworks, pricing formulas, and setup workflows to help you build and scale.
-                  </p>
+                  ${marketingConsent ? '<p style="font-size: 14px; color: #64748b;">You opted in to receive a short, relevant educational series. You can unsubscribe anytime.</p>' : '<p style="font-size: 14px; color: #64748b;">Your free resource is yours to use. No promotional follow-ups are scheduled.</p>'}
                   <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
                   <p style="font-size: 11px; color: #94a3b8; margin-bottom: 0;">
                     Bennie Tay Resources · <a href="${unsubscribeUrl}" style="color: #64748b; text-decoration: underline;">Unsubscribe safely with 1-click</a>
@@ -1200,9 +1264,10 @@ export async function startServer() {
 
       // The asset was already sent inline. Advance the sequence cursor so the
       // scheduler cannot send the Day 0 delivery a second time.
-      if (immediateDeliverySent && db) {
+      if (marketingConsent && immediateDeliverySent && db) {
         const sequenceSnap = await db.collection('admin_settings').doc('public').get();
-        const sequence = sequenceSnap.data()?.sequences?.find((item: any) => item.id === assignedSequenceId);
+        const sequence = sequenceSnap.data()?.sequences?.find((item: any) => item.id === assignedSequenceId) ||
+          FREE_KIT_SEQUENCES.find((item) => item.id === assignedSequenceId);
         const nextStep = sequence?.steps?.[1];
         const nextDate = new Date();
         if (nextStep) {
@@ -1218,9 +1283,11 @@ export async function startServer() {
       res.json({ 
         success: true, 
         leadId, 
-        downloadUrl: LEAD_MAGNET_ASSETS[resolvedLeadMagnet]
-          ? `${publicBase}/download/${encodeURIComponent(resolvedLeadMagnet)}?lead_id=${encodeURIComponent(leadId)}&source=lead_form`
-          : downloadUrl,
+        downloadUrl: freeKitDownloadUrl
+          ? `${publicBase}${freeKitDownloadUrl}&source=lead_form`
+          : LEAD_MAGNET_ASSETS[resolvedLeadMagnet]
+            ? `${publicBase}/download/${encodeURIComponent(resolvedLeadMagnet)}?lead_id=${encodeURIComponent(leadId)}&source=lead_form`
+            : downloadUrl,
         message: marketingConsent
           ? 'Your resource is ready. You are subscribed to relevant follow-up emails.'
           : 'Your resource is ready. No marketing follow-up emails will be sent.' 
@@ -1996,8 +2063,14 @@ export async function startServer() {
     try {
       let processedCount = 0;
       const snap = await dbRef.collection('admin_settings').doc('public').get();
-      let sequences: any[] = [];
-      if (snap.exists) sequences = snap.data()?.sequences || [];
+      let sequences: any[] = [...FREE_KIT_SEQUENCES];
+      if (snap.exists) {
+        const stored = snap.data()?.sequences || [];
+        // Explicit owner-edited sequences override the built-in mini-kit series.
+        const merged = new Map(sequences.map((sequence) => [sequence.id, sequence]));
+        for (const sequence of stored) if (sequence?.id) merged.set(sequence.id, sequence);
+        sequences = Array.from(merged.values());
+      }
       const smtp = await getEffectiveSmtpConfig(dbRef);
       const publicBase = await getEffectivePublicUrl(dbRef);
 
@@ -2038,7 +2111,7 @@ export async function startServer() {
             if (!freshSnap.exists) return { claimed: false, reason: 'doc_deleted' };
             const lData = freshSnap.data();
 
-            if (lData.status !== 'subscribed') return { claimed: false, reason: 'not_subscribed' };
+            if (lData.status !== 'subscribed' || lData.marketingConsent === false) return { claimed: false, reason: 'not_consented' };
             if (lData.nextSendAt && lData.nextSendAt > nowISO) return { claimed: false, reason: 'not_due_yet' };
             
             // Check if another instance currently holds an active lock
@@ -2135,8 +2208,20 @@ export async function startServer() {
 
           const resourceTitle = lead.leadMagnet ? lead.leadMagnet.replace(/-/g, ' ').toUpperCase() : 'Requested Resource';
 
+          const kitToken = isFreeKitId(String(lead.leadMagnet || ''))
+            ? await (async () => {
+                const token = crypto.randomBytes(32).toString('hex');
+                const key = crypto.createHash('sha256').update(token).digest('hex');
+                await dbRef.collection('lead_download_tokens').doc(key).set({
+                  assetId: lead.leadMagnet, leadId,
+                  expiresAt: Date.now() + 14 * 24 * 60 * 60 * 1000,
+                  createdAt: new Date().toISOString()
+                });
+                return `${publicBase}/download/${encodeURIComponent(lead.leadMagnet)}?token=${token}&source=email_sequence`;
+              })()
+            : '';
           let htmlContent = step.emailContent
-            .replace(/\{\{name\}\}/g, lead.name || 'there')
+            .replace(/\{\{name\}\}/g, escapeHtml(lead.name || 'there'))
             .replace(/\{\{lead_name\}\}/g, lead.name || 'there')
             .replace(/\{\{email\}\}/g, lead.email)
             .replace(/\{\{resource_title\}\}/g, resourceTitle)
@@ -2144,9 +2229,9 @@ export async function startServer() {
             .replace(/\{\{unsubscribe_url\}\}/g, unsubscribeUrl)
             .replace(/\{\{unsubscribeUrl\}\}/g, unsubscribeUrl)
             .replace(/\{\{affiliate_url\}\}/g, affiliateUrl)
-            .replace(/\{\{download_url\}\}/g, LEAD_MAGNET_ASSETS[lead.leadMagnet]
+            .replace(/\{\{download_url\}\}/g, kitToken || (LEAD_MAGNET_ASSETS[lead.leadMagnet]
               ? `${publicBase}/download/${encodeURIComponent(lead.leadMagnet)}?lead_id=${encodeURIComponent(leadId)}&source=email_sequence`
-              : `${publicBase}${LEAD_MAGNET_ASSETS[lead.leadMagnet]?.url || '/downloads/affiliate-conversion-toolkit.pdf'}`)
+              : `${publicBase}${LEAD_MAGNET_ASSETS[lead.leadMagnet]?.url || '/downloads/affiliate-conversion-toolkit.pdf'}`))
             .replace(/href="\//g, `href="${publicBase}/`);
 
           if (!htmlContent.includes(unsubscribeUrl)) {
