@@ -4,6 +4,7 @@ import { affiliateOSService } from '../../services/affiliateOSService';
 import type { AffiliateOSMode, AffiliateOSOverview } from '../../types/affiliateOS';
 import { AffiliateOSOperationsPanel } from './AffiliateOSOperationsPanel';
 import { RevenueAutopilotPanel } from './RevenueAutopilotPanel';
+import { LeadDeliveryStatusPanel } from './LeadDeliveryStatusPanel';
 
 const MODES: AffiliateOSMode[] = ['off', 'observe', 'assist', 'active', 'autonomous'];
 
@@ -222,6 +223,7 @@ export const AffiliateOSControlCenter: React.FC = () => {
       </div>
 
       <RevenueAutopilotPanel />
+      <LeadDeliveryStatusPanel />
 
       <div className="grid lg:grid-cols-3 gap-4">
         {data.stages.map((stage) => (
