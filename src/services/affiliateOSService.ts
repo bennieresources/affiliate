@@ -40,6 +40,11 @@ async function request(path: string, init: RequestInit = {}) {
 
 export const affiliateOSService = {
   overview: () => request('/api/affiliate-os/overview') as Promise<AffiliateOSOverview>,
+  setMerchantApproval: (slug: string, approvalStatus: string, verificationEvidence = '') =>
+    request('/api/affiliate-os/merchants/' + encodeURIComponent(slug) + '/approval', {
+      method: 'PATCH',
+      body: JSON.stringify({ approvalStatus, verificationEvidence }),
+    }),
   evaluate: () => request('/api/affiliate-os/evaluate', { method: 'POST', body: '{}' }),
   runCycle: (dryRun = true) => request('/api/affiliate-os/cycle', { method: 'POST', body: JSON.stringify({ dryRun }) }),
   setFeatureMode: (featureKey: string, mode: AffiliateOSMode, manualOverride = false, reason = '') =>
