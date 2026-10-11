@@ -166,15 +166,23 @@ export async function processLeadKitQueue(db: any, deps: LeadDeliveryDeps, limit
     .filter((job: any) => (Date.parse(job.nextAttemptAt || '') || 0) <= nowMs && Number(job.processingLockedUntil || 0) <= nowMs)
     .sort((a: any, b: any) => String(a.nextAttemptAt).localeCompare(String(b.nextAttemptAt)))
     .slice(0, Math.max(1, Math.min(limit, 30)));
-  let sent = 0, scheduled = 0, failed = 0, waitingForSmtp = false;
-  for (const job of due) {
-    const result = await processLeadKitDelivery(db, job.id, deps);
-    if (result.outcome === 'sent') sent++;
-    if (result.outcome === 'retry_scheduled') scheduled++;
-    if (result.outcome === 'failed') failed++;
-    if (result.outcome === 'waiting_for_smtp') { waitingForSmtp = true; break; }
+  // Preserve scheduler headroom even if the provider is slow: at most three
+  // bounded SMTP transactions in flight and eight due jobs per cron run.
+  const currentConfig = await deps.smtp();
+  if (!currentConfig.isConfigured) {
+    return { examined: due.length, sent: 0, retryScheduled: 0, failed: 0, waitingForSmtp: true };
   }
-  return { examined: due.length, sent, retryScheduled: scheduled, failed, waitingForSmtp };
+  let sent = 0, scheduled = 0, failed = 0;
+  for (let i = 0; i < due.length; i += 3) {
+    const batch = due.slice(i, i + 3);
+    const results = await Promise.all(batch.map((job) => processLeadKitDelivery(db, job.id, deps)));
+    for (const result of results) {
+      if (result.outcome === 'sent') sent++;
+      if (result.outcome === 'retry_scheduled') scheduled++;
+      if (result.outcome === 'failed') failed++;
+    }
+  }
+  return { examined: due.length, sent, retryScheduled: scheduled, failed, waitingForSmtp: false };
 }
 
 export async function getLeadDeliveryHealth(db: any, deps: Pick<LeadDeliveryDeps, 'smtp'>) {
