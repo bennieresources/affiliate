@@ -228,7 +228,7 @@ export function pinterestFeed(organicArticles: any[] = []): string {
     const slug = String(guide.slug || '');
     if (!image || !slug || seen.has(slug)) continue;
     seen.add(slug);
-    items.push({ title: String(guide.title), description: String(guide.description || guide.subtitle || '').slice(0, 450),
+    items.push({ title: String(guide.title), description: String(guide.metaDescription || guide.excerpt || '').slice(0, 450),
       link: REVENUE_ORIGIN + '/' + slug, image });
   }
   items.push({ title: REVENUE_PRODUCT.name + ' — margin templates and provider scorecards',
