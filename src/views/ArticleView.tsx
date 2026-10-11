@@ -704,7 +704,7 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
         <aside className="my-10 rounded-2xl border border-indigo-200 bg-indigo-50 p-6 sm:p-8">
           <p className="text-xs font-bold uppercase tracking-widest text-indigo-700">For sellers ready to take the next step</p>
           <h2 className="text-2xl font-black text-slate-900 mt-2">Turn your product research into a real launch plan.</h2>
-          <p className="text-sm text-slate-700 mt-3">The $79 POD Launch & Profit Operating Kit includes an editable margin model, provider scorecard, operational checklist and manual. No sales or income guarantees.</p>
+          <p className="text-sm text-slate-700 mt-3">The $79 POD Launch & Profit Operating Kit includes a 24-sheet Excel workbook, 30 customisable Pinterest copy starters, 20 practical AI workflow prompts and four guides. No sales or income guarantees.</p>
           <a href="/toolkit?utm_source=resources_article&utm_medium=internal&utm_campaign=pod_toolkit"
             className="inline-flex items-center rounded-xl mt-5 px-5 py-3 bg-indigo-700 text-white text-sm font-bold hover:bg-indigo-600">View the operating kit →</a>
         </aside>

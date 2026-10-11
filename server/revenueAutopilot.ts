@@ -1,4 +1,8 @@
 import crypto from 'node:crypto';
+import { TOOLKIT_BONUS_DOWNLOADS, TOOLKIT_GUIDES } from './toolkitExpansion.ts';
+import { TOOLKIT_COPY_VAULT_DOWNLOADS } from './toolkitCopyVault.ts';
+import { createZipArchive } from './toolkitZip.ts';
+import { buildToolkitWorkbook } from './toolkitWorkbook.ts';
 import { allGuides } from '../src/data/guidesData.ts';
 import { reportableCommission, summarizeCommissionLedger } from './monetizationIntegrity.ts';
 import { serverDataStore } from './dataStore.ts';
@@ -6,11 +10,16 @@ import { serverDataStore } from './dataStore.ts';
 export const REVENUE_PRODUCT = {
   id: 'pod-operating-kit',
   name: 'POD Launch & Profit Operating Kit',
-  description: 'Editable pricing, supplier scorecard and launch tracking worksheets with a step-by-step operating manual.',
+  description: 'Complete 24-sheet POD business workbook, 4 practical guides and ready-to-edit marketing scripts for launch, pricing and marketing.',
   currency: 'usd',
   priceCents: 7900,
 } as const;
 export const REVENUE_ORIGIN = 'https://resources.bennietay.com';
+/** A deliberately limited free example. The full 24-tab business workbook is premium. */
+export const TOOLKIT_PUBLIC_PREVIEW_CSV = '\uFEFF'
+  + '"Product","Sale price","Production cost","Shipping paid","Marketplace + processing fees","Ads per sale","Refund reserve","Estimated contribution","Input quality"\r\n'
+  + '"DEMO desk mat","34.99","12.50","5.25","3.10","2.50","1.00","=B2-C2-D2-E2-F2-G2","HYPOTHETICAL ONLY - verify every fee and cost"\r\n';
+
 
 export function checkoutReady(db: any): boolean {
   return Boolean(db && process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET);
@@ -212,6 +221,30 @@ export function toolkitManualHtml(): string {
     + '<h2>7. The weekly owner review (20 minutes)</h2><p>Review confirmed orders, reversed/refunded orders, contribution margin, fulfilment issues, buyer questions and source quality. Document the next test and stop any offer whose quality or economics cannot be supported by evidence. Never treat platform affiliate clicks as confirmed commissions.</p>'
     + '<h2>8. Risk register</h2><p>Track design/IP licences, fake or unrepresentative mockups, inconsistent shipping windows, supplier quality drift, marketplace account policy changes, excessive paid acquisition costs and refunds. Record owners and mitigations for each risk.</p>'
     + '<p><small>This material is educational and not financial, legal or tax advice. Platform costs, partner rules and shipping terms change. Copyright © Bennie Tay Resources.</small></p></body></html>';
+}
+
+/** The premium library is never served from public/. Stripe verification gates every response. */
+export const TOOLKIT_COMPLETE_FILES: Readonly<Record<string, string>> = Object.freeze({
+  'operating-manual.html': toolkitManualHtml(),
+  ...TOOLKIT_DOWNLOADS,
+  ...TOOLKIT_BONUS_DOWNLOADS,
+  ...TOOLKIT_COPY_VAULT_DOWNLOADS,
+  ...TOOLKIT_GUIDES,
+});
+export const TOOLKIT_WORKBOOK_NAME = 'pod-business-workbook.xlsx';
+export const TOOLKIT_ARCHIVE_NAME = 'complete-pod-operating-kit.zip';
+export const TOOLKIT_DOWNLOAD_FILE_NAMES = [TOOLKIT_ARCHIVE_NAME, TOOLKIT_WORKBOOK_NAME, ...Object.keys(TOOLKIT_COMPLETE_FILES)];
+
+export function createToolkitWorkbook(): Buffer {
+  return buildToolkitWorkbook({ ...TOOLKIT_DOWNLOADS, ...TOOLKIT_BONUS_DOWNLOADS, ...TOOLKIT_COPY_VAULT_DOWNLOADS });
+}
+let cachedCompleteBundle: Buffer | undefined;
+export function createCompleteToolkitArchive(): Buffer {
+  cachedCompleteBundle ??= createZipArchive({
+    [TOOLKIT_WORKBOOK_NAME]: createToolkitWorkbook(),
+    ...TOOLKIT_COMPLETE_FILES,
+  });
+  return cachedCompleteBundle;
 }
 
 const xml = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[ch] || ch));

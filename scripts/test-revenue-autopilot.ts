@@ -4,8 +4,13 @@ import { readFileSync } from 'node:fs';
 import {
   REVENUE_ORIGIN, REVENUE_PRODUCT, TOOLKIT_DOWNLOADS, safeAcquisitionFields,
   isToolkitPayment, verifyStripeSignature, calculateWeeklyRevenueMetrics,
-  toolkitManualHtml, pinterestFeed, processStripeRevenueEvent
+  toolkitManualHtml, pinterestFeed, processStripeRevenueEvent,
+  TOOLKIT_COMPLETE_FILES, TOOLKIT_ARCHIVE_NAME, TOOLKIT_WORKBOOK_NAME,
+  TOOLKIT_DOWNLOAD_FILE_NAMES, createToolkitWorkbook, createCompleteToolkitArchive, TOOLKIT_PUBLIC_PREVIEW_CSV
 } from '../server/revenueAutopilot.ts';
+import { TOOLKIT_BONUS_DOWNLOADS, TOOLKIT_GUIDES } from '../server/toolkitExpansion.ts';
+import { TOOLKIT_COPY_VAULT_DOWNLOADS } from '../server/toolkitCopyVault.ts';
+import { createZipArchive } from '../server/toolkitZip.ts';
 
 assert.equal(REVENUE_PRODUCT.priceCents, 7900);
 assert.equal(REVENUE_PRODUCT.currency, 'usd');
@@ -108,3 +113,71 @@ assert.ok(rawPosition >= 0 && jsonPosition > rawPosition, 'Signed webhook must r
 assert.match(server, /app.get\('\/api\/revenue\/download', requireDb/);
 assert.match(server, /retrieveToolkitPayment/);
 console.log('Revenue Autopilot security, checkout, entitlement, RSS and report regression tests passed.');
+
+
+
+// Premium upgrade: useful actual customer files rather than marketing copy alone.
+assert.equal(Object.keys(TOOLKIT_BONUS_DOWNLOADS).length, 19);
+assert.equal(Object.keys(TOOLKIT_COPY_VAULT_DOWNLOADS).length, 2);
+assert.equal(Object.keys(TOOLKIT_GUIDES).length, 3);
+assert.equal(Object.keys(TOOLKIT_COMPLETE_FILES).length, 28); // 24 CSVs, 4 guides
+assert.equal(TOOLKIT_DOWNLOAD_FILE_NAMES.length, 30); // all files plus workbook and archive
+assert.ok(TOOLKIT_DOWNLOAD_FILE_NAMES.includes(TOOLKIT_ARCHIVE_NAME));
+assert.ok(TOOLKIT_DOWNLOAD_FILE_NAMES.includes(TOOLKIT_WORKBOOK_NAME));
+assert.match(TOOLKIT_COMPLETE_FILES['START-HERE.html'], /first 30 minutes/i);
+assert.match(TOOLKIT_COMPLETE_FILES['20-marketing-sprint-playbook.html'], /Week 4/i);
+assert.match(TOOLKIT_COMPLETE_FILES['21-customer-service-and-listing-scripts.html'], /Production delay/i);
+
+const pinDrafts = TOOLKIT_COMPLETE_FILES['20-pinterest-copy-vault-30-angles.csv'];
+const aiDrafts = TOOLKIT_COMPLETE_FILES['21-evidence-first-ai-prompts.csv'];
+assert.equal(pinDrafts.split('\r\n').filter(Boolean).length, 31, '30 actual Pinterest briefs plus CSV header');
+assert.equal(aiDrafts.split('\r\n').filter(Boolean).length, 21, '20 actual evidence-first workflows plus CSV header');
+assert.match(pinDrafts, /product page/);
+assert.match(aiDrafts, /MANUAL REVIEW REQUIRED/);
+assert.ok(Object.keys(TOOLKIT_COMPLETE_FILES).every(name => /^[-_.a-zA-Z0-9]+$/.test(name)));
+
+function readZipEntries(buffer: Buffer): Map<string, Buffer> {
+  let offset = 0;
+  const files = new Map<string, Buffer>();
+  while (offset + 30 <= buffer.length && buffer.readUInt32LE(offset) === 0x04034b50) {
+    assert.equal(buffer.readUInt16LE(offset + 8), 0, 'ZIP must use stored (uncompressed) files');
+    const length = buffer.readUInt32LE(offset + 18);
+    const fileNameSize = buffer.readUInt16LE(offset + 26);
+    const extraSize = buffer.readUInt16LE(offset + 28);
+    const name = buffer.subarray(offset + 30, offset + 30 + fileNameSize).toString('utf8');
+    const start = offset + 30 + fileNameSize + extraSize;
+    assert.ok(start + length <= buffer.length, 'ZIP entry must fit within archive');
+    assert.ok(!files.has(name), 'ZIP filenames must be unique');
+    files.set(name, buffer.subarray(start, start + length));
+    offset = start + length;
+  }
+  assert.equal(buffer.readUInt32LE(offset), 0x02014b50, 'ZIP must contain central directory');
+  const endOffset = buffer.length - 22;
+  assert.equal(buffer.readUInt32LE(endOffset), 0x06054b50, 'ZIP must have central-directory end');
+  assert.equal(buffer.readUInt16LE(endOffset + 10), files.size);
+  return files;
+}
+
+const xlsx = createToolkitWorkbook();
+const xlsxParts = readZipEntries(xlsx);
+assert.equal([...xlsxParts.keys()].filter(name => /^xl\/worksheets\/sheet\d+\.xml$/.test(name)).length, 24);
+assert.match(xlsxParts.get('xl/workbook.xml')!.toString('utf8'), /Margin Model/);
+assert.match(xlsxParts.get('xl/workbook.xml')!.toString('utf8'), /pinterest copy vault/);
+assert.match(xlsxParts.get('xl/styles.xml')!.toString('utf8'), /fgColor rgb="FF223F70"/);
+assert.match(xlsxParts.get('xl/worksheets/sheet1.xml')!.toString('utf8'), /<f>/, 'Workbook must contain real spreadsheet formula cells');
+const all = readZipEntries(createCompleteToolkitArchive());
+assert.equal(all.size, 29, 'Bundle contains Excel workbook plus 28 buyer files');
+assert.deepEqual(all.get(TOOLKIT_WORKBOOK_NAME), xlsx);
+for (const [name, content] of Object.entries(TOOLKIT_COMPLETE_FILES)) {
+  assert.equal(all.get(name)?.toString('utf8'), content, 'Delivered ZIP file must match promised asset ' + name);
+}
+assert.throws(() => createZipArchive({ '../danger.txt': 'unsafe' }), /Unsafe/);
+assert.throws(() => createZipArchive({}), /Invalid bundle/);
+const srcServer = readFileSync(new URL('../server.ts', import.meta.url), 'utf8');
+assert.match(srcServer, /filename === TOOLKIT_ARCHIVE_NAME/);
+assert.match(srcServer, /filename === TOOLKIT_WORKBOOK_NAME/);
+assert.match(srcServer, /await verifyDelivery\(req.query.session_id\)/);
+console.log('Premium bundle validated: 24 Excel worksheets with formulas, 30 copy briefs, 20 prompts, 4 guides, 29 ZIP contents.');
+
+assert.match(TOOLKIT_PUBLIC_PREVIEW_CSV, /HYPOTHETICAL ONLY/);
+assert.match(srcServer, /app.get\('\/api\/revenue\/sample'/);

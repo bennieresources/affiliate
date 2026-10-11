@@ -15,7 +15,9 @@ import { normalizeNetworkPayload, processConversion } from './server/conversionE
 import { generateDecisionReport } from './server/decisionEngine.ts';
 import {
   checkoutReady, createToolkitCheckout, retrieveToolkitPayment, recordToolkitOrder,
-  verifyStripeSignature, processStripeRevenueEvent, TOOLKIT_DOWNLOADS, toolkitManualHtml,
+  verifyStripeSignature, processStripeRevenueEvent, TOOLKIT_COMPLETE_FILES,
+  TOOLKIT_ARCHIVE_NAME, TOOLKIT_WORKBOOK_NAME, TOOLKIT_DOWNLOAD_FILE_NAMES,
+  createToolkitWorkbook, createCompleteToolkitArchive, TOOLKIT_PUBLIC_PREVIEW_CSV,
   pinterestFeed, generateWeeklyRevenueReport, REVENUE_PRODUCT
 } from './server/revenueAutopilot.ts';
 import { getLiveSearchConsoleData, generateContentBrief, generatePinterestPins } from './server/trafficEngine.ts';
@@ -377,6 +379,15 @@ export async function startServer() {
       productName: REVENUE_PRODUCT.name, priceUsd: REVENUE_PRODUCT.priceCents / 100,
     });
   });
+  // Public preview lets prospects check the template before paying.
+  app.get('/api/revenue/sample', (_req, res) => {
+    res.set({
+      'Cache-Control': 'public, max-age=300',
+      'X-Robots-Tag': 'noindex, nofollow',
+      'Content-Disposition': 'attachment; filename="pod-margin-sample.csv"',
+    });
+    return res.type('text/csv').send(TOOLKIT_PUBLIC_PREVIEW_CSV);
+  });
   app.post('/api/revenue/checkout', requireDb, async (req, res) => {
     if (!checkoutReady(db)) return res.status(503).json({ error: 'Secure checkout is not configured yet.' });
     if (req.body?.productId !== REVENUE_PRODUCT.id) return res.status(400).json({ error: 'Unsupported product.' });
@@ -405,7 +416,7 @@ export async function startServer() {
       res.set('Cache-Control', 'private, no-store');
       return res.json({
         paid: true, productId: REVENUE_PRODUCT.id,
-        files: ['operating-manual.html', ...Object.keys(TOOLKIT_DOWNLOADS)],
+        files: TOOLKIT_DOWNLOAD_FILE_NAMES,
         sessionId: session.id,
       });
     } catch {
@@ -421,9 +432,13 @@ export async function startServer() {
         'X-Robots-Tag': 'noindex, nofollow',
         'Content-Disposition': 'attachment; filename="' + filename.replace(/[^a-z0-9_.-]/gi, '') + '"',
       });
-      if (filename === 'operating-manual.html') return res.type('text/html').send(toolkitManualHtml());
-      if (Object.prototype.hasOwnProperty.call(TOOLKIT_DOWNLOADS, filename)) {
-        return res.type('text/csv').send(TOOLKIT_DOWNLOADS[filename as keyof typeof TOOLKIT_DOWNLOADS]);
+      // One-click ZIP and the native workbook are the primary delivery options.
+      if (filename === TOOLKIT_ARCHIVE_NAME) return res.type('application/zip').send(createCompleteToolkitArchive());
+      if (filename === TOOLKIT_WORKBOOK_NAME) {
+        return res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').send(createToolkitWorkbook());
+      }
+      if (Object.prototype.hasOwnProperty.call(TOOLKIT_COMPLETE_FILES, filename)) {
+        return res.type(filename.endsWith('.html') ? 'text/html' : 'text/csv').send(TOOLKIT_COMPLETE_FILES[filename]);
       }
       return res.status(404).json({ error: 'Unknown resource.' });
     } catch {
