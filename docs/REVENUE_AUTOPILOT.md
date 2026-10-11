@@ -36,7 +36,14 @@ Route: /toolkit
 Checkout service: Stripe-hosted Checkout
 Delivery: returns buyer to /toolkit?checkout=success&session_id=... ; server verifies the paid Stripe session and checks refunds/disputes before allowing protected files.
 
-The product includes a practical manual and three editable CSV worksheets. The source templates are kept on the server rather than in public/downloads. Validate these resources yourself before marketing them.
+The premium product now includes a native 24-tab Excel workbook with real formulas, 24 individually editable CSV worksheets (including 30 customisable Pinterest drafts and 20 evidence-first AI workflows), and four practical HTML playbooks (operating manual, guided 30-minute start, 30-day marketing sprint, and adaptable buyer support messages). A complete ZIP contains the full kit, and individual downloads are available after payment verification. Paid source files remain on the server, never in public/downloads.
+
+Buyer downloads:
+- complete-pod-operating-kit.zip (single archive with all buyer files)
+- pod-business-workbook.xlsx (24 tabs, styled headers, formula cells and example data)
+- 24 CSV worksheets; four HTML manuals/guides
+
+Always mark demonstration assumptions as hypothetical. Spreadsheet formulas and fee inputs must be independently verified for the buyer's locale and platform. Any customer-facing promises must describe these actual files, not theoretical features.
 
 **Important:** the checkout session ID inside a purchase's success URL acts as a delivery capability. Treat those URLs as private, avoid copying them into public support tickets, and store the files locally after purchase. Do not embed third-party trackers on the success screen that capture the full URL. Stripe API endpoints require HTTPS and server-side credentials.
 
