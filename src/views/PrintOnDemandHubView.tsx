@@ -54,6 +54,10 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
         <div><p className="text-xs uppercase tracking-widest text-indigo-700 font-bold">Editable launch system</p><p className="text-sm text-slate-700 mt-1">One $79 kit: a 24-sheet Excel workbook, supplier and pricing models, 30 Pin captions, and four action guides.</p></div>
         <a href="/toolkit?utm_source=pod_guide&utm_medium=internal&utm_campaign=pod_toolkit" className="px-4 py-2.5 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white text-sm font-bold">Explore paid toolkit →</a>
       </aside>
+      <div className="my-4 px-5 py-4 bg-white border border-emerald-200 rounded-xl flex flex-wrap items-center justify-between gap-3">
+        <div><strong className="text-slate-900 text-sm">New: Free POD mini-kits</strong><p className="text-xs text-slate-600 mt-1">A working profit calculator, guided seven-day launch plan or 10 Pinterest content starters — each with Excel templates.</p></div>
+        <a href="/free-pod-resources?utm_source=pod_hub&utm_medium=internal&utm_campaign=mini_kit" className="text-emerald-800 font-bold text-xs underline underline-offset-2">Choose your free kit →</a>
+      </div>
       {/* Breadcrumbs */}
       <Breadcrumbs
         items={[
