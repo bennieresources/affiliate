@@ -22,6 +22,7 @@ import { AdminView } from './views/AdminView';
 import { ProgramLandingPageView } from './views/ProgramLandingPageView';
 import { ToolsDirectoryView } from './views/ToolsDirectoryView';
 import { ServicesView } from './views/ServicesView';
+import { ToolkitView } from './views/ToolkitView';
 import { adminDataService } from './services/adminDataService';
 import { getGuideBySlug as getBuiltInGuide, getCaseStudyBySlug } from './data/guidesData';
 import { getProgramConfig } from './services/programService';
@@ -211,6 +212,10 @@ export default function App() {
 
     if (path === '/services') {
       return <ServicesView onNavigate={navigate} />;
+    }
+
+    if (path === '/toolkit') {
+      return <ToolkitView onNavigate={navigate} />;
     }
 
     // 3. Dedicated Affiliate Program Landing Pages (/printify, /canva, /etsy, /placeit, /erank, /shopify)
