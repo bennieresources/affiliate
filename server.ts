@@ -702,7 +702,8 @@ export async function startServer() {
         const hash = crypto.createHash('sha256').update(grant).digest('hex');
         const snap = await db.collection('lead_asset_grants').doc(hash).get();
         const proof = snap.exists ? snap.data() : null;
-        if (proof?.assetId !== assetId || !proof?.leadId || Date.parse(proof.expiresAt || '') < Date.now()) {
+        const expiry = Date.parse(proof?.expiresAt || '');
+        if (proof?.assetId !== assetId || !proof?.leadId || !Number.isFinite(expiry) || expiry <= Date.now()) {
           return res.status(403).type('text/plain').send('This download link has expired. Request a fresh free kit.');
         }
         const leadSnap = await db.collection('leads').doc(proof.leadId).get();
