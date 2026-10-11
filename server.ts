@@ -430,7 +430,7 @@ export async function startServer() {
       return res.status(403).json({ error: 'Resource requires a verified, non-refunded payment.' });
     }
   });
-  app.get('/api/revenue/weekly', requireDb, requireAdmin, async (_req, res) => {
+  app.get('/api/revenue/weekly', requireDb, (req, res, next) => requireAdmin(req, res, next), async (_req, res) => {
     try {
       res.set('Cache-Control', 'private, no-store');
       return res.json({ success: true, report: await generateWeeklyRevenueReport(db) });
