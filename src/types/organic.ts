@@ -3,6 +3,8 @@ export interface OrganicArticle {
   title: string;
   description: string;
   keyword: string;
+  /** Owner-reviewed, first-party cover image for page previews and Pinterest RSS. */
+  coverImage?: string;
   body: string;
   program: 'printify' | 'printful' | 'shopify' | 'leadpages' | 'hostinger' | 'bluehost' | 'everbee' | 'erank';
   sources: { label: string; url: string }[];
