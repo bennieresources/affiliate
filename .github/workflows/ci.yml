@@ -25,4 +25,5 @@ jobs:
       - run: npm run test:affiliate-os
       - run: node --import tsx scripts/test-monetization-integrity.ts
       - run: node --import tsx scripts/test-revenue-autopilot.ts
+      - run: node --import tsx scripts/test-pod-lead-magnets.ts
       - run: npm run build
