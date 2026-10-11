@@ -65,6 +65,13 @@ const pages = [
     canonical: 'https://resources.bennietay.com/tools'
   },
   {
+    path: 'free-pod-resources',
+    title: 'Free POD Profit Calculator, Launch Checklist & Pinterest Starter Packs',
+    description: 'Free Excel mini-kits for POD sellers: 3-tab profit calculator, seven-day launch action plan and ten Pinterest content drafts. Includes guides and editable worksheets.',
+    ogImage: 'https://resources.bennietay.com/og-printify.png',
+    canonical: 'https://resources.bennietay.com/free-pod-resources'
+  },
+  {
     path: 'toolkit',
     title: 'POD Launch & Profit Operating Kit — Editable Templates | Bennie Tay Resources',
     description: 'Editable POD contribution-margin model, supplier scorecard and 30-day launch planner for sellers. One-time purchase when secure checkout is enabled.',
