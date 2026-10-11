@@ -14,6 +14,7 @@ import { getAffiliateProgramRuntimeStatus, invalidateAffiliateSettingsCache, res
 import { normalizeNetworkPayload, processConversion } from './server/conversionEngine.ts';
 import { generateDecisionReport } from './server/decisionEngine.ts';
 import { FREE_POD_KITS, FREE_POD_NURTURE_SEQUENCES, getFreePodKitArchive, isFreePodKit } from './server/freePodKits.ts';
+import { enqueueLeadKitDelivery, processLeadKitDelivery, processLeadKitQueue, getLeadDeliveryHealth } from './server/leadDeliveryQueue.ts';
 import {
   checkoutReady, createToolkitCheckout, retrieveToolkitPayment, recordToolkitOrder,
   verifyStripeSignature, processStripeRevenueEvent, TOOLKIT_COMPLETE_FILES,
@@ -484,19 +485,33 @@ export async function startServer() {
 
   const getEffectiveSmtpConfig = async (dbRef: any) => {
     const settings = await getAdminSettings(dbRef);
-    const host = (settings.smtpHost || 'smtp.hostinger.com').trim();
-    const port = Number(settings.smtpPort) || 465;
+    const host = String(settings.smtpHost || process.env.SMTP_HOST || 'smtp.hostinger.com').trim();
+    const port = Number(settings.smtpPort || process.env.SMTP_PORT) || 465;
     const secure = settings.smtpSecure !== undefined 
       ? Boolean(settings.smtpSecure) 
       : (port === 465);
-    const user = (settings.smtpUser || 'support@bennietay.com').trim();
-    const pass = (settings.smtpPass || '').trim();
-    const from = (settings.smtpFrom || 'Bennie Tay <support@bennietay.com>').trim();
+    const user = String(settings.smtpUser || process.env.SMTP_USER || 'support@bennietay.com').trim();
+    const pass = String(settings.smtpPass || process.env.SMTP_PASS || '').trim();
+    const from = String(settings.smtpFrom || process.env.SMTP_FROM || 'Bennie Tay <support@bennietay.com>').trim();
     const adminNotifyEmail = (settings.adminNotifyEmail || 'bennietayhanhau@gmail.com').trim();
     const isConfigured = Boolean(host && user && pass);
-    const source = settings.smtpPass ? 'admin_settings' : 'hostinger_defaults';
+    const source = settings.smtpPass ? 'admin_settings' : process.env.SMTP_PASS ? 'environment' : 'unconfigured';
 
     return { host, port, secure, user, pass, from, adminNotifyEmail, isConfigured, source };
+  };
+
+  const leadDeliveryDeps = {
+    smtp: () => getEffectiveSmtpConfig(db),
+    send: async (smtp: any, message: any) => {
+      const transporter = nodemailer.createTransport({
+        host: smtp.host, port: smtp.port, secure: smtp.secure,
+        auth: { user: smtp.user, pass: smtp.pass },
+        connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000,
+        tls: { rejectUnauthorized: true },
+      });
+      await transporter.sendMail(message);
+    },
+    origin: 'https://resources.bennietay.com',
   };
 
   const getEffectiveWebhookSecrets = async (dbRef: any) => {
@@ -1218,10 +1233,25 @@ export async function startServer() {
           expiresAt: new Date(Date.now() + 30 * 86400000).toISOString(),
         });
       }
+      let deliveryEmailStatus = 'not_applicable';
+      if (isFreePodKit(resolvedLeadMagnet)) {
+        // The browser already has a verified download. Queue a separate
+        // transactional delivery email, and send it immediately if SMTP works.
+        // Failed sends remain durable for automatic scheduled retries.
+        try {
+          const jobId = await enqueueLeadKitDelivery(db, leadId, resolvedLeadMagnet);
+          const outcome = await processLeadKitDelivery(db, jobId, leadDeliveryDeps);
+          deliveryEmailStatus = outcome.outcome === 'sent' ? 'sent' :
+            outcome.outcome === 'waiting_for_smtp' ? 'waiting_for_smtp' : 'queued';
+        } catch (deliveryError) {
+          console.warn('[LeadKitDelivery] Signup succeeded, email queue unavailable.');
+          deliveryEmailStatus = 'queued';
+        }
+      }
       const smtp = await getEffectiveSmtpConfig(db);
       const publicBase = await getEffectivePublicUrl(db);
       let immediateDeliverySent = false;
-      if (smtp.isConfigured) {
+      if (smtp.isConfigured && !isFreePodKit(resolvedLeadMagnet)) {
         const transporter = nodemailer.createTransport({
           host: smtp.host,
           port: smtp.port,
@@ -1289,7 +1319,8 @@ export async function startServer() {
 
       res.json({ 
         success: true, 
-        leadId, 
+        leadId,
+        deliveryEmailStatus,
         downloadUrl: freeGrant
           ? `/download/${encodeURIComponent(resolvedLeadMagnet)}?grant=${freeGrant}`
           : LEAD_MAGNET_ASSETS[resolvedLeadMagnet]
@@ -2391,6 +2422,23 @@ export async function startServer() {
     return { evaluated, winners };
   }
 
+  app.get('/api/lead-delivery/status', requireDb, (req, res, next) => requireAdmin(req, res, next), async (_req, res) => {
+    try {
+      res.set('Cache-Control', 'private, no-store');
+      return res.json(await getLeadDeliveryHealth(db, leadDeliveryDeps));
+    } catch {
+      return res.status(503).json({ error: 'Lead email delivery status is unavailable.' });
+    }
+  });
+  app.post('/api/lead-delivery/retry', requireDb, (req, res, next) => requireAdmin(req, res, next), async (_req, res) => {
+    try {
+      res.set('Cache-Control', 'private, no-store');
+      return res.json(await processLeadKitQueue(db, leadDeliveryDeps, 8));
+    } catch {
+      return res.status(503).json({ error: 'Lead delivery retry could not be started.' });
+    }
+  });
+
   app.all(['/api/scheduler', '/api/scheduler/run'], requireDb, async (req, res) => {
     try {
       const authHeader = (req.headers.authorization || req.headers['x-scheduler-secret'] || req.query.secret || '').toString();
@@ -2409,6 +2457,13 @@ export async function startServer() {
         return res.status(401).json({ error: 'Unauthorized: Invalid scheduler secret' });
       }
       
+      // Email retries run FIRST so long content jobs cannot starve file delivery.
+      let freeKitDelivery = null;
+      try {
+        freeKitDelivery = await processLeadKitQueue(db, leadDeliveryDeps, 8);
+      } catch (deliveryError) {
+        console.warn('[LeadKitDelivery] Scheduled retry pass unavailable.');
+      }
       const emailResult = await processEmailSequences(db);
       const contentQueue = await serverDataStore.ensureWeeklyContentQueue(db);
       const weeklyOperations = await processWeeklyOperations(db);
@@ -2485,6 +2540,7 @@ export async function startServer() {
         success: true,
         timestamp: new Date().toISOString(),
         revenueAutopilot: revenueAutopilot || { unavailable: true },
+        freeKitDelivery,
         emails: emailResult,
         decisionSnapshot: decisionResult ? 'updated' : 'skipped',
         contentCadence: { planned: contentQueue.length, approvalRequired: true },
