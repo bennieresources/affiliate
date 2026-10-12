@@ -178,8 +178,8 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
                   >
                     <span>Read the guide</span><ArrowRight className="w-3.5 h-3.5" />
                   </button>
-                  <a href={getEffectiveToolUrl(prog.slug, { placement: 'tools-directory-row', campaign: 'field-guide' })}>
-                    Visit {prog.name}<ExternalLink className="w-3.5 h-3.5" />
+                  <a href={prog.standardUrl} target="_blank" rel="noopener noreferrer">
+                    Official {prog.name} site<ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 </div>
               </motion.div>
