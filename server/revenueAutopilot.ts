@@ -22,8 +22,27 @@ export const TOOLKIT_PUBLIC_PREVIEW_CSV = '\uFEFF'
   + '"DEMO desk mat","34.99","12.50","5.25","3.10","2.50","1.00","=B2-C2-D2-E2-F2-G2","HYPOTHETICAL ONLY - verify every fee and cost"\r\n';
 
 
+export type StripeMode = 'test' | 'live' | 'unconfigured' | 'invalid';
+
+export function getStripeMode(): StripeMode {
+  const key = String(process.env.STRIPE_SECRET_KEY || '').trim();
+  if (!key) return 'unconfigured';
+  if (/^sk_test_[A-Za-z0-9]{8,}$/.test(key)) return 'test';
+  if (/^sk_live_[A-Za-z0-9]{8,}$/.test(key)) return 'live';
+  return 'invalid';
+}
+
+function stripeConfigurationReady(): boolean {
+  const mode = getStripeMode();
+  const webhookSecret = String(process.env.STRIPE_WEBHOOK_SECRET || '').trim();
+  const webhookConfigured = /^whsec_[A-Za-z0-9_-]{8,}$/.test(webhookSecret);
+  const modeAllowed = mode === 'test' ||
+    (mode === 'live' && process.env.STRIPE_LIVE_PAYMENTS_ENABLED === 'true');
+  return webhookConfigured && modeAllowed;
+}
+
 export function checkoutReady(db: any): boolean {
-  return Boolean(db && process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET);
+  return Boolean(db && stripeConfigurationReady());
 }
 
 export function safeAcquisitionFields(data: Record<string, any>) {
@@ -54,8 +73,8 @@ async function stripeCall(endpoint: string, init: { method?: string; body?: URLS
 }
 
 export async function createToolkitCheckout(data: Record<string, any>) {
-  if (!process.env.STRIPE_SECRET_KEY || !process.env.STRIPE_WEBHOOK_SECRET) {
-    throw new Error('Checkout is not configured; Stripe secret and signed webhook are required.');
+  if (!stripeConfigurationReady()) {
+    throw new Error('Checkout is not configured for an approved Stripe mode and signed webhook.');
   }
   const product = data?.productId === REVENUE_PRODUCT.id ? REVENUE_PRODUCT : getDigitalProduct(String(data?.productId || ''));
   if (!product) throw new Error('Unsupported digital product.');
@@ -118,16 +137,36 @@ export async function retrieveToolkitPayment(sessionId: string) {
   return session;
 }
 
+function paymentIntentId(value: any): string {
+  return typeof value === 'string' ? value : String(value?.id || '');
+}
+
+function paymentRevocationStatus(eventDocs: any[]): 'refunded' | 'partially_refunded' | 'disputed' | null {
+  const events = eventDocs.map((doc) => typeof doc.data === 'function' ? doc.data() : doc);
+  if (events.some((item) => item?.type === 'charge.dispute.created')) return 'disputed';
+  const refunds = events.filter((item) => item?.type === 'charge.refunded');
+  if (!refunds.length) return null;
+  const amount = Math.max(0, ...refunds.map((item) => Number(item?.amountCents || 0)));
+  const amountRefunded = Math.max(0, ...refunds.map((item) => Number(item?.amountRefundedCents || 0)));
+  return amount > 0 && amountRefunded > 0 && amountRefunded < amount ? 'partially_refunded' : 'refunded';
+}
+
 export async function recordToolkitOrder(db: any, session: any) {
   if (!db) throw new Error('Database is unavailable; order cannot be delivered.');
   const id = String(session.id || '');
   const product = getPurchasedProduct(session);
   if (!/^cs_(test_|live_)[a-zA-Z0-9_]{12,200}$/.test(id) || !product) throw new Error('Unverified order');
   const ref = db.collection('revenue_orders').doc(id);
-  const paymentIntent = session.payment_intent;
+  const paymentIntent = paymentIntentId(session.payment_intent);
   await db.runTransaction(async (tx: any) => {
     const existing = await tx.get(ref);
-    if (existing.exists && ['refunded', 'disputed', 'cancelled'].includes(String(existing.data()?.status))) {
+    const stateRef = paymentIntent ? db.collection('revenue_payment_states').doc(paymentIntent) : null;
+    const paymentState = stateRef ? await tx.get(stateRef) : null;
+    const history = paymentIntent
+      ? await tx.get(db.collection('revenue_payment_events').where('paymentIntent', '==', paymentIntent))
+      : { docs: [] };
+    const revokedStatus = paymentState?.data()?.revocationStatus || paymentRevocationStatus(history.docs || []);
+    if (revokedStatus || (existing.exists && ['refunded', 'partially_refunded', 'disputed', 'cancelled'].includes(String(existing.data()?.status)))) {
       throw new Error('Order not eligible for delivery');
     }
     tx.set(ref, {
@@ -135,12 +174,17 @@ export async function recordToolkitOrder(db: any, session: any) {
       status: 'paid',
       currency: 'USD',
       grossAmountCents: Number(session.amount_total),
-      paymentIntent: typeof paymentIntent === 'string' ? paymentIntent : String(paymentIntent?.id || ''),
+      paymentIntent,
       source: String(session.metadata?.source || 'direct'),
       campaign: String(session.metadata?.campaign || ''),
       sourcePage: String(session.metadata?.page || '/toolkit'),
       createdAt: new Date(Number(session.created || Date.now() / 1000) * 1000).toISOString(),
       lastVerifiedAt: new Date().toISOString(),
+    }, { merge: true });
+    if (stateRef) tx.set(stateRef, {
+      paymentIntent,
+      checkoutSessionId: id,
+      lastOrderVerifiedAt: new Date().toISOString(),
     }, { merge: true });
   });
 }
@@ -166,31 +210,84 @@ export async function processStripeRevenueEvent(db: any, event: any) {
   return db.runTransaction(async (tx: any) => {
     const done = await tx.get(marker);
     if (done.exists) return { accepted: true, duplicate: true };
+
     if ((type === 'checkout.session.completed' || type === 'checkout.session.async_payment_succeeded') && getPurchasedProduct(obj)) {
       const ref = db.collection('revenue_orders').doc(obj.id);
       const old = await tx.get(ref);
-      if (!old.exists || !['refunded', 'disputed'].includes(String(old.data()?.status))) {
-        tx.set(ref, {
-          productId: String(obj.metadata.productId), status: 'paid', currency: 'USD',
-          grossAmountCents: Number(obj.amount_total),
-          paymentIntent: typeof obj.payment_intent === 'string' ? obj.payment_intent : String(obj.payment_intent?.id || ''),
-          source: String(obj.metadata?.source || 'direct'),
-          campaign: String(obj.metadata?.campaign || ''),
-          sourcePage: String(obj.metadata?.page || '/toolkit'),
-          createdAt: new Date(Number(obj.created || Date.now() / 1000) * 1000).toISOString(),
-          lastVerifiedAt: new Date().toISOString(),
-        }, { merge: true });
-      }
+      const paymentIntent = paymentIntentId(obj.payment_intent);
+      const stateRef = paymentIntent ? db.collection('revenue_payment_states').doc(paymentIntent) : null;
+      const paymentState = stateRef ? await tx.get(stateRef) : null;
+      const history = paymentIntent
+        ? await tx.get(db.collection('revenue_payment_events').where('paymentIntent', '==', paymentIntent))
+        : { docs: [] };
+      const revokedStatus = paymentState?.data()?.revocationStatus || paymentRevocationStatus(history.docs || []);
+      const existingStatus = String(old.data()?.status || '');
+      const status = ['refunded', 'partially_refunded', 'disputed', 'cancelled'].includes(existingStatus)
+        ? existingStatus : revokedStatus || 'paid';
+      tx.set(ref, {
+        productId: String(obj.metadata.productId), status, currency: 'USD',
+        grossAmountCents: Number(obj.amount_total),
+        paymentIntent,
+        source: String(obj.metadata?.source || 'direct'),
+        campaign: String(obj.metadata?.campaign || ''),
+        sourcePage: String(obj.metadata?.page || '/toolkit'),
+        createdAt: new Date(Number(obj.created || Date.now() / 1000) * 1000).toISOString(),
+        lastVerifiedAt: new Date().toISOString(),
+      }, { merge: true });
+      if (stateRef) tx.set(stateRef, {
+        paymentIntent,
+        checkoutSessionId: obj.id,
+        lastPaymentEventId: event.id,
+        updatedAt: new Date().toISOString(),
+      }, { merge: true });
     } else if (type === 'charge.refunded' || type === 'charge.dispute.created') {
-      // Stripe charge events identify the payment intent. Find existing order
-      // outside this transaction in the route if necessary; do not guess a buyer.
-      const paymentIntent = String(obj.payment_intent || '');
+      const paymentIntent = paymentIntentId(obj.payment_intent);
       if (paymentIntent) {
-        const orders = await db.collection('revenue_orders').where('paymentIntent', '==', paymentIntent).limit(10).get();
-        for (const order of orders.docs) tx.update(order.ref, { status: type === 'charge.refunded' ? 'refunded' : 'disputed', updatedAt: new Date().toISOString() });
+        // Payment and revocation transactions update one shared state document.
+        // This serializes concurrent events and preserves revocation when an
+        // event arrives before the checkout success event.
+        const stateRef = db.collection('revenue_payment_states').doc(paymentIntent);
+        const paymentStateSnap = await tx.get(stateRef);
+        const paymentState = paymentStateSnap.data() || {};
+        const orders = await tx.get(db.collection('revenue_orders').where('paymentIntent', '==', paymentIntent).limit(10));
+        const chargeAmountCents = Math.max(Number(paymentState.chargeAmountCents || 0), Number(obj.amount || 0));
+        const refundAmountCents = Math.max(Number(paymentState.refundAmountCents || 0), Number(obj.amount_refunded || 0));
+        const status = type === 'charge.dispute.created' || paymentState.revocationStatus === 'disputed'
+          ? 'disputed'
+          : chargeAmountCents > 0 && refundAmountCents > 0 && refundAmountCents < chargeAmountCents
+            ? 'partially_refunded' : 'refunded';
+        tx.set(stateRef, {
+          paymentIntent,
+          revocationStatus: status,
+          chargeAmountCents,
+          refundAmountCents,
+          lastRevocationEventId: event.id,
+          updatedAt: new Date().toISOString(),
+        }, { merge: true });
+        for (const order of orders.docs) {
+          const oldStatus = String(order.data()?.status || '');
+          const update: Record<string, unknown> = {
+            status: oldStatus === 'disputed' ? oldStatus : status,
+            updatedAt: new Date().toISOString(),
+          };
+          if (type === 'charge.refunded') update.refundAmountCents = refundAmountCents;
+          tx.update(order.ref, update);
+        }
       }
+      tx.set(marker, {
+        type,
+        paymentIntent: paymentIntentId(obj.payment_intent),
+        amountCents: type === 'charge.refunded' ? Number(obj.amount || 0) : 0,
+        amountRefundedCents: type === 'charge.refunded' ? Number(obj.amount_refunded || 0) : 0,
+        recordedAt: new Date().toISOString(),
+      });
+      return { accepted: true, duplicate: false };
     }
-    tx.set(marker, { type, recordedAt: new Date().toISOString() });
+    tx.set(marker, {
+      type,
+      paymentIntent: paymentIntentId(obj.payment_intent),
+      recordedAt: new Date().toISOString(),
+    });
     return { accepted: true, duplicate: false };
   });
 }

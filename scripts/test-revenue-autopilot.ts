@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import {
   REVENUE_ORIGIN, REVENUE_PRODUCT, TOOLKIT_DOWNLOADS, safeAcquisitionFields,
-  isToolkitPayment, verifyStripeSignature, calculateWeeklyRevenueMetrics,
+  isToolkitPayment, verifyStripeSignature, calculateWeeklyRevenueMetrics, checkoutReady, recordToolkitOrder,
   toolkitManualHtml, pinterestFeed, processStripeRevenueEvent,
   TOOLKIT_COMPLETE_FILES, TOOLKIT_ARCHIVE_NAME, TOOLKIT_WORKBOOK_NAME,
   TOOLKIT_DOWNLOAD_FILE_NAMES, createToolkitWorkbook, createCompleteToolkitArchive, TOOLKIT_PUBLIC_PREVIEW_CSV
@@ -41,19 +41,25 @@ const docs: Record<string, Record<string, any>> = {};
 const fakeDb = {
   collection(name: string) {
     docs[name] ||= {};
+    const ref = (id: string) => ({
+      id,
+      get: async () => ({ exists: !!docs[name][id], data: () => docs[name][id] }),
+      set: async (v: any, options?: any) => { docs[name][id] = options?.merge ? { ...(docs[name][id] || {}), ...v } : v; },
+      update: async (v: any) => { docs[name][id] = { ...(docs[name][id] || {}), ...v }; },
+    });
     return {
-      doc(id: string) {
-        return { id, get: async () => ({ exists: !!docs[name][id], data: () => docs[name][id] }),
-          set: async (v: any) => { docs[name][id] = v; },
-          update: async (v: any) => { docs[name][id] = { ...(docs[name][id] || {}), ...v }; } };
-      },
-      where: (_key: string, _op: string, _value: string) => ({
-        limit: (_n: number) => ({ get: async () => ({ docs: [] }) }),
+      doc: ref,
+      where: (key: string, _op: string, value: string) => ({
+        limit(_n: number) { return this; },
+        get: async () => ({
+          docs: Object.entries(docs[name]).filter(([, data]) => data?.[key] === value)
+            .map(([id, data]) => ({ id, ref: ref(id), data: () => data })),
+        }),
       }),
     };
   },
   async runTransaction(fn: (tx: any) => Promise<any>) {
-    const tx = { get: async (ref: any) => ref.get(), set: (ref: any, data: any) => ref.set(data),
+    const tx = { get: async (target: any) => target.get(), set: (ref: any, data: any, options?: any) => ref.set(data, options),
       update: (ref: any, data: any) => ref.update(data) };
     return fn(tx);
   }
@@ -65,6 +71,44 @@ assert.equal(first.duplicate, false);
 assert.equal(second.duplicate, true);
 assert.equal(Object.keys(docs.revenue_orders).length, 1);
 assert.equal(docs.revenue_orders[paid.id].grossAmountCents, 7900);
+
+const originalStripeKey = process.env.STRIPE_SECRET_KEY;
+const originalWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+const originalLiveApproval = process.env.STRIPE_LIVE_PAYMENTS_ENABLED;
+process.env.STRIPE_SECRET_KEY = 'sk_test_' + 'a'.repeat(24);
+process.env.STRIPE_WEBHOOK_SECRET = 'whsec_' + 'c'.repeat(24);
+delete process.env.STRIPE_LIVE_PAYMENTS_ENABLED;
+assert.ok(checkoutReady(fakeDb), 'valid Stripe test configuration should enable test checkout');
+process.env.STRIPE_SECRET_KEY = 'sk_live_' + 'b'.repeat(24);
+assert.ok(!checkoutReady(fakeDb), 'live checkout must remain disabled without explicit approval');
+process.env.STRIPE_LIVE_PAYMENTS_ENABLED = 'true';
+assert.ok(checkoutReady(fakeDb), 'live checkout requires the explicit approval toggle');
+if (originalStripeKey === undefined) delete process.env.STRIPE_SECRET_KEY; else process.env.STRIPE_SECRET_KEY = originalStripeKey;
+if (originalWebhookSecret === undefined) delete process.env.STRIPE_WEBHOOK_SECRET; else process.env.STRIPE_WEBHOOK_SECRET = originalWebhookSecret;
+if (originalLiveApproval === undefined) delete process.env.STRIPE_LIVE_PAYMENTS_ENABLED; else process.env.STRIPE_LIVE_PAYMENTS_ENABLED = originalLiveApproval;
+
+// A refund may arrive before checkout success. Its PaymentIntent marker must
+// prevent the later success event from restoring access.
+const refundedFirst = { ...paid, id: 'cs_test_' + 'b'.repeat(24), payment_intent: 'pi_refunded_first' };
+await processStripeRevenueEvent(fakeDb, {
+  id: 'evt_refund_before_checkout', type: 'charge.refunded',
+  data: { object: { id: 'ch_refund', payment_intent: 'pi_refunded_first', amount: 2900, amount_refunded: 2900 } },
+});
+await processStripeRevenueEvent(fakeDb, { id: 'evt_checkout_after_refund', type: 'checkout.session.completed', data: { object: refundedFirst } });
+assert.equal(docs.revenue_orders[refundedFirst.id].status, 'refunded');
+assert.equal(docs.revenue_payment_states.pi_refunded_first.revocationStatus, 'refunded');
+await assert.rejects(() => recordToolkitOrder(fakeDb, refundedFirst), /not eligible for delivery/);
+
+// Partial refunds are recorded distinctly; refunded purchases cannot regain access.
+const partiallyRefunded = { ...paid, id: 'cs_test_' + 'c'.repeat(24), payment_intent: 'pi_partial_refund' };
+await processStripeRevenueEvent(fakeDb, { id: 'evt_partial_checkout', type: 'checkout.session.completed', data: { object: partiallyRefunded } });
+await processStripeRevenueEvent(fakeDb, {
+  id: 'evt_partial_refund', type: 'charge.refunded',
+  data: { object: { id: 'ch_partial', payment_intent: 'pi_partial_refund', amount: 3900, amount_refunded: 500 } },
+});
+assert.equal(docs.revenue_orders[partiallyRefunded.id].status, 'partially_refunded');
+assert.equal(docs.revenue_payment_states.pi_partial_refund.refundAmountCents, 500);
+await assert.rejects(() => recordToolkitOrder(fakeDb, partiallyRefunded), /not eligible for delivery/);
 
 const start = Date.UTC(2026, 9, 4), end = start + 7 * 86400000;
 const now = new Date(start + 86400000).toISOString();

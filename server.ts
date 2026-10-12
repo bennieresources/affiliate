@@ -430,7 +430,7 @@ export async function startServer() {
     const session = await retrieveToolkitPayment(String(sessionId || ''));
     // Check order status before granting access and never reverse a recorded refund.
     const order = await db.collection('revenue_orders').doc(session.id).get();
-    if (order.exists && ['refunded', 'disputed', 'cancelled'].includes(String(order.data()?.status))) {
+    if (order.exists && ['refunded', 'partially_refunded', 'disputed', 'cancelled'].includes(String(order.data()?.status))) {
       throw new Error('Order is no longer eligible for delivery.');
     }
     await recordToolkitOrder(db, session);
