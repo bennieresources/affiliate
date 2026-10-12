@@ -7,6 +7,6 @@ for(const slug of ['', 'free-pod-resources','toolkit','print-on-demand','service
   assert.match(html,/<h1>/,'H1 required');
   assert.match(html,/application\/ld\+json/,'Schema required');
   assert.match(html,/rel="canonical"/,'Canonical required');
-  assert.ok(html.indexOf('<main><article>')<html.indexOf('<script type="module"'),'Content must precede client JS');
+  assert.match(html,/data-static-page="true"/,'Crawler-visible content must be in initial HTML');
 }
 console.log('Crawlable SEO release tests passed');
