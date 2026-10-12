@@ -379,6 +379,19 @@ export async function startServer() {
     next();
   };
 
+  // Only non-sensitive merchant readiness is visible. Never expose affiliate URLs or approvals.
+  app.get('/api/public/partner-status', async (_req, res) => {
+    res.set('Cache-Control', 'public, max-age=60');
+    try {
+      const partners = await getAffiliateProgramRuntimeStatus(db);
+      return res.json({ programs: partners.map(p => ({
+        slug: p.slug,
+        active: p.isConfigured && p.approvalStatus !== 'paused' && p.approvalStatus !== 'rejected',
+        approvalVerified: p.approvalStatus === 'approved'
+      })) });
+    } catch { return res.status(503).json({programs:[],error:'Partner status unavailable'}); }
+  });
+
   // The digital product is never downloadable from a public static directory.
   app.get('/api/revenue/status', (_req, res) => {
     res.set('Cache-Control', 'no-store');

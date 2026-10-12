@@ -124,7 +124,7 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
                   className="w-full flex justify-center items-center gap-2 py-4 bg-sky-400 hover:bg-sky-300 text-slate-950 rounded-xl font-black disabled:opacity-50 disabled:cursor-not-allowed">
                   <ShoppingBag size={18}/> {busy ? 'Connecting to checkout…' : checking ? 'Verifying your payment…' : 'Get the Operating Kit'} <ArrowRight size={18}/>
                 </button>
-                {!status?.checkoutReady && <p className="text-amber-200 text-xs flex gap-2"><AlertTriangle size={15}/> Checkout is not active yet. Secure payment configuration is required.</p>}
+                {!status?.checkoutReady && <p className="text-amber-200 text-xs flex gap-2"><AlertTriangle size={15}/> Secure checkout is unavailable right now. Try a free mini-kit or request implementation support.</p>}
                 {checkout === 'cancelled' && <p className="text-slate-300 text-xs">Payment was cancelled. No charge was completed.</p>}
                 {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
                 <a href="/free-pod-resources?utm_source=paid_toolkit&utm_medium=internal&utm_campaign=free_pod_kits" className="block text-center text-sm text-sky-200 underline underline-offset-4 hover:text-white">Need to try it first? Choose a complete free mini-kit</a>
@@ -149,6 +149,17 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
             </div>
           ))}
         </div>
+        <section className="mt-12 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+          <p className="text-xs font-bold uppercase text-indigo-700">Start free, upgrade deliberately</p>
+          <h3 className="text-2xl font-black text-slate-900 mt-2">Compare your free starter with the $79 operating kit</h3>
+          <div className="overflow-x-auto mt-5"><table className="w-full text-left text-sm">
+            <thead><tr className="border-b border-slate-200"><th className="py-3">Feature</th><th>Free kit</th><th>$79 complete kit</th></tr></thead>
+            <tbody><tr className="border-b border-slate-100"><td className="py-3">Excel sheets</td><td>3 per mini-kit</td><td>24 in one workbook</td></tr>
+            <tr className="border-b border-slate-100"><td className="py-3">Launch plan</td><td>Starter steps</td><td>30-day operating plan</td></tr>
+            <tr><td className="py-3">Pinterest preparation</td><td>12 content angles</td><td>30 editable drafts and 20 AI prompts</td></tr></tbody>
+          </table></div><p className="text-xs text-slate-500 mt-4">Examples are hypothetical. This kit does not guarantee earnings.</p>
+          <a href="/api/revenue/sample" className="font-bold text-indigo-700 underline mt-4 inline-block">Preview a real sample sheet</a>
+        </section>
         <PODLeadMagnetFunnel />
         <div className="mt-12 grid lg:grid-cols-2 gap-6">
           <div className="bg-white border border-slate-200 rounded-2xl p-7">

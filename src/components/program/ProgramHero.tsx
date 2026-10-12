@@ -15,6 +15,7 @@ import { ProgramConfig } from '../../types';
 import { trackingService } from '../../services/trackingService';
 import { getEffectiveToolUrl } from '../../config/affiliateConfig';
 import { useAffiliateExperiment } from '../../hooks/useAffiliateExperiment';
+import { usePartnerAvailability } from '../../hooks/usePartnerAvailability';
 
 interface ProgramHeroProps {
   program: ProgramConfig;
@@ -23,8 +24,8 @@ interface ProgramHeroProps {
 
 export const ProgramHero: React.FC<ProgramHeroProps> = ({ program, onNavigate }) => {
   const experiment = useAffiliateExperiment('program-hero-primary-cta');
-  const hasAffiliate = Boolean(program.affiliateUrl && program.affiliateUrl.trim().length > 0);
-  const outboundUrl = getEffectiveToolUrl(program.slug, { placement: 'program-hero-primary-cta' });
+  const { active: hasAffiliate } = usePartnerAvailability(program.slug);
+  const outboundUrl = hasAffiliate ? getEffectiveToolUrl(program.slug, { placement: 'program-hero-primary-cta' }) : program.standardUrl;
 
   const handleAffiliateClick = () => {
     experiment.trackCtaClick();
@@ -109,7 +110,7 @@ export const ProgramHero: React.FC<ProgramHeroProps> = ({ program, onNavigate })
                 whileTap={{ scale: 0.98 }}
                 className="inline-flex items-center justify-center gap-2.5 px-6 sm:px-7 py-3.5 rounded-2xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 active:bg-slate-950 transition-all shadow-md hover:shadow-indigo-500/10 cursor-pointer group"
               >
-                <span>{experiment.content.buttonText || program.primaryCtaText}</span>
+                <span>{hasAffiliate ? (experiment.content.buttonText || program.primaryCtaText) : 'Visit official website directly'}</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
               </motion.a>
 
@@ -194,7 +195,7 @@ export const ProgramHero: React.FC<ProgramHeroProps> = ({ program, onNavigate })
                   onClick={handleAffiliateClick}
                   className="w-full py-2.5 px-4 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <span>Visit {program.name} Official Website</span>
+                  <span>{hasAffiliate ? 'Visit via referral' : 'Visit official website directly'}</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>

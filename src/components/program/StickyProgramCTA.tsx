@@ -5,6 +5,7 @@ import { ProgramConfig } from '../../types';
 import { trackingService } from '../../services/trackingService';
 import { getEffectiveToolUrl } from '../../config/affiliateConfig';
 import { useAffiliateExperiment } from '../../hooks/useAffiliateExperiment';
+import { usePartnerAvailability } from '../../hooks/usePartnerAvailability';
 
 interface StickyProgramCTAProps {
   program: ProgramConfig;
@@ -41,8 +42,8 @@ export const StickyProgramCTA: React.FC<StickyProgramCTAProps> = ({ program }) =
 
   if (isDismissed) return null;
 
-  const hasAffiliate = Boolean(program.affiliateUrl && program.affiliateUrl.trim().length > 0);
-  const outboundUrl = getEffectiveToolUrl(program.slug, { placement: 'sticky-bottom-bar' });
+  const { active: hasAffiliate } = usePartnerAvailability(program.slug);
+  const outboundUrl = hasAffiliate ? getEffectiveToolUrl(program.slug, { placement: 'sticky-bottom-bar' }) : program.standardUrl;
 
   const handleCtaClick = () => {
     experiment.trackCtaClick();
@@ -90,7 +91,7 @@ export const StickyProgramCTA: React.FC<StickyProgramCTAProps> = ({ program }) =
                 onClick={handleCtaClick}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-slate-900 bg-white hover:bg-slate-100 transition-colors shadow-sm cursor-pointer whitespace-nowrap"
               >
-                <span>{experiment.content.buttonText || 'Get Started'}</span>
+                <span>{hasAffiliate ? (experiment.content.buttonText || 'Get Started') : 'Official website'}</span>
                 {hasAffiliate ? <ArrowRight className="w-3.5 h-3.5" /> : <ExternalLink className="w-3.5 h-3.5" />}
               </a>
 

@@ -19,6 +19,7 @@ import { LeadMagnetCTA } from '../components/common/LeadMagnetCTA';
 import { ServiceCTA } from '../components/common/ServiceCTA';
 import { adminDataService } from '../services/adminDataService';
 import { getEffectiveToolUrl } from '../config/affiliateConfig';
+import { usePartnerAvailability } from '../hooks/usePartnerAvailability';
 import { ArrowRight, Sparkles } from 'lucide-react';
 
 interface ProgramLandingPageViewProps {
@@ -36,8 +37,8 @@ export const ProgramLandingPageView: React.FC<ProgramLandingPageViewProps> = ({
     window.scrollTo(0, 0);
   }, [program.slug]);
 
-  const hasAffiliate = Boolean(program.affiliateUrl && program.affiliateUrl.trim().length > 0);
-  const outboundUrl = getEffectiveToolUrl(program.slug, { placement: 'program-final-cta' });
+  const { active: hasAffiliate } = usePartnerAvailability(program.slug);
+  const outboundUrl = hasAffiliate ? getEffectiveToolUrl(program.slug, { placement: 'program-final-cta' }) : program.standardUrl;
 
   return (
     <div className="min-h-screen bg-white">
@@ -140,7 +141,7 @@ export const ProgramLandingPageView: React.FC<ProgramLandingPageViewProps> = ({
               }}
               className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl text-sm font-bold text-slate-900 bg-white hover:bg-slate-100 active:bg-slate-200 transition-all shadow-xl cursor-pointer"
             >
-              <span>{program.finalCta?.buttonText || `Get Started With ${program.name}`}</span>
+              <span>{hasAffiliate ? (program.finalCta?.buttonText || `Get Started With ${program.name}`) : 'Visit official website directly'}</span>
               <ArrowRight className="w-4 h-4 text-indigo-600" />
             </a>
           </div>

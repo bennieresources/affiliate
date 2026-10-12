@@ -222,12 +222,12 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
           <ComparisonTable
             nameA="Print on Demand (Printify)"
             nameB="Bulk Inventory / Wholesale"
-            badgeA="Zero Risk"
+            badgeA="No pre-purchased inventory"
             rows={[
               { feature: 'Upfront Capital Required', itemA: '$0 (Pay only upon sale)', itemB: '$1,000 - $10,000+ upfront', notes: 'No unsold stock risk in POD' },
               { feature: 'Storage & Warehousing', itemA: 'None (Handled by provider)', itemB: 'Requires warehouse or home storage' },
               { feature: 'Product Range Experimentation', itemA: 'Unlimited (Test 50+ items)', itemB: 'Limited to purchased SKUs' },
-              { feature: 'Per-Item Profit Margin', itemA: '30% - 55% Net Margin', itemB: '60% - 80% Net Margin', notes: 'Wholesale yields higher unit margin' },
+              { feature: 'Per-Item Profit Margin', itemA: 'Varies with product, price and costs', itemB: 'Varies with volume and sell-through', notes: 'Model actual unit costs before comparing' },
               { feature: 'Packaging & Packing Labour', itemA: '100% Automated', itemB: 'Manual daily packing or 3PL' },
               { feature: 'Defect / Return Risk Handling', itemA: 'Provider reprints defects', itemB: 'Seller absorbs damaged stock' },
             ]}

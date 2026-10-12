@@ -7,16 +7,13 @@ import { allGuides as builtInGuides } from '../data/guidesData';
 import { siteConfig } from '../config/siteConfig';
 import { LeadMagnetsSection } from '../components/common/LeadMagnetsSection';
 import { ServiceCTA } from '../components/common/ServiceCTA';
-import { getEffectiveToolUrl } from '../config/affiliateConfig';
 
 const tools = [
-  { slug: 'everbee', name: 'EverBee', lane: 'Research demand', detail: 'Explore Etsy product and keyword research.' },
-  { slug: 'erank', name: 'eRank', lane: 'Improve discoverability', detail: 'Research keywords and optimise Etsy listings.' },
   { slug: 'printify', name: 'Printify', lane: 'Make products', detail: 'Compare print-on-demand products and fulfilment.' },
   { slug: 'printful', name: 'Printful', lane: 'Make products', detail: 'Compare fulfilment, branding and product options.' },
   { slug: 'shopify', name: 'Shopify', lane: 'Sell direct', detail: 'Build an independent online storefront.' },
   { slug: 'leadpages', name: 'Leadpages', lane: 'Capture interest', detail: 'Create landing pages for a product or free resource.' },
-  { slug: 'hostinger', name: 'Hostinger', lane: 'Build a website', detail: 'Explore hosting and website options.' },
+  { slug: 'namecheap', name: 'Namecheap', lane: 'Register a domain', detail: 'Compare domains and DNS management options.' },
   { slug: 'bluehost', name: 'Bluehost', lane: 'Build a website', detail: 'Explore hosting options for a content-led business.' },
 ];
 
@@ -48,7 +45,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
   return (
     <div ref={pageRef} className="field-guide-page">
       <SeoHead
-        title="Practical Tools & Guides for Building an Online Business | Bennie Tay"
+        title="POD Pricing Tools & Free Templates | Bennie Tay"
         description="Clear, practical guides for researching products, setting up an online shop and choosing tools to build your business. Independent recommendations with transparent affiliate disclosure."
         canonicalPath="/"
       />
@@ -56,11 +53,11 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
       <section className="field-hero" data-editorial-reveal>
         <div className="field-hero-copy">
           <p className="field-eyebrow"><span className="field-eyebrow-mark" /> A practical guide to building online</p>
-          <h1>Build a business{' '}<br />{' '}with a <em>clear</em>{' '}<br />{' '}<em>next step.</em></h1>
-          <p className="field-hero-intro">Straightforward guides for choosing a product, setting up a shop and finding the tools that fit. Start with what you need today; add complexity when the business calls for it.</p>
+          <h1>Price your POD products{' '}<br />{' '}with <em>confidence.</em></h1>
+          <p className="field-hero-intro">Understand what remains after production, shipping, marketplace fees and marketing. Start with a free Excel calculator and an evidence-based launch guide.</p>
           <div className="field-hero-actions">
-            <a className="field-button" href="#start-here">Find your starting point <ArrowDown size={15} /></a>
-            <button className="field-text-button" onClick={() => onNavigate('/tools')}>Browse the tools <ArrowRight size={15} /></button>
+            <a className="field-button" href="/free-pod-resources">Download free POD calculator <ArrowRight size={15} /></a>
+            <button className="field-text-button" onClick={() => onNavigate("/toolkit")}>Explore the $79 kit <ArrowRight size={15} /></button>
           </div>
           <p className="field-disclosure">{siteConfig.disclaimer.short}</p>
         </div>
@@ -116,7 +113,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
         </div>
         <div className="field-tool-list">
           {tools.map((tool, index) => (
-            <a key={tool.slug} className="field-tool-row" href={getEffectiveToolUrl(tool.slug, { placement: 'home-editorial-tool-list', campaign: 'field-guide' })}>
+            <a key={tool.slug} className="field-tool-row" href={'/' + tool.slug}>
               <span className="field-tool-index">{String(index + 1).padStart(2, '0')}</span>
               <span className="field-tool-lane">{tool.lane}</span>
               <strong>{tool.name}</strong>

@@ -17,7 +17,6 @@ import {
   Filter
 } from 'lucide-react';
 import { trackingService } from '../services/trackingService';
-import { getEffectiveToolUrl } from '../config/affiliateConfig';
 import { affiliateOSPublicService } from '../services/affiliateOSPublicService';
 
 const launchStack = [
@@ -25,10 +24,8 @@ const launchStack = [
   ['printful', 'Printful', 'Compare premium fulfilment and branded apparel.'],
   ['shopify', 'Shopify', 'Own the storefront and customer relationship.'],
   ['leadpages', 'Leadpages', 'Capture email leads with a focused landing page.'],
-  ['hostinger', 'Hostinger', 'Publish a lean website and infrastructure stack.'],
   ['bluehost', 'Bluehost', 'Launch a familiar WordPress content site.'],
-  ['everbee', 'EverBee', 'Research Etsy demand before designing.'],
-  ['erank', 'eRank', 'Prioritise Etsy keywords for discoverable listings.'],
+  ['namecheap', 'Namecheap', 'Register a domain and manage DNS settings.'],
 ] as const;
 
 interface ToolsDirectoryViewProps {
@@ -79,7 +76,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
     <div className="tools-directory-view min-h-screen">
       <SeoHead
         title="Recommended Creator & Ecommerce Tools Stack (2026) | Bennie Tay"
-        description="The eight-tool launch stack for Etsy research, product fulfilment, storefronts, lead capture, hosting, and SEO."
+        description="The six-tool launch stack for Etsy research, product fulfilment, storefronts, lead capture, hosting, and SEO."
         canonicalPath="/tools"
       />
 
@@ -135,12 +132,12 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
 
       <section className="tools-stack-section py-10 sm:py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="rounded-3xl bg-slate-900 p-7 sm:p-9 text-white">
-          <span className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-300">Start with the 8-tool stack</span>
+          <span className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-300">Start with the 6-tool stack</span>
           <h2 className="mt-3 text-2xl sm:text-3xl font-black tracking-tight">Choose the next action, not another subscription.</h2>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300">These recommendations are organised by launch task. Use one or two that solve today’s bottleneck, then return to your numbers before expanding the stack.</p>
           <div className="tools-stack-list mt-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {orderedLaunchStack.map(([slug, name, description]) => (
-              <a key={slug} href={getEffectiveToolUrl(slug, { placement: 'tools-stack', campaign: 'field-guide' })} className="tools-stack-row rounded-2xl border border-slate-700 bg-slate-800/70 p-4 hover:bg-slate-800 hover:border-indigo-400 transition-colors">
+              <a key={slug} href={'/' + slug} className="tools-stack-row rounded-2xl border border-slate-700 bg-slate-800/70 p-4 hover:bg-slate-800 hover:border-indigo-400 transition-colors">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="font-bold text-white">{name}</h3>
                   <ArrowRight className="w-4 h-4 text-indigo-300" />
