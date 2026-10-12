@@ -6,6 +6,7 @@ import { buildToolkitWorkbook } from './toolkitWorkbook.ts';
 import { allGuides } from '../src/data/guidesData.ts';
 import { reportableCommission, summarizeCommissionLedger } from './monetizationIntegrity.ts';
 import { serverDataStore } from './dataStore.ts';
+import { getDigitalProduct } from '../src/data/digitalProducts.ts';
 
 export const REVENUE_PRODUCT = {
   id: 'pod-operating-kit',
@@ -56,21 +57,24 @@ export async function createToolkitCheckout(data: Record<string, any>) {
   if (!process.env.STRIPE_SECRET_KEY || !process.env.STRIPE_WEBHOOK_SECRET) {
     throw new Error('Checkout is not configured; Stripe secret and signed webhook are required.');
   }
+  const product = data?.productId === REVENUE_PRODUCT.id ? REVENUE_PRODUCT : getDigitalProduct(String(data?.productId || ''));
+  if (!product) throw new Error('Unsupported digital product.');
   const acquisition = safeAcquisitionFields(data);
   const body = new URLSearchParams();
   body.set('mode', 'payment');
   body.set('payment_method_types[0]', 'card');
-  body.set('line_items[0][price_data][currency]', REVENUE_PRODUCT.currency);
-  body.set('line_items[0][price_data][unit_amount]', String(REVENUE_PRODUCT.priceCents));
-  body.set('line_items[0][price_data][product_data][name]', REVENUE_PRODUCT.name);
-  body.set('line_items[0][price_data][product_data][description]', REVENUE_PRODUCT.description);
+  body.set('line_items[0][price_data][currency]', 'usd');
+  body.set('line_items[0][price_data][unit_amount]', String(product.priceCents));
+  body.set('line_items[0][price_data][product_data][name]', product.name);
+  body.set('line_items[0][price_data][product_data][description]', product.description);
   body.set('line_items[0][quantity]', '1');
   body.set('customer_creation', 'always');
   body.set('billing_address_collection', 'auto');
   if (process.env.STRIPE_AUTOMATIC_TAX === 'true') body.set('automatic_tax[enabled]', 'true');
-  body.set('success_url', REVENUE_ORIGIN + '/toolkit?checkout=success&session_id={CHECKOUT_SESSION_ID}');
-  body.set('cancel_url', REVENUE_ORIGIN + '/toolkit?checkout=cancelled');
-  body.set('metadata[productId]', REVENUE_PRODUCT.id);
+  const returnPath = 'slug' in product ? '/products/' + product.slug : '/toolkit';
+  body.set('success_url', REVENUE_ORIGIN + returnPath + '?checkout=success&session_id={CHECKOUT_SESSION_ID}');
+  body.set('cancel_url', REVENUE_ORIGIN + returnPath + '?checkout=cancelled');
+  body.set('metadata[productId]', product.id);
   body.set('metadata[source]', acquisition.source);
   body.set('metadata[campaign]', acquisition.campaign);
   body.set('metadata[page]', acquisition.page);
@@ -95,17 +99,30 @@ export function isToolkitPayment(session: any): boolean {
     !paymentDisputedOrRefunded;
 }
 
+/** Entitlement is determined only from a verified Stripe session, never from a download query parameter. */
+export function getPurchasedProduct(session: any) {
+  if (isToolkitPayment(session)) return REVENUE_PRODUCT;
+  const product = getDigitalProduct(String(session?.metadata?.productId || ''));
+  if (!product) return null;
+  const charge = typeof session?.payment_intent === 'object' ? session.payment_intent?.latest_charge : null;
+  if (charge && (charge.disputed === true || charge.refunded === true || Number(charge.amount_refunded || 0) > 0)) return null;
+  if (session?.mode !== 'payment' || session?.status !== 'complete' || session?.payment_status !== 'paid') return null;
+  if (String(session?.currency || '').toLowerCase() !== 'usd' || Number(session?.amount_total) < product.priceCents) return null;
+  return product;
+}
+
 export async function retrieveToolkitPayment(sessionId: string) {
   if (!/^cs_(test_|live_)[a-zA-Z0-9_]{12,200}$/.test(sessionId)) throw new Error('Invalid checkout session.');
   const session = await stripeCall('checkout/sessions/' + encodeURIComponent(sessionId) + '?expand[]=payment_intent.latest_charge');
-  if (!isToolkitPayment(session)) throw new Error('Payment is not confirmed or the order is no longer eligible for delivery.');
+  if (!getPurchasedProduct(session)) throw new Error('Payment is not confirmed or the order is no longer eligible for delivery.');
   return session;
 }
 
 export async function recordToolkitOrder(db: any, session: any) {
   if (!db) throw new Error('Database is unavailable; order cannot be delivered.');
   const id = String(session.id || '');
-  if (!/^cs_(test_|live_)[a-zA-Z0-9_]{12,200}$/.test(id) || !isToolkitPayment(session)) throw new Error('Unverified order');
+  const product = getPurchasedProduct(session);
+  if (!/^cs_(test_|live_)[a-zA-Z0-9_]{12,200}$/.test(id) || !product) throw new Error('Unverified order');
   const ref = db.collection('revenue_orders').doc(id);
   const paymentIntent = session.payment_intent;
   await db.runTransaction(async (tx: any) => {
@@ -114,7 +131,7 @@ export async function recordToolkitOrder(db: any, session: any) {
       throw new Error('Order not eligible for delivery');
     }
     tx.set(ref, {
-      productId: REVENUE_PRODUCT.id,
+      productId: product.id,
       status: 'paid',
       currency: 'USD',
       grossAmountCents: Number(session.amount_total),
@@ -149,12 +166,12 @@ export async function processStripeRevenueEvent(db: any, event: any) {
   return db.runTransaction(async (tx: any) => {
     const done = await tx.get(marker);
     if (done.exists) return { accepted: true, duplicate: true };
-    if ((type === 'checkout.session.completed' || type === 'checkout.session.async_payment_succeeded') && isToolkitPayment(obj)) {
+    if ((type === 'checkout.session.completed' || type === 'checkout.session.async_payment_succeeded') && getPurchasedProduct(obj)) {
       const ref = db.collection('revenue_orders').doc(obj.id);
       const old = await tx.get(ref);
       if (!old.exists || !['refunded', 'disputed'].includes(String(old.data()?.status))) {
         tx.set(ref, {
-          productId: REVENUE_PRODUCT.id, status: 'paid', currency: 'USD',
+          productId: String(obj.metadata.productId), status: 'paid', currency: 'USD',
           grossAmountCents: Number(obj.amount_total),
           paymentIntent: typeof obj.payment_intent === 'string' ? obj.payment_intent : String(obj.payment_intent?.id || ''),
           source: String(obj.metadata?.source || 'direct'),
@@ -292,7 +309,7 @@ function parseDate(row: any): number {
   return Number.isNaN(d.getTime()) ? 0 : d.getTime();
 }
 export function calculateWeeklyRevenueMetrics(orders: any[], commissions: any[], clicks: any[], startMs: number, endMs: number) {
-  const paid = orders.filter((order) => order.productId === REVENUE_PRODUCT.id && order.status === 'paid' &&
+  const paid = orders.filter((order) => (order.productId === REVENUE_PRODUCT.id || !!getDigitalProduct(order.productId)) && order.status === 'paid' &&
     order.currency === 'USD' && parseDate(order) >= startMs && parseDate(order) < endMs);
   const reversed = orders.filter((order) => ['refunded', 'disputed'].includes(order.status) &&
     parseDate(order) >= startMs && parseDate(order) < endMs);

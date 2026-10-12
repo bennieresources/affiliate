@@ -159,6 +159,7 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
             <tr><td className="py-3">Pinterest preparation</td><td>12 content angles</td><td>30 editable drafts and 20 AI prompts</td></tr></tbody>
           </table></div><p className="text-xs text-slate-500 mt-4">Examples are hypothetical. This kit does not guarantee earnings.</p>
           <a href="/api/revenue/sample" className="font-bold text-indigo-700 underline mt-4 inline-block">Preview a real sample sheet</a>
+          <a href="/products" className="font-bold text-indigo-700 underline mt-4 ml-5 inline-block">Compare the smaller $29–$49 packs</a>
         </section>
         <PODLeadMagnetFunnel />
         <div className="mt-12 grid lg:grid-cols-2 gap-6">

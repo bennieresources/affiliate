@@ -2734,10 +2734,12 @@ export async function startServer() {
   // Sitemap includes only published organic articles, with truthful modification dates.
   app.get(['/sitemap.xml','/api/organic-sitemap'], async (req, res) => {
     try {
-    if (!db) throw new Error('Database unavailable');
-    const organicArticles = await publishedArticles(db);
+    // Static product URLs remain discoverable if Firestore is temporarily unavailable.
+    const organicArticles = db ? await publishedArticles(db).catch(() => []) : [];
     const staticRoutes = [
-      '/', '/learn', '/guides', '/tools', '/programs', '/services', '/toolkit', '/free-pod-resources', '/print-on-demand', '/ecommerce',
+      '/', '/learn', '/guides', '/tools', '/programs', '/services', '/toolkit', '/free-pod-resources', '/products',
+      ...DIGITAL_PRODUCTS.map(product => '/products/' + product.slug),
+      '/print-on-demand', '/ecommerce',
       '/creator-tools', '/website-tools', '/about', '/contact', 
       '/affiliate-disclosure', '/privacy', '/terms', '/cookie-policy'
     ];

@@ -24,6 +24,7 @@ import { ToolsDirectoryView } from './views/ToolsDirectoryView';
 import { ServicesView } from './views/ServicesView';
 import { ToolkitView } from './views/ToolkitView';
 import { FreePODKitsView } from './views/FreePODKitsView';
+import { DigitalProductsView, MiniProductDetailView } from './views/DigitalProductsView';
 import { adminDataService } from './services/adminDataService';
 import { getGuideBySlug as getBuiltInGuide, getCaseStudyBySlug } from './data/guidesData';
 import { getProgramConfig } from './services/programService';
@@ -215,6 +216,12 @@ export default function App() {
       return <ServicesView onNavigate={navigate} />;
     }
 
+    if (path === '/products') {
+      return <DigitalProductsView onNavigate={navigate} />;
+    }
+    if (path.startsWith('/products/')) {
+      return <MiniProductDetailView slug={path.slice('/products/'.length)} onNavigate={navigate} />;
+    }
     if (path === '/toolkit') {
       return <ToolkitView onNavigate={navigate} />;
     }

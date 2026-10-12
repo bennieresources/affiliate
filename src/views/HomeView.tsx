@@ -77,6 +77,16 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
           <button onClick={() => onNavigate('/free-pod-resources')} className="bg-emerald-800 text-white font-bold text-sm px-5 py-3 rounded-xl">Choose your free kit →</button>
         </div>
       </section>
+      <section className="max-w-7xl mx-auto px-5 sm:px-6 pt-8" data-editorial-reveal>
+        <div className="grid md:grid-cols-[1fr_auto] items-center gap-5 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-6 sm:p-8">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-indigo-700">New · task-specific seller workbooks</p>
+            <h2 className="text-xl sm:text-2xl font-black text-slate-900 mt-2">Pricing, Pinterest and launch QA packs · $29–$49</h2>
+            <p className="text-sm text-slate-600 mt-2">Three separate editable workbooks with formula-based planning, execution guides and protected downloads. Try free starter kits first or choose only the pack solving your next problem.</p>
+          </div>
+          <button onClick={() => onNavigate('/products')} className="bg-indigo-700 text-white font-bold text-sm px-6 py-3 rounded-lg flex items-center gap-2">Explore all digital products <ArrowRight size={16}/></button>
+        </div>
+      </section>
       <section className="max-w-7xl mx-auto px-5 sm:px-6 py-8" data-editorial-reveal>
         <div className="grid md:grid-cols-[1fr_auto] items-center gap-5 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
           <div>

@@ -73,6 +73,11 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 </button>
               </li>
               <li>
+                <button onClick={() => handleNav('/products')} className="text-sky-300 hover:text-white font-semibold transition-colors">
+                  Digital Product Catalog
+                </button>
+              </li>
+              <li>
                 <button onClick={() => handleNav('/toolkit')} className="text-sky-300 hover:text-white font-semibold transition-colors">
                   POD Launch & Profit Toolkit
                 </button>

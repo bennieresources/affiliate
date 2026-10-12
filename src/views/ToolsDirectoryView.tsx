@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { trackingService } from '../services/trackingService';
 import { affiliateOSPublicService } from '../services/affiliateOSPublicService';
+import { PartnerOpportunities } from '../components/common/PartnerOpportunities';
 
 const launchStack = [
   ['printify', 'Printify', 'Create and fulfil products without holding inventory.'],
@@ -148,6 +149,9 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
           </div>
         </div>
       </section>
+
+      {/* Official merchant links unless verified referrals exist. */}
+      <PartnerOpportunities />
 
       {/* Directory Grid */}
       <section className="tools-directory-listing py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
