@@ -9,14 +9,18 @@ type Receipt = {paid:boolean; productId:string; sessionId:string; files:string[]
 const displayPrice = (cents:number) => '$' + (cents/100).toFixed(0);
 
 const common = [
- {title:'Free POD Starter Kits', price:'FREE', subtitle:'Editable pricing, launch and Pinterest mini-kits, each with three working worksheets.', link:'/free-pod-resources', tag:'Learn for free'},
+ {title:'Free Live POD Profit Calculator', price:'FREE', subtitle:'Estimate per-order contribution and export a CSV, with no login or email.', link:'/pod-profit-calculator', tag:'Works without a database'},
+ {title:'Free POD Starter Kits', price:'FREE', subtitle:'Editable pricing, launch and Pinterest mini-kits; email delivery needs Firestore.', link:'/free-pod-resources', tag:'Downloadable templates'},
  ...DIGITAL_PRODUCTS.map(product=>({
    title:product.name,price:displayPrice(product.priceCents),subtitle:product.tagline,link:'/products/'+product.slug,tag:product.sheets+' editable sheets'
  })),
  {title:'Complete POD Launch & Profit Operating Kit',price:'$79',subtitle:'24-sheet integrated operating workbook, four guides and marketing workflow assets.',link:'/toolkit',tag:'Full operating system'}
 ];
 
-export const DigitalProductsView: React.FC<Navigation> = ({onNavigate}) => (
+export const DigitalProductsView: React.FC<Navigation> = ({onNavigate}) => {
+ const [checkoutReady,setCheckoutReady] = useState<boolean|null>(null);
+ useEffect(()=>{let active=true;fetch('/api/revenue/status',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{if(active)setCheckoutReady(data?.checkoutReady===true)}).catch(()=>{if(active)setCheckoutReady(false)});return()=>{active=false};},[]);
+ return (
  <div className="min-h-screen bg-slate-50 pb-20">
   <SeoHead title="POD & Etsy Seller Workbooks, Launch Kits and Pricing Tools | Bennie Tay" description="Compare free POD starter workbooks, $29 Etsy pricing pack, $39 Pinterest system, $49 launch QA pack and complete $79 operating kit. Authentic editable files and clear pricing." canonicalPath="/products"/>
   <section className="bg-[#101d35] text-white px-5 py-16 sm:py-20">
@@ -30,10 +34,11 @@ export const DigitalProductsView: React.FC<Navigation> = ({onNavigate}) => (
     </div>
    </div>
   </section>
+  {checkoutReady!==true&&<div className="max-w-6xl mx-auto px-5 pt-7"><div className="bg-amber-50 border border-amber-200 text-amber-950 rounded-xl p-5"><p className="font-bold">{checkoutReady===null?"Checking payment availability…":"Secure checkout is currently offline."}</p><p className="text-sm mt-1">Browse the product details now. Until payment setup is confirmed, the free browser calculator still works without a database or email.</p><a href="/pod-profit-calculator" className="inline-block text-sm font-bold underline mt-2">Open free calculator →</a></div></div>}
   <section id="digital-products" className="max-w-6xl mx-auto px-5 py-12">
-   <div className="flex flex-wrap justify-between items-end gap-4"><div><p className="text-xs uppercase tracking-widest text-indigo-700 font-bold">Product catalog</p><h2 className="text-3xl font-black mt-2 text-slate-900">Five clear steps, not five overlapping subscriptions.</h2></div><p className="text-slate-600 text-sm max-w-sm">All paid products are one-time USD purchases. Smaller workbooks are task-specific; the flagship is the broader operating system.</p></div>
+   <div className="flex flex-wrap justify-between items-end gap-4"><div><p className="text-xs uppercase tracking-widest text-indigo-700 font-bold">Product catalog</p><h2 className="text-3xl font-black mt-2 text-slate-900">Free tools and four paid products, without overlapping subscriptions.</h2></div><p className="text-slate-600 text-sm max-w-sm">All paid products are one-time USD purchases. Smaller workbooks are task-specific; the flagship is the broader operating system.</p></div>
    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-8">
-    {common.map((item,idx)=><article key={item.title} className={'flex flex-col rounded-3xl bg-white border p-6 shadow-sm '+(idx===4?'border-indigo-400 ring-1 ring-indigo-100':'border-slate-200')}>
+    {common.map((item,idx)=><article key={item.title} className={'flex flex-col rounded-3xl bg-white border p-6 shadow-sm '+(idx===5?'border-indigo-400 ring-1 ring-indigo-100':'border-slate-200')}>
       <div className="flex justify-between gap-3 items-start"><span className="text-xs font-bold uppercase text-indigo-700">{item.tag}</span><FileSpreadsheet size={20} className="text-indigo-500"/></div>
       <h3 className="text-xl font-black text-slate-900 mt-5">{item.title}</h3>
       <p className="text-sm text-slate-600 mt-3 flex-1">{item.subtitle}</p>
@@ -65,7 +70,8 @@ export const DigitalProductsView: React.FC<Navigation> = ({onNavigate}) => (
    </div>
   </section>
  </div>
-);
+ );
+};
 
 export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slug,onNavigate}) => {
  const product = getDigitalProductBySlug(slug);
@@ -141,12 +147,13 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
        </div>
       ):(
        <div className="mt-6 space-y-3">
-        <button disabled={busy||checking||!status?.checkoutReady} onClick={buy} className="bg-indigo-700 hover:bg-indigo-600 disabled:opacity-50 disabled:cursor-not-allowed text-white w-full rounded-xl px-5 py-4 font-bold flex justify-center gap-2 items-center"><ShoppingBag size={17}/>{busy?'Connecting…':checking?'Verifying payment…':'Get this product'} <ArrowRight size={17}/></button>
+        <button disabled={busy||checking||!status?.checkoutReady} onClick={buy} className="bg-indigo-700 hover:bg-indigo-600 disabled:opacity-50 disabled:cursor-not-allowed text-white w-full rounded-xl px-5 py-4 font-bold flex justify-center gap-2 items-center"><ShoppingBag size={17}/>{busy?'Connecting…':checking?'Verifying payment…':status?.checkoutReady?'Get this product':'Checkout currently offline'} <ArrowRight size={17}/></button>
         {!status?.checkoutReady&&<p className="flex gap-2 text-xs text-amber-800 bg-amber-50 p-3 rounded-lg"><AlertTriangle size={17} className="shrink-0"/> Secure checkout is not active. Digital products can be reviewed, but payment requires verified Stripe and database setup.</p>}
         {checkout==='cancelled'&&<p className="text-xs text-slate-500">Payment was cancelled.</p>}
         {error&&<p role="alert" className="text-rose-700 text-sm">{error}</p>}
         <div className="flex gap-2 text-xs text-slate-500"><ShieldCheck size={17}/> Secure Stripe-hosted checkout when enabled. Downloads are gated to the purchased product.</div>
-        <button onClick={()=>onNavigate('/free-pod-resources')} className="text-sm font-bold text-indigo-700 underline">Try a free, complete starter first</button>
+        <button onClick={()=>onNavigate("/pod-profit-calculator")} className="block text-sm font-bold text-indigo-700 underline">Use the free calculator without signing up</button>
+        <button onClick={()=>onNavigate('/free-pod-resources')} className="block text-sm font-bold text-indigo-700 underline">Explore the free downloadable kits</button>
        </div>
       )}
      </div>

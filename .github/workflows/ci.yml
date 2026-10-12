@@ -26,8 +26,10 @@ jobs:
       - run: node --import tsx scripts/test-monetization-integrity.ts
       - run: node --import tsx scripts/test-revenue-autopilot.ts
       - run: node --import tsx scripts/test-digital-products.ts
+      - run: node --import tsx scripts/test-pod-profit-calculator.ts
       - run: node --import tsx scripts/test-free-pod-kits.ts
       - run: node --import tsx scripts/test-lead-delivery-automation.ts
       - run: npm run build
       - run: node scripts/test-growth-release.js
       - run: node scripts/test-digital-products-pages.js
+      - run: node scripts/test-pod-calculator-pages.js

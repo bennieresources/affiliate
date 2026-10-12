@@ -101,6 +101,7 @@ export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> =
           </div>
         </div>
       </section>
+      <div className="max-w-6xl mx-auto px-5 pt-8"><div className="rounded-xl p-5 bg-indigo-50 border border-indigo-200 flex flex-wrap gap-4 items-center justify-between"><div><p className="font-black text-slate-900">Need a calculator without signing up?</p><p className="text-sm text-slate-700">Our browser calculator and CSV export need no Firestore, email or payment.</p></div><a href="/pod-profit-calculator" className="rounded-lg bg-indigo-700 text-white font-bold text-sm px-5 py-3">Use free live calculator →</a></div></div>
       <section className="max-w-6xl mx-auto px-5 py-14">
         <h2 className="text-3xl font-black text-slate-900">Pick the problem you want to solve</h2>
         <p className="mt-2 text-slate-600 text-sm">These are standalone free downloads. The paid operating kit is optional.</p>

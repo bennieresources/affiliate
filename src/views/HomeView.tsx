@@ -46,7 +46,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
     <div ref={pageRef} className="field-guide-page">
       <SeoHead
         title="POD Pricing Tools & Free Templates | Bennie Tay"
-        description="Clear, practical guides for researching products, setting up an online shop and choosing tools to build your business. Independent recommendations with transparent affiliate disclosure."
+        description="Use a free POD and Etsy profit calculator, review real seller expenses, and compare editable workbook and launch resources."
         canonicalPath="/"
       />
 
@@ -56,7 +56,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
           <h1>Price your POD products{' '}<br />{' '}with <em>confidence.</em></h1>
           <p className="field-hero-intro">Understand what remains after production, shipping, marketplace fees and marketing. Start with a free Excel calculator and an evidence-based launch guide.</p>
           <div className="field-hero-actions">
-            <a className="field-button" href="/free-pod-resources">Download free POD calculator <ArrowRight size={15} /></a>
+            <a className="field-button" href="/pod-profit-calculator">Use the free live calculator <ArrowRight size={15} /></a>
             <button className="field-text-button" onClick={() => onNavigate("/toolkit")}>Explore the $79 kit <ArrowRight size={15} /></button>
           </div>
           <p className="field-disclosure">{siteConfig.disclaimer.short}</p>

@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import{readFileSync}from'node:fs';
+const html=readFileSync('dist/pod-profit-calculator/index.html','utf8');
+assert.match(html,/data-static-page="true"/);
+assert.match(html,/<h1>/);
+assert.match(html,/rel="canonical"/);
+assert.match(html,/application\/ld\+json/);
+assert.match(html,/https:\/\/resources\.bennietay\.com\/pod-profit-calculator/);
+assert.ok(html.length>2800);
+const app=readFileSync('src/App.tsx','utf8');
+assert.match(app,/PODProfitCalculatorView/);
+assert.match(readFileSync('src/views/HomeView.tsx','utf8'),/Use the free live calculator/);
+console.log('POD calculator prerender, canonical and navigation checks passed.');

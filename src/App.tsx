@@ -25,6 +25,7 @@ import { ServicesView } from './views/ServicesView';
 import { ToolkitView } from './views/ToolkitView';
 import { FreePODKitsView } from './views/FreePODKitsView';
 import { DigitalProductsView, MiniProductDetailView } from './views/DigitalProductsView';
+import { PODProfitCalculatorView } from './views/PODProfitCalculatorView';
 import { adminDataService } from './services/adminDataService';
 import { getGuideBySlug as getBuiltInGuide, getCaseStudyBySlug } from './data/guidesData';
 import { getProgramConfig } from './services/programService';
@@ -216,6 +217,9 @@ export default function App() {
       return <ServicesView onNavigate={navigate} />;
     }
 
+    if (path === '/pod-profit-calculator') {
+      return <PODProfitCalculatorView onNavigate={navigate} />;
+    }
     if (path === '/products') {
       return <DigitalProductsView onNavigate={navigate} />;
     }

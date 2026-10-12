@@ -122,13 +122,14 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
               <div className="space-y-3 mt-6">
                 <button onClick={buy} disabled={busy || !status?.checkoutReady || checking}
                   className="w-full flex justify-center items-center gap-2 py-4 bg-sky-400 hover:bg-sky-300 text-slate-950 rounded-xl font-black disabled:opacity-50 disabled:cursor-not-allowed">
-                  <ShoppingBag size={18}/> {busy ? 'Connecting to checkout…' : checking ? 'Verifying your payment…' : 'Get the Operating Kit'} <ArrowRight size={18}/>
+                  <ShoppingBag size={18}/> {busy ? 'Connecting to checkout…' : checking ? 'Verifying your payment…' : status?.checkoutReady ? 'Get the Operating Kit' : 'Checkout currently offline'} <ArrowRight size={18}/>
                 </button>
                 {!status?.checkoutReady && <p className="text-amber-200 text-xs flex gap-2"><AlertTriangle size={15}/> Secure checkout is unavailable right now. Try a free mini-kit or request implementation support.</p>}
                 {checkout === 'cancelled' && <p className="text-slate-300 text-xs">Payment was cancelled. No charge was completed.</p>}
                 {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
                 <a href="/free-pod-resources?utm_source=paid_toolkit&utm_medium=internal&utm_campaign=free_pod_kits" className="block text-center text-sm text-sky-200 underline underline-offset-4 hover:text-white">Need to try it first? Choose a complete free mini-kit</a>
                 <a href="/api/revenue/sample" className="block text-center text-sm text-sky-200 underline underline-offset-4 hover:text-white">Not sure? Download a free sample pricing sheet first</a>
+                <a href="/pod-profit-calculator" className="block text-center text-sm text-sky-200 underline underline-offset-4 hover:text-white">Use the free live calculator (no signup)</a>
                 <div className="flex justify-center gap-2 items-center text-xs text-slate-300"><ShieldCheck size={15}/> Stripe-hosted checkout when enabled</div>
               </div>
             )}

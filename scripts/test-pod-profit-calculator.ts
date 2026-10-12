@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import{calculate,example}from'../src/lib/podProfitMath.ts';
+const base=calculate(example),rate=.095;
+assert.ok(Math.abs(base.revenue-34.99)<1e-9);
+assert.ok(Math.abs(base.percentageFees-34.99*rate)<1e-9);
+assert.ok(Math.abs(base.contribution-(34.99-(12.50+5.25+.30+.20+2.50+1+34.99*rate)))<1e-9);
+assert.ok(base.breakEvenPrice!==null);
+assert.ok(Math.abs(calculate({...example,price:base.breakEvenPrice!}).contribution)<1e-9);
+assert.ok(calculate({...example,offsitePct:15}).contribution<base.contribution);
+assert.equal(calculate({...example,transactionPct:100}).breakEvenPrice,null);
+assert.equal(calculate({...example,price:0,buyerShipping:0}).margin,0);
+const invalid=calculate({...example,price:NaN,production:-10,ads:Infinity});
+assert.ok(Object.values(invalid).every(v=>v===null||(typeof v==='number'&&Number.isFinite(v))));
+console.log('Independent browser calculator math and fee scenarios passed.');
