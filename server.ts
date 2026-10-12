@@ -20,7 +20,7 @@ import {
   verifyStripeSignature, processStripeRevenueEvent, TOOLKIT_COMPLETE_FILES,
   TOOLKIT_ARCHIVE_NAME, TOOLKIT_WORKBOOK_NAME, TOOLKIT_DOWNLOAD_FILE_NAMES,
   createToolkitWorkbook, createCompleteToolkitArchive, TOOLKIT_PUBLIC_PREVIEW_CSV,
-  pinterestFeed, generateWeeklyRevenueReport, REVENUE_PRODUCT
+  pinterestFeed, generateWeeklyRevenueReport, REVENUE_PRODUCT, getPurchasedProduct
 } from './server/revenueAutopilot.ts';
 import { getLiveSearchConsoleData, generateContentBrief, generatePinterestPins } from './server/trafficEngine.ts';
 import { serverDataStore } from './server/dataStore.ts';
@@ -29,6 +29,8 @@ import { installOrganicPack, saveOrganicArticle, runOrganicEngine, organicOvervi
 import { evaluateAffiliateOS, getAffiliateOSOverview, getAffiliateOSPublicConfig, runAffiliateOSCycle, updateAffiliateOSFeatureMode, updateAffiliateOSKillSwitch } from './server/affiliateOS.ts';
 import { generateAIDraftForQueueItem, recordAICitationObservation, updateAffiliateOSWorkItem } from './server/affiliateOSIntelligence.ts';
 import { getTrafficAutopilotOverview, runTrafficAutopilot, updateTrafficAutopilotConfig } from './server/trafficAutopilot.ts';
+import { getDigitalProduct, DIGITAL_PRODUCTS } from './src/data/digitalProducts.ts';
+import { getMiniProductFiles } from './server/miniProductAssets.ts';
 const isVercelRuntime = process.env.VERCEL === '1';
 let firebaseConfig: any = { projectId: 'gen-lang-client-0562766458', firestoreDatabaseId: 'ai-studio-bennietayresourc-1ea48fd5-b913-4794-99ea-c6cca4c2c512' };
 try {
@@ -393,11 +395,14 @@ export async function startServer() {
   });
 
   // The digital product is never downloadable from a public static directory.
-  app.get('/api/revenue/status', (_req, res) => {
+  app.get('/api/revenue/status', (req, res) => {
     res.set('Cache-Control', 'no-store');
-    res.json({
-      checkoutReady: checkoutReady(db), productId: REVENUE_PRODUCT.id,
-      productName: REVENUE_PRODUCT.name, priceUsd: REVENUE_PRODUCT.priceCents / 100,
+    const id = req.query.productId === undefined ? REVENUE_PRODUCT.id : String(req.query.productId || '');
+    const product = id === REVENUE_PRODUCT.id ? REVENUE_PRODUCT : getDigitalProduct(id);
+    if (!product) return res.status(400).json({ error: 'Unsupported product.' });
+    return res.json({
+      checkoutReady: checkoutReady(db), productId: product.id,
+      productName: product.name, priceUsd: product.priceCents / 100,
     });
   });
   // Public preview lets prospects check the template before paying.
@@ -411,7 +416,7 @@ export async function startServer() {
   });
   app.post('/api/revenue/checkout', requireDb, async (req, res) => {
     if (!checkoutReady(db)) return res.status(503).json({ error: 'Secure checkout is not configured yet.' });
-    if (req.body?.productId !== REVENUE_PRODUCT.id) return res.status(400).json({ error: 'Unsupported product.' });
+    if (req.body?.productId !== REVENUE_PRODUCT.id && !getDigitalProduct(String(req.body?.productId || ''))) return res.status(400).json({ error: 'Unsupported product.' });
     try {
       const outcome = await createToolkitCheckout(req.body || {});
       res.set('Cache-Control', 'no-store');
@@ -435,24 +440,37 @@ export async function startServer() {
     try {
       const session = await verifyDelivery(req.query.session_id);
       res.set('Cache-Control', 'private, no-store');
-      return res.json({
-        paid: true, productId: REVENUE_PRODUCT.id,
-        files: TOOLKIT_DOWNLOAD_FILE_NAMES,
-        sessionId: session.id,
-      });
+      const product = getPurchasedProduct(session);
+      if (!product) throw new Error('Unverified product');
+      const files = product.id === REVENUE_PRODUCT.id ? TOOLKIT_DOWNLOAD_FILE_NAMES : getMiniProductFiles(product.id).fileNames;
+      return res.json({ paid: true, productId: product.id, files, sessionId: session.id });
     } catch {
       return res.status(403).json({ error: 'Payment could not be verified. If you paid, contact support with your Stripe receipt.' });
     }
   });
   app.get('/api/revenue/download', requireDb, async (req, res) => {
     try {
-      await verifyDelivery(req.query.session_id);
+      const session = await verifyDelivery(req.query.session_id);
+      const product = getPurchasedProduct(session);
+      if (!product) throw new Error('Missing verified entitlement');
       const filename = String(req.query.file || '');
       res.set({
         'Cache-Control': 'private, no-store',
         'X-Robots-Tag': 'noindex, nofollow',
         'Content-Disposition': 'attachment; filename="' + filename.replace(/[^a-z0-9_.-]/gi, '') + '"',
       });
+      // Purchases are strictly single-SKU entitlements. A cheaper pack cannot download the flagship.
+      if (product.id !== REVENUE_PRODUCT.id) {
+        const purchased = getMiniProductFiles(product.id);
+        if (filename === purchased.archiveName) return res.type('application/zip').send(purchased.bundle);
+        if (filename === purchased.workbookName) {
+          return res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').send(purchased.workbook);
+        }
+        if (Object.prototype.hasOwnProperty.call(purchased.files, filename)) {
+          return res.type(filename.endsWith('.html') ? 'text/html' : 'text/csv').send(purchased.files[filename]);
+        }
+        return res.status(404).json({ error: 'File is not included in this purchase.' });
+      }
       // One-click ZIP and the native workbook are the primary delivery options.
       if (filename === TOOLKIT_ARCHIVE_NAME) return res.type('application/zip').send(createCompleteToolkitArchive());
       if (filename === TOOLKIT_WORKBOOK_NAME) {
@@ -2734,7 +2752,7 @@ export async function startServer() {
   // Sitemap includes only published organic articles, with truthful modification dates.
   app.get(['/sitemap.xml','/api/organic-sitemap'], async (req, res) => {
     try {
-    // Static product URLs remain discoverable if Firestore is temporarily unavailable.
+    // Keep core pages discoverable during transient Firestore outages.
     const organicArticles = db ? await publishedArticles(db).catch(() => []) : [];
     const staticRoutes = [
       '/', '/learn', '/guides', '/tools', '/programs', '/services', '/toolkit', '/free-pod-resources', '/products',
