@@ -3,7 +3,7 @@ import { AutomatedAffiliateHub } from '../components/admin/AutomatedAffiliateHub
 import { OrganicTrafficPanel } from '../components/admin/OrganicTrafficPanel';
 import { AffiliateOSControlCenter } from '../components/admin/AffiliateOSControlCenter';
 import { TrafficAutopilotPanel } from '../components/admin/TrafficAutopilotPanel';
-import { auth } from '../App';
+import { auth } from '../services/firebaseAuth';
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {

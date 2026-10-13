@@ -25,9 +25,8 @@ const defaultToolsMap: Record<string, ToolConfig> = Object.values(programsRegist
   return acc;
 }, {} as Record<string, ToolConfig>);
 
-import { auth } from '../App';
-
 export const getAuthHeaders = async (): Promise<Record<string, string>> => {
+  const { auth } = await import('./firebaseAuth');
   if (!auth.currentUser) return {};
   const token = await auth.currentUser.getIdToken();
   return { 'Authorization': `Bearer ${token}` };

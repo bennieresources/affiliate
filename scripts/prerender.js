@@ -335,13 +335,17 @@ function renderStaticLanding(page) {
   };
   const sections=data.sections.map(([h,p])=>'<section><h2>'+escapeHtml(h)+'</h2><p>'+escapeHtml(p)+'</p></section>').join('');
   const links=data.links.map(([text,url])=>'<a href="'+escapeHtml(url)+'">'+escapeHtml(text)+'</a>').join(' ');
-  const picture=page.path===''?'<img src="/images/editorial/field-guide-hero.jpg" alt="Print-on-demand seller comparing product and pricing options" width="760" height="460">':'';
+  const picture=page.path===''?'<img src="/images/editorial/field-guide-hero.jpg" alt="Print-on-demand seller comparing product and pricing options" width="760" height="950" fetchpriority="high">':'';
   return '<div data-static-page="true"><header><a href="/">Bennie Tay Resources</a> · <a href="/free-pod-resources">Free templates</a> · <a href="/toolkit">Operating kit</a> · <a href="/tools">Tools</a></header><main><article><p class="eyebrow">PRACTICAL SELLER RESOURCES</p><h1>'+escapeHtml(data.heading)+'</h1><p class="intro">'+escapeHtml(data.intro)+'</p>'+picture+sections+'<h2>Choose your next step</h2><p class="links">'+links+'</p><p class="disclaimer">Some linked programs have affiliate relationships. Educational material cannot guarantee earnings or sales. Check current provider terms and use actual supplier costs.</p></article></main></div>';
 }
 const staticStyle='<style>[data-static-page]{font:16px/1.7 system-ui,sans-serif;color:#17253c;background:#fafbf9;min-height:100vh}[data-static-page] header{padding:20px max(20px,calc((100vw - 920px)/2));background:#fff;border-bottom:1px solid #e1e6ed}[data-static-page] a{color:#24558d}[data-static-page] main{max-width:920px;margin:auto;padding:40px 22px}[data-static-page] h1{font-size:clamp(32px,5vw,52px);line-height:1.15;margin:12px 0 20px}[data-static-page] h2{font-size:24px;line-height:1.3;margin:30px 0 10px}[data-static-page] img{max-width:100%;height:auto;border-radius:15px;margin:20px 0}[data-static-page] .eyebrow{font-size:12px;font-weight:800;letter-spacing:.14em;color:#36649a}[data-static-page] .intro{font-size:20px}[data-static-page] .links{display:flex;gap:12px;flex-wrap:wrap}[data-static-page] .links a{background:#e8eff8;border-radius:8px;padding:9px 13px;font-weight:700}[data-static-page] .disclaimer{margin-top:30px;border-top:1px solid #dce3ea;padding-top:18px;font-size:13px;color:#657183}</style>';
 
 function injectMetadata(template, page) {
   let html = template;
+
+  if (page.path === '') {
+    html = html.replace('</head>', '  <link rel="preload" as="image" href="/images/editorial/field-guide-hero.jpg" fetchpriority="high">\n</head>');
+  }
 
   // Replace Title
   html = html.replace(/<title>.*?<\/title>/i, `<title>${page.title}</title>`);
