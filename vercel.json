@@ -86,7 +86,7 @@
     },
     {
       "source": "/api/:path*",
-      "destination": "/api/index?__vercel_api_route=:path*"
+      "destination": "/api/health?__vercel_api_route=:path*"
     }
   ],
   "crons": [
