@@ -83,6 +83,10 @@
     {
       "source": "/unsubscribe",
       "destination": "/api/unsubscribe"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "/api/index?__vercel_api_route=:path*"
     }
   ],
   "crons": [
