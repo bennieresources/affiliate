@@ -1,10 +1,28 @@
-import vercelApiHandler from '../server/vercelApiHandler.ts';
+import { startServer } from '../server.ts';
 
-export default function handler(req: any, res: any) {
-  // Vercel rewrites unknown nested API paths here while preserving the route in
-  // __vercel_api_route. Keep the direct health endpoint lightweight.
-  if (req.query?.__vercel_api_route !== undefined) {
-    return vercelApiHandler(req, res);
+let appPromise: ReturnType<typeof startServer> | undefined;
+
+export default async function handler(req: any, res: any) {
+  try {
+    const route = String(req.query?.__vercel_api_route || '');
+    if (!route) {
+      return res.status(200).json({ status: 'ok', time: new Date().toISOString() });
+    }
+
+    const url = new URL(String(req.url || '/'), 'https://vercel.invalid');
+    const safePath = route
+      .split('/')
+      .filter(Boolean)
+      .map((segment) => encodeURIComponent(segment))
+      .join('/');
+    url.pathname = '/api' + (safePath ? '/' + safePath : '');
+    url.searchParams.delete('__vercel_api_route');
+    req.url = url.pathname + url.search;
+
+    appPromise ??= startServer();
+    return (await appPromise)(req, res);
+  } catch (error) {
+    console.error('[Vercel] API fallback initialization failed:', error);
+    return res.status(500).json({ error: 'Internal server error' });
   }
-  return res.status(200).json({ status: 'ok', time: new Date().toISOString() });
 }
