@@ -1,47 +1,16 @@
 /* Keep the public light-theme palette readable inside dark promotional panels. */
-.site-public [data-page-content] :is(
-  .bg-slate-900,
-  .bg-slate-800,
-  [class~="bg-[#101d35]"],
-  [class~="bg-[#10213b]"]
-) :not(.bg-white):not(.bg-white *) {
-  color: #f1f5f9 !important;
-}
-
-.site-public [data-page-content] :is(
-  .bg-slate-900,
-  .bg-slate-800,
-  [class~="bg-[#101d35]"],
-  [class~="bg-[#10213b]"]
-) :is(p, li, small):not(.bg-white):not(.bg-white *) {
-  color: #cbd5e1 !important;
-}
-
-.site-public [data-page-content] :is(
-  .bg-slate-900,
-  .bg-slate-800,
-  [class~="bg-[#101d35]"],
-  [class~="bg-[#10213b]"]
-) :is(h1, h2, h3, h4):not(.bg-white):not(.bg-white *) {
-  color: #f8fafc !important;
-}
+.site-public [data-page-content] :is(.bg-slate-900, .bg-slate-800, [class~="bg-[#101d35]"], [class~="bg-[#10213b]"]) :not(.bg-white):not(.bg-white *) { color: #f1f5f9 !important; }
+.site-public [data-page-content] :is(.bg-slate-900, .bg-slate-800, [class~="bg-[#101d35]"], [class~="bg-[#10213b]"]) :is(p, li, small):not(.bg-white):not(.bg-white *) { color: #cbd5e1 !important; }
+.site-public [data-page-content] :is(.bg-slate-900, .bg-slate-800, [class~="bg-[#101d35]"], [class~="bg-[#10213b]"]) :is(h1, h2, h3, h4):not(.bg-white):not(.bg-white *) { color: #f8fafc !important; }
 
 /* Preserve intentional accent colors on labels and status messages in dark panels. */
-.site-public [data-page-content] :is(
-  .bg-slate-900,
-  .bg-slate-800,
-  [class~="bg-[#101d35]"],
-  [class~="bg-[#10213b]"]
-) :is(.text-sky-200, .text-sky-300, .text-emerald-200, .text-emerald-300, .text-amber-200, .text-amber-300, .text-rose-300) {
-  color: inherit !important;
-}
+.site-public [data-page-content] :is(.bg-slate-900, .bg-slate-800, [class~="bg-[#101d35]"], [class~="bg-[#10213b]"]) .text-sky-200 { color: #bae6fd !important; }
+.site-public [data-page-content] :is(.bg-slate-900, .bg-slate-800, [class~="bg-[#101d35]"], [class~="bg-[#10213b]"]) .text-sky-300 { color: #7dd3fc !important; }
+.site-public [data-page-content] :is(.bg-slate-900, .bg-slate-800, [class~="bg-[#101d35]"], [class~="bg-[#10213b]"]) .text-emerald-200 { color: #a7f3d0 !important; }
+.site-public [data-page-content] :is(.bg-slate-900, .bg-slate-800, [class~="bg-[#101d35]"], [class~="bg-[#10213b]"]) .text-emerald-300 { color: #6ee7b7 !important; }
+.site-public [data-page-content] :is(.bg-slate-900, .bg-slate-800, [class~="bg-[#101d35]"], [class~="bg-[#10213b]"]) .text-amber-200 { color: #fde68a !important; }
+.site-public [data-page-content] :is(.bg-slate-900, .bg-slate-800, [class~="bg-[#101d35]"], [class~="bg-[#10213b]"]) .text-amber-300 { color: #fcd34d !important; }
+.site-public [data-page-content] :is(.bg-slate-900, .bg-slate-800, [class~="bg-[#101d35]"], [class~="bg-[#10213b]"]) .text-rose-300 { color: #fda4af !important; }
 
 /* Slate utility overrides from the light theme must not leak into dark panels. */
-.site-public [data-page-content] :is(
-  .bg-slate-900,
-  .bg-slate-800,
-  [class~="bg-[#101d35]"],
-  [class~="bg-[#10213b]"]
-) :is(.text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600, .text-slate-500, .text-slate-400):not(.bg-white):not(.bg-white *) {
-  color: #cbd5e1 !important;
-}
+.site-public [data-page-content] :is(.bg-slate-900, .bg-slate-800, [class~="bg-[#101d35]"], [class~="bg-[#10213b]"]) :is(.text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600, .text-slate-500, .text-slate-400):not(.bg-white):not(.bg-white *) { color: #cbd5e1 !important; }
