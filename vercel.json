@@ -5,6 +5,10 @@
       "maxDuration": 120,
       "includeFiles": "{dist/**,server.ts,server/**,src/**}"
     },
+    "api/health.ts": {
+      "maxDuration": 120,
+      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
+    },
     "api/go/[slug].ts": {
       "includeFiles": "{dist/**,server.ts,server/**,src/**}"
     },
@@ -83,6 +87,10 @@
     {
       "source": "/unsubscribe",
       "destination": "/api/unsubscribe"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "/api/health?__vercel_api_route=:path*"
     }
   ],
   "crons": [
