@@ -62,7 +62,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
           <p className="field-disclosure">{siteConfig.disclaimer.short}</p>
         </div>
         <figure className="field-hero-image">
-          <img src="/images/editorial/field-guide-hero.jpg" alt="A creator planning a small online product business at a worktable" fetchPriority="high" />
+          <img src="/images/editorial/field-guide-hero.jpg" alt="A creator planning a small online product business at a worktable" width="760" height="950" fetchPriority="high" />
           <figcaption><span>THE WORKTABLE</span> Research first. Build what you can sustain.</figcaption>
         </figure>
       </section>

@@ -15,13 +15,13 @@
 6. Confirm CRON_SECRET for authorized scheduled publication and delivery jobs; monitor cron outcomes and Firestore costs.
 
 ## Stripe / payouts (do not put secret keys in messages or GitHub)
-1. Set STRIPE_SECRET_KEY for the correct Stripe account and mode, initially test mode.
+1. Set STRIPE_SECRET_KEY for the correct Stripe account, initially test mode. Test keys beginning `sk_test_` are accepted for validation.
 2. Add a webhook endpoint at https://resources.bennietay.com/api/revenue/stripe-webhook.
 3. Subscribe to checkout.session.completed, checkout.session.async_payment_succeeded, charge.refunded, charge.dispute.created.
-4. Configure STRIPE_WEBHOOK_SECRET from that specific webhook endpoint. It differs from the Stripe API key.
+4. Configure STRIPE_WEBHOOK_SECRET from that specific webhook endpoint. It differs from the Stripe API key. Keep `STRIPE_LIVE_PAYMENTS_ENABLED` unset or `false` during test work; live keys are blocked until the owner explicitly approves live collection and sets it to `true`.
 5. Enable STRIPE_AUTOMATIC_TAX only if Stripe Tax registration and collection requirements are actually configured. Verify local taxes/refunds and seller obligations.
 6. Redeploy once after configuring production variables, then check /api/revenue/status and /api/revenue/status?productId=etsy-pod-pricing-pack.
-7. checkoutReady=true is only a configuration presence check. It DOES NOT confirm payments or payout readiness.
+7. `checkoutReady=true` means a database handle, an accepted key mode and a webhook-secret format are configured. It does not prove Stripe API access, webhook delivery, Firestore access, payments or payout readiness.
 
 ## Do an authorized end-to-end test before accepting live money
 1. Use Stripe test-mode keys and the matching test-mode webhook signing secret.
@@ -36,3 +36,5 @@
 2. Verify the published fee and commercial usage policies for promoted software and assets.
 3. Submit /pod-profit-calculator, /products, /toolkit and product pages to Search Console for inspection.
 4. Measure confirmed completed paid purchases and paid affiliate commissions, not referral clicks or impressions.
+
+Payment event state is stored server-side in `revenue_payment_states`, keyed by Stripe PaymentIntent. It serializes paid-order verification with refund and dispute updates; do not grant client access to this collection.
