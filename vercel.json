@@ -5,6 +5,10 @@
       "maxDuration": 120,
       "includeFiles": "{dist/**,server.ts,server/**,src/**}"
     },
+    "api/health.ts": {
+      "maxDuration": 120,
+      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
+    },
     "api/go/[slug].ts": {
       "includeFiles": "{dist/**,server.ts,server/**,src/**}"
     },
