@@ -12,5 +12,9 @@
 .site-public [data-page-content] :is(.bg-slate-900, .bg-slate-800, [class~="bg-[#101d35]"], [class~="bg-[#10213b]"]) .text-amber-300 { color: #fcd34d !important; }
 .site-public [data-page-content] :is(.bg-slate-900, .bg-slate-800, [class~="bg-[#101d35]"], [class~="bg-[#10213b]"]) .text-rose-300 { color: #fda4af !important; }
 
+/* Keep dark labels on bright cyan controls. */
+.site-public [data-page-content] :is(.bg-slate-900, .bg-slate-800, [class~="bg-[#101d35]"], [class~="bg-[#10213b]"]) :is(.bg-sky-300, .bg-sky-400).text-slate-950,
+.site-public [data-page-content] :is(.bg-slate-900, .bg-slate-800, [class~="bg-[#101d35]"], [class~="bg-[#10213b]"]) :is(.bg-sky-300, .bg-sky-400).text-slate-900 { color: #0f172a !important; }
+
 /* Slate utility overrides from the light theme must not leak into dark panels. */
 .site-public [data-page-content] :is(.bg-slate-900, .bg-slate-800, [class~="bg-[#101d35]"], [class~="bg-[#10213b]"]) :is(.text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600, .text-slate-500, .text-slate-400):not(.bg-white):not(.bg-white *) { color: #cbd5e1 !important; }
