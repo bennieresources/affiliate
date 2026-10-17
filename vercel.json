@@ -74,11 +74,11 @@
     },
     {
       "source": "/go/:slug",
-      "destination": "/api/go/:slug"
+      "destination": "/api/health?__vercel_api_route=go/:slug"
     },
     {
       "source": "/r/:slug",
-      "destination": "/api/r/:slug"
+      "destination": "/api/health?__vercel_api_route=r/:slug"
     },
     {
       "source": "/download/:assetId",

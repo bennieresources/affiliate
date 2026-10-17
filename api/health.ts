@@ -15,7 +15,8 @@ export default async function handler(req: any, res: any) {
       .filter(Boolean)
       .map((segment) => encodeURIComponent(segment))
       .join('/');
-    url.pathname = '/api' + (safePath ? '/' + safePath : '');
+    const isAffiliateRedirect = /^(go|r)\//i.test(route);
+    url.pathname = (isAffiliateRedirect ? '' : '/api') + (safePath ? '/' + safePath : '');
     url.searchParams.delete('__vercel_api_route');
     req.url = url.pathname + url.search;
 
