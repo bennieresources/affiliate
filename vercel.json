@@ -1,7 +1,7 @@
 {
   "buildCommand": "npm run build",
   "functions": {
-    "api/[...path].ts": {
+    "api/health.ts": {
       "maxDuration": 120,
       "includeFiles": "{dist/**,server.ts,server/**,src/**}"
     }
@@ -41,11 +41,11 @@
     },
     {
       "source": "/download/:assetId",
-      "destination": "/api/download/:assetId"
+      "destination": "/api/health?__vercel_api_route=download/:assetId"
     },
     {
       "source": "/unsubscribe",
-      "destination": "/api/unsubscribe"
+      "destination": "/api/health?__vercel_api_route=unsubscribe"
     },
     {
       "source": "/api/:path*",
