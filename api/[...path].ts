@@ -4,18 +4,23 @@ let appPromise: ReturnType<typeof startServer> | undefined;
 
 function normalizeApiPath(req: any) {
   const url = new URL(String(req.url || '/'), 'https://vercel.invalid');
+  const route = String(req.query?.__vercel_api_route || '').trim();
+  if (route) {
+    const safePath = route.split('/').filter(Boolean).map((segment) => encodeURIComponent(segment)).join('/');
+    const isAffiliateRedirect = /^(go|r)\//i.test(route);
+    url.pathname = (isAffiliateRedirect ? '' : '/api') + (safePath ? '/' + safePath : '');
+    url.searchParams.delete('__vercel_api_route');
+    req.url = url.pathname + url.search;
+    return;
+  }
+
   const raw = req.query?.path;
   const segments = (Array.isArray(raw) ? raw : raw ? [raw] : [])
     .flatMap((value: unknown) => String(value).split('/'))
     .filter(Boolean);
-
   if (segments.length > 0) {
-    const isAffiliateRedirect = segments[0] === 'go' || segments[0] === 'r';
-    url.pathname = (isAffiliateRedirect ? '' : '/api') + '/' + segments.map((segment: string) => encodeURIComponent(segment)).join('/');
-  } else if (url.pathname !== '/api' && !url.pathname.startsWith('/api/')) {
-    url.pathname = '/api' + (url.pathname.startsWith('/') ? url.pathname : '/' + url.pathname);
+    url.pathname = '/api/' + segments.map((segment: string) => encodeURIComponent(segment)).join('/');
   }
-
   req.url = url.pathname + url.search;
 }
 

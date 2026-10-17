@@ -3,7 +3,7 @@
   "functions": {
     "api/[...path].ts": {
       "maxDuration": 120,
-      "includeFiles": "{dist/**,firebase-applet-config.json}"
+      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
     }
   },
   "rewrites": [
@@ -33,11 +33,11 @@
     },
     {
       "source": "/go/:slug",
-      "destination": "/api/go/:slug"
+      "destination": "/api/health?__vercel_api_route=go/:slug"
     },
     {
       "source": "/r/:slug",
-      "destination": "/api/r/:slug"
+      "destination": "/api/health?__vercel_api_route=r/:slug"
     },
     {
       "source": "/download/:assetId",
@@ -46,6 +46,10 @@
     {
       "source": "/unsubscribe",
       "destination": "/api/unsubscribe"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "/api/health?__vercel_api_route=:path*"
     }
   ],
   "crons": [
