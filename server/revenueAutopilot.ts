@@ -27,8 +27,8 @@ export type StripeMode = 'test' | 'live' | 'unconfigured' | 'invalid';
 export function getStripeMode(): StripeMode {
   const key = String(process.env.STRIPE_SECRET_KEY || '').trim();
   if (!key) return 'unconfigured';
-  if (/^sk_test_[A-Za-z0-9]{8,}$/.test(key)) return 'test';
-  if (/^sk_live_[A-Za-z0-9]{8,}$/.test(key)) return 'live';
+  if (/^(?:sk|rk)_test_[A-Za-z0-9]{8,}$/.test(key)) return 'test';
+  if (/^(?:sk|rk)_live_[A-Za-z0-9]{8,}$/.test(key)) return 'live';
   return 'invalid';
 }
 

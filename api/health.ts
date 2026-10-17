@@ -4,21 +4,18 @@ let appPromise: ReturnType<typeof startServer> | undefined;
 
 export default async function handler(req: any, res: any) {
   try {
-    const route = String(req.query?.__vercel_api_route || '');
+    const route = String(req.query?.__vercel_api_route || '').trim();
     if (!route) {
-      return res.status(200).json({ status: 'ok', time: new Date().toISOString() });
+      appPromise ??= startServer();
+      return (await appPromise)(req, res);
     }
 
     const url = new URL(String(req.url || '/'), 'https://vercel.invalid');
-    const safePath = route
-      .split('/')
-      .filter(Boolean)
-      .map((segment) => encodeURIComponent(segment))
-      .join('/');
-    url.pathname = '/api' + (safePath ? '/' + safePath : '');
+    const safePath = route.split('/').filter(Boolean).map((segment) => encodeURIComponent(segment)).join('/');
+    const isAffiliateRedirect = /^(go|r)\//i.test(route);
+    url.pathname = (isAffiliateRedirect ? '' : '/api') + (safePath ? '/' + safePath : '');
     url.searchParams.delete('__vercel_api_route');
     req.url = url.pathname + url.search;
-
     appPromise ??= startServer();
     return (await appPromise)(req, res);
   } catch (error) {
