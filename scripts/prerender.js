@@ -73,8 +73,8 @@ const pages = [
   },
   {
     path: 'toolkit',
-    title: 'POD Launch & Profit Operating Kit — Editable Templates | Bennie Tay Resources',
-    description: 'Editable POD contribution-margin model, supplier scorecard and 30-day launch planner for sellers. One-time purchase when secure checkout is enabled.',
+    title: 'POD Profit Workbook & Launch Kit | Bennie Tay Resources',
+    description: 'Plan Etsy and Shopify POD pricing, supplier checks, listings, and launch tasks with a 24-tab Excel workbook and four playbooks. $79 once.',
     ogImage: 'https://resources.bennietay.com/og-printify.png',
     canonical: 'https://resources.bennietay.com/toolkit'
   },
@@ -282,16 +282,18 @@ const STATIC_PAGES = {
     links: [['Choose a free mini-kit','/free-pod-resources'],['Read the product guide','/print-on-demand'],['Compare with the $79 kit','/toolkit']]
   },
   'toolkit': {
-    heading: 'POD Launch and Profit Operating Kit: 24-sheet editable Excel system',
-    intro: 'The $79 one-time toolkit combines pricing calculators, supplier evaluation, competitor research, listing preparation and a thirty-day operating schedule. It includes a 24-tab Excel workbook, practical guides, Pinterest drafts and evidence-first AI prompts. It is an operating resource, not a guaranteed income system.',
+    heading: 'POD Profit Workbook and Launch Kit: editable Etsy and Shopify planning system',
+    intro: 'The $79 one-time kit combines a 24-tab Excel workbook, editable templates and four playbooks for print-on-demand product research, pricing, listings, traffic planning and day-to-day operations. Use it to document a launch decision with your own supplier quotes and platform fees. It is a practical planning resource, not a course or earnings promise.',
     sections: [
-      ['Know where your selling price goes','Enter production, seller-paid shipping, marketplace fees, payment processing, marketing spend and allowance for refunds. Use the spreadsheet to evaluate margin and discount sensitivity from real costs, not generic claims.'],
-      ['Make an evidence-based supplier choice','Record current prices and availability, production regions, shipping policies, samples, customer problems and alternative providers. This makes it easier to compare operational constraints before committing to a listing.'],
-      ['Plan the first thirty days','Use a structured operating plan and weekly metrics instead of treating product launches as a one-time publish button. Build in research, listing quality assurance, test purchases and traffic measurement.'],
-      ['Try a smaller kit without paying','The free profit starter, launch plan and Pinterest starter are complete downloadable mini-kits. A free sample pricing sheet also previews part of the paid work. Choose the $79 version only when you need the combined resource library.'],
-      ['Understand payment and delivery','Purchasing is only possible if the secure checkout and database verification services are functioning. Upon a verified payment, the paid archive is delivered through receipt-protected download routes.']
+      ['Calculate what may remain after a sale','A selling price is not take-home profit. Enter production, shipping you absorb, marketplace and payment fees, discounts, advertising and a reserve for refunds or replacements. Review the estimated contribution before publishing a listing, then update the model when real quotes or costs change.'],
+      ['Worked example: follow the money','For illustration only, a $35 order minus $14 production, $5 seller-paid shipping, $4 channel costs and a $4 advertising allowance leaves $8 before tax and fixed overhead. These numbers are made up, not typical or forecast. Fees vary by platform, country, payment method and seller settings, so replace them with current values from your own account.'],
+      ['Choose products using evidence','Record the buyer, comparable offers, supplier availability, production locations, delivery estimates, sample quality and source links. A scorecard helps you compare options consistently; it does not measure guaranteed demand. Order and inspect a sample when appropriate, and verify artwork rights, platform policies and fulfilment details before accepting customer orders.'],
+      ['Build a listing and traffic routine','Use the listing checklist for original photos, accurate descriptions, production disclosures and fulfilment expectations. The Pinterest planner and drafts help organize useful product education; they are starting points to edit, not pre-approved or proven ads. Track impressions, visits, add-to-carts and paid orders separately so you can see which step needs attention.'],
+      ['Use the 30-day plan to learn','Break a launch into small research, setup, quality checks, publishing and review tasks. Record actual visits, orders, cancellations, refunds, variable costs and contribution each week. Use that evidence to keep improving, pause an unpromising listing or test one change at a time. The plan cannot create demand by itself.'],
+      ['Who the kit is for—and what it does not do','It is for new and early-stage POD sellers who want a repeatable spreadsheet workflow before spending on inventory or promotion. It opens as an Excel workbook plus individual files and HTML playbooks. It does not connect to Etsy, Shopify, Printify or Printful, refresh their fees, supply market-demand data, run your store, or guarantee sales.'],
+      ['Preview first, then choose','The free profit starter, seven-day launch plan and Pinterest starter are usable mini-kits. Download the sample pricing sheet to inspect the format. Buy the $79 bundle only if combining the broader workbook and playbooks saves you time. After payment is verified, the ZIP and workbook download from the receipt page.']
     ],
-    links: [['Free POD mini-kits','/free-pod-resources'],['Download sample pricing sheet','/api/revenue/sample'],['Explore implementation help','/services']]
+    links: [['Download the free sample pricing sheet','/api/revenue/sample'],['Choose a free POD starter kit','/free-pod-resources'],['Use the free live POD calculator','/pod-profit-calculator'],['View the $79 one-time toolkit','/toolkit']]
   },
   'print-on-demand': {
     heading: 'Print on demand: product selection, fulfilment and realistic pricing',
@@ -385,7 +387,23 @@ function injectMetadata(template, page) {
   html = html.replace('</head>', `  ${ogTags}\n</head>`);
 
   const canonicalUrl = page.canonical;
-  const schema = {
+  const schema = page.path === 'toolkit' ? {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: 'POD Launch & Profit Operating Kit',
+    description: page.description,
+    image: page.ogImage,
+    brand: { '@type': 'Brand', name: 'Bennie Tay Resources' },
+    category: 'Digital product',
+    offers: {
+      '@type': 'Offer',
+      price: '79.00',
+      priceCurrency: 'USD',
+      availability: 'https://schema.org/InStock',
+      url: canonicalUrl,
+      seller: { '@type': 'Organization', name: 'Bennie Tay Resources' }
+    }
+  } : {
     '@context': 'https://schema.org',
     '@type': page.path.includes('/') ? 'Article' : 'WebPage',
     name: page.title,
