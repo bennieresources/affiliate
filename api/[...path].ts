@@ -10,7 +10,8 @@ function normalizeApiPath(req: any) {
     .filter(Boolean);
 
   if (segments.length > 0) {
-    url.pathname = '/api/' + segments.map((segment: string) => encodeURIComponent(segment)).join('/');
+    const isAffiliateRedirect = segments[0] === 'go' || segments[0] === 'r';
+    url.pathname = (isAffiliateRedirect ? '' : '/api') + '/' + segments.map((segment: string) => encodeURIComponent(segment)).join('/');
   } else if (url.pathname !== '/api' && !url.pathname.startsWith('/api/')) {
     url.pathname = '/api' + (url.pathname.startsWith('/') ? url.pathname : '/' + url.pathname);
   }
