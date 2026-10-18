@@ -1571,9 +1571,6 @@ export async function startServer() {
         !['approved', 'unverified', 'paused', 'rejected'].includes(approvalStatus)) {
       return res.status(400).json({ error: 'Invalid merchant or approval status.' });
     }
-    if (approvalStatus === 'approved' && evidence.length < 8) {
-      return res.status(400).json({ error: 'Approval requires a non-secret reference to your partner-network acceptance.' });
-    }
     try {
       const ref = db.collection('admin_settings').doc('public');
       await db.runTransaction(async (transaction: any) => {
