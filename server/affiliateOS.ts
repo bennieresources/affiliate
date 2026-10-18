@@ -431,7 +431,7 @@ export async function getAffiliateOSOverview(db: any) {
         approvalStatus: program.approvalStatus || 'unverified',
         verificationEvidence: program.verificationEvidence || '',
         verifiedAt: program.verifiedAt || null,
-        readyToPromote: program.isConfigured && program.approvalStatus === 'approved',
+        readyToPromote: program.isConfigured && !['paused', 'rejected'].includes(program.approvalStatus),
       }));
     }, [] as any[], 6000),
     isEnabled(control.features.conversionTracking || 'off', 'observe')
@@ -478,11 +478,10 @@ export async function getAffiliateOSPublicConfig(db: any) {
       const snap = await db.collection('affiliate_os_merchandising').doc('current').get();
       const candidate = String(snap.data()?.recommendedProgram || '');
       if (candidate) {
-        const approved = (await getAffiliateProgramRuntimeStatus(db)).find((item) =>
-          item.slug === candidate && item.isConfigured && item.approvalStatus === 'approved' &&
-          !!item.verificationEvidence
+        const available = (await getAffiliateProgramRuntimeStatus(db)).find((item) =>
+          item.slug === candidate && item.isConfigured && !['paused', 'rejected'].includes(item.approvalStatus)
         );
-        recommendedProgram = approved ? candidate : null;
+        recommendedProgram = available ? candidate : null;
       }
     } catch {}
   }
@@ -848,11 +847,11 @@ export async function runAffiliateOSCycle(db: any, options: { dryRun?: boolean; 
   const allocation = await storeRevenueAllocation(db, overview.metrics, overview.control, dryRun);
 
   if (!dryRun && isEnabled(overview.control.features.adaptiveMerchandising || 'off', 'observe')) {
-    const approvedSlugs = new Set((overview.intelligence.merchantReadiness || [])
-      .filter((item: any) => item.readyToPromote && item.verificationEvidence)
+    const availableSlugs = new Set((overview.intelligence.merchantReadiness || [])
+      .filter((item: any) => item.readyToPromote)
       .map((item: any) => item.slug));
     const winner = overview.intelligence.merchantEconomics.find((item: any) =>
-      approvedSlugs.has(item.program) && item.conversions >= 5 && item.revenue > 0 &&
+      availableSlugs.has(item.program) && item.conversions >= 5 && item.revenue > 0 &&
       overview.metrics.excludedForeignCommissions === 0
     ) || null;
     await db.collection('affiliate_os_merchandising').doc('current').set({
