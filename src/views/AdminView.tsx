@@ -3085,7 +3085,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                     </span>
                   </div>
                   <p className="text-xs text-slate-400">
-                    Authentication keys required for incoming webhook postbacks from affiliate networks and cloud schedulers. Configured here in Firestore to override raw environment variables securely.
+                    Authentication keys required for incoming webhook postbacks from affiliate networks and cloud schedulers. Configured here in Neon to override raw environment variables securely.
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">

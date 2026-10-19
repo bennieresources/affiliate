@@ -8,7 +8,7 @@
 - $79: /toolkit — existing complete 24-sheet operating kit.
 - Services: /services — existing fixed-scope offers.
 
-Every Stripe Checkout session must be verified against the server-selected product and price, with downloads limited to that SKU. Existing signature, Firestore, refund and dispute checks remain in place.
+Every Stripe Checkout session must be verified against the server-selected product and price, with downloads limited to that SKU. Existing signature, Neon Postgres, refund and dispute checks remain in place.
 
 ## Affiliate candidates (no false approvals)
 1. EverBee: https://www.everbee.io/affiliates — Etsy product research, published 30% recurring up to 12 months.
@@ -21,7 +21,7 @@ Verify country requirements, merchant approval and licensing. Tools directory li
 
 ## Required launch verification
 1. GitHub CI passes and final Vercel production commit is READY.
-2. /api/revenue/status?productId=... reflects Stripe and Firestore readiness.
+2. /api/revenue/status?productId=... reflects Stripe and Neon Postgres readiness.
 3. Authorized test checkout for each SKU, signed webhook, receipt, protected ZIP/XLSX; a $29 purchase must not unlock $79 assets.
 4. Verify refunds and disputes deny access, and marketing consent remains opt-in.
 5. Inspect all 7/7/8 sheet formulas in Excel with real local fee schedules before promotional claims.

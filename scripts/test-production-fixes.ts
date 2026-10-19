@@ -5,8 +5,8 @@ import { processConversion } from '../server/conversionEngine';
 import { commissionDocumentId } from '../server/monetizationIntegrity';
 import { programsRegistry } from '../src/config/programsConfig';
 
-// Mock in-memory Firestore
-class MockFirestore {
+// Mock in-memory Neon Postgres
+class MockNeonStore {
   collections: Record<string, Record<string, any>> = {};
 
   constructor(initialData?: Record<string, Record<string, any>>) {
@@ -215,15 +215,15 @@ async function runTestSuite() {
     assert(val.valid, `validateProductionAffiliateUrl accepts valid affiliate tracking URL "${goodUrl}"`);
   }
 
-  // --- SECTION 3: Firestore Affiliate URL Override Validation & Hierarchy ---
-  console.log('\n[SECTION 3: Firestore Affiliate URL Override Validation & Hierarchy]');
+  // --- SECTION 3: Neon Postgres Affiliate URL Override Validation & Hierarchy ---
+  console.log('\n[SECTION 3: Neon Postgres Affiliate URL Override Validation & Hierarchy]');
 
   // Setup environment variable
   const originalEnv = { ...process.env };
   process.env.AFFILIATE_PRINTIFY = 'https://printify.sjv.io/c/4928192/12345/6789'; // Valid env URL
 
-  // 3a. Valid Firestore Override is Accepted and Used Over Env URL
-  const mockDbWithValidOverride = new MockFirestore({
+  // 3a. Valid Neon Postgres Override is Accepted and Used Over Env URL
+  const mockDbWithValidOverride = new MockNeonStore({
     admin_settings: {
       public: {
         tools: {
@@ -242,14 +242,14 @@ async function runTestSuite() {
     mockDbWithValidOverride,
     mockFieldValue
   );
-  assert(resValidOverride.isAffiliate === true, 'Valid Firestore override: isAffiliate is true');
+  assert(resValidOverride.isAffiliate === true, 'Valid Neon Postgres override: isAffiliate is true');
   assert(
     resValidOverride.redirectUrl.startsWith('https://printify.sjv.io/c/8888888/99999/0000'),
-    'Valid Firestore override: used override destination URL over environment URL'
+    'Valid Neon Postgres override: used override destination URL over environment URL'
   );
 
-  // 3b. Invalid Firestore Override (e.g. naked homepage) is Ignored -> Falls back to Valid Env URL
-  const mockDbWithNakedOverride = new MockFirestore({
+  // 3b. Invalid Neon Postgres Override (e.g. naked homepage) is Ignored -> Falls back to Valid Env URL
+  const mockDbWithNakedOverride = new MockNeonStore({
     admin_settings: {
       public: {
         tools: {
@@ -268,14 +268,14 @@ async function runTestSuite() {
     mockDbWithNakedOverride,
     mockFieldValue
   );
-  assert(resNakedOverride.isAffiliate === true, 'Invalid Firestore override (naked homepage): falls back to env URL');
+  assert(resNakedOverride.isAffiliate === true, 'Invalid Neon Postgres override (naked homepage): falls back to env URL');
   assert(
     resNakedOverride.redirectUrl.startsWith('https://printify.sjv.io/c/4928192/12345/6789'),
-    'Invalid Firestore override (naked homepage): correctly used valid env URL instead of naked homepage'
+    'Invalid Neon Postgres override (naked homepage): correctly used valid env URL instead of naked homepage'
   );
 
-  // 3c. Invalid Firestore Override (placeholder) is Ignored -> Falls back to Valid Env URL
-  const mockDbWithPlaceholderOverride = new MockFirestore({
+  // 3c. Invalid Neon Postgres Override (placeholder) is Ignored -> Falls back to Valid Env URL
+  const mockDbWithPlaceholderOverride = new MockNeonStore({
     admin_settings: {
       public: {
         tools: {
@@ -294,10 +294,10 @@ async function runTestSuite() {
     mockDbWithPlaceholderOverride,
     mockFieldValue
   );
-  assert(resPlaceholderOverride.isAffiliate === true, 'Invalid Firestore override (placeholder): falls back to env URL');
+  assert(resPlaceholderOverride.isAffiliate === true, 'Invalid Neon Postgres override (placeholder): falls back to env URL');
   assert(
     resPlaceholderOverride.redirectUrl.startsWith('https://printify.sjv.io/c/4928192/12345/6789'),
-    'Invalid Firestore override (placeholder): correctly used valid env URL'
+    'Invalid Neon Postgres override (placeholder): correctly used valid env URL'
   );
 
   // 3d. Neither Override nor Env URL is Valid -> Safe Internal Fallback to /tools
@@ -321,7 +321,7 @@ async function runTestSuite() {
 
   const unknownSlugs = ['random-slug', 'evil-domain', 'https://google.com', '../secret', 'malicious'];
   for (const slug of unknownSlugs) {
-    const resUnknown = await resolveOutboundClick(slug, {}, {}, new MockFirestore(), mockFieldValue);
+    const resUnknown = await resolveOutboundClick(slug, {}, {}, new MockNeonStore(), mockFieldValue);
     assert(resUnknown.redirectUrl === '/tools', `Unknown slug "${slug}" redirects safely to /tools`);
     assert(resUnknown.isAffiliate === false, `Unknown slug "${slug}" isAffiliate is false`);
     assert(resUnknown.clickId === '', `Unknown slug "${slug}" clickId is empty`);
@@ -330,7 +330,7 @@ async function runTestSuite() {
   // --- SECTION 5: End-to-End Tracking, Idempotent Conversions, and Reversals ---
   console.log('\n[SECTION 5: End-to-End Tracking, Idempotent Conversions, and Reversals]');
 
-  const e2eDb = new MockFirestore();
+  const e2eDb = new MockNeonStore();
   process.env.AFFILIATE_PRINTIFY = 'https://printify.sjv.io/c/4928192/12345/6789';
 
   // 5a. Lead signup
@@ -383,7 +383,7 @@ async function runTestSuite() {
   assert(convResult1.isDuplicate === false, 'First conversion execution isDuplicate: false');
 
   const commRecord = e2eDb.collections['commissions']?.[commissionDocumentId('impact', 'TX-VERIFY-001')];
-  assert(Boolean(commRecord), 'Commission record created in Firestore');
+  assert(Boolean(commRecord), 'Commission record created in Neon Postgres');
   assert(commRecord?.amount === 55.00, 'Commission amount is 55.00');
 
   const leadAfterConv = e2eDb.collections['leads']?.[leadId];

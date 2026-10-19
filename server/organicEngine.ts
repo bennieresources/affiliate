@@ -1,12 +1,12 @@
 import crypto from 'node:crypto';
-import type { Firestore } from 'firebase-admin/firestore';
+import type { NeonQuerySnapshot, NeonStore } from './neonStore.ts';
 import type { OrganicArticle } from '../src/types/organic.ts';
 import { organicSeeds } from './organicSeeds.ts';
 import { getLiveSearchConsoleData } from './trafficEngine.ts';
 
 export const ORGANIC_ORIGIN = 'https://resources.bennietay.com';
-export const organicSettings = (db: Firestore) => db.collection('organic_config').doc('settings');
-export const articlesRef = (db: Firestore) => db.collection('organic_articles');
+export const organicSettings = (db: NeonStore) => db.collection('organic_config').doc('settings');
+export const articlesRef = (db: NeonStore) => db.collection('organic_articles');
 export const validSlug = (slug: unknown): slug is string => typeof slug === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length <= 100;
 export const escape = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 // Only default to active during first-time installation. Existing operator
@@ -59,7 +59,7 @@ export function validateArticle(a: OrganicArticle) {
   }
 }
 
-export async function installOrganicPack(db: Firestore, now = new Date()) {
+export async function installOrganicPack(db: NeonStore, now = new Date()) {
   return db.runTransaction(async tx => {
     const settings = await tx.get(organicSettings(db));
     const existingSnapshot = await tx.get(articlesRef(db));
@@ -85,7 +85,7 @@ export async function installOrganicPack(db: Firestore, now = new Date()) {
   });
 }
 
-export async function saveOrganicArticle(db: Firestore, input: any) {
+export async function saveOrganicArticle(db: NeonStore, input: any) {
   if (!validSlug(input?.slug)) throw new Error('Invalid article slug.');
   const ref = articlesRef(db).doc(input.slug);
   return db.runTransaction(async tx => {
@@ -109,7 +109,7 @@ export async function saveOrganicArticle(db: Firestore, input: any) {
   });
 }
 
-export async function publishDueArticles(db: Firestore, now = new Date()) {
+export async function publishDueArticles(db: NeonStore, now = new Date()) {
   const day = now.toISOString().slice(0, 10);
   const runRef = db.collection('organic_runs').doc(day);
   // Selection, approval recheck, publishing, distribution draft, and daily cap commit atomically.
@@ -146,7 +146,7 @@ export async function publishDueArticles(db: Firestore, now = new Date()) {
   });
 }
 
-export async function syncOrganicSearch(db: Firestore) {
+export async function syncOrganicSearch(db: NeonStore) {
   const config = (await organicSettings(db).get()).data();
   const report = await getLiveSearchConsoleData(config?.siteUrl);
   const checkedAt = new Date().toISOString();
@@ -160,7 +160,7 @@ export async function syncOrganicSearch(db: Firestore) {
   return report;
 }
 
-export async function runOrganicEngine(db: Firestore) {
+export async function runOrganicEngine(db: NeonStore) {
   // Keep an installed engine current as new, reviewed seed content is deployed.
   // The installer is migration-safe and preserves any editorial changes.
   const pack = await installOrganicPack(db);
@@ -178,18 +178,18 @@ export async function runOrganicEngine(db: Firestore) {
   return {pack, publishing, search, discovery};
 }
 
-export async function organicOverview(db: Firestore) {
+export async function organicOverview(db: NeonStore) {
   const [config, search, articles, runs, opportunities, distribution] = await Promise.all([
     organicSettings(db).get(), db.collection('organic_config').doc('search').get(),
     articlesRef(db).orderBy('publishAt','asc').get(), db.collection('organic_runs').orderBy('at','desc').limit(20).get(),
     db.collection('organic_opportunities').orderBy('checkedAt','desc').limit(20).get(),
     db.collection('organic_distribution').orderBy('createdAt','desc').limit(30).get()
   ]);
-  const data = (snapshot: FirebaseFirestore.QuerySnapshot) => snapshot.docs.map(d => d.data());
+  const data = (snapshot: NeonQuerySnapshot) => snapshot.docs.map(d => d.data());
   return {config:config.data() || {enabled:false}, search:search.data() || null, articles:data(articles), runs:data(runs), opportunities:data(opportunities), distribution:data(distribution)};
 }
 
-export async function publishedArticles(db: Firestore) {
+export async function publishedArticles(db: NeonStore) {
   const snapshot = await articlesRef(db).where('status','==','published').get();
   return snapshot.docs.map(d => d.data() as OrganicArticle).filter(a => a.publishedAt).sort((a,b) => b.publishedAt!.localeCompare(a.publishedAt!));
 }

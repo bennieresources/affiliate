@@ -6,7 +6,7 @@ import { organicSeeds } from '../server/organicSeeds.ts';
 import { getLiveSearchConsoleData } from '../server/trafficEngine.ts';
 import { builtGuideRoutes } from '../server/seoRoutes.ts';
 
-// Deterministic serialized transaction harness. Production relies on Firestore's
+// Deterministic serialized transaction harness. Production relies on Neon Postgres's
 // transaction retries for concurrent invocations; this does not emulate its network.
 class Store {
   records = new Map<string,any>();

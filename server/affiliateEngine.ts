@@ -8,7 +8,7 @@ type AffiliateSettingsSnapshot = {
   affiliateUrls: Record<string, string>;
 };
 
-// Cache per Firestore client. Never reuse another database's affiliate destinations.
+// Cache per Neon store. Never reuse another database's affiliate destinations.
 const affiliateSettingsCache = new WeakMap<object, AffiliateSettingsSnapshot>();
 export function invalidateAffiliateSettingsCache(db: object): void { affiliateSettingsCache.delete(db); }
 
@@ -190,7 +190,7 @@ export interface AffiliateProgramRuntimeStatus {
   isAffiliate: boolean;
   isConfigured: boolean;
   affiliateUrl: string | null;
-  configSource: 'firestore' | 'environment' | 'none';
+  configSource: 'neon' | 'environment' | 'none';
   approvalStatus: 'unverified' | 'approved' | 'paused' | 'rejected';
   verificationEvidence?: string;
   verifiedAt?: string;
@@ -219,14 +219,14 @@ export async function getAffiliateProgramRuntimeStatus(db: any): Promise<Affilia
 
     let affiliateUrl: string | null = null;
     let configSource: AffiliateProgramRuntimeStatus['configSource'] = 'none';
-    const firestoreCandidates = [override.affiliateUrl, affiliateUrls[slug]]
+    const databaseCandidates = [override.affiliateUrl, affiliateUrls[slug]]
       .map((value) => String(value || '').trim())
       .filter(Boolean);
 
-    for (const candidate of firestoreCandidates) {
+    for (const candidate of databaseCandidates) {
       if (validateProductionAffiliateUrl(candidate, slug).valid) {
         affiliateUrl = candidate;
-        configSource = 'firestore';
+        configSource = 'neon';
         break;
       }
     }
@@ -311,7 +311,7 @@ export async function resolveOutboundClick(
     }
   }
 
-  // Unknown slugs are accepted only when an admin-created tool exists in Firestore.
+  // Unknown slugs are accepted only when an admin-created tool exists in Neon.
   if (!prog && !storedTool) {
     console.warn(`[AffiliateEngine] Rejecting unknown program slug "${cleanSlug}". Redirecting to safe internal fallback /tools.`);
     return { clickId: '', redirectUrl: '/tools', isAffiliate: false, toolSlug: cleanSlug,
@@ -386,7 +386,7 @@ export async function resolveOutboundClick(
   const separator = destinationUrl.includes('?') ? '&' : '?';
   const finalDestinationUrl = `${destinationUrl}${separator}${trackingParam}=${encodeURIComponent(clickId)}`;
 
-  // Record click event to Firestore
+  // Record the click event in Neon Postgres.
   try {
     const ip = (headers['x-forwarded-for'] || headers['x-real-ip'] || '127.0.0.1').toString().split(',')[0].trim();
     const ipHash = crypto.createHash('sha256').update(ip).digest('hex').substring(0, 16);
@@ -421,7 +421,7 @@ export async function resolveOutboundClick(
     };
 
     // Resilient recording with automatic fallback
-    // Do not make a visitor wait for Firestore analytics before leaving for
+    // Do not make a visitor wait for Neon analytics before leaving for
     // the merchant. The destination is already validated; click logging is
     // best-effort and can finish after the redirect response is prepared.
     void serverDataStore.recordClick(db, clickRecord).catch((logErr: unknown) => {

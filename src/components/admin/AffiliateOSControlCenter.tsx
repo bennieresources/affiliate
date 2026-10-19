@@ -132,7 +132,7 @@ export const AffiliateOSControlCenter: React.FC = () => {
       <div className="flex items-center gap-2 text-red-300 font-black"><AlertTriangle className="w-5 h-5" /> {busy ? "Loading Affiliate OS" : "Affiliate OS is unavailable"}</div>
       <p className="mt-3 text-sm text-slate-400">{busy ? 'Loading measured Affiliate OS data…' : error || 'No Affiliate OS data was returned.'}</p>
       <button onClick={load} disabled={!!busy} className="mt-5 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold inline-flex items-center gap-2 disabled:opacity-50"><RefreshCw className="w-4 h-4" /> Retry</button>
-      <p className="mt-4 text-[11px] text-slate-500">This panel does not fall back to demo metrics. If the error is 401/403, sign out and sign in with an authorized Google account; if it is 503/500, check Firebase Admin credentials and Firestore availability.</p>
+      <p className="mt-4 text-[11px] text-slate-500">This panel does not fall back to demo metrics. If the error is 401/403, sign out and sign in with an authorized Google account; if it is 503/500, check Firebase Admin credentials and Neon database availability.</p>
       </div>
     </div>;
   }

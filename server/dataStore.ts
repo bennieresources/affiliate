@@ -264,7 +264,7 @@ const DEFAULT_SEQUENCES = [
 
 
 // Fetch legacy timestamp-only records alongside modern server-created entries.
-// Firestore orderBy excludes documents without the indexed field.
+// Database ordering excludes documents without the indexed field.
 async function fetchRecentCommissionSnapshot(db: any, maxDocs: number) {
   const queries = await Promise.allSettled([
     db.collection('commissions').orderBy('createdAt', 'desc').limit(maxDocs).get(),
@@ -277,7 +277,7 @@ async function fetchRecentCommissionSnapshot(db: any, maxDocs: number) {
     successes++;
     for (const doc of query.value.docs) docs.set(String(doc.id), doc);
   }
-  if (!successes) throw new Error('Unable to retrieve commission records from Firestore.');
+  if (!successes) throw new Error('Unable to retrieve commission records from Neon.');
   const getTime = (doc: any) => {
     const row = doc.data();
     const raw = row?.createdAt || row?.timestamp || row?.updatedAt || row?.date;
@@ -343,7 +343,7 @@ class ServerDataStore {
 
   private isLoaded = false;
   private saveTimeout: NodeJS.Timeout | null = null;
-  private hasWarnedFirestorePermission = false;
+  private hasWarnedDatabase = false;
 
   constructor() {
     this.loadFromDisk();
@@ -379,10 +379,11 @@ class ServerDataStore {
     }, 1000);
   }
 
-  public warnFirestoreNotice(err: any, context: string) {
-    if (!this.hasWarnedFirestorePermission && (err?.code === 7 || String(err).includes('PERMISSION_DENIED'))) {
-      this.hasWarnedFirestorePermission = true;
-      console.info(`[DataStore] Firestore backend credentials note: ${context}. Using resilient local store with automatic persistence.`);
+  public warnDatabaseNotice(err: any, context: string) {
+    if (!this.hasWarnedDatabase) {
+      this.hasWarnedDatabase = true;
+      const code = err?.code ? ` (${String(err.code).slice(0, 32)})` : '';
+      console.warn(`[DataStore] Neon Postgres is unavailable for ${context}${code}; using the local fallback for this request.`);
     }
   }
 
@@ -412,7 +413,7 @@ class ServerDataStore {
           }
         }
       } catch (err: any) {
-        this.warnFirestoreNotice(err, 'getAdminSettings');
+        this.warnDatabaseNotice(err, 'getAdminSettings');
       }
     }
     return {
@@ -436,7 +437,7 @@ class ServerDataStore {
       try {
         await db.collection('admin_settings').doc('public').set(partial, { merge: true });
       } catch (err: any) {
-        this.warnFirestoreNotice(err, 'saveAdminSettings');
+        this.warnDatabaseNotice(err, 'saveAdminSettings');
       }
     }
   }
@@ -461,7 +462,7 @@ class ServerDataStore {
           serverTimestamp: new Date()
         });
       } catch (err: any) {
-        this.warnFirestoreNotice(err, 'recordPageview');
+        this.warnDatabaseNotice(err, 'recordPageview');
       }
     }
     return record;
@@ -482,7 +483,7 @@ class ServerDataStore {
       try {
         await db.collection('tracking_clicks').doc(clickId).set(record);
       } catch (err: any) {
-        this.warnFirestoreNotice(err, 'recordClick');
+        this.warnDatabaseNotice(err, 'recordClick');
       }
     }
     return record;
@@ -499,7 +500,7 @@ class ServerDataStore {
       try {
         await db.collection('contacts').add(record);
       } catch (err: any) {
-        this.warnFirestoreNotice(err, 'recordContact');
+        this.warnDatabaseNotice(err, 'recordContact');
       }
     }
     return record;
@@ -520,7 +521,7 @@ class ServerDataStore {
     this.scheduleSave();
     if (db) {
       try { await db.collection('service_applications').doc(record.id).set(record); }
-      catch (err: any) { this.warnFirestoreNotice(err, 'saveServiceApplication'); }
+      catch (err: any) { this.warnDatabaseNotice(err, 'saveServiceApplication'); }
     }
     return record;
   }
@@ -533,7 +534,7 @@ class ServerDataStore {
     this.scheduleSave();
     if (db) {
       try { await db.collection('service_applications').doc(id).set(updated, { merge: true }); }
-      catch (err: any) { this.warnFirestoreNotice(err, 'updateServiceApplication'); }
+      catch (err: any) { this.warnDatabaseNotice(err, 'updateServiceApplication'); }
     }
     return updated;
   }
@@ -555,7 +556,7 @@ class ServerDataStore {
     if (db) {
       for (const item of created) {
         try { await db.collection('content_queue').doc(item.id).set(item, { merge: true }); }
-        catch (err: any) { this.warnFirestoreNotice(err, 'ensureWeeklyContentQueue'); }
+        catch (err: any) { this.warnDatabaseNotice(err, 'ensureWeeklyContentQueue'); }
       }
     }
     return [...existing, ...created];
@@ -571,7 +572,7 @@ class ServerDataStore {
           return { id: snap.docs[0].id, ...snap.docs[0].data() };
         }
       } catch (err: any) {
-        this.warnFirestoreNotice(err, 'getLeadByEmail');
+        this.warnDatabaseNotice(err, 'getLeadByEmail');
       }
     }
     return this.data.leads[cleanEmail] || null;
@@ -598,7 +599,7 @@ class ServerDataStore {
           await db.collection('leads').add(updated);
         }
       } catch (err: any) {
-        this.warnFirestoreNotice(err, 'saveLead');
+        this.warnDatabaseNotice(err, 'saveLead');
       }
     }
     return updated;
@@ -613,7 +614,7 @@ class ServerDataStore {
         const snap = await db.collection('suppressions').doc(cleanEmail).get();
         if (snap.exists) return true;
       } catch (err: any) {
-        this.warnFirestoreNotice(err, 'isSuppressed');
+        this.warnDatabaseNotice(err, 'isSuppressed');
       }
     }
     return false;
@@ -632,7 +633,7 @@ class ServerDataStore {
       try {
         await db.collection('suppressions').doc(cleanEmail).set({ email: cleanEmail, reason, suppressedAt: new Date() });
       } catch (err: any) {
-        this.warnFirestoreNotice(err, 'suppressEmail');
+        this.warnDatabaseNotice(err, 'suppressEmail');
       }
     }
   }
@@ -648,7 +649,7 @@ class ServerDataStore {
       try {
         await db.collection('commissions').doc(`tx_${txId}`).set(record);
       } catch (err: any) {
-        this.warnFirestoreNotice(err, 'recordCommission');
+        this.warnDatabaseNotice(err, 'recordCommission');
       }
     }
     return record;
@@ -705,7 +706,7 @@ class ServerDataStore {
         if (emailSnap.status === 'fulfilled') emailEvents = emailSnap.value.docs.map((d: any) => ({ id: d.id, ...d.data() }));
         if (automationSnap.status === 'fulfilled') automationRuns = automationSnap.value.docs.map((d: any) => ({ id: d.id, ...d.data() }));
       } catch (err: any) {
-        this.warnFirestoreNotice(err, 'getFullAdminData');
+        this.warnDatabaseNotice(err, 'getFullAdminData');
       }
     }
 
@@ -763,7 +764,7 @@ class ServerDataStore {
           if (fetched.length > 0) leads = fetched;
         }
       } catch (err: any) {
-        this.warnFirestoreNotice(err, 'getDecisionEngineData');
+        this.warnDatabaseNotice(err, 'getDecisionEngineData');
       }
     }
 

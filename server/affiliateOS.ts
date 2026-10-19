@@ -378,7 +378,7 @@ function buildRecommendations(metrics: AffiliateOSMetrics, stages: AffiliateOSSt
 
 export async function getAffiliateOSOverview(db: any) {
   const warnings: string[] = [];
-  // Bound Firestore reads so an unhealthy dependency returns an honest partial view.
+  // Bound database reads so an unhealthy dependency returns an honest partial view.
   const safe = async <T>(label: string, operation: () => Promise<T>, fallback: T, timeoutMs = 8000): Promise<T> => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {

@@ -1,4 +1,4 @@
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldValue } from './neonStore.ts';
 import { programsRegistry } from '../src/config/programsConfig.ts';
 import { commissionDocumentId } from './monetizationIntegrity.ts';
 
@@ -227,7 +227,7 @@ export function isEarningStatus(status: string): boolean {
 }
 
 /**
- * Processes and reconciles a validated conversion with Firestore inside an atomic transaction.
+ * Processes and reconciles a validated conversion with Neon inside an atomic transaction.
  * Guarantees idempotency so concurrent or duplicate webhook deliveries cannot double-increment revenue or scores.
  */
 export async function processConversion(
