@@ -152,7 +152,7 @@ export async function buildStaleOfferFindings(db: any) {
       name: program.name || program.slug,
       severity: 'high',
       status: 'needs_configuration',
-      reason: 'No valid production affiliate destination is configured in Firestore or the runtime environment.',
+      reason: 'No valid production affiliate destination is configured in Neon or the runtime environment.',
     }));
 }
 

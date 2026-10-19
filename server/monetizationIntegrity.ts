@@ -38,7 +38,7 @@ export function summarizeCommissionLedger(rows: any[]) {
 }
 
 /** Network-scoped key prevents different providers from overwriting each
- * other's transaction IDs; hashing prevents unsafe Firestore document paths. */
+ * other's transaction IDs; hashing prevents unsafe Neon Postgres document paths. */
 export function commissionDocumentId(network: string, transactionId: string): string {
   const safeNetwork = String(network || 'custom').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_').slice(0, 40);
   const fingerprint = crypto.createHash('sha256').update(String(transactionId)).digest('hex');

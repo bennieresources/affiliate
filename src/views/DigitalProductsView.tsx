@@ -10,7 +10,7 @@ const displayPrice = (cents:number) => '$' + (cents/100).toFixed(0);
 
 const common = [
  {title:'Free Live POD Profit Calculator', price:'FREE', subtitle:'Estimate per-order contribution and export a CSV, with no login or email.', link:'/pod-profit-calculator', tag:'Works without a database'},
- {title:'Free POD Starter Kits', price:'FREE', subtitle:'Editable pricing, launch and Pinterest mini-kits; email delivery needs Firestore.', link:'/free-pod-resources', tag:'Downloadable templates'},
+ {title:'Free POD Starter Kits', price:'FREE', subtitle:'Editable pricing, launch and Pinterest mini-kits; email delivery needs Neon Postgres.', link:'/free-pod-resources', tag:'Downloadable templates'},
  ...DIGITAL_PRODUCTS.map(product=>({
    title:product.name,price:displayPrice(product.priceCents),subtitle:product.tagline,link:'/products/'+product.slug,tag:product.sheets+' editable sheets'
  })),

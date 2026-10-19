@@ -6,8 +6,8 @@ import rateLimit from 'express-rate-limit';
 import nodemailer from 'nodemailer';
 import crypto from 'crypto';
 import { initializeApp, getApps, cert } from 'firebase-admin/app';
-import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
+import { FieldValue, NeonStore } from './server/neonStore.ts';
 import { programsRegistry } from './src/config/programsConfig.ts';
 import { allGuides, caseStudiesList } from './src/data/guidesData.ts';
 import { getAffiliateProgramRuntimeStatus, invalidateAffiliateSettingsCache, resolveOutboundClick, validateProductionAffiliateUrl, validateProductionSecret } from './server/affiliateEngine.ts';
@@ -32,7 +32,7 @@ import { getTrafficAutopilotOverview, runTrafficAutopilot, updateTrafficAutopilo
 import { getDigitalProduct, DIGITAL_PRODUCTS } from './src/data/digitalProducts.ts';
 import { getMiniProductFiles } from './server/miniProductAssets.ts';
 const isVercelRuntime = process.env.VERCEL === '1';
-let firebaseConfig: any = { projectId: 'gen-lang-client-0562766458', firestoreDatabaseId: 'ai-studio-bennietayresourc-1ea48fd5-b913-4794-99ea-c6cca4c2c512' };
+let firebaseConfig: any = { projectId: 'gen-lang-client-0562766458' };
 try {
   const configPath = path.join(process.cwd(), 'firebase-applet-config.json');
   if (fs.existsSync(configPath)) {
@@ -63,14 +63,9 @@ if (!getApps().length) {
   }
 }
 
-let db: any = null;
-if (getApps().length) {
-  try {
-    db = getFirestore(getApps()[0], firebaseConfig.firestoreDatabaseId);
-  } catch (err) {
-    console.warn('Backend Firestore initialization notice:', err);
-  }
-}
+// Firebase is retained for Google sign-in and token verification only. All
+// application persistence lives in Neon Postgres.
+const db: any = process.env.DATABASE_URL || process.env.POSTGRES_URL ? new NeonStore() : null;
 
 // Hardcode dirname for cjs
 const __dirname = process.cwd();
@@ -209,7 +204,7 @@ export async function startServer() {
     process.env.NODE_ENV = 'development';
   }
 
-  // Startup Settings Check (Firestore Admin Settings)
+  // Startup Settings Check (Neon Admin Settings)
   let dbSettings: Record<string, any> = {};
   let dbTools: Record<string, any> = {};
   if (db) {
@@ -318,7 +313,6 @@ export async function startServer() {
           "https://ct.pinterest.com",
           "https://identitytoolkit.googleapis.com",
           "https://securetoken.googleapis.com",
-          "https://firestore.googleapis.com",
           "https://*.firebaseio.com",
           "https://*.googleapis.com",
           "https://accounts.google.com",
@@ -498,7 +492,7 @@ export async function startServer() {
       res.set({ 'Cache-Control': 'public, max-age=0, s-maxage=3600, stale-while-revalidate=3600' });
       return res.type('application/rss+xml').send(pinterestFeed(articles));
     } catch {
-      // Existing approved editorial guides can still be distributed if Firestore is offline.
+      // Existing approved editorial guides can still be distributed if Neon is offline.
       return res.type('application/rss+xml').send(pinterestFeed());
     }
   });
@@ -686,7 +680,7 @@ export async function startServer() {
           return res.status(401).json({ error: 'Unauthorized: Invalid token payload' });
         }
 
-        // Primary Superadmin + Admin list from Firestore settings
+        // Primary Superadmin + Admin list from Neon settings
         const configuredAdminEmails = (process.env.ADMIN_EMAILS || 'bennietayhanhau@gmail.com')
           .split(',')
           .map((email) => email.trim().toLowerCase())
@@ -715,13 +709,28 @@ export async function startServer() {
 
   // --- API Routes ---
   
-  app.get('/api/health', (req, res) => {
-    res.json({
-      status: 'ok',
-      time: new Date().toISOString(),
-      backendReady: !!db,
-      affiliateOSReady: !!db && getApps().length > 0
-    });
+  app.get('/api/health', async (_req, res) => {
+    try {
+      if (!db) throw new Error('Neon database environment is missing.');
+      await db.ping();
+      res.json({
+        status: 'ok',
+        time: new Date().toISOString(),
+        backendReady: true,
+        database: 'neon',
+        firebaseAuthReady: getApps().length > 0,
+        affiliateOSReady: getApps().length > 0
+      });
+    } catch (error: any) {
+      res.status(503).json({
+        status: 'unavailable',
+        time: new Date().toISOString(),
+        backendReady: false,
+        database: 'neon',
+        firebaseAuthReady: getApps().length > 0,
+        error: error?.message || 'Neon database is unavailable.'
+      });
+    }
   });
 
   // IndexNow verifies ownership by reading this exact key file from the site.
@@ -1604,7 +1613,7 @@ export async function startServer() {
       console.error('Affiliate OS overview error:', e);
       res.status(500).json({
         error: e?.message || 'Affiliate OS overview failed',
-        hint: 'The authenticated request reached the server, but the measured Affiliate OS data could not be assembled. Check Firebase Admin credentials, Firestore permissions, and server logs.',
+        hint: 'The authenticated request reached the server, but the measured Affiliate OS data could not be assembled. Check the Neon connection and server logs.',
         route: '/api/affiliate-os/overview'
       });
     }
@@ -1749,7 +1758,7 @@ export async function startServer() {
   app.post(['/api/decision-engine/evaluate', '/api/decision-engine-evaluate'], requireDb, requireAdmin, async (req, res) => {
     try {
       const report = await generateDecisionReport(db);
-      // Save nightly evaluation snapshot to Firestore
+      // Save nightly evaluation snapshot to Neon
       await db.collection('decision_engine_snapshots').add({
         ...report,
         createdAt: FieldValue.serverTimestamp()
@@ -2066,7 +2075,7 @@ export async function startServer() {
         snap.docs.forEach(doc => batch.delete(doc.ref));
         await batch.commit();
       } catch (err) {
-        serverDataStore.warnFirestoreNotice(err, 'clearLeads');
+        serverDataStore.warnDatabaseNotice(err, 'clearLeads');
       }
     }
     res.json({ success: true });
@@ -2079,7 +2088,7 @@ export async function startServer() {
         snap.docs.forEach(doc => batch.delete(doc.ref));
         await batch.commit();
       } catch (err) {
-        serverDataStore.warnFirestoreNotice(err, 'clearClicks');
+        serverDataStore.warnDatabaseNotice(err, 'clearClicks');
       }
     }
     res.json({ success: true });
@@ -2105,7 +2114,7 @@ export async function startServer() {
           snap.docs.forEach(doc => batch.delete(doc.ref));
           await batch.commit();
         } catch (err) {
-          serverDataStore.warnFirestoreNotice(err, 'hardDeleteLead');
+          serverDataStore.warnDatabaseNotice(err, 'hardDeleteLead');
         }
       }
       res.json({ success: true });
@@ -2656,7 +2665,7 @@ export async function startServer() {
           html: `<div style="font-family: sans-serif; padding: 20px; line-height: 1.6; color: #1e293b;">
             <h2 style="color: #4f46e5;">SMTP Verification Successful</h2>
             <p>Your mail delivery system for <strong>resources.bennietay.com</strong> is properly configured and operational.</p>
-            <p><strong>Config Source:</strong> ${smtp.source === 'admin_settings' ? 'Admin Settings (Firestore)' : 'Environment Variables (.env)'}</p>
+            <p><strong>Config Source:</strong> ${smtp.source === 'admin_settings' ? 'Neon Admin Settings' : 'Environment Variables (.env)'}</p>
             <p><strong>SMTP Host:</strong> ${smtp.host}:${smtp.port}</p>
             <p><strong>Sender (From):</strong> ${smtp.from}</p>
             <p style="font-size: 12px; color: #64748b;">Recipient: ${recipient} | Sent at: ${new Date().toISOString()}</p>
@@ -2749,7 +2758,7 @@ export async function startServer() {
   // Sitemap includes only published organic articles, with truthful modification dates.
   app.get(['/sitemap.xml','/api/organic-sitemap'], async (req, res) => {
     try {
-    // Keep core pages discoverable during transient Firestore outages.
+    // Keep core pages discoverable during transient Neon outages.
     const organicArticles = db ? await publishedArticles(db).catch(() => []) : [];
     const staticRoutes = [
       '/', '/learn', '/guides', '/tools', '/programs', '/services', '/toolkit', '/free-pod-resources', '/pod-profit-calculator', '/products',

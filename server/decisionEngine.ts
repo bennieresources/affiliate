@@ -366,7 +366,7 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
       activeProgramsCount: Object.keys(programsRegistry).length
     },
     dataQuality: {
-      source: 'firestore_tracking_and_conversion_events',
+      source: 'neon_tracking_and_conversion_events',
       measuredOnly: true,
       note: 'Metrics are calculated from stored page views, outbound clicks, leads, and verified commission events. Planning recommendations are not traffic or revenue forecasts.'
     },

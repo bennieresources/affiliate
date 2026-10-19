@@ -92,31 +92,5 @@
       },
       "required": ["transactionId", "network", "programSlug"]
     }
-  },
-  "firestore": {
-    "/admin_settings/{settingId}": {
-      "schema": "AdminSettings",
-      "description": "Global application and admin configuration documents"
-    },
-    "/contacts/{contactId}": {
-      "schema": "ContactMessage",
-      "description": "Public contact form submissions"
-    },
-    "/leads/{leadId}": {
-      "schema": "Lead",
-      "description": "Newsletter and lead magnet subscribers"
-    },
-    "/tracking_clicks/{clickId}": {
-      "schema": "TrackingClick",
-      "description": "Outbound cloaked affiliate clicks"
-    },
-    "/tracking_pageviews/{viewId}": {
-      "schema": "TrackingPageview",
-      "description": "Aggregated visitor telemetry"
-    },
-    "/commissions/{commissionId}": {
-      "schema": "Commission",
-      "description": "Affiliate postback conversion logs"
-    }
   }
 }

@@ -210,7 +210,7 @@ class AdminDataService {
           const magnetMap = new Map<string, LeadMagnetItem>();
           // Seed defaults
           defaultLeadMagnets.forEach(m => magnetMap.set(m.id, m));
-          // Overlay server/firestore leadMagnets
+          // Overlay server/Neon leadMagnets
           data.leadMagnets.forEach((m: LeadMagnetItem) => {
             if (m && m.id) {
               const existing = magnetMap.get(m.id);
