@@ -71,7 +71,13 @@ const compare = (a: any, b: any): number => {
 
 export class NeonDocumentSnapshot {
   readonly exists: boolean;
-  constructor(readonly ref: NeonDocumentReference, private readonly value: Json | undefined) { this.exists = value !== undefined; }
+  readonly ref: NeonDocumentReference;
+  private readonly value: Json | undefined;
+  constructor(ref: NeonDocumentReference, value: Json | undefined) {
+    this.ref = ref;
+    this.value = value;
+    this.exists = value !== undefined;
+  }
   get id() { return this.ref.id; }
   data() { return this.value === undefined ? undefined : structuredClone(this.value); }
 }
@@ -85,7 +91,14 @@ export class NeonQuerySnapshot {
 }
 
 export class NeonDocumentReference {
-  constructor(readonly store: NeonStore, readonly collectionName: string, readonly id: string) {}
+  readonly store: NeonStore;
+  readonly collectionName: string;
+  readonly id: string;
+  constructor(store: NeonStore, collectionName: string, id: string) {
+    this.store = store;
+    this.collectionName = collectionName;
+    this.id = id;
+  }
   get path() { return `${this.collectionName}/${this.id}`; }
   async get() { return this.store.readDocument(this); }
   async set(data: Json, options?: { merge?: boolean }) { return this.store.writeDocument(this, data, options?.merge === true); }
@@ -98,7 +111,12 @@ export class NeonQuery {
   protected filters: Filter[] = [];
   protected sorts: Sort[] = [];
   protected maxResults: number | undefined;
-  constructor(readonly store: NeonStore, readonly collectionName: string) {}
+  readonly store: NeonStore;
+  readonly collectionName: string;
+  constructor(store: NeonStore, collectionName: string) {
+    this.store = store;
+    this.collectionName = collectionName;
+  }
   where(field: string, op: string, value: any) {
     if (!['==', '!=', '<', '<=', '>', '>=', 'in', 'array-contains'].includes(op)) throw new Error(`Unsupported Neon document query operator: ${op}`);
     const query = this.clone(); query.filters.push({ field, op, value }); return query;
@@ -253,7 +271,12 @@ export class NeonStore {
 
 class NeonTransaction {
   private writes: Array<() => Promise<void>> = [];
-  constructor(private store: NeonStore, private client: PoolClient) {}
+  private store: NeonStore;
+  private client: PoolClient;
+  constructor(store: NeonStore, client: PoolClient) {
+    this.store = store;
+    this.client = client;
+  }
   get(ref: NeonDocumentReference): Promise<NeonDocumentSnapshot>;
   get(ref: NeonQuery): Promise<NeonQuerySnapshot>;
   get(ref: NeonDocumentReference | NeonQuery) {
@@ -268,7 +291,8 @@ class NeonTransaction {
 
 class NeonWriteBatch {
   private writes: Array<(tx: NeonTransaction) => Promise<void>> = [];
-  constructor(private store: NeonStore) {}
+  private store: NeonStore;
+  constructor(store: NeonStore) { this.store = store; }
   set(ref: NeonDocumentReference, value: Json, options?: { merge?: boolean }) { this.writes.push(async tx => { tx.set(ref, value, options); }); return this; }
   update(ref: NeonDocumentReference, value: Json) { this.writes.push(async tx => { tx.update(ref, value); }); return this; }
   delete(ref: NeonDocumentReference) { this.writes.push(async tx => { tx.delete(ref); }); return this; }
