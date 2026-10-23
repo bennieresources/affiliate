@@ -15,43 +15,43 @@ const pages = [
   // 1. Program Pages
   {
     path: 'printify',
-    title: 'Printify Review, Pricing & Etsy Setup Guide (2026) | Bennie Tay Resources',
-    description: 'A practical, transparent breakdown of Printify: provider network reliability, Etsy integration, product base pricing, realistic profit margins, and honest testing verdict.',
+    title: 'Printify Review & Etsy Setup Guide | Bennie Tay Resources',
+    description: 'Review Printify product options, provider availability, store integrations, and the costs to compare before choosing a print-on-demand workflow.',
     ogImage: 'https://resources.bennietay.com/og-printify.png',
     canonical: 'https://resources.bennietay.com/printify'
   },
   {
     path: 'shopify',
-    title: 'Shopify for Print on Demand: Setup, Pricing & Integration Guide (2026)',
-    description: 'How to build and scale an independent print-on-demand storefront with Shopify, connect Printify automated order routing, and build your direct creator brand.',
+    title: 'Shopify for Print on Demand: Setup & Integration Guide',
+    description: 'Compare storefront setup, plan fees, payment costs, and eligible integrations when evaluating Shopify for a print-on-demand business.',
     ogImage: 'https://resources.bennietay.com/og-shopify.png',
     canonical: 'https://resources.bennietay.com/shopify'
   },
   {
     path: 'leadpages',
-    title: 'Leadpages Review & Conversion System Guide (2026) | Bennie Tay Resources',
-    description: 'In-depth review of Leadpages for creator lead capture, digital resource downloads, conversion rates, pricing tiers, and direct comparison with website builders.',
+    title: 'Leadpages Review & Landing Page Guide | Bennie Tay Resources',
+    description: 'Review Leadpages landing page tools, lead capture options, plan terms, and delivery features for creators and digital publishers.',
     ogImage: 'https://resources.bennietay.com/og-leadpages.png',
     canonical: 'https://resources.bennietay.com/leadpages'
   },
   {
     path: 'printful',
-    title: 'Printful Review: Print Quality, Embroidery & Printify Comparison (2026)',
-    description: 'Detailed analysis of Printful in-house fulfillment, embroidery quality, pricing structure, and when to choose Printful vs Printify for apparel and wall art.',
+    title: 'Printful Review: Fulfillment, Embroidery & Printify Comparison',
+    description: 'Compare Printful product options, customization, fulfillment, and current quotes with alternatives for your print-on-demand workflow.',
     ogImage: 'https://resources.bennietay.com/og-printful.png',
     canonical: 'https://resources.bennietay.com/printful'
   },
   {
     path: 'bluehost',
-    title: 'Bluehost WordPress Hosting Guide & Resource Site Setup (2026)',
-    description: 'How to launch a fast, cost-effective WordPress resource site or creator blog with 1-click installation, SSL certificates, and clean content architecture.',
+    title: 'Bluehost Hosting Guide & WordPress Setup | Bennie Tay Resources',
+    description: 'Review Bluehost hosting plans, WordPress setup options, renewal pricing, resource limits, and support terms before choosing a host.',
     ogImage: 'https://resources.bennietay.com/og-bluehost.png',
     canonical: 'https://resources.bennietay.com/bluehost'
   },
   {
     path: 'namecheap',
-    title: 'Namecheap Domain Registration & DNS Setup Guide (2026)',
-    description: 'Clean domain registration, free lifetime WhoisGuard privacy protection, DNS configuration, and custom email forwarding for independent creator brands.',
+    title: 'Namecheap Domain Registration & DNS Setup Guide',
+    description: 'Review domain registration, DNS management, renewal pricing, and privacy eligibility for the domain extension you plan to use.',
     ogImage: 'https://resources.bennietay.com/og-namecheap.png',
     canonical: 'https://resources.bennietay.com/namecheap'
   },
