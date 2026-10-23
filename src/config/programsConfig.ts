@@ -440,7 +440,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     isAffiliate: true,
     pricingSummary: 'Check Leadpages’ current plans, trial availability, usage limits, and regional pricing directly with the provider.',
     headline: 'Create Landing Pages and Capture Consented Signups',
-    heroSubhead: 'Turn website visitors into email subscribers and paying customers with optimized conversion templates and integrated payment checkouts.',
+    heroSubhead: 'Present an offer, collect consented signups, and review whether current plan features support the checkout or delivery workflow you need.',
     primaryCtaText: 'Explore Leadpages',
     secondaryCtaText: 'Read Website Stack Guide',
     secondaryCtaPath: '/website-tools/essential-stack',
@@ -448,8 +448,8 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       {
         title: 'Landing page templates and lead capture',
         description: 'Mobile-responsive templates are available for landing pages and email signup flows. Check the current template catalogue and test the result with your own audience.',
-        problem: 'Generic WordPress page builders load slowly and suffer from low conversion rates.',
-        benefit: 'Cloud-hosted, fast-loading standalone landing pages with native lead magnet delivery.',
+        problem: 'Page speed and signup results depend on the implementation, hosting, audience, and offer.',
+        benefit: 'Compare hosted page, form, and delivery features with your current setup and confirm availability on the plan you select.',
         outcome: 'Measure consented signup rates with your own traffic and offer before deciding whether the page improves lead capture.',
         icon: 'TrendingUp'
       },
@@ -458,7 +458,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
         description: 'Review current plan features and delivery settings to determine whether lead magnets can be delivered after a form submission.',
         problem: 'Setting up external email automation sequences for simple PDF downloads can be complex.',
         benefit: 'Available delivery features depend on the current plan and configuration; verify delivery behavior before publishing a lead magnet.',
-        outcome: 'Immediate value delivery that builds subscriber trust.',
+        outcome: 'Confirm delivery works as expected and explain any follow-up email choices to subscribers.',
         icon: 'Zap'
       }
     ],
@@ -479,7 +479,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     workflowSteps: [
       {
         step: 1,
-        title: 'Choose a Conversion-Optimized Template',
+        title: 'Choose a Landing Page Template',
         description: 'Review available lead capture, webinar, or sales page layouts and choose one to evaluate with your audience.',
         detail: 'Review available template examples, then measure signup performance with your own audience.'
       },
@@ -499,7 +499,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     features: [
       {
         title: 'Lead Capture and Traffic Options',
-        description: 'No penalties or overage fees when your landing page experiences traffic spikes.',
+        description: 'Review plan limits and usage terms that apply to your expected traffic and lead volume.',
         highlight: 'Check Plan Limits',
         icon: 'Globe'
       },
@@ -521,13 +521,13 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     recommendation: {
       whyRecommended: 'Leadpages may suit publishers who want hosted landing-page and lead-magnet tools. Compare current plan features, usage limits, delivery options, and costs with your existing setup.',
       whoShouldUse: [
-        'Creators building dedicated lead generation funnels',
+        'Creators comparing tools for consented lead capture and resource delivery',
         'Affiliate publishers evaluating landing-page tools for relevant audiences'
       ],
       whoMayNotNeed: [
         'Full physical product stores already utilizing Shopify or WooCommerce'
       ],
-      workflowFit: 'Serves as the frontend lead capture engine that captures emails, delivers initial PDF assets, and passes subscriber data to your core email sequence.'
+      workflowFit: 'Can be evaluated for landing-page and lead-magnet workflows; verify integrations, consent handling, and delivery behavior before connecting it to an email platform.'
     },
     relatedPrograms: ['shopify', 'bluehost'],
     relatedArticles: ['website-tools/essential-stack'],
@@ -539,7 +539,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     ],
     seo: {
       title: 'Leadpages Review & Landing Page Guide | Bennie Tay',
-      metaDescription: 'Complete review of Leadpages for creators and digital publishers. Explore lead capture templates, digital asset delivery, and pricing.',
+      metaDescription: 'Review Leadpages landing page tools, lead capture options, plan terms, and delivery features for creators and digital publishers.',
       h1: 'Landing Pages and Lead Capture',
       keywords: ['Leadpages review', 'Leadpages landing page', 'lead capture tool']
     },
