@@ -318,6 +318,35 @@ export async function resolveOutboundClick(
       toolName: cleanSlug, network: 'custom', trackingParam: 'subid' };
   }
 
+  // A saved destination is not proof that the merchant approved this account.
+  // Only owner-attested approval evidence in the tool record enables tracked routing.
+  const approvalEvidence = String(storedTool?.verificationEvidence || '').trim();
+  const isOwnerApproved = String(storedTool?.approvalStatus || '').toLowerCase() === 'approved' &&
+    approvalEvidence.length > 0;
+  if (!isOwnerApproved) {
+    let officialUrl = '/tools';
+    // Built-in official URLs are source-controlled. Custom tools without a
+    // reviewed official destination stay on the internal directory.
+    if (prog?.standardUrl) {
+      try {
+        const parsedOfficialUrl = new URL(prog.standardUrl);
+        if (parsedOfficialUrl.protocol === 'https:' && parsedOfficialUrl.hostname &&
+            !parsedOfficialUrl.username && !parsedOfficialUrl.password) {
+          officialUrl = parsedOfficialUrl.toString();
+        }
+      } catch {}
+    }
+    return {
+      clickId: '',
+      redirectUrl: officialUrl,
+      isAffiliate: false,
+      toolSlug: cleanSlug,
+      toolName: prog?.name || storedTool?.name || cleanSlug,
+      network: prog?.network || storedTool?.network || 'custom',
+      trackingParam: prog?.trackingParam || storedTool?.trackingParam || 'subid'
+    };
+  }
+
   // Fallback to legacy environment variable if defined
   if (!destinationUrl) {
     const envVarKey = `AFFILIATE_${cleanSlug.toUpperCase()}`;
