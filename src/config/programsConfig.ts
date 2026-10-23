@@ -891,7 +891,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       }
     ],
     recommendation: {
-      whyRecommended: 'Namecheap is one option to compare for domain registration. Check renewal pricing, privacy eligibility, DNS features, and support terms for the domain you need.'
+      whyRecommended: 'Namecheap is one option to compare for domain registration. Check renewal pricing, privacy eligibility, DNS features, and support terms for the domain you need.',
       whoShouldUse: [
         'Anyone buying custom domain names for stores, blogs, or SaaS products',
         'Creators who want to avoid paying annual domain privacy upcharges'
