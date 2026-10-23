@@ -13,7 +13,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     category: 'Print on Demand',
     categorySlug: 'print-on-demand',
     tagline: 'Create and fulfill print-on-demand products without holding inventory.',
-    description: 'Printify connects creators and ecommerce stores with a global network of 90+ vetted print providers offering 2000+ customizable physical products with automated order routing.',
+    description: 'Printify connects creators and ecommerce stores with print providers and a catalogue of customizable products. Provider coverage, products, and routing options vary; compare current availability for the items you plan to sell.'
     bestFor: 'Beginners and growing sellers wanting competitive base costs, wide product catalogs, and decentralized print provider flexibility.',
     standardUrl: 'https://printify.com',
     affiliateUrl: '/go/printify',
@@ -43,7 +43,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
         icon: 'Layers'
       },
       {
-        title: 'Decentralized 100+ Global Print Provider Network',
+        title: 'Print Provider Network',
         description: 'Choose providers based on price, production speed, quality ratings, and proximity to your buyers.',
         problem: 'Single-factory fulfillment breaks when one machine fails or holiday backlogs occur.',
         benefit: 'Seamless auto-routing switches orders to backup facilities instantly.',
@@ -89,7 +89,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       {
         step: 1,
         title: 'Select a Base Product',
-        description: 'Browse the catalog of 1000+ products. Compare base costs, shipping rates, and provider ratings.',
+        description: 'Browse the product catalogue and compare current base costs, shipping rates, and provider details before selecting an item.'
         detail: 'Popular starting items: Extended Desk Mats (31.5" x 15.5"), Gildan 18000 Sweatshirts, or 11oz Ceramic Mugs.'
       },
       {
@@ -269,7 +269,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
         description: 'Eligible shoppers may use Shop Pay for a faster checkout experience. Availability and functionality depend on region and configuration.',
         problem: 'Clunky checkout experiences cause high mobile shopping cart abandonment.',
         benefit: 'Pre-saved payment details for over 100 million Shop Pay users worldwide.',
-        outcome: 'Up to 50% higher mobile checkout completion rates.',
+        outcome: 'A mobile-friendly checkout can reduce friction, but completion depends on the store, offer, traffic, and checkout setup.'
         icon: 'CreditCard'
       },
       {
@@ -337,13 +337,13 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       {
         title: 'Shop Pay Accelerated Checkout',
         description: 'Industry-leading 1-click checkout that stores addresses and credit cards securely.',
-        highlight: 'Highest Conversion',
+        highlight: 'Accelerated checkout',
         icon: 'Zap'
       },
       {
         title: 'Rich App Ecosystem',
         description: 'Connect Klaviyo for email flows, Judge.me for photo reviews, and Loox for visual testimonials.',
-        highlight: '8,000+ Apps',
+        highlight: 'App ecosystem',
         icon: 'Grid'
       },
       {
@@ -362,25 +362,25 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     useCases: [
       {
         title: 'Scaling an Etsy Desk Mat Brand to an Independent Store',
-        scenario: 'An Etsy seller with $5,000/mo in sales launches their own Shopify store to avoid marketplace fees.',
-        outcome: 'Builds an 8,000-subscriber email list and increases gross profit margins by 12%.',
+        scenario: 'An Etsy seller compares the costs and workflow of adding an independent Shopify storefront to an existing marketplace business.',
+        outcome: 'Estimate added platform, marketing, and fulfilment costs before deciding whether a second storefront fits the business.'
         icon: 'Layout'
       },
       {
         title: 'Creator Merch Storefront for YouTube / TikTok',
-        scenario: 'A creator with 50k followers launches a dedicated merchandise line on their custom domain.',
+        scenario: 'A creator evaluates a dedicated merchandise storefront on a custom domain.',
         outcome: 'Integrates YouTube Shopping shelf directly with Shopify and Printify for instant viewer purchases.',
         icon: 'Video'
       },
       {
         title: 'Running Targeted Paid Ad Campaigns (Meta & TikTok)',
         scenario: 'Testing direct Facebook and TikTok video ads to dedicated high-converting product landing pages.',
-        outcome: 'Scales ad spend profitably with full pixel tracking and retargeting flows.',
+        outcome: 'Track acquisition costs and completed orders before increasing paid campaign spend.'
         icon: 'TrendingUp'
       }
     ],
     recommendation: {
-      whyRecommended: 'Shopify is the gold standard for independent ecommerce. When you are ready to stop being dependent on marketplace algorithms and start building a real brand with repeat customer value, Shopify is unmatched in speed, checkout conversion, and app ecosystem support.',
+      whyRecommended: 'Shopify can suit sellers who want an independent storefront, custom domain, and access to an app ecosystem. Compare current plan fees and the work required to attract shoppers before moving beyond a marketplace.'
       whoShouldUse: [
         'Established Etsy sellers wanting to build an independent brand and own customer emails',
         'Creators and businesses running paid advertising or driving external social traffic',
@@ -433,7 +433,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     category: 'Website Tools',
     categorySlug: 'website-tools',
     tagline: 'High-converting landing pages and lead capture popups for creators.',
-    description: 'Leadpages enables creators and digital businesses to launch lightning-fast opt-in pages, lead magnet delivery mechanisms, and sales funnels with high conversion rates.',
+    description: 'Leadpages provides landing-page tools for creators and digital businesses to present offers, collect consented signups, and deliver lead magnets. Results depend on the offer, audience, traffic, and page implementation.'
     bestFor: 'Entrepreneurs building list-growth funnels, digital product sales pages, and high-converting lead magnet capture.',
     standardUrl: 'https://www.leadpages.com',
     affiliateUrl: '/go/leadpages',
@@ -447,10 +447,10 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     benefits: [
       {
         title: 'Built-in High-Converting Conversion Engine',
-        description: 'Over 250+ mobile-responsive templates engineered specifically for maximum email opt-in rates.',
+        description: 'Mobile-responsive templates are available for landing pages and email signup flows. Check the current template catalogue and test the result with your own audience.'
         problem: 'Generic WordPress page builders load slowly and suffer from low conversion rates.',
         benefit: 'Cloud-hosted, fast-loading standalone landing pages with native lead magnet delivery.',
-        outcome: 'Increase lead capture opt-in rates from 2% to 15%+.',
+        outcome: 'Measure consented signup rates with your own traffic and offer before deciding whether the page improves lead capture.'
         icon: 'TrendingUp'
       },
       {
@@ -481,13 +481,13 @@ export const programsRegistry: Record<string, ProgramConfig> = {
         step: 1,
         title: 'Choose a Conversion-Optimized Template',
         description: 'Select from tested lead capture, webinar, or sales page layouts.',
-        detail: 'Filter by highest historical conversion rate across industry niches.'
+        detail: 'Review available template examples, then measure signup performance with your own audience.'
       },
       {
         step: 2,
         title: 'Customize Copy & Connect Lead Magnet',
         description: 'Add your headline, upload your PDF asset, and configure form fields.',
-        detail: 'Keep form fields simple (Name & Email) for highest completion.'
+        detail: 'Ask only for information needed to deliver the resource and follow the consent choices shown on the form.'
       },
       {
         step: 3,
@@ -513,8 +513,8 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     useCases: [
       {
         title: 'Delivering POD Launch Worksheets',
-        scenario: 'Driving Pinterest and SEO traffic to a high-converting PDF opt-in squeeze page.',
-        outcome: 'Generates 500+ qualified leads/mo with a 24% page conversion rate.',
+        scenario: 'A publisher considers a focused opt-in page for a relevant PDF resource.'
+        outcome: 'Track visits, consented signups, confirmed deliveries, and unsubscribes to evaluate the funnel.'
         icon: 'Layout'
       }
     ],
@@ -762,7 +762,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       {
         title: 'Building an SEO Affiliate Resource Site',
         scenario: 'Launching a dedicated niche blog reviewing print-on-demand tools and design workflows.',
-        outcome: 'Host up to 50,000 monthly visitors reliably for less than $4/month.',
+        outcome: 'Estimate expected traffic and compare current plan limits, renewal pricing, and performance needs before choosing a hosting plan.'
         icon: 'TrendingUp'
       }
     ],
