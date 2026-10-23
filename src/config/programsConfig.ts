@@ -46,16 +46,16 @@ export const programsRegistry: Record<string, ProgramConfig> = {
         title: 'Print Provider Network',
         description: 'Choose providers based on price, production speed, quality ratings, and proximity to your buyers.',
         problem: 'Single-factory fulfillment breaks when one machine fails or holiday backlogs occur.',
-        benefit: 'Seamless auto-routing switches orders to backup facilities instantly.',
+        benefit: 'Order routing options and provider availability vary; review the current fulfillment settings before relying on automatic routing.',
         outcome: 'Faster shipping times and lower domestic carrier rates worldwide.',
         icon: 'Globe'
       },
       {
-        title: 'Automated 1-Click Sync to Etsy & Shopify',
+        title: 'Store integrations for Etsy and Shopify',
         description: 'Publish designs straight to your store with auto-generated mockups, descriptions, and synchronized tracking numbers.',
         problem: 'Manually uploading orders and copy-pasting customer tracking is time-consuming.',
         benefit: 'Fully automated API pipeline handles order receipt and fulfillment dispatch.',
-        outcome: 'Hands-off fulfillment so you can focus 100% on design and marketing.',
+        outcome: 'Order syncing can reduce manual work, but sellers remain responsible for listings, customer service, and store operations.',
         icon: 'Zap'
       }
     ],
@@ -127,7 +127,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       {
         title: 'Order Auto-Routing',
         description: 'Automatically redirect orders to backup facilities if a color/size goes out of stock.',
-        highlight: 'Zero Downtime',
+        highlight: 'Routing Options',
         icon: 'RefreshCw'
       },
       {
@@ -258,7 +258,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       },
       {
         title: 'Reduced reliance on marketplace discovery',
-        description: 'You control 100% of your store layout, checkout flow, custom domain branding, and visual identity.',
+        description: 'Customize your storefront and domain within Shopify’s current platform features, policies, and plan limits.',
         problem: 'Marketplace policy changes or search algorithm shifts can cut your traffic overnight.',
         benefit: 'More control over storefront presentation and sales experience; the platform still has policies and service dependencies.',
         outcome: 'Add an independent storefront to a broader business and traffic strategy.',
@@ -369,12 +369,12 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       {
         title: 'Creator Merch Storefront for YouTube / TikTok',
         scenario: 'A creator evaluates a dedicated merchandise storefront on a custom domain.',
-        outcome: 'Integrates YouTube Shopping shelf directly with Shopify and Printify for instant viewer purchases.',
+        outcome: 'Check current channel eligibility and integration requirements before connecting social commerce channels.',
         icon: 'Video'
       },
       {
         title: 'Running Targeted Paid Ad Campaigns (Meta & TikTok)',
-        scenario: 'Testing direct Facebook and TikTok video ads to dedicated high-converting product landing pages.',
+        scenario: 'Testing paid social traffic with a focused product landing page and tracking costs alongside resulting orders.',
         outcome: 'Track acquisition costs and completed orders before increasing paid campaign spend.',
         icon: 'TrendingUp'
       }
@@ -384,13 +384,13 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       whoShouldUse: [
         'Established Etsy sellers wanting to build an independent brand and own customer emails',
         'Creators and businesses running paid advertising or driving external social traffic',
-        'Entrepreneurs seeking a professional custom domain storefront with 1-click Shop Pay'
+        'Entrepreneurs comparing hosted storefront and checkout options'
       ],
       whoMayNotNeed: [
         'Total beginners with zero audience and zero ad budget who are better off validating designs on Etsy first',
         'Content bloggers who only sell digital PDF downloads and need a simple digital checkout'
       ],
-      workflowFit: 'Shopify acts as your sovereign flagship store. It integrates directly with Printify for automated backend manufacturing while giving you 100% control over frontend marketing and customer data.'
+      workflowFit: 'Shopify can serve as an independent storefront and connect with eligible sales and fulfillment tools. Platform policies, data access, and integration features apply.'
     },
     relatedPrograms: ['printify'],
     crossSellExplanation: 'Shopify (storefront) + Printify (fulfillment) + Canva (branding & banners) + Placeit (lifestyle mockups).',
@@ -421,8 +421,8 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     },
     finalCta: {
       title: 'Ready to Build Your Independent Ecommerce Brand?',
-      description: 'Start your Shopify trial, connect Printify, and launch your direct-to-consumer store today.',
-      buttonText: 'Start Your Free Shopify Trial'
+      description: 'Review Shopify’s current plans and terms, then connect eligible sales and fulfillment tools if they suit your workflow.',
+      buttonText: 'Explore Shopify Plans'
     }
   },
   leadpages: {
@@ -441,7 +441,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     pricingSummary: 'Check Leadpages’ current plans, trial availability, usage limits, and regional pricing directly with the provider.',
     headline: 'Create Landing Pages and Capture Consented Signups',
     heroSubhead: 'Turn website visitors into email subscribers and paying customers with optimized conversion templates and integrated payment checkouts.',
-    primaryCtaText: 'Start Free Leadpages Trial',
+    primaryCtaText: 'Explore Leadpages',
     secondaryCtaText: 'Read Website Stack Guide',
     secondaryCtaPath: '/website-tools/essential-stack',
     benefits: [
@@ -454,10 +454,10 @@ export const programsRegistry: Record<string, ProgramConfig> = {
         icon: 'TrendingUp'
       },
       {
-        title: 'Instant Digital File Fulfillment',
-        description: 'Automatically email lead magnets (PDFs, spreadsheets, cheat sheets) immediately upon form submission.',
+        title: 'Lead Magnet Delivery Options',
+        description: 'Review current plan features and delivery settings to determine whether lead magnets can be delivered after a form submission.',
         problem: 'Setting up external email automation sequences for simple PDF downloads can be complex.',
-        benefit: 'Native built-in asset delivery engine sends download links instantly.',
+        benefit: 'Available delivery features depend on the current plan and configuration; verify delivery behavior before publishing a lead magnet.',
         outcome: 'Immediate value delivery that builds subscriber trust.',
         icon: 'Zap'
       }
@@ -471,7 +471,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       },
       {
         title: 'Affiliate Marketers',
-        description: 'Publishers building bridge pages and dedicated resource libraries.',
+        description: 'Publishers comparing landing pages and resource libraries for their audience.',
         tag: 'Affiliates',
         icon: 'Layers'
       }
@@ -480,7 +480,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       {
         step: 1,
         title: 'Choose a Conversion-Optimized Template',
-        description: 'Select from tested lead capture, webinar, or sales page layouts.',
+        description: 'Review available lead capture, webinar, or sales page layouts and choose one to evaluate with your audience.',
         detail: 'Review available template examples, then measure signup performance with your own audience.'
       },
       {
@@ -493,14 +493,14 @@ export const programsRegistry: Record<string, ProgramConfig> = {
         step: 3,
         title: 'Publish on Custom Domain & Drive Traffic',
         description: 'Publish live in 1 click on your custom domain or WordPress plugin.',
-        detail: 'Run A/B split tests on headlines and button text automatically.'
+        detail: 'If your plan supports testing, compare headline and button variants with enough relevant traffic to interpret results.'
       }
     ],
     features: [
       {
-        title: 'Unlimited Lead Capture & Traffic',
+        title: 'Lead Capture and Traffic Options',
         description: 'No penalties or overage fees when your landing page experiences traffic spikes.',
-        highlight: 'No Traffic Caps',
+        highlight: 'Check Plan Limits',
         icon: 'Globe'
       },
       {
@@ -522,7 +522,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       whyRecommended: 'Leadpages may suit publishers who want hosted landing-page and lead-magnet tools. Compare current plan features, usage limits, delivery options, and costs with your existing setup.',
       whoShouldUse: [
         'Creators building dedicated lead generation funnels',
-        'Affiliate publishers seeking high-converting bridge pages'
+        'Affiliate publishers evaluating landing-page tools for relevant audiences'
       ],
       whoMayNotNeed: [
         'Full physical product stores already utilizing Shopify or WooCommerce'
@@ -540,13 +540,13 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     seo: {
       title: 'Leadpages Review & Landing Page Guide | Bennie Tay',
       metaDescription: 'Complete review of Leadpages for creators and digital publishers. Explore lead capture templates, digital asset delivery, and pricing.',
-      h1: 'High-Converting Landing Pages and Lead Capture',
+      h1: 'Landing Pages and Lead Capture',
       keywords: ['Leadpages review', 'Leadpages landing page', 'lead capture tool']
     },
     finalCta: {
       title: 'Ready to Accelerate Your Lead Generation?',
-      description: 'Start your free 14-day Leadpages trial and build your first conversion funnel today.',
-      buttonText: 'Start Free Leadpages Trial'
+      description: 'Review Leadpages’ current plans, trial availability, and terms before deciding whether to try the platform.',
+      buttonText: 'Explore Leadpages'
     }
   },
   printful: {
@@ -698,11 +698,11 @@ export const programsRegistry: Record<string, ProgramConfig> = {
         description: 'Recommended by WordPress.org since 2005 for reliability, security, and native compatibility.',
         problem: 'Unoptimized web hosts suffer from slow database queries and frequent PHP configuration errors.',
         benefit: 'Pre-configured Apache and MySQL environments optimized for WordPress speed.',
-        outcome: 'Zero configuration setup to launch your site in under 15 minutes.',
+        outcome: 'Compare setup steps, support options, and the time required for your own website before choosing a host.',
         icon: 'ShieldCheck'
       },
       {
-        title: 'Free Domain Name & SSL Included',
+        title: 'Domain and SSL Plan Details',
         description: 'Includes 1 year of free custom domain registration and automated Let’s Encrypt SSL certificates.',
         problem: 'Buying domains, hosting, and SSL certificates separately creates friction for beginners.',
         benefit: 'All essential infrastructure bundled in one simple onboarding package.',
@@ -727,13 +727,13 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     workflowSteps: [
       {
         step: 1,
-        title: 'Choose a Hosting Plan & Register Free Domain',
+        title: 'Choose a Hosting Plan and Review Domain Terms',
         description: 'Select the Basic or Plus plan and claim your complimentary domain name.',
         detail: 'Tip: Choose a clean .com domain aligned with your publishing niche.'
       },
       {
         step: 2,
-        title: '1-Click WordPress Installation',
+        title: 'WordPress Setup Options',
         description: 'The automated setup wizard configures your database and admin credentials.',
         detail: 'Log into your WordPress dashboard with 1 click from the Bluehost control panel.'
       },
@@ -746,14 +746,14 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     ],
     features: [
       {
-        title: '24/7 Expert Support',
+        title: 'Customer Support Options',
         description: 'Live chat and phone support available round-the-clock for technical assistance.',
-        highlight: '24/7 Support',
+        highlight: 'Check Support Terms',
         icon: 'Users'
       },
       {
         title: 'Automated WordPress Updates',
-        description: 'Keeps your WordPress core and security patches updated automatically.',
+        description: 'Review which updates are managed by your selected plan and what maintenance remains your responsibility.',
         highlight: 'Auto-Updates',
         icon: 'RefreshCw'
       }
@@ -767,7 +767,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       }
     ],
     recommendation: {
-      whyRecommended: 'Bluehost provides the most affordable, beginner-friendly entry point for creators wanting to launch a self-hosted WordPress site with an included free domain.',
+      whyRecommended: 'Bluehost is one hosting option to compare. Review current introductory and renewal prices, included services, performance limits, and support terms for your site.',
       whoShouldUse: [
         'Beginner bloggers launching their first WordPress website',
         'Affiliate creators seeking an affordable, low-cost hosting foundation'
@@ -806,7 +806,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     categorySlug: 'website-tools',
     tagline: 'Domain registration and DNS management options.',
     description: 'Namecheap provides domain registration and DNS management. Compare current registration and renewal pricing, privacy eligibility, and service terms before choosing a domain.',
-    bestFor: 'Entrepreneurs, brand builders, and creators securing custom domains without hidden renewal markups.',
+    bestFor: 'Entrepreneurs, brand builders, and creators comparing domain registration and DNS management options.',
     standardUrl: 'https://www.namecheap.com',
     affiliateUrl: '/go/namecheap',
     isAffiliate: true,
@@ -826,7 +826,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
         icon: 'ShieldCheck'
       },
       {
-        title: 'Transparent Pricing with Zero Hidden Upsells',
+        title: 'Registration and Renewal Pricing',
         description: 'Honest domain renewal rates with no deceptive checkout traps or surprise year-two price jumps.',
         problem: 'Promotional registration prices can differ from renewal rates and optional service costs.',
         benefit: 'Clear renewal pricing and simple DNS records management.',
@@ -852,13 +852,13 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       {
         step: 1,
         title: 'Search Domain Availability',
-        description: 'Use the fast instant domain search tool to check .com, .store, and .co extensions.',
+        description: 'Search for available domain names and review the current terms for each extension.',
         detail: 'Take advantage of Beast Mode to search up to 5,000 keyword combinations at once.'
       },
       {
         step: 2,
         title: 'Add to Cart with Free Privacy',
-        description: 'Checkout with free lifetime WhoisGuard protection automatically enabled.',
+        description: 'Check current privacy eligibility and checkout settings for the domain extension you select.',
         detail: 'Set DNS servers to Cloudflare or point directly to Shopify/Bluehost in 1 click.'
       },
       {
@@ -886,7 +886,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       {
         title: 'Securing a Custom Domain for a Shopify POD Store',
         scenario: 'A seller compares available domain names and renewal terms before connecting a chosen domain to a storefront.',
-        outcome: 'Builds consumer trust and professional brand authority with zero recurring privacy fees.',
+        outcome: 'Review applicable privacy options and renewal charges for the domain you choose.',
         icon: 'TrendingUp'
       }
     ],
@@ -905,13 +905,13 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     relatedArticles: ['website-tools/essential-stack'],
     faqs: [
       {
-        question: 'Is WHOIS privacy really free forever on Namecheap?',
+        question: 'What privacy options are available for my domain?',
         answer: 'Privacy eligibility and terms depend on the domain extension and current provider policies. Check Namecheap’s current terms for the domain you plan to register.'
       }
     ],
     seo: {
       title: 'Namecheap Domain Registrar Review & Setup Guide | Bennie Tay',
-      metaDescription: 'Complete review of Namecheap domain registration: free lifetime WHOIS privacy, DNS management, pricing comparison, and store connection tutorial.',
+      metaDescription: 'Review Namecheap domain registration, DNS management, renewal pricing, privacy eligibility, and domain connection steps.',
       h1: 'Register Custom Domains with Namecheap',
       keywords: ['Namecheap review', 'cheap domain registration', 'Namecheap free WHOIS privacy', 'how to buy a domain']
     },
