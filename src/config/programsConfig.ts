@@ -13,7 +13,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     category: 'Print on Demand',
     categorySlug: 'print-on-demand',
     tagline: 'Create and fulfill print-on-demand products without holding inventory.',
-    description: 'Printify connects creators and ecommerce stores with print providers and a catalogue of customizable products. Provider coverage, products, and routing options vary; compare current availability for the items you plan to sell.'
+    description: 'Printify connects creators and ecommerce stores with print providers and a catalogue of customizable products. Provider coverage, products, and routing options vary; compare current availability for the items you plan to sell.',
     bestFor: 'Beginners and growing sellers wanting competitive base costs, wide product catalogs, and decentralized print provider flexibility.',
     standardUrl: 'https://printify.com',
     affiliateUrl: '/go/printify',
@@ -89,7 +89,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       {
         step: 1,
         title: 'Select a Base Product',
-        description: 'Browse the product catalogue and compare current base costs, shipping rates, and provider details before selecting an item.'
+        description: 'Browse the product catalogue and compare current base costs, shipping rates, and provider details before selecting an item.',
         detail: 'Popular starting items: Extended Desk Mats (31.5" x 15.5"), Gildan 18000 Sweatshirts, or 11oz Ceramic Mugs.'
       },
       {
@@ -269,7 +269,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
         description: 'Eligible shoppers may use Shop Pay for a faster checkout experience. Availability and functionality depend on region and configuration.',
         problem: 'Clunky checkout experiences cause high mobile shopping cart abandonment.',
         benefit: 'Pre-saved payment details for over 100 million Shop Pay users worldwide.',
-        outcome: 'A mobile-friendly checkout can reduce friction, but completion depends on the store, offer, traffic, and checkout setup.'
+        outcome: 'A mobile-friendly checkout can reduce friction, but completion depends on the store, offer, traffic, and checkout setup.',
         icon: 'CreditCard'
       },
       {
@@ -363,7 +363,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       {
         title: 'Scaling an Etsy Desk Mat Brand to an Independent Store',
         scenario: 'An Etsy seller compares the costs and workflow of adding an independent Shopify storefront to an existing marketplace business.',
-        outcome: 'Estimate added platform, marketing, and fulfilment costs before deciding whether a second storefront fits the business.'
+        outcome: 'Estimate added platform, marketing, and fulfilment costs before deciding whether a second storefront fits the business.',
         icon: 'Layout'
       },
       {
@@ -375,12 +375,12 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       {
         title: 'Running Targeted Paid Ad Campaigns (Meta & TikTok)',
         scenario: 'Testing direct Facebook and TikTok video ads to dedicated high-converting product landing pages.',
-        outcome: 'Track acquisition costs and completed orders before increasing paid campaign spend.'
+        outcome: 'Track acquisition costs and completed orders before increasing paid campaign spend.',
         icon: 'TrendingUp'
       }
     ],
     recommendation: {
-      whyRecommended: 'Shopify can suit sellers who want an independent storefront, custom domain, and access to an app ecosystem. Compare current plan fees and the work required to attract shoppers before moving beyond a marketplace.'
+      whyRecommended: 'Shopify can suit sellers who want an independent storefront, custom domain, and access to an app ecosystem. Compare current plan fees and the work required to attract shoppers before moving beyond a marketplace.',
       whoShouldUse: [
         'Established Etsy sellers wanting to build an independent brand and own customer emails',
         'Creators and businesses running paid advertising or driving external social traffic',
@@ -433,7 +433,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     category: 'Website Tools',
     categorySlug: 'website-tools',
     tagline: 'High-converting landing pages and lead capture popups for creators.',
-    description: 'Leadpages provides landing-page tools for creators and digital businesses to present offers, collect consented signups, and deliver lead magnets. Results depend on the offer, audience, traffic, and page implementation.'
+    description: 'Leadpages provides landing-page tools for creators and digital businesses to present offers, collect consented signups, and deliver lead magnets. Results depend on the offer, audience, traffic, and page implementation.',
     bestFor: 'Entrepreneurs building list-growth funnels, digital product sales pages, and high-converting lead magnet capture.',
     standardUrl: 'https://www.leadpages.com',
     affiliateUrl: '/go/leadpages',
@@ -447,10 +447,10 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     benefits: [
       {
         title: 'Built-in High-Converting Conversion Engine',
-        description: 'Mobile-responsive templates are available for landing pages and email signup flows. Check the current template catalogue and test the result with your own audience.'
+        description: 'Mobile-responsive templates are available for landing pages and email signup flows. Check the current template catalogue and test the result with your own audience.',
         problem: 'Generic WordPress page builders load slowly and suffer from low conversion rates.',
         benefit: 'Cloud-hosted, fast-loading standalone landing pages with native lead magnet delivery.',
-        outcome: 'Measure consented signup rates with your own traffic and offer before deciding whether the page improves lead capture.'
+        outcome: 'Measure consented signup rates with your own traffic and offer before deciding whether the page improves lead capture.',
         icon: 'TrendingUp'
       },
       {
@@ -513,8 +513,8 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     useCases: [
       {
         title: 'Delivering POD Launch Worksheets',
-        scenario: 'A publisher considers a focused opt-in page for a relevant PDF resource.'
-        outcome: 'Track visits, consented signups, confirmed deliveries, and unsubscribes to evaluate the funnel.'
+        scenario: 'A publisher considers a focused opt-in page for a relevant PDF resource.',
+        outcome: 'Track visits, consented signups, confirmed deliveries, and unsubscribes to evaluate the funnel.',
         icon: 'Layout'
       }
     ],
@@ -762,7 +762,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       {
         title: 'Building an SEO Affiliate Resource Site',
         scenario: 'Launching a dedicated niche blog reviewing print-on-demand tools and design workflows.',
-        outcome: 'Estimate expected traffic and compare current plan limits, renewal pricing, and performance needs before choosing a hosting plan.'
+        outcome: 'Estimate expected traffic and compare current plan limits, renewal pricing, and performance needs before choosing a hosting plan.',
         icon: 'TrendingUp'
       }
     ],
