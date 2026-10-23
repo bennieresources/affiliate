@@ -1408,13 +1408,13 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                     Dedicated Program Landing Pages
                   </h1>
                   <p className="text-xs sm:text-sm text-slate-400">
-                    High-converting standalone landing pages for our 6 core recommended partner programs.
+                    Landing pages and outbound link configuration for our six core partner programs.
                   </p>
                 </div>
 
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-mono text-emerald-400 bg-emerald-950/80 border border-emerald-800 px-3 py-1.5 rounded-xl font-bold">
-                    6 Active Programs
+                    6 Partner Programs
                   </span>
                 </div>
               </div>
@@ -1438,7 +1438,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                           <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                             hasAffiliate ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-slate-800 text-slate-400'
                           }`}>
-                            {hasAffiliate ? 'Affiliate Active' : 'Standard Link'}
+                            {hasAffiliate ? 'Affiliate URL configured' : 'Standard Link'}
                           </span>
                         </div>
 
