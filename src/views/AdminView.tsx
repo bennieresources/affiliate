@@ -3763,7 +3763,6 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
               </div>
 
               <div className="sm:col-span-2">
-              <div className="sm:col-span-2">
                 <label className="text-xs text-slate-300 font-semibold block mb-1">Full Description</label>
                 <textarea
                   rows={2}
