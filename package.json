@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx local-server.ts",
-    "build": "node scripts/generate-assets.js && vite build && node scripts/prerender.js && esbuild local-server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
+    "build": "npm run test:release && node scripts/generate-assets.js && vite build && node scripts/prerender.js && esbuild local-server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
