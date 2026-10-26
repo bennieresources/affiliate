@@ -37,7 +37,7 @@ function stripeConfigurationReady(): boolean {
   const webhookSecret = String(process.env.STRIPE_WEBHOOK_SECRET || '').trim();
   const webhookConfigured = /^whsec_[A-Za-z0-9_-]{8,}$/.test(webhookSecret);
   const modeAllowed = mode === 'test' ||
-    (mode === 'live' && process.env.STRIPE_LIVE_PAYMENTS_ENABLED === 'true');
+    (mode === 'live' && process.env.STRIPE_LIVE_PAYMENTS_ENABLED === 'true' && process.env.STRIPE_WEBHOOK_VERIFIED === 'true');
   return webhookConfigured && modeAllowed;
 }
 
