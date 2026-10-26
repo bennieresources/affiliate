@@ -75,6 +75,7 @@ assert.equal(docs.revenue_orders[paid.id].grossAmountCents, 7900);
 const originalStripeKey = process.env.STRIPE_SECRET_KEY;
 const originalWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 const originalLiveApproval = process.env.STRIPE_LIVE_PAYMENTS_ENABLED;
+const originalVerifiedWebhook = process.env.STRIPE_WEBHOOK_VERIFIED;
 process.env.STRIPE_SECRET_KEY = 'sk_test_' + 'a'.repeat(24);
 process.env.STRIPE_WEBHOOK_SECRET = 'whsec_' + 'c'.repeat(24);
 delete process.env.STRIPE_LIVE_PAYMENTS_ENABLED;
@@ -82,10 +83,13 @@ assert.ok(checkoutReady(fakeDb), 'valid Stripe test configuration should enable 
 process.env.STRIPE_SECRET_KEY = 'sk_live_' + 'b'.repeat(24);
 assert.ok(!checkoutReady(fakeDb), 'live checkout must remain disabled without explicit approval');
 process.env.STRIPE_LIVE_PAYMENTS_ENABLED = 'true';
-assert.ok(checkoutReady(fakeDb), 'live checkout requires the explicit approval toggle');
+assert.ok(!checkoutReady(fakeDb), 'live checkout must stay disabled without independently verified webhook');
+process.env.STRIPE_WEBHOOK_VERIFIED = 'true';
+assert.ok(checkoutReady(fakeDb), 'live checkout requires both explicit approval and verified webhook');
 if (originalStripeKey === undefined) delete process.env.STRIPE_SECRET_KEY; else process.env.STRIPE_SECRET_KEY = originalStripeKey;
 if (originalWebhookSecret === undefined) delete process.env.STRIPE_WEBHOOK_SECRET; else process.env.STRIPE_WEBHOOK_SECRET = originalWebhookSecret;
 if (originalLiveApproval === undefined) delete process.env.STRIPE_LIVE_PAYMENTS_ENABLED; else process.env.STRIPE_LIVE_PAYMENTS_ENABLED = originalLiveApproval;
+if (originalVerifiedWebhook === undefined) delete process.env.STRIPE_WEBHOOK_VERIFIED; else process.env.STRIPE_WEBHOOK_VERIFIED = originalVerifiedWebhook;
 
 // A refund may arrive before checkout success. Its PaymentIntent marker must
 // prevent the later success event from restoring access.
