@@ -222,12 +222,18 @@ async function runTestSuite() {
   const originalEnv = { ...process.env };
   process.env.AFFILIATE_PRINTIFY = 'https://printify.sjv.io/c/4928192/12345/6789'; // Valid env URL
 
+  // A stored affiliate URL or environment variable alone is NOT network approval.
+  const unapproved = await resolveOutboundClick('printify', {}, {}, new MockNeonStore(), mockFieldValue);
+  assert(unapproved.isAffiliate === false && unapproved.clickId === '', 'Unapproved program never receives tracked affiliate click');
+
   // 3a. Valid Neon Postgres Override is Accepted and Used Over Env URL
   const mockDbWithValidOverride = new MockNeonStore({
     admin_settings: {
       public: {
         tools: {
           printify: {
+            // Synthetic test approval; never used in production or partner settings.
+            approvalStatus: "approved", verificationEvidence: "synthetic test-only merchant approval",
             affiliateUrl: 'https://printify.sjv.io/c/8888888/99999/0000' // Different valid affiliate URL
           }
         }
@@ -254,6 +260,8 @@ async function runTestSuite() {
       public: {
         tools: {
           printify: {
+            // Synthetic test approval; never used in production or partner settings.
+            approvalStatus: "approved", verificationEvidence: "synthetic test-only merchant approval",
             affiliateUrl: 'https://printify.com' // Naked homepage (invalid)
           }
         }
@@ -280,6 +288,8 @@ async function runTestSuite() {
       public: {
         tools: {
           printify: {
+            // Synthetic test approval; never used in production or partner settings.
+            approvalStatus: "approved", verificationEvidence: "synthetic test-only merchant approval",
             affiliateUrl: 'https://printify.sjv.io/c/12345/YOUR_AFFILIATE_ID' // Placeholder (invalid)
           }
         }
@@ -330,7 +340,7 @@ async function runTestSuite() {
   // --- SECTION 5: End-to-End Tracking, Idempotent Conversions, and Reversals ---
   console.log('\n[SECTION 5: End-to-End Tracking, Idempotent Conversions, and Reversals]');
 
-  const e2eDb = new MockNeonStore();
+  const e2eDb = new MockNeonStore({ admin_settings: { public: { tools: { printify: { approvalStatus: "approved", verificationEvidence: "synthetic test-only merchant approval" } } } } });
   process.env.AFFILIATE_PRINTIFY = 'https://printify.sjv.io/c/4928192/12345/6789';
 
   // 5a. Lead signup
