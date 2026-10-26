@@ -2881,7 +2881,9 @@ ${organicArticles.map(a => `<url><loc>https://resources.bennietay.com/learn/${es
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath, { index: false }));
+    // Keep slashless canonical landing URLs; Express's default directory redirect
+    // conflicts with prerendered canonical tags and adds needless redirects.
+    app.use(express.static(distPath, { index: false, redirect: false }));
     
     app.get('*', async (req, res) => {
       const normalized = (req.path || '/').replace(/\/+$/, '') || '/';
