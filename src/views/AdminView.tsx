@@ -1,6 +1,7 @@
 import { SequenceEditorModal } from '../components/admin/SequenceEditorModal';
 import { AutomatedAffiliateHub } from '../components/admin/AutomatedAffiliateHub';
 import { OrganicTrafficPanel } from '../components/admin/OrganicTrafficPanel';
+import { IntegrationReadinessPanel } from '../components/admin/IntegrationReadinessPanel';
 import { AffiliateOSControlCenter } from '../components/admin/AffiliateOSControlCenter';
 import { TrafficAutopilotPanel } from '../components/admin/TrafficAutopilotPanel';
 import { auth } from '../services/firebaseAuth';
@@ -1187,11 +1188,11 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
             <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">Live Health</span>
             <div className="space-y-2 text-xs">
               <div className="flex justify-between text-slate-400">
-                <span>Active Partner Tools</span>
+                <span>Affiliate-tagged tools</span>
                 <span className="font-mono text-white font-bold">{(Object.values(tools) as ToolConfig[]).filter(t => t.isAffiliate).length}</span>
               </div>
               <div className="flex justify-between text-slate-400">
-                <span>Total Content Guides</span>
+                <span>CMS guide entries</span>
                 <span className="font-mono text-white font-bold">{guides.length}</span>
               </div>
               <div className="flex justify-between text-slate-400">
@@ -1227,6 +1228,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
               ===================================================================== */}
           {activeTab === 'overview' && (
             <div className="space-y-6">
+              <IntegrationReadinessPanel />
               
               {/* Top Banner */}
               <div className="p-6 sm:p-8 bg-gradient-to-br from-indigo-900/40 via-slate-900 to-slate-900 border border-indigo-500/20 rounded-3xl relative overflow-hidden">

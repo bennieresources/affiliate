@@ -5,7 +5,7 @@ const vercel=JSON.parse(read('vercel.json')), paths=vercel.rewrites.map(x=>x.sou
 for(const path of ['/go/:slug','/r/:slug','/download/:assetId','/unsubscribe','/api/:path*','/learn','/learn/:slug','/sitemap.xml','/feed.xml']) assert.ok(paths.includes(path),'Missing rewrite '+path);
 for(const path of ['/api/scheduler','/api/organic-cron']) assert.ok(vercel.crons.some(x=>x.path===path),'Missing cron '+path);
 const server=read('server.ts');
-for(const route of ['/api/health','/api/revenue/status','/api/revenue/checkout','/api/revenue/stripe-webhook','/api/revenue/receipt','/api/revenue/download','/api/leads','/api/admin/verify','/api/lead-delivery/status','/api/service-applications']) assert.ok(server.includes(route),'Missing endpoint '+route);
+for(const route of ['/api/health','/api/revenue/status','/api/revenue/checkout','/api/revenue/stripe-webhook','/api/revenue/receipt','/api/revenue/download','/api/leads','/api/admin/verify','/api/admin/integration-readiness','/api/lead-delivery/status','/api/service-applications']) assert.ok(server.includes(route),'Missing endpoint '+route);
 assert.match(server,/express\.raw\(\{ type: 'application\/json'/,'Stripe signature must see raw body');
 assert.match(server,/verifyStripeSignature\(/,'Stripe webhook needs signature verification');
 assert.match(server,/marketingConsent === true/,'Nurture must use explicit consent');

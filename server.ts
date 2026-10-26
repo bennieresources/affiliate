@@ -20,7 +20,7 @@ import {
   verifyStripeSignature, processStripeRevenueEvent, TOOLKIT_COMPLETE_FILES,
   TOOLKIT_ARCHIVE_NAME, TOOLKIT_WORKBOOK_NAME, TOOLKIT_DOWNLOAD_FILE_NAMES,
   createToolkitWorkbook, createCompleteToolkitArchive, TOOLKIT_PUBLIC_PREVIEW_CSV,
-  pinterestFeed, generateWeeklyRevenueReport, REVENUE_PRODUCT, getPurchasedProduct
+  pinterestFeed, generateWeeklyRevenueReport, REVENUE_PRODUCT, getPurchasedProduct, getStripeMode
 } from './server/revenueAutopilot.ts';
 import { getLiveSearchConsoleData, generateContentBrief, generatePinterestPins } from './server/trafficEngine.ts';
 import { serverDataStore } from './server/dataStore.ts';
@@ -237,7 +237,7 @@ export async function startServer() {
     CONVERSION_WEBHOOK_SECRET: dbSettings.conversionWebhookSecret || process.env.CONVERSION_WEBHOOK_SECRET,
     EMAIL_WEBHOOK_SECRET: dbSettings.emailWebhookSecret || process.env.EMAIL_WEBHOOK_SECRET,
     SMTP_HOST: dbSettings.smtpHost || 'smtp.hostinger.com',
-    SMTP_USER: dbSettings.smtpUser || 'support@bennietay.com',
+    SMTP_USER: dbSettings.smtpUser || 'hello@bennietay.com',
     PUBLIC_URL: dbSettings.publicUrl || dbSettings.siteUrl || 'https://resources.bennietay.com'
   };
 
@@ -515,9 +515,9 @@ export async function startServer() {
     const secure = settings.smtpSecure !== undefined 
       ? Boolean(settings.smtpSecure) 
       : (port === 465);
-    const user = String(settings.smtpUser || process.env.SMTP_USER || 'support@bennietay.com').trim();
+    const user = String(settings.smtpUser || process.env.SMTP_USER || 'hello@bennietay.com').trim();
     const pass = String(settings.smtpPass || process.env.SMTP_PASS || '').trim();
-    const from = String(settings.smtpFrom || process.env.SMTP_FROM || 'Bennie Tay <support@bennietay.com>').trim();
+    const from = String(settings.smtpFrom || process.env.SMTP_FROM || 'Bennie Tay Resources <hello@bennietay.com>').trim();
     const adminNotifyEmail = (settings.adminNotifyEmail || 'bennietayhanhau@gmail.com').trim();
     const isConfigured = Boolean(host && user && pass);
     const source = settings.smtpPass ? 'admin_settings' : process.env.SMTP_PASS ? 'environment' : 'unconfigured';
@@ -1955,6 +1955,50 @@ export async function startServer() {
   app.get('/api/admin/verify', requireDb, requireAdmin, (_req, res) => {
     res.set('Cache-Control', 'private, no-store');
     res.json({ authorized: true });
+  });
+
+  // Authorized release diagnostics expose status only; never return SMTP, Stripe,
+  // database or cloud credentials to the browser.
+  app.get('/api/admin/integration-readiness', requireDb, requireAdmin, async (_req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    try {
+      const [delivery, programs] = await Promise.all([
+        getLeadDeliveryHealth(db, leadDeliveryDeps),
+        getAffiliateProgramRuntimeStatus(db)
+      ]);
+      return res.json({
+        databaseReady: true,
+        firebaseAuthReady: getApps().length > 0,
+        payment: {
+          mode: getStripeMode(),
+          checkoutConfigured: checkoutReady(db),
+          liveGateEnabled: process.env.STRIPE_LIVE_PAYMENTS_ENABLED === 'true',
+          // Only a real provider-side test can verify completed transactions.
+          providerTransactionsVerified: false
+        },
+        email: {
+          smtpConfigured: delivery.smtpConfigured,
+          queue: delivery.counts
+        },
+        affiliates: {
+          candidates: programs.length,
+          verifiedActive: programs.filter(p => p.isConfigured && p.approvalStatus === 'approved').length
+        },
+        schedulerSecretConfigured: Boolean(String(process.env.CRON_SECRET || '').trim()),
+        searchConsole: {
+          credentialsPresent: Boolean(
+            (process.env.GSC_CLIENT_EMAIL && process.env.GSC_PRIVATE_KEY) ||
+            process.env.FIREBASE_SERVICE_ACCOUNT_KEY
+          ),
+          propertyPermissionVerified: false
+        },
+        checkedAt: new Date().toISOString(),
+        note: 'Configuration checks do not certify Stripe transactions, SMTP inbox delivery, or Search Console property permissions.'
+      });
+    } catch (error) {
+      console.warn('[Integrations] Admin readiness check failed.');
+      return res.status(503).json({ error: 'Unable to verify integration readiness.' });
+    }
   });
 
   app.get('/api/admin-data', requireAdmin, async (req, res) => {
