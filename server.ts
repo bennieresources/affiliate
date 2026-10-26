@@ -1580,6 +1580,9 @@ export async function startServer() {
         !['approved', 'unverified', 'paused', 'rejected'].includes(approvalStatus)) {
       return res.status(400).json({ error: 'Invalid merchant or approval status.' });
     }
+    if (approvalStatus === 'approved' && evidence.length < 8) {
+      return res.status(400).json({ error: 'Record meaningful merchant approval evidence before enabling affiliate tracking.' });
+    }
     try {
       const ref = db.collection('admin_settings').doc('public');
       await db.runTransaction(async (transaction: any) => {

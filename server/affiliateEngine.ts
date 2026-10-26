@@ -249,7 +249,7 @@ export async function getAffiliateProgramRuntimeStatus(db: any): Promise<Affilia
       configSource,
       // Owner-attested approval is separate from the presence of a redirect URL.
       approvalStatus: ['approved', 'paused', 'rejected'].includes(String(override.approvalStatus)) &&
-        (override.approvalStatus !== 'approved' || String(override.verificationEvidence || '').trim())
+        (override.approvalStatus !== 'approved' || String(override.verificationEvidence || '').trim().length >= 8)
         ? override.approvalStatus : 'unverified',
       verificationEvidence: String(override.verificationEvidence || '').slice(0, 300),
       verifiedAt: String(override.verifiedAt || ''),
@@ -322,7 +322,7 @@ export async function resolveOutboundClick(
   // Only owner-attested approval evidence in the tool record enables tracked routing.
   const approvalEvidence = String(storedTool?.verificationEvidence || '').trim();
   const isOwnerApproved = String(storedTool?.approvalStatus || '').toLowerCase() === 'approved' &&
-    approvalEvidence.length > 0;
+    approvalEvidence.length >= 8;
   if (!isOwnerApproved) {
     let officialUrl = '/tools';
     // Built-in official URLs are source-controlled. Custom tools without a
