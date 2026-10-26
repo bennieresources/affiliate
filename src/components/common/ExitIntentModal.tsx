@@ -74,7 +74,7 @@ export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ onNavigate }) 
 
   const magnetId = activeMagnet?.id || 'exit-intent-toolkit';
   const magnetTitle = activeMagnet?.title || 'Affiliate Conversion Toolkit';
-  const magnetDesc = activeMagnet?.tagline || activeMagnet?.description || 'The exact architecture and workflows used to scale profitable affiliate campaigns.';
+  const magnetDesc = activeMagnet?.description || 'Explore practical resources for planning and improving your online business.';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

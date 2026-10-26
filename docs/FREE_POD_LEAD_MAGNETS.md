@@ -24,7 +24,7 @@ The API creates an independent 192-bit random grant for each signup, stores only
 - Confirm an invalid or expired grant returns 403.
 - Confirm the dedicated nurture sequence is selected even when default admin settings are absent.
 - Validate the sample formulas against calculator assumptions and current local supplier/platform fees.
-- Production marketing should not be enabled until Vercel routing, Firestore and SMTP are validated.
+- Production marketing should not be enabled until Vercel routing, Neon Postgres and SMTP are validated.
 
 ## Reporting
 

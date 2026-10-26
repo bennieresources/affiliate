@@ -63,7 +63,6 @@ export function makeDeliveryMessage(input: {
   const name = textSafe(input.name || 'there', 90);
   const title = kit.title;
   const plain = 'Hi ' + name + ',\n\nYour requested free mini-kit is ready:\n' + url +
-    '\n\n' + kit.tagline +
     '\n\nThis is the resource you asked for. Promotional tutorials are sent only if you separately opted in.' +
     '\n\nBennie Tay Resources — ' + origin;
   return {
@@ -159,7 +158,7 @@ export async function processLeadKitDelivery(db: any, jobId: string, deps: LeadD
 
 export async function processLeadKitQueue(db: any, deps: LeadDeliveryDeps, limit = 20) {
   if (!db) throw new Error('Database unavailable');
-  // Single-field query avoids requiring a new composite Firestore index.
+  // Single-field query avoids requiring a new composite database index.
   const snap = await db.collection('lead_delivery_jobs').where('status', '==', 'pending').limit(100).get();
   const nowMs = getNow(deps);
   const due = snap.docs.map((doc: any) => ({ id: doc.id, ...doc.data() }))

@@ -152,7 +152,7 @@ export async function buildStaleOfferFindings(db: any) {
       name: program.name || program.slug,
       severity: 'high',
       status: 'needs_configuration',
-      reason: 'No valid production affiliate destination is configured in Firestore or the runtime environment.',
+      reason: 'No valid production affiliate destination is configured in Neon or the runtime environment.',
     }));
 }
 
@@ -334,7 +334,7 @@ export async function createAutonomousExpansionCandidates(
   if (!isEnabled(mode, 'assist')) return { planned: 0, created: 0 };
   // Autonomous expansion requires independently configured, owner-attested approval.
   const approved = new Set((await getAffiliateProgramRuntimeStatus(db))
-    .filter((item) => item.isConfigured && item.approvalStatus === 'approved' && item.verificationEvidence)
+    .filter((item) => item.isEligible)
     .map((item) => item.slug));
   const winners = merchantEconomics.filter((item) =>
     approved.has(item.program) && item.conversions >= 5 && item.revenue > 0

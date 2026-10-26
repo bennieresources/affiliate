@@ -101,7 +101,7 @@ export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> =
           </div>
         </div>
       </section>
-      <div className="max-w-6xl mx-auto px-5 pt-8"><div className="rounded-xl p-5 bg-indigo-50 border border-indigo-200 flex flex-wrap gap-4 items-center justify-between"><div><p className="font-black text-slate-900">Need a calculator without signing up?</p><p className="text-sm text-slate-700">Our browser calculator and CSV export need no Firestore, email or payment.</p></div><a href="/pod-profit-calculator" className="rounded-lg bg-indigo-700 text-white font-bold text-sm px-5 py-3">Use free live calculator →</a></div></div>
+      <div className="max-w-6xl mx-auto px-5 pt-8"><div className="rounded-xl p-5 bg-indigo-50 border border-indigo-200 flex flex-wrap gap-4 items-center justify-between"><div><p className="font-black text-slate-900">Need a calculator without signing up?</p><p className="text-sm text-slate-700">Our browser calculator and CSV export need no Neon Postgres, email or payment.</p></div><a href="/pod-profit-calculator" className="rounded-lg bg-indigo-700 text-white font-bold text-sm px-5 py-3">Use free live calculator →</a></div></div>
       <section className="max-w-6xl mx-auto px-5 py-14">
         <h2 className="text-3xl font-black text-slate-900">Pick the problem you want to solve</h2>
         <p className="mt-2 text-slate-600 text-sm">These are standalone free downloads. The paid operating kit is optional.</p>
@@ -161,6 +161,14 @@ export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> =
               <p className="text-[11px] text-slate-500 flex gap-2"><LockKeyhole size={13} className="shrink-0"/> No payment and no compulsory promotional subscription.</p>
             </form>}
           </div>
+        </div>
+      </section>
+      <section className="max-w-6xl mx-auto px-5 pb-14" aria-labelledby="free-kits-questions">
+        <h2 id="free-kits-questions" className="text-2xl font-black text-slate-900">Before you download</h2>
+        <div className="grid md:grid-cols-3 gap-4 mt-5">
+          <article className="rounded-2xl bg-white border border-slate-200 p-6"><h3 className="font-bold text-slate-900">Is payment required?</h3><p className="text-sm text-slate-600 mt-3">No. The mini-kits are free and editable. The standalone browser calculator also works without signup.</p></article>
+          <article className="rounded-2xl bg-white border border-slate-200 p-6"><h3 className="font-bold text-slate-900">How does delivery work?</h3><p className="text-sm text-slate-600 mt-3">After the server confirms your access, your ZIP link appears on this page. Delivery email is attempted if mail service is available; save the ZIP directly if you prefer.</p></article>
+          <article className="rounded-2xl bg-white border border-slate-200 p-6"><h3 className="font-bold text-slate-900">Will I receive promotions?</h3><p className="text-sm text-slate-600 mt-3">Only if you select the separate optional consent checkbox. Your free download is not conditioned on marketing permission.</p></article>
         </div>
       </section>
       <section className="bg-slate-900 text-white px-5 py-12">

@@ -6,9 +6,11 @@ import rateLimit from 'express-rate-limit';
 import nodemailer from 'nodemailer';
 import crypto from 'crypto';
 import { initializeApp, getApps, cert } from 'firebase-admin/app';
-import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
+import { FieldValue, NeonStore } from './server/neonStore.ts';
 import { programsRegistry } from './src/config/programsConfig.ts';
+import { MERCHANT_APPROVAL_STATUSES, merchantApprovalState, normalizeApprovalEvidence } from './server/merchantEligibility.ts';
+import { SEARCH_OBSERVATION_MODES } from './server/searchOpportunity.ts';
 import { allGuides, caseStudiesList } from './src/data/guidesData.ts';
 import { getAffiliateProgramRuntimeStatus, invalidateAffiliateSettingsCache, resolveOutboundClick, validateProductionAffiliateUrl, validateProductionSecret } from './server/affiliateEngine.ts';
 import { normalizeNetworkPayload, processConversion } from './server/conversionEngine.ts';
@@ -20,7 +22,7 @@ import {
   verifyStripeSignature, processStripeRevenueEvent, TOOLKIT_COMPLETE_FILES,
   TOOLKIT_ARCHIVE_NAME, TOOLKIT_WORKBOOK_NAME, TOOLKIT_DOWNLOAD_FILE_NAMES,
   createToolkitWorkbook, createCompleteToolkitArchive, TOOLKIT_PUBLIC_PREVIEW_CSV,
-  pinterestFeed, generateWeeklyRevenueReport, REVENUE_PRODUCT, getPurchasedProduct
+  pinterestFeed, generateWeeklyRevenueReport, REVENUE_PRODUCT, getPurchasedProduct, getStripeMode
 } from './server/revenueAutopilot.ts';
 import { getLiveSearchConsoleData, generateContentBrief, generatePinterestPins } from './server/trafficEngine.ts';
 import { serverDataStore } from './server/dataStore.ts';
@@ -32,7 +34,7 @@ import { getTrafficAutopilotOverview, runTrafficAutopilot, updateTrafficAutopilo
 import { getDigitalProduct, DIGITAL_PRODUCTS } from './src/data/digitalProducts.ts';
 import { getMiniProductFiles } from './server/miniProductAssets.ts';
 const isVercelRuntime = process.env.VERCEL === '1';
-let firebaseConfig: any = { projectId: 'gen-lang-client-0562766458', firestoreDatabaseId: 'ai-studio-bennietayresourc-1ea48fd5-b913-4794-99ea-c6cca4c2c512' };
+let firebaseConfig: any = { projectId: 'gen-lang-client-0562766458' };
 try {
   const configPath = path.join(process.cwd(), 'firebase-applet-config.json');
   if (fs.existsSync(configPath)) {
@@ -63,14 +65,9 @@ if (!getApps().length) {
   }
 }
 
-let db: any = null;
-if (getApps().length) {
-  try {
-    db = getFirestore(getApps()[0], firebaseConfig.firestoreDatabaseId);
-  } catch (err) {
-    console.warn('Backend Firestore initialization notice:', err);
-  }
-}
+// Firebase is retained for Google sign-in and token verification only. All
+// application persistence lives in Neon Postgres.
+const db: any = process.env.DATABASE_URL || process.env.POSTGRES_URL ? new NeonStore() : null;
 
 // Hardcode dirname for cjs
 const __dirname = process.cwd();
@@ -209,7 +206,7 @@ export async function startServer() {
     process.env.NODE_ENV = 'development';
   }
 
-  // Startup Settings Check (Firestore Admin Settings)
+  // Startup Settings Check (Neon Admin Settings)
   let dbSettings: Record<string, any> = {};
   let dbTools: Record<string, any> = {};
   if (db) {
@@ -242,7 +239,7 @@ export async function startServer() {
     CONVERSION_WEBHOOK_SECRET: dbSettings.conversionWebhookSecret || process.env.CONVERSION_WEBHOOK_SECRET,
     EMAIL_WEBHOOK_SECRET: dbSettings.emailWebhookSecret || process.env.EMAIL_WEBHOOK_SECRET,
     SMTP_HOST: dbSettings.smtpHost || 'smtp.hostinger.com',
-    SMTP_USER: dbSettings.smtpUser || 'support@bennietay.com',
+    SMTP_USER: dbSettings.smtpUser || 'hello@bennietay.com',
     PUBLIC_URL: dbSettings.publicUrl || dbSettings.siteUrl || 'https://resources.bennietay.com'
   };
 
@@ -318,7 +315,6 @@ export async function startServer() {
           "https://ct.pinterest.com",
           "https://identitytoolkit.googleapis.com",
           "https://securetoken.googleapis.com",
-          "https://firestore.googleapis.com",
           "https://*.firebaseio.com",
           "https://*.googleapis.com",
           "https://accounts.google.com",
@@ -388,8 +384,9 @@ export async function startServer() {
       const partners = await getAffiliateProgramRuntimeStatus(db);
       return res.json({ programs: partners.map(p => ({
         slug: p.slug,
-        active: p.isConfigured && p.approvalStatus !== 'paused' && p.approvalStatus !== 'rejected',
-        approvalVerified: p.approvalStatus === 'approved'
+        active: p.isEligible,
+        approvalVerified: p.approvalStatus === 'approved' && !!p.approvalEvidence,
+        approvalStatus: p.approvalStatus,
       })) });
     } catch { return res.status(503).json({programs:[],error:'Partner status unavailable'}); }
   });
@@ -430,7 +427,7 @@ export async function startServer() {
     const session = await retrieveToolkitPayment(String(sessionId || ''));
     // Check order status before granting access and never reverse a recorded refund.
     const order = await db.collection('revenue_orders').doc(session.id).get();
-    if (order.exists && ['refunded', 'disputed', 'cancelled'].includes(String(order.data()?.status))) {
+    if (order.exists && ['refunded', 'partially_refunded', 'disputed', 'cancelled'].includes(String(order.data()?.status))) {
       throw new Error('Order is no longer eligible for delivery.');
     }
     await recordToolkitOrder(db, session);
@@ -498,7 +495,7 @@ export async function startServer() {
       res.set({ 'Cache-Control': 'public, max-age=0, s-maxage=3600, stale-while-revalidate=3600' });
       return res.type('application/rss+xml').send(pinterestFeed(articles));
     } catch {
-      // Existing approved editorial guides can still be distributed if Firestore is offline.
+      // Existing approved editorial guides can still be distributed if Neon is offline.
       return res.type('application/rss+xml').send(pinterestFeed());
     }
   });
@@ -521,9 +518,9 @@ export async function startServer() {
     const secure = settings.smtpSecure !== undefined 
       ? Boolean(settings.smtpSecure) 
       : (port === 465);
-    const user = String(settings.smtpUser || process.env.SMTP_USER || 'support@bennietay.com').trim();
+    const user = String(settings.smtpUser || process.env.SMTP_USER || 'hello@bennietay.com').trim();
     const pass = String(settings.smtpPass || process.env.SMTP_PASS || '').trim();
-    const from = String(settings.smtpFrom || process.env.SMTP_FROM || 'Bennie Tay <support@bennietay.com>').trim();
+    const from = String(settings.smtpFrom || process.env.SMTP_FROM || 'Bennie Tay Resources <hello@bennietay.com>').trim();
     const adminNotifyEmail = (settings.adminNotifyEmail || 'bennietayhanhau@gmail.com').trim();
     const isConfigured = Boolean(host && user && pass);
     const source = settings.smtpPass ? 'admin_settings' : process.env.SMTP_PASS ? 'environment' : 'unconfigured';
@@ -686,7 +683,7 @@ export async function startServer() {
           return res.status(401).json({ error: 'Unauthorized: Invalid token payload' });
         }
 
-        // Primary Superadmin + Admin list from Firestore settings
+        // Primary Superadmin + Admin list from Neon settings
         const configuredAdminEmails = (process.env.ADMIN_EMAILS || 'bennietayhanhau@gmail.com')
           .split(',')
           .map((email) => email.trim().toLowerCase())
@@ -715,13 +712,28 @@ export async function startServer() {
 
   // --- API Routes ---
   
-  app.get('/api/health', (req, res) => {
-    res.json({
-      status: 'ok',
-      time: new Date().toISOString(),
-      backendReady: !!db,
-      affiliateOSReady: !!db && getApps().length > 0
-    });
+  app.get('/api/health', async (_req, res) => {
+    try {
+      if (!db) throw new Error('Neon database environment is missing.');
+      await db.ping();
+      res.json({
+        status: 'ok',
+        time: new Date().toISOString(),
+        backendReady: true,
+        database: 'neon',
+        firebaseAuthReady: getApps().length > 0,
+        affiliateOSReady: getApps().length > 0
+      });
+    } catch (error: any) {
+      res.status(503).json({
+        status: 'unavailable',
+        time: new Date().toISOString(),
+        backendReady: false,
+        database: 'neon',
+        firebaseAuthReady: getApps().length > 0,
+        error: error?.message || 'Neon database is unavailable.'
+      });
+    }
   });
 
   // IndexNow verifies ownership by reading this exact key file from the site.
@@ -855,7 +867,6 @@ export async function startServer() {
         for (const [key, tool] of Object.entries(rawData.tools as Record<string, any>)) {
           sanitizedTools[key] = {
             name: tool.name || key,
-            tagline: tool.tagline || '',
             category: tool.category || '',
             rating: tool.rating || 4.8,
             reviewsCount: tool.reviewsCount || 0,
@@ -1566,16 +1577,31 @@ export async function startServer() {
   app.patch('/api/affiliate-os/merchants/:slug/approval', requireDb, requireAdmin, async (req: any, res: any) => {
     const slug = String(req.params.slug || '').toLowerCase().trim();
     const approvalStatus = String(req.body?.approvalStatus || '').toLowerCase().trim();
-    const evidence = String(req.body?.verificationEvidence || '').trim().slice(0, 300);
     if (!/^[a-z0-9_-]{2,60}$/.test(slug) ||
-        !['approved', 'unverified', 'paused', 'rejected'].includes(approvalStatus)) {
+        !MERCHANT_APPROVAL_STATUSES.includes(approvalStatus as any) || approvalStatus === 'expired') {
       return res.status(400).json({ error: 'Invalid merchant or approval status.' });
     }
-    if (approvalStatus === 'approved' && evidence.length < 8) {
-      return res.status(400).json({ error: 'Approval requires a non-secret reference to your partner-network acceptance.' });
+    const now = new Date();
+    let approvalEvidence = null;
+    if (approvalStatus === 'approved') {
+      const reverifyAt = String(req.body?.approvalEvidence?.reverifyAt || '');
+      const candidate = {
+        source: req.body?.approvalEvidence?.source,
+        reference: req.body?.approvalEvidence?.reference,
+        url: req.body?.approvalEvidence?.url,
+        verifiedAt: now.toISOString(),
+        reverifyAt,
+        verifiedBy: String(req.user?.email || req.auth?.email || 'admin').toLowerCase(),
+      };
+      approvalEvidence = normalizeApprovalEvidence(candidate);
+      const due = Date.parse(reverifyAt);
+      if (!approvalEvidence || due <= now.getTime() || due > now.getTime() + 366 * 86400000) {
+        return res.status(400).json({ error: 'Approval needs a verification source, a non-sensitive evidence reference (at least 6 characters), and a re-verification date within 12 months.' });
+      }
     }
     try {
       const ref = db.collection('admin_settings').doc('public');
+      const auditRef = db.collection('affiliate_os_audit').doc('merchant_approval_' + crypto.randomUUID());
       await db.runTransaction(async (transaction: any) => {
         const snap = await transaction.get(ref);
         const current = snap.exists ? snap.data() || {} : {};
@@ -1587,13 +1613,18 @@ export async function startServer() {
         tools[slug] = {
           ...(tools[slug] || {}),
           approvalStatus,
-          verificationEvidence: approvalStatus === 'approved' ? evidence : '',
-          verifiedAt: approvalStatus === 'approved' ? new Date().toISOString() : null,
+          ...(approvalStatus === 'approved' ? { approvalEvidence, verifiedAt: approvalEvidence!.verifiedAt } : {}),
         };
         transaction.set(ref, { tools }, { merge: true });
+        transaction.set(auditRef, {
+          type: 'merchant_approval_change', slug, approvalStatus,
+          actor: String(req.user?.email || req.auth?.email || 'admin').toLowerCase(),
+          ...(approvalEvidence ? { evidenceSource: approvalEvidence.source, evidenceReference: approvalEvidence.reference } : {}),
+          createdAt: now.toISOString(),
+        });
       });
       invalidateAffiliateSettingsCache(db);
-      res.json({ success: true, slug, approvalStatus });
+      res.json({ success: true, slug, ...merchantApprovalState({ approvalStatus, approvalEvidence }, now) });
     } catch (error: any) {
       res.status(error?.message === 'Unknown merchant.' ? 404 : 500).json({ error: error?.message || 'Approval update failed' });
     }
@@ -1607,7 +1638,7 @@ export async function startServer() {
       console.error('Affiliate OS overview error:', e);
       res.status(500).json({
         error: e?.message || 'Affiliate OS overview failed',
-        hint: 'The authenticated request reached the server, but the measured Affiliate OS data could not be assembled. Check Firebase Admin credentials, Firestore permissions, and server logs.',
+        hint: 'The authenticated request reached the server, but the measured Affiliate OS data could not be assembled. Check the Neon connection and server logs.',
         route: '/api/affiliate-os/overview'
       });
     }
@@ -1752,7 +1783,7 @@ export async function startServer() {
   app.post(['/api/decision-engine/evaluate', '/api/decision-engine-evaluate'], requireDb, requireAdmin, async (req, res) => {
     try {
       const report = await generateDecisionReport(db);
-      // Save nightly evaluation snapshot to Firestore
+      // Save nightly evaluation snapshot to Neon
       await db.collection('decision_engine_snapshots').add({
         ...report,
         createdAt: FieldValue.serverTimestamp()
@@ -1866,10 +1897,12 @@ export async function startServer() {
         name: program.name,
         category: program.category,
         isConfigured: program.isConfigured,
+        isEligible: program.isEligible,
+        approvalStatus: program.approvalStatus,
+        approvalReason: program.approvalReason,
         configSource: program.configSource,
-        affiliateUrl: program.affiliateUrl,
-        cloakedUrl: `/go/${program.slug}`,
-        status: program.isConfigured ? 'active' : 'unconfigured'
+        cloakedUrl: program.isEligible ? `/go/${program.slug}` : null,
+        status: program.isEligible ? 'active' : program.approvalStatus
       }]));
       res.json({
         success: true,
@@ -1948,6 +1981,50 @@ export async function startServer() {
     res.json({ authorized: true });
   });
 
+  // Authorized release diagnostics expose status only; never return SMTP, Stripe,
+  // database or cloud credentials to the browser.
+  app.get('/api/admin/integration-readiness', requireDb, requireAdmin, async (_req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    try {
+      const [delivery, programs] = await Promise.all([
+        getLeadDeliveryHealth(db, leadDeliveryDeps),
+        getAffiliateProgramRuntimeStatus(db)
+      ]);
+      return res.json({
+        databaseReady: true,
+        firebaseAuthReady: getApps().length > 0,
+        payment: {
+          mode: getStripeMode(),
+          checkoutConfigured: checkoutReady(db),
+          liveGateEnabled: process.env.STRIPE_LIVE_PAYMENTS_ENABLED === 'true',
+          // Only a real provider-side test can verify completed transactions.
+          providerTransactionsVerified: false
+        },
+        email: {
+          smtpConfigured: delivery.smtpConfigured,
+          queue: delivery.counts
+        },
+        affiliates: {
+          candidates: programs.length,
+          verifiedActive: programs.filter(p => p.isConfigured && p.approvalStatus === 'approved').length
+        },
+        schedulerSecretConfigured: Boolean(String(process.env.CRON_SECRET || '').trim()),
+        searchConsole: {
+          credentialsPresent: Boolean(
+            (process.env.GSC_CLIENT_EMAIL && process.env.GSC_PRIVATE_KEY) ||
+            process.env.FIREBASE_SERVICE_ACCOUNT_KEY
+          ),
+          propertyPermissionVerified: false
+        },
+        checkedAt: new Date().toISOString(),
+        note: 'Configuration checks do not certify Stripe transactions, SMTP inbox delivery, or Search Console property permissions.'
+      });
+    } catch (error) {
+      console.warn('[Integrations] Admin readiness check failed.');
+      return res.status(503).json({ error: 'Unable to verify integration readiness.' });
+    }
+  });
+
   app.get('/api/admin-data', requireAdmin, async (req, res) => {
     try {
       const data = await serverDataStore.getFullAdminData(db);
@@ -1989,7 +2066,6 @@ export async function startServer() {
         tools[slug] = {
           ...existing,
           slug, name, category: existing.category || 'creator-tools',
-          tagline: existing.tagline || `Recommended ${name} partner resource`,
           description: existing.description || `Explore ${name} as part of the recommended online business toolkit.`,
           bestFor: existing.bestFor || 'Creators and small businesses building online revenue',
           standardUrl: existing.standardUrl || new URL(url).origin,
@@ -2069,7 +2145,7 @@ export async function startServer() {
         snap.docs.forEach(doc => batch.delete(doc.ref));
         await batch.commit();
       } catch (err) {
-        serverDataStore.warnFirestoreNotice(err, 'clearLeads');
+        serverDataStore.warnDatabaseNotice(err, 'clearLeads');
       }
     }
     res.json({ success: true });
@@ -2082,7 +2158,7 @@ export async function startServer() {
         snap.docs.forEach(doc => batch.delete(doc.ref));
         await batch.commit();
       } catch (err) {
-        serverDataStore.warnFirestoreNotice(err, 'clearClicks');
+        serverDataStore.warnDatabaseNotice(err, 'clearClicks');
       }
     }
     res.json({ success: true });
@@ -2108,7 +2184,7 @@ export async function startServer() {
           snap.docs.forEach(doc => batch.delete(doc.ref));
           await batch.commit();
         } catch (err) {
-          serverDataStore.warnFirestoreNotice(err, 'hardDeleteLead');
+          serverDataStore.warnDatabaseNotice(err, 'hardDeleteLead');
         }
       }
       res.json({ success: true });
@@ -2659,7 +2735,7 @@ export async function startServer() {
           html: `<div style="font-family: sans-serif; padding: 20px; line-height: 1.6; color: #1e293b;">
             <h2 style="color: #4f46e5;">SMTP Verification Successful</h2>
             <p>Your mail delivery system for <strong>resources.bennietay.com</strong> is properly configured and operational.</p>
-            <p><strong>Config Source:</strong> ${smtp.source === 'admin_settings' ? 'Admin Settings (Firestore)' : 'Environment Variables (.env)'}</p>
+            <p><strong>Config Source:</strong> ${smtp.source === 'admin_settings' ? 'Neon Admin Settings' : 'Environment Variables (.env)'}</p>
             <p><strong>SMTP Host:</strong> ${smtp.host}:${smtp.port}</p>
             <p><strong>Sender (From):</strong> ${smtp.from}</p>
             <p style="font-size: 12px; color: #64748b;">Recipient: ${recipient} | Sent at: ${new Date().toISOString()}</p>
@@ -2699,12 +2775,21 @@ export async function startServer() {
     catch (e) { res.status(400).json({error:(e as Error).message}); }
   });
   app.post('/api/organic-settings', requireDb, requireAdmin, async (req,res) => {
-    const {enabled,siteUrl} = req.body || {};
-    if (typeof enabled !== 'boolean' || !['https://resources.bennietay.com/','sc-domain:bennietay.com','sc-domain:resources.bennietay.com'].includes(siteUrl)) {
-      res.status(400).json({error:'Choose a valid property and publishing state.'}); return;
-    }
-    try { await organicSettings(db).set({enabled,siteUrl},{merge:true}); res.json({success:true}); }
-    catch { res.status(503).json({error:'Settings were not saved. Retry.'}); }
+    try {
+      const {enabled,siteUrl} = req.body || {};
+      const current = (await organicSettings(db).get()).data() || {};
+      const observationMode = req.body?.observationMode ?? current.observationMode ?? 'early_stage';
+      const hasMinimum = Object.prototype.hasOwnProperty.call(req.body || {}, 'minimumImpressions');
+      const minimumImpressions = !hasMinimum ? current.minimumImpressions ?? null
+        : req.body.minimumImpressions === '' || req.body.minimumImpressions == null ? null : Number(req.body.minimumImpressions);
+      if (typeof enabled !== 'boolean' || !['https://resources.bennietay.com/','sc-domain:bennietay.com','sc-domain:resources.bennietay.com'].includes(siteUrl) ||
+          !SEARCH_OBSERVATION_MODES.includes(observationMode) ||
+          (minimumImpressions !== null && (!Number.isInteger(minimumImpressions) || minimumImpressions < 1 || minimumImpressions > 100000))) {
+        res.status(400).json({error:'Choose a valid property and publishing state.'}); return;
+      }
+      await organicSettings(db).set({enabled,siteUrl,observationMode,minimumImpressions},{merge:true});
+      res.json({success:true,observationMode,minimumImpressions});
+    } catch { res.status(503).json({error:'Settings were not saved. Retry.'}); }
   });
   const organicRun = async (_req:express.Request,res:express.Response) => {
     try {
@@ -2752,7 +2837,7 @@ export async function startServer() {
   // Sitemap includes only published organic articles, with truthful modification dates.
   app.get(['/sitemap.xml','/api/organic-sitemap'], async (req, res) => {
     try {
-    // Keep core pages discoverable during transient Firestore outages.
+    // Keep core pages discoverable during transient Neon outages.
     const organicArticles = db ? await publishedArticles(db).catch(() => []) : [];
     const staticRoutes = [
       '/', '/learn', '/guides', '/tools', '/programs', '/services', '/toolkit', '/free-pod-resources', '/pod-profit-calculator', '/products',
@@ -2828,7 +2913,9 @@ ${organicArticles.map(a => `<url><loc>https://resources.bennietay.com/learn/${es
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath, { index: false }));
+    // Keep slashless canonical landing URLs; Express's default directory redirect
+    // conflicts with prerendered canonical tags and adds needless redirects.
+    app.use(express.static(distPath, { index: false, redirect: false }));
     
     app.get('*', async (req, res) => {
       const normalized = (req.path || '/').replace(/\/+$/, '') || '/';

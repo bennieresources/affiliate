@@ -4,6 +4,7 @@ import { ExternalLink, Check, Sparkles, Layers, Palette, ShoppingBag, Globe, Cop
 import { ToolConfig } from '../../types';
 import { getEffectiveToolUrl } from '../../config/affiliateConfig';
 import { trackAffiliateClick } from '../../utils/tracking';
+import { usePartnerAvailability } from '../../hooks/usePartnerAvailability';
 
 interface ToolCardProps {
   tool: ToolConfig;
@@ -12,10 +13,11 @@ interface ToolCardProps {
 
 export const ToolCard: React.FC<ToolCardProps> = ({ tool, trackingPlacement = 'tool-card' }) => {
   const [copied, setCopied] = useState(false);
+  const { active: hasVerifiedPartner } = usePartnerAvailability(tool.slug);
   const destinationUrl = getEffectiveToolUrl(tool.slug, trackingPlacement);
 
   const handleClick = () => {
-    trackAffiliateClick(tool.slug, trackingPlacement);
+    trackAffiliateClick(tool.slug, trackingPlacement, undefined, hasVerifiedPartner);
   };
 
   const handleCopyLink = (e: React.MouseEvent) => {
@@ -74,10 +76,7 @@ export const ToolCard: React.FC<ToolCardProps> = ({ tool, trackingPlacement = 't
           </button>
         </div>
 
-        {/* Tagline & Description */}
-        <p className="text-sm font-bold text-slate-900 mb-2 leading-snug">
-          {tool.tagline}
-        </p>
+        {/* Description */}
         <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
           {tool.description}
         </p>
@@ -111,10 +110,10 @@ export const ToolCard: React.FC<ToolCardProps> = ({ tool, trackingPlacement = 't
           whileTap={{ scale: 0.98 }}
           href={destinationUrl}
           target="_blank"
-          rel={tool.isAffiliate ? 'nofollow sponsored noopener noreferrer' : 'noopener noreferrer'}
+          rel={hasVerifiedPartner ? 'sponsored nofollow noopener noreferrer' : 'noopener noreferrer'}
           onClick={handleClick}
           className={`w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-xs sm:text-sm font-bold transition-all ${
-            tool.isAffiliate 
+            hasVerifiedPartner
               ? 'bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white shadow-xs hover:shadow-indigo-500/10' 
               : 'bg-slate-100 hover:bg-slate-200 text-slate-900'
           }`}
@@ -125,7 +124,7 @@ export const ToolCard: React.FC<ToolCardProps> = ({ tool, trackingPlacement = 't
 
         <div className="flex items-center justify-between text-[11px] text-slate-400 px-1 font-medium">
           <span>{tool.pricingSummary.split('.')[0]}</span>
-          {tool.isAffiliate && <span className="text-slate-500 font-semibold">Affiliate link — approval not independently verified</span>}
+          <span className="text-slate-500 font-semibold">{hasVerifiedPartner ? 'Verified affiliate referral' : 'Official direct link unless a partner is verified'}</span>
         </div>
       </div>
     </motion.div>

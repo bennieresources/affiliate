@@ -15,43 +15,43 @@ const pages = [
   // 1. Program Pages
   {
     path: 'printify',
-    title: 'Printify Review, Pricing & Etsy Setup Guide (2026) | Bennie Tay Resources',
-    description: 'A practical, transparent breakdown of Printify: provider network reliability, Etsy integration, product base pricing, realistic profit margins, and honest testing verdict.',
+    title: 'Printify Review & Etsy Setup Guide | Bennie Tay Resources',
+    description: 'Review Printify product options, provider availability, store integrations, and the costs to compare before choosing a print-on-demand workflow.',
     ogImage: 'https://resources.bennietay.com/og-printify.png',
     canonical: 'https://resources.bennietay.com/printify'
   },
   {
     path: 'shopify',
-    title: 'Shopify for Print on Demand: Setup, Pricing & Integration Guide (2026)',
-    description: 'How to build and scale an independent print-on-demand storefront with Shopify, connect Printify automated order routing, and build your direct creator brand.',
+    title: 'Shopify for Print on Demand: Setup & Integration Guide',
+    description: 'Compare storefront setup, plan fees, payment costs, and eligible integrations when evaluating Shopify for a print-on-demand business.',
     ogImage: 'https://resources.bennietay.com/og-shopify.png',
     canonical: 'https://resources.bennietay.com/shopify'
   },
   {
     path: 'leadpages',
-    title: 'Leadpages Review & Conversion System Guide (2026) | Bennie Tay Resources',
-    description: 'In-depth review of Leadpages for creator lead capture, digital resource downloads, conversion rates, pricing tiers, and direct comparison with website builders.',
+    title: 'Leadpages Review & Landing Page Guide | Bennie Tay Resources',
+    description: 'Review Leadpages landing page tools, lead capture options, plan terms, and delivery features for creators and digital publishers.',
     ogImage: 'https://resources.bennietay.com/og-leadpages.png',
     canonical: 'https://resources.bennietay.com/leadpages'
   },
   {
     path: 'printful',
-    title: 'Printful Review: Print Quality, Embroidery & Printify Comparison (2026)',
-    description: 'Detailed analysis of Printful in-house fulfillment, embroidery quality, pricing structure, and when to choose Printful vs Printify for apparel and wall art.',
+    title: 'Printful Review: Fulfillment, Embroidery & Printify Comparison',
+    description: 'Compare Printful product options, customization, fulfillment, and current quotes with alternatives for your print-on-demand workflow.',
     ogImage: 'https://resources.bennietay.com/og-printful.png',
     canonical: 'https://resources.bennietay.com/printful'
   },
   {
     path: 'bluehost',
-    title: 'Bluehost WordPress Hosting Guide & Resource Site Setup (2026)',
-    description: 'How to launch a fast, cost-effective WordPress resource site or creator blog with 1-click installation, SSL certificates, and clean content architecture.',
+    title: 'Bluehost Hosting Guide & WordPress Setup | Bennie Tay Resources',
+    description: 'Review Bluehost hosting plans, WordPress setup options, renewal pricing, resource limits, and support terms before choosing a host.',
     ogImage: 'https://resources.bennietay.com/og-bluehost.png',
     canonical: 'https://resources.bennietay.com/bluehost'
   },
   {
     path: 'namecheap',
-    title: 'Namecheap Domain Registration & DNS Setup Guide (2026)',
-    description: 'Clean domain registration, free lifetime WhoisGuard privacy protection, DNS configuration, and custom email forwarding for independent creator brands.',
+    title: 'Namecheap Domain Registration & DNS Setup Guide',
+    description: 'Review domain registration, DNS management, renewal pricing, and privacy eligibility for the domain extension you plan to use.',
     ogImage: 'https://resources.bennietay.com/og-namecheap.png',
     canonical: 'https://resources.bennietay.com/namecheap'
   },
@@ -59,28 +59,28 @@ const pages = [
   // 2. Main Directory & Hub Pages
   {
     path: 'tools',
-    title: 'Curated Tools & Software Directory | Bennie Tay Resources',
+    title: 'POD & Ecommerce Tools Directory | Bennie Tay',
     description: 'Tested tools, platforms, and services for print on demand, ecommerce, lead generation, and website infrastructure.',
     ogImage: 'https://resources.bennietay.com/og-image.png',
     canonical: 'https://resources.bennietay.com/tools'
   },
   {
     path: 'free-pod-resources',
-    title: 'Free POD Profit Calculator, 7-Day Launch Plan & Pinterest Mini-Kits',
-    description: 'Free Excel POD mini-kits with real formulas: seller profit calculator, seven-day launch plan with 35 checks and twelve Pinterest content ideas. Instant editable ZIP downloads.',
+    title: 'Free POD Starter Kits & Excel Templates | Bennie Tay',
+    description: 'Download free POD Excel mini-kits: a profit calculator, seven-day launch plan and Pinterest planner. Practical worksheets with no required payment.',
     ogImage: 'https://resources.bennietay.com/og-printify.png',
     canonical: 'https://resources.bennietay.com/free-pod-resources'
   },
   {
     path: 'toolkit',
-    title: 'POD Launch & Profit Operating Kit — Editable Templates | Bennie Tay Resources',
-    description: 'Editable POD contribution-margin model, supplier scorecard and 30-day launch planner for sellers. One-time purchase when secure checkout is enabled.',
+    title: 'POD Profit Workbook & Launch Kit | Bennie Tay Resources',
+    description: 'Plan Etsy and Shopify POD pricing, supplier checks, listings, and launch tasks with a 24-tab Excel workbook and four playbooks. $79 once.',
     ogImage: 'https://resources.bennietay.com/og-printify.png',
     canonical: 'https://resources.bennietay.com/toolkit'
   },
   {
     path: 'services',
-    title: 'Done-for-You Website, Funnel & SEO Services | Bennie Tay Resources',
+    title: 'Website, Funnel & SEO Services | Bennie Tay',
     description: 'Fixed-scope website, ecommerce, landing page, and SEO implementation services for creators and small businesses.',
     ogImage: 'https://resources.bennietay.com/og-image.png',
     canonical: 'https://resources.bennietay.com/services'
@@ -103,7 +103,7 @@ const pages = [
   // 3. Key Guides & Case Studies
   {
     path: 'print-on-demand',
-    title: 'Print on Demand: The Complete Beginner’s Guide (2026) | Bennie Tay Resources',
+    title: 'Print on Demand Beginner Guide (2026) | Bennie Tay',
     description: 'Learn how print on demand works, how to choose products, connect Printify with Etsy, calculate realistic profit margins, and avoid beginner pitfalls.',
     ogImage: 'https://resources.bennietay.com/og-printify.png',
     canonical: 'https://resources.bennietay.com/print-on-demand'
@@ -210,7 +210,7 @@ const STATIC_PAGES = {
       ['Enter true selling price and delivery costs','Customer payment is product price plus buyer shipping. Manufacturer production charges and seller-paid delivery are separate inputs. Make sure all amounts use the same currency, verify the supplier quote for the relevant SKU and destination, and never assume that customer shipping revenue equals your actual fulfilment cost.'],
       ['Check current marketplace and payment fees','You can adjust percentage transaction fees, payment processing charges, listing fees and optional Offsite Ads. Marketplace fee bases, renewals, processing rates and tax rules vary by country and eligibility. All initial numbers are hypothetical examples, not certified Etsy or payment-provider rates.'],
       ['Interpret contribution rather than promised earnings','The output estimates order contribution and contribution margin after listed costs. It also estimates how much advertising could be spent before breaking even on the individual order, and the price required to break even under the assumptions. It does not calculate taxes, value-added tax, exchange-rate conversion, subscriptions, staff time or total company profit.'],
-      ['Keep control over your data','Change the inputs directly in the web browser and download a CSV showing your assumptions and results. No email form, Firestore database, subscription or payment account is needed for this calculator. When the data changes, rerun the model and inspect actual customer costs.'],
+      ['Keep control over your data','Change the inputs directly in the web browser and download a CSV showing your assumptions and results. No email form, Neon Postgres database, subscription or payment account is needed for this calculator. When the data changes, rerun the model and inspect actual customer costs.'],
       ['Use the right resource for the next decision','The $29 editable pricing pack offers seven related decision sheets, including price discounts, advertising break-even, product prioritization, supplier geography and a fee-source register. The free interactive calculator remains usable even if the paid checkout has not been configured.']
     ],
     links:[['Open the live calculator','/pod-profit-calculator'],['Compare pricing workbook $29','/products/etsy-pod-pricing'],['Browse digital products','/products'],['Free downloadable mini-kits','/free-pod-resources']]
@@ -282,16 +282,18 @@ const STATIC_PAGES = {
     links: [['Choose a free mini-kit','/free-pod-resources'],['Read the product guide','/print-on-demand'],['Compare with the $79 kit','/toolkit']]
   },
   'toolkit': {
-    heading: 'POD Launch and Profit Operating Kit: 24-sheet editable Excel system',
-    intro: 'The $79 one-time toolkit combines pricing calculators, supplier evaluation, competitor research, listing preparation and a thirty-day operating schedule. It includes a 24-tab Excel workbook, practical guides, Pinterest drafts and evidence-first AI prompts. It is an operating resource, not a guaranteed income system.',
+    heading: 'POD Profit Workbook and Launch Kit: editable Etsy and Shopify planning system',
+    intro: 'The $79 one-time kit combines a 24-tab Excel workbook, editable templates and four playbooks for print-on-demand product research, pricing, listings, traffic planning and day-to-day operations. Use it to document a launch decision with your own supplier quotes and platform fees. It is a practical planning resource, not a course or earnings promise.',
     sections: [
-      ['Know where your selling price goes','Enter production, seller-paid shipping, marketplace fees, payment processing, marketing spend and allowance for refunds. Use the spreadsheet to evaluate margin and discount sensitivity from real costs, not generic claims.'],
-      ['Make an evidence-based supplier choice','Record current prices and availability, production regions, shipping policies, samples, customer problems and alternative providers. This makes it easier to compare operational constraints before committing to a listing.'],
-      ['Plan the first thirty days','Use a structured operating plan and weekly metrics instead of treating product launches as a one-time publish button. Build in research, listing quality assurance, test purchases and traffic measurement.'],
-      ['Try a smaller kit without paying','The free profit starter, launch plan and Pinterest starter are complete downloadable mini-kits. A free sample pricing sheet also previews part of the paid work. Choose the $79 version only when you need the combined resource library.'],
-      ['Understand payment and delivery','Purchasing is only possible if the secure checkout and database verification services are functioning. Upon a verified payment, the paid archive is delivered through receipt-protected download routes.']
+      ['Calculate what may remain after a sale','A selling price is not take-home profit. Enter production, shipping you absorb, marketplace and payment fees, discounts, advertising and a reserve for refunds or replacements. Review the estimated contribution before publishing a listing, then update the model when real quotes or costs change.'],
+      ['Worked example: follow the money','For illustration only, a $35 order minus $14 production, $5 seller-paid shipping, $4 channel costs and a $4 advertising allowance leaves $8 before tax and fixed overhead. These numbers are made up, not typical or forecast. Fees vary by platform, country, payment method and seller settings, so replace them with current values from your own account.'],
+      ['Choose products using evidence','Record the buyer, comparable offers, supplier availability, production locations, delivery estimates, sample quality and source links. A scorecard helps you compare options consistently; it does not measure guaranteed demand. Order and inspect a sample when appropriate, and verify artwork rights, platform policies and fulfilment details before accepting customer orders.'],
+      ['Build a listing and traffic routine','Use the listing checklist for original photos, accurate descriptions, production disclosures and fulfilment expectations. The Pinterest planner and drafts help organize useful product education; they are starting points to edit, not pre-approved or proven ads. Track impressions, visits, add-to-carts and paid orders separately so you can see which step needs attention.'],
+      ['Use the 30-day plan to learn','Break a launch into small research, setup, quality checks, publishing and review tasks. Record actual visits, orders, cancellations, refunds, variable costs and contribution each week. Use that evidence to keep improving, pause an unpromising listing or test one change at a time. The plan cannot create demand by itself.'],
+      ['Who the kit is for—and what it does not do','It is for new and early-stage POD sellers who want a repeatable spreadsheet workflow before spending on inventory or promotion. It opens as an Excel workbook plus individual files and HTML playbooks. It does not connect to Etsy, Shopify, Printify or Printful, refresh their fees, supply market-demand data, run your store, or guarantee sales.'],
+      ['Preview first, then choose','The free profit starter, seven-day launch plan and Pinterest starter are usable mini-kits. Download the sample pricing sheet to inspect the format. Buy the $79 bundle only if combining the broader workbook and playbooks saves you time. After payment is verified, the ZIP and workbook download from the receipt page.']
     ],
-    links: [['Free POD mini-kits','/free-pod-resources'],['Download sample pricing sheet','/api/revenue/sample'],['Explore implementation help','/services']]
+    links: [['Download the free sample pricing sheet','/api/revenue/sample'],['Choose a free POD starter kit','/free-pod-resources'],['Use the free live POD calculator','/pod-profit-calculator'],['View the $79 one-time toolkit','/toolkit']]
   },
   'print-on-demand': {
     heading: 'Print on demand: product selection, fulfilment and realistic pricing',
@@ -335,13 +337,17 @@ function renderStaticLanding(page) {
   };
   const sections=data.sections.map(([h,p])=>'<section><h2>'+escapeHtml(h)+'</h2><p>'+escapeHtml(p)+'</p></section>').join('');
   const links=data.links.map(([text,url])=>'<a href="'+escapeHtml(url)+'">'+escapeHtml(text)+'</a>').join(' ');
-  const picture=page.path===''?'<img src="/images/editorial/field-guide-hero.jpg" alt="Print-on-demand seller comparing product and pricing options" width="760" height="460">':'';
+  const picture=page.path===''?'<img src="/images/editorial/field-guide-hero.jpg" alt="Print-on-demand seller comparing product and pricing options" width="760" height="950" fetchpriority="high">':'';
   return '<div data-static-page="true"><header><a href="/">Bennie Tay Resources</a> · <a href="/free-pod-resources">Free templates</a> · <a href="/toolkit">Operating kit</a> · <a href="/tools">Tools</a></header><main><article><p class="eyebrow">PRACTICAL SELLER RESOURCES</p><h1>'+escapeHtml(data.heading)+'</h1><p class="intro">'+escapeHtml(data.intro)+'</p>'+picture+sections+'<h2>Choose your next step</h2><p class="links">'+links+'</p><p class="disclaimer">Some linked programs have affiliate relationships. Educational material cannot guarantee earnings or sales. Check current provider terms and use actual supplier costs.</p></article></main></div>';
 }
 const staticStyle='<style>[data-static-page]{font:16px/1.7 system-ui,sans-serif;color:#17253c;background:#fafbf9;min-height:100vh}[data-static-page] header{padding:20px max(20px,calc((100vw - 920px)/2));background:#fff;border-bottom:1px solid #e1e6ed}[data-static-page] a{color:#24558d}[data-static-page] main{max-width:920px;margin:auto;padding:40px 22px}[data-static-page] h1{font-size:clamp(32px,5vw,52px);line-height:1.15;margin:12px 0 20px}[data-static-page] h2{font-size:24px;line-height:1.3;margin:30px 0 10px}[data-static-page] img{max-width:100%;height:auto;border-radius:15px;margin:20px 0}[data-static-page] .eyebrow{font-size:12px;font-weight:800;letter-spacing:.14em;color:#36649a}[data-static-page] .intro{font-size:20px}[data-static-page] .links{display:flex;gap:12px;flex-wrap:wrap}[data-static-page] .links a{background:#e8eff8;border-radius:8px;padding:9px 13px;font-weight:700}[data-static-page] .disclaimer{margin-top:30px;border-top:1px solid #dce3ea;padding-top:18px;font-size:13px;color:#657183}</style>';
 
 function injectMetadata(template, page) {
   let html = template;
+
+  if (page.path === '') {
+    html = html.replace('</head>', '  <link rel="preload" as="image" href="/images/editorial/field-guide-hero.jpg" fetchpriority="high">\n</head>');
+  }
 
   // Replace Title
   html = html.replace(/<title>.*?<\/title>/i, `<title>${page.title}</title>`);
@@ -381,7 +387,23 @@ function injectMetadata(template, page) {
   html = html.replace('</head>', `  ${ogTags}\n</head>`);
 
   const canonicalUrl = page.canonical;
-  const schema = {
+  const schema = page.path === 'toolkit' ? {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: 'POD Launch & Profit Operating Kit',
+    description: page.description,
+    image: page.ogImage,
+    brand: { '@type': 'Brand', name: 'Bennie Tay Resources' },
+    category: 'Digital product',
+    offers: {
+      '@type': 'Offer',
+      price: '79.00',
+      priceCurrency: 'USD',
+      availability: 'https://schema.org/InStock',
+      url: canonicalUrl,
+      seller: { '@type': 'Organization', name: 'Bennie Tay Resources' }
+    }
+  } : {
     '@context': 'https://schema.org',
     '@type': page.path.includes('/') ? 'Article' : 'WebPage',
     name: page.title,

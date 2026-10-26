@@ -4,21 +4,18 @@ import { buildToolkitWorkbook } from './toolkitWorkbook.ts';
 export const FREE_POD_KITS = {
   'pod-profit-starter-kit': {
     title: 'Free POD Profit Calculator Starter Kit',
-    tagline: 'Know the costs behind your first listing before choosing a price',
     filename: 'free-pod-profit-starter-kit.zip',
     sequenceId: 'pod-profit-starter-nurture',
     sheets: 3,
   },
   'pod-7-day-launch-plan': {
     title: 'Free 7-Day POD Launch Action Plan',
-    tagline: 'A practical day-by-day road map from buyer research to listing review',
     filename: 'free-pod-7-day-launch-plan.zip',
     sequenceId: 'pod-7-day-launch-nurture',
     sheets: 3,
   },
   'pod-pinterest-traffic-kit': {
     title: 'Free POD Pinterest Traffic Starter Kit',
-    tagline: 'Practical Pin concepts, a 7-day calendar, and a tracking routine',
     filename: 'free-pod-pinterest-traffic-kit.zip',
     sequenceId: 'pod-pinterest-starter-nurture',
     sheets: 3,

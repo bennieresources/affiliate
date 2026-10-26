@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { classifyContentType, defaultFeatureModes, dependencyViolations, scoreOpportunity } from '../server/affiliateOSRegistry.ts';
+import { resolveOutboundClick } from '../server/affiliateEngine.ts';
 
 assert.equal(classifyContentType('Printify vs Printful'), 'comparison');
 assert.equal(classifyContentType('Is Printify worth it'), 'decision');
@@ -20,6 +21,46 @@ assert.ok(score > 70 && score <= 100);
 const modes = { ...defaultFeatureModes, contentQA: 'assist' as const, schemaGeneration: 'active' as const };
 const violations = dependencyViolations('autoPublishing', 'active', modes);
 assert.ok(violations.some((item) => item.includes('contentQA')));
+
+
+
+// Regression: configured destinations do not enable affiliate tracking without
+// an explicit owner approval status and evidence record.
+const makeUnverifiedSettingsDb = (approvalStatus: string, verificationEvidence: string) => ({
+  collection: (_name: string) => ({
+    doc: (_id: string) => ({
+      get: async () => ({
+        exists: true,
+        data: () => ({
+          tools: {
+            leadpages: {
+              approvalStatus,
+              verificationEvidence,
+              affiliateUrl: 'https://click.partner-network.com/redirect?offer=leadpages',
+            },
+          },
+          settings: { affiliateUrls: {} },
+        }),
+      }),
+    }),
+  }),
+});
+
+for (const [approvalStatus, verificationEvidence] of [
+  ['unverified', ''],
+  ['approved', 'legacy free-form text should not verify a partner'],
+] as const) {
+  const result = await resolveOutboundClick(
+    'leadpages',
+    {},
+    {},
+    makeUnverifiedSettingsDb(approvalStatus, verificationEvidence),
+    null,
+  );
+  assert.equal(result.isAffiliate, false);
+  assert.equal(result.clickId, '');
+  assert.equal(result.redirectUrl, 'https://www.leadpages.com/');
+}
 
 console.log('Affiliate OS registry tests passed');
 

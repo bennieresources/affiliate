@@ -12,8 +12,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     name: 'Printify',
     category: 'Print on Demand',
     categorySlug: 'print-on-demand',
-    tagline: 'Create and fulfill print-on-demand products without holding inventory.',
-    description: 'Printify connects creators and ecommerce stores with a global network of 90+ vetted print providers offering 2000+ customizable physical products with automated order routing.',
+    description: 'Printify connects creators and ecommerce stores with print providers and a catalogue of customizable products. Provider coverage, products, and routing options vary; compare current availability for the items you plan to sell.',
     bestFor: 'Beginners and growing sellers wanting competitive base costs, wide product catalogs, and decentralized print provider flexibility.',
     standardUrl: 'https://printify.com',
     affiliateUrl: '/go/printify',
@@ -43,19 +42,19 @@ export const programsRegistry: Record<string, ProgramConfig> = {
         icon: 'Layers'
       },
       {
-        title: 'Decentralized 100+ Global Print Provider Network',
+        title: 'Print Provider Network',
         description: 'Choose providers based on price, production speed, quality ratings, and proximity to your buyers.',
         problem: 'Single-factory fulfillment breaks when one machine fails or holiday backlogs occur.',
-        benefit: 'Seamless auto-routing switches orders to backup facilities instantly.',
+        benefit: 'Order routing options and provider availability vary; review the current fulfillment settings before relying on automatic routing.',
         outcome: 'Faster shipping times and lower domestic carrier rates worldwide.',
         icon: 'Globe'
       },
       {
-        title: 'Automated 1-Click Sync to Etsy & Shopify',
+        title: 'Store integrations for Etsy and Shopify',
         description: 'Publish designs straight to your store with auto-generated mockups, descriptions, and synchronized tracking numbers.',
         problem: 'Manually uploading orders and copy-pasting customer tracking is time-consuming.',
         benefit: 'Fully automated API pipeline handles order receipt and fulfillment dispatch.',
-        outcome: 'Hands-off fulfillment so you can focus 100% on design and marketing.',
+        outcome: 'Order syncing can reduce manual work, but sellers remain responsible for listings, customer service, and store operations.',
         icon: 'Zap'
       }
     ],
@@ -89,7 +88,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       {
         step: 1,
         title: 'Select a Base Product',
-        description: 'Browse the catalog of 1000+ products. Compare base costs, shipping rates, and provider ratings.',
+        description: 'Browse the product catalogue and compare current base costs, shipping rates, and provider details before selecting an item.',
         detail: 'Popular starting items: Extended Desk Mats (31.5" x 15.5"), Gildan 18000 Sweatshirts, or 11oz Ceramic Mugs.'
       },
       {
@@ -127,7 +126,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       {
         title: 'Order Auto-Routing',
         description: 'Automatically redirect orders to backup facilities if a color/size goes out of stock.',
-        highlight: 'Zero Downtime',
+        highlight: 'Routing Options',
         icon: 'RefreshCw'
       },
       {
@@ -141,24 +140,24 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       {
         title: 'Launching an Etsy Custom Desk Mat Collection',
         scenario: 'A creator designs 10 minimalist and gaming workspace desk mats in Canva and lists them on Etsy.',
-        outcome: 'Base cost is ~$14.50, sells for $38.00, generating ~$14.80 clean profit per unit with zero inventory.',
+        outcome: 'Use a current provider quote and include shipping, marketplace fees, taxes, advertising, and a refund allowance in your own contribution calculation.',
         icon: 'Layout'
       },
       {
         title: 'Scaling Seasonal Apparel Drops',
         scenario: 'An Etsy seller publishes holiday graphic sweatshirts without pre-purchasing 500 blank garments.',
-        outcome: 'Fulfills 350 orders smoothly in December via multiple backup print providers without stockouts.',
+        outcome: 'Estimate seasonal demand and confirm provider capacity, production estimates, and stock availability before promoting a product.',
         icon: 'Calendar'
       },
       {
         title: 'International Store Expansion',
         scenario: 'A US brand fulfills UK and EU customer orders via local European print providers.',
-        outcome: 'Cuts international delivery time from 18 days to 3-5 days and eliminates customer customs taxes.',
+        outcome: 'Check current delivery estimates, destination availability, duties, and taxes with the selected provider before publishing international shipping terms.',
         icon: 'Globe'
       }
     ],
     recommendation: {
-      whyRecommended: 'Printify offers the strongest balance of base product pricing, catalog depth, and provider redundancy in the print-on-demand ecosystem. Because you can choose between competing print facilities, you are not locked into one factory’s pricing or stock levels.',
+      whyRecommended: 'Printify provides a multi-provider fulfillment option. Compare the current product range, provider availability, production and shipping estimates, and total cost against your needs before choosing it.',
       whoShouldUse: [
         'Beginners starting print-on-demand with minimal initial budget',
         'Etsy sellers wanting high-margin items like desk mats, home decor, and apparel',
@@ -173,7 +172,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     comparison: {
       competitorName: 'Traditional Single-Warehouse POD (e.g. Printful)',
       ourStrengths: [
-        '15% to 30% lower base prices across common apparel and accessories',
+        'Compare current quotes for the same product, print area, destination, and shipping speed; costs vary by provider and can change.',
         'Redundant print facilities prevent single-point-of-failure stockouts',
         'Wider variety of niche products and home decor options'
       ],
@@ -181,7 +180,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
         'Single-source consistent packaging branding options',
         'In-house embroidery and custom inside garment tags'
       ],
-      summary: 'For maximum profit margins and product flexibility on Etsy, Printify’s decentralized network is typically the most cost-effective choice.'
+      summary: 'The suitable provider depends on the product, destination, required branding, current production and shipping quotes, and the seller’s workflow.'
     },
     relatedPrograms: [],
     crossSellExplanation: 'Combine Printify (fulfillment) with Canva (artwork creation), Placeit (photorealistic lifestyle mockups), Etsy (buyer search traffic), and eRank (keyword research).',
@@ -234,17 +233,16 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     name: 'Shopify',
     category: 'Ecommerce Storefront',
     categorySlug: 'ecommerce',
-    tagline: 'Independent ecommerce storefront for direct-to-consumer brands.',
     description: 'Industry-leading ecommerce infrastructure allowing you to own customer data, build an independent brand, and sell custom products without marketplace fees or restrictions.',
     bestFor: 'Growing print-on-demand sellers and brand builders ready to scale beyond marketplace limits and own their customer relationships.',
     standardUrl: 'https://www.shopify.com',
     affiliateUrl: '/go/shopify',
     isAffiliate: true,
-    pricingSummary: 'Free trial available. Introductory plans start at $1/mo for promotional periods, then standard Basic tier ($39/mo) with full store infrastructure.',
-    badge: 'Leading Independent Ecommerce Platform',
+    pricingSummary: 'Check Shopify’s current plans, regional pricing, payment fees, and promotional terms directly with the provider before subscribing.',
+    badge: 'Independent ecommerce platform',
     headline: 'Build Your Own Ecommerce Store and Start Selling Online',
-    heroSubhead: 'Own your customer list, build repeat-purchase email funnels, and scale a direct-to-consumer print-on-demand brand without marketplace competition or fees.',
-    primaryCtaText: 'Start Your Shopify Free Trial',
+    heroSubhead: 'Build an independent storefront alongside your other sales channels. Plan for platform costs, payment fees, and the work required to attract shoppers.',
+    primaryCtaText: 'Explore Shopify',
     secondaryCtaText: 'Read Website Stack & Infrastructure Guide',
     secondaryCtaPath: '/website-tools/essential-stack',
     benefits: [
@@ -258,7 +256,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       },
       {
         title: 'Reduced reliance on marketplace discovery',
-        description: 'You control 100% of your store layout, checkout flow, custom domain branding, and visual identity.',
+        description: 'Customize your storefront and domain within Shopify’s current platform features, policies, and plan limits.',
         problem: 'Marketplace policy changes or search algorithm shifts can cut your traffic overnight.',
         benefit: 'More control over storefront presentation and sales experience; the platform still has policies and service dependencies.',
         outcome: 'Add an independent storefront to a broader business and traffic strategy.',
@@ -268,8 +266,8 @@ export const programsRegistry: Record<string, ProgramConfig> = {
         title: 'Shop Pay accelerated checkout option',
         description: 'Eligible shoppers may use Shop Pay for a faster checkout experience. Availability and functionality depend on region and configuration.',
         problem: 'Clunky checkout experiences cause high mobile shopping cart abandonment.',
-        benefit: 'Pre-saved payment details for over 100 million Shop Pay users worldwide.',
-        outcome: 'Up to 50% higher mobile checkout completion rates.',
+        benefit: 'Eligible shoppers may use Shop Pay where it is available. Check current regional and checkout requirements.',
+        outcome: 'A mobile-friendly checkout can reduce friction, but completion depends on the store, offer, traffic, and checkout setup.',
         icon: 'CreditCard'
       },
       {
@@ -310,7 +308,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     workflowSteps: [
       {
         step: 1,
-        title: 'Start Your Free Shopify Trial',
+        title: 'Set up a Shopify storefront',
         description: 'Set up your store name, connect your custom domain (e.g. yourbrand.com), and choose a clean theme.',
         detail: 'Free responsive themes like Dawn or Sense provide ultra-fast loading speeds.'
       },
@@ -324,7 +322,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
         step: 3,
         title: 'Publish Products & Configure Shipping',
         description: 'Set up product collections, lifestyle photos from Placeit, and shipping rules.',
-        detail: 'Configure free shipping thresholds (e.g. "Free shipping on orders over $50") to increase average order value.'
+        detail: 'Set shipping charges using current supplier and carrier estimates, and explain shipping terms before checkout.'
       },
       {
         step: 4,
@@ -336,14 +334,14 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     features: [
       {
         title: 'Shop Pay Accelerated Checkout',
-        description: 'Industry-leading 1-click checkout that stores addresses and credit cards securely.',
-        highlight: 'Highest Conversion',
+        description: 'Eligible shoppers may use Shop Pay for an accelerated checkout where available; check current regional, account, and checkout requirements.',
+        highlight: 'Accelerated checkout',
         icon: 'Zap'
       },
       {
         title: 'Rich App Ecosystem',
         description: 'Connect Klaviyo for email flows, Judge.me for photo reviews, and Loox for visual testimonials.',
-        highlight: '8,000+ Apps',
+        highlight: 'App ecosystem',
         icon: 'Grid'
       },
       {
@@ -362,35 +360,35 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     useCases: [
       {
         title: 'Scaling an Etsy Desk Mat Brand to an Independent Store',
-        scenario: 'An Etsy seller with $5,000/mo in sales launches their own Shopify store to avoid marketplace fees.',
-        outcome: 'Builds an 8,000-subscriber email list and increases gross profit margins by 12%.',
+        scenario: 'An Etsy seller compares the costs and workflow of adding an independent Shopify storefront to an existing marketplace business.',
+        outcome: 'Estimate added platform, marketing, and fulfilment costs before deciding whether a second storefront fits the business.',
         icon: 'Layout'
       },
       {
         title: 'Creator Merch Storefront for YouTube / TikTok',
-        scenario: 'A creator with 50k followers launches a dedicated merchandise line on their custom domain.',
-        outcome: 'Integrates YouTube Shopping shelf directly with Shopify and Printify for instant viewer purchases.',
+        scenario: 'A creator evaluates a dedicated merchandise storefront on a custom domain.',
+        outcome: 'Check current channel eligibility and integration requirements before connecting social commerce channels.',
         icon: 'Video'
       },
       {
         title: 'Running Targeted Paid Ad Campaigns (Meta & TikTok)',
-        scenario: 'Testing direct Facebook and TikTok video ads to dedicated high-converting product landing pages.',
-        outcome: 'Scales ad spend profitably with full pixel tracking and retargeting flows.',
+        scenario: 'Testing paid social traffic with a focused product landing page and tracking costs alongside resulting orders.',
+        outcome: 'Track acquisition costs and completed orders before increasing paid campaign spend.',
         icon: 'TrendingUp'
       }
     ],
     recommendation: {
-      whyRecommended: 'Shopify is the gold standard for independent ecommerce. When you are ready to stop being dependent on marketplace algorithms and start building a real brand with repeat customer value, Shopify is unmatched in speed, checkout conversion, and app ecosystem support.',
+      whyRecommended: 'Shopify can suit sellers who want an independent storefront, custom domain, and access to an app ecosystem. Compare current plan fees and the work required to attract shoppers before moving beyond a marketplace.',
       whoShouldUse: [
         'Established Etsy sellers wanting to build an independent brand and own customer emails',
         'Creators and businesses running paid advertising or driving external social traffic',
-        'Entrepreneurs seeking a professional custom domain storefront with 1-click Shop Pay'
+        'Entrepreneurs comparing hosted storefront and checkout options'
       ],
       whoMayNotNeed: [
         'Total beginners with zero audience and zero ad budget who are better off validating designs on Etsy first',
         'Content bloggers who only sell digital PDF downloads and need a simple digital checkout'
       ],
-      workflowFit: 'Shopify acts as your sovereign flagship store. It integrates directly with Printify for automated backend manufacturing while giving you 100% control over frontend marketing and customer data.'
+      workflowFit: 'Shopify can serve as an independent storefront and connect with eligible sales and fulfillment tools. Platform policies, data access, and integration features apply.'
     },
     relatedPrograms: ['printify'],
     crossSellExplanation: 'Shopify (storefront) + Printify (fulfillment) + Canva (branding & banners) + Placeit (lifestyle mockups).',
@@ -421,8 +419,8 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     },
     finalCta: {
       title: 'Ready to Build Your Independent Ecommerce Brand?',
-      description: 'Start your Shopify trial, connect Printify, and launch your direct-to-consumer store today.',
-      buttonText: 'Start Your Free Shopify Trial'
+      description: 'Review Shopify’s current plans and terms, then connect eligible sales and fulfillment tools if they suit your workflow.',
+      buttonText: 'Explore Shopify Plans'
     }
   },
   leadpages: {
@@ -432,33 +430,32 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     name: 'Leadpages',
     category: 'Website Tools',
     categorySlug: 'website-tools',
-    tagline: 'High-converting landing pages and lead capture popups for creators.',
-    description: 'Leadpages enables creators and digital businesses to launch lightning-fast opt-in pages, lead magnet delivery mechanisms, and sales funnels with high conversion rates.',
-    bestFor: 'Entrepreneurs building list-growth funnels, digital product sales pages, and high-converting lead magnet capture.',
+    description: 'Leadpages provides landing-page tools for creators and digital businesses to present offers, collect consented signups, and deliver lead magnets. Results depend on the offer, audience, traffic, and page implementation.',
+    bestFor: 'Entrepreneurs evaluating landing pages and opt-in tools for digital products and lead magnets.',
     standardUrl: 'https://www.leadpages.com',
     affiliateUrl: '/go/leadpages',
     isAffiliate: true,
-    pricingSummary: '14-day free trial available. Standard plan starts around $37/mo for unlimited traffic and leads.',
-    headline: 'Capture More Leads and Build High-Converting Landing Pages',
-    heroSubhead: 'Turn website visitors into email subscribers and paying customers with optimized conversion templates and integrated payment checkouts.',
-    primaryCtaText: 'Start Free Leadpages Trial',
+    pricingSummary: 'Check Leadpages’ current plans, trial availability, usage limits, and regional pricing directly with the provider.',
+    headline: 'Create Landing Pages and Capture Consented Signups',
+    heroSubhead: 'Present an offer, collect consented signups, and review whether current plan features support the checkout or delivery workflow you need.',
+    primaryCtaText: 'Explore Leadpages',
     secondaryCtaText: 'Read Website Stack Guide',
     secondaryCtaPath: '/website-tools/essential-stack',
     benefits: [
       {
-        title: 'Built-in High-Converting Conversion Engine',
-        description: 'Over 250+ mobile-responsive templates engineered specifically for maximum email opt-in rates.',
-        problem: 'Generic WordPress page builders load slowly and suffer from low conversion rates.',
-        benefit: 'Cloud-hosted, fast-loading standalone landing pages with native lead magnet delivery.',
-        outcome: 'Increase lead capture opt-in rates from 2% to 15%+.',
+        title: 'Landing page templates and lead capture',
+        description: 'Mobile-responsive templates are available for landing pages and email signup flows. Check the current template catalogue and test the result with your own audience.',
+        problem: 'Page speed and signup results depend on the implementation, hosting, audience, and offer.',
+        benefit: 'Compare hosted page, form, and delivery features with your current setup and confirm availability on the plan you select.',
+        outcome: 'Measure consented signup rates with your own traffic and offer before deciding whether the page improves lead capture.',
         icon: 'TrendingUp'
       },
       {
-        title: 'Instant Digital File Fulfillment',
-        description: 'Automatically email lead magnets (PDFs, spreadsheets, cheat sheets) immediately upon form submission.',
+        title: 'Lead Magnet Delivery Options',
+        description: 'Review current plan features and delivery settings to determine whether lead magnets can be delivered after a form submission.',
         problem: 'Setting up external email automation sequences for simple PDF downloads can be complex.',
-        benefit: 'Native built-in asset delivery engine sends download links instantly.',
-        outcome: 'Immediate value delivery that builds subscriber trust.',
+        benefit: 'Available delivery features depend on the current plan and configuration; verify delivery behavior before publishing a lead magnet.',
+        outcome: 'Confirm delivery works as expected and explain any follow-up email choices to subscribers.',
         icon: 'Zap'
       }
     ],
@@ -471,7 +468,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       },
       {
         title: 'Affiliate Marketers',
-        description: 'Publishers building bridge pages and dedicated resource libraries.',
+        description: 'Publishers comparing landing pages and resource libraries for their audience.',
         tag: 'Affiliates',
         icon: 'Layers'
       }
@@ -479,33 +476,33 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     workflowSteps: [
       {
         step: 1,
-        title: 'Choose a Conversion-Optimized Template',
-        description: 'Select from tested lead capture, webinar, or sales page layouts.',
-        detail: 'Filter by highest historical conversion rate across industry niches.'
+        title: 'Choose a Landing Page Template',
+        description: 'Review available lead capture, webinar, or sales page layouts and choose one to evaluate with your audience.',
+        detail: 'Review available template examples, then measure signup performance with your own audience.'
       },
       {
         step: 2,
         title: 'Customize Copy & Connect Lead Magnet',
         description: 'Add your headline, upload your PDF asset, and configure form fields.',
-        detail: 'Keep form fields simple (Name & Email) for highest completion.'
+        detail: 'Ask only for information needed to deliver the resource and follow the consent choices shown on the form.'
       },
       {
         step: 3,
         title: 'Publish on Custom Domain & Drive Traffic',
         description: 'Publish live in 1 click on your custom domain or WordPress plugin.',
-        detail: 'Run A/B split tests on headlines and button text automatically.'
+        detail: 'If your plan supports testing, compare headline and button variants with enough relevant traffic to interpret results.'
       }
     ],
     features: [
       {
-        title: 'Unlimited Lead Capture & Traffic',
-        description: 'No penalties or overage fees when your landing page experiences traffic spikes.',
-        highlight: 'No Traffic Caps',
+        title: 'Lead Capture and Traffic Options',
+        description: 'Review plan limits and usage terms that apply to your expected traffic and lead volume.',
+        highlight: 'Check Plan Limits',
         icon: 'Globe'
       },
       {
         title: 'Native A/B Split Testing',
-        description: 'Test headlines, imagery, and lead magnet copy with automatic statistical winner selection.',
+        description: 'Check which testing features are included on your plan, then evaluate variants with enough relevant traffic before drawing conclusions.',
         highlight: 'A/B Engine',
         icon: 'BarChart'
       }
@@ -513,21 +510,21 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     useCases: [
       {
         title: 'Delivering POD Launch Worksheets',
-        scenario: 'Driving Pinterest and SEO traffic to a high-converting PDF opt-in squeeze page.',
-        outcome: 'Generates 500+ qualified leads/mo with a 24% page conversion rate.',
+        scenario: 'A publisher considers a focused opt-in page for a relevant PDF resource.',
+        outcome: 'Track visits, consented signups, confirmed deliveries, and unsubscribes to evaluate the funnel.',
         icon: 'Layout'
       }
     ],
     recommendation: {
-      whyRecommended: 'Leadpages is the fastest route from idea to a high-converting live landing page. Its built-in digital asset delivery and fast load speeds make it ideal for lead generation.',
+      whyRecommended: 'Leadpages may suit publishers who want hosted landing-page and lead-magnet tools. Compare current plan features, usage limits, delivery options, and costs with your existing setup.',
       whoShouldUse: [
-        'Creators building dedicated lead generation funnels',
-        'Affiliate publishers seeking high-converting bridge pages'
+        'Creators comparing tools for consented lead capture and resource delivery',
+        'Affiliate publishers evaluating landing-page tools for relevant audiences'
       ],
       whoMayNotNeed: [
         'Full physical product stores already utilizing Shopify or WooCommerce'
       ],
-      workflowFit: 'Serves as the frontend lead capture engine that captures emails, delivers initial PDF assets, and passes subscriber data to your core email sequence.'
+      workflowFit: 'Can be evaluated for landing-page and lead-magnet workflows; verify integrations, consent handling, and delivery behavior before connecting it to an email platform.'
     },
     relatedPrograms: ['shopify', 'bluehost'],
     relatedArticles: ['website-tools/essential-stack'],
@@ -539,14 +536,14 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     ],
     seo: {
       title: 'Leadpages Review & Landing Page Guide | Bennie Tay',
-      metaDescription: 'Complete review of Leadpages for creators and digital publishers. Explore lead capture templates, digital asset delivery, and pricing.',
-      h1: 'High-Converting Landing Pages and Lead Capture',
+      metaDescription: 'Review Leadpages landing page tools, lead capture options, plan terms, and delivery features for creators and digital publishers.',
+      h1: 'Landing Pages and Lead Capture',
       keywords: ['Leadpages review', 'Leadpages landing page', 'lead capture tool']
     },
     finalCta: {
       title: 'Ready to Accelerate Your Lead Generation?',
-      description: 'Start your free 14-day Leadpages trial and build your first conversion funnel today.',
-      buttonText: 'Start Free Leadpages Trial'
+      description: 'Review Leadpages’ current plans, trial availability, and terms before deciding whether to try the platform.',
+      buttonText: 'Explore Leadpages'
     }
   },
   printful: {
@@ -556,13 +553,12 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     name: 'Printful',
     category: 'Print on Demand',
     categorySlug: 'print-on-demand',
-    tagline: 'Premium print on demand with in-house embroidery and custom branding.',
     description: 'Printful provides all-in-one in-house manufacturing, precision embroidery, custom packaging inserts, and global fulfillment centers.',
     bestFor: 'Brands prioritizing premium garment embroidery, custom inside labels, and unified single-source manufacturing quality.',
     standardUrl: 'https://www.printful.com',
     affiliateUrl: '/go/printful',
     isAffiliate: true,
-    pricingSummary: 'Free account with pay-as-you-go base manufacturing. Optional Printful Growth plans available for high-volume volume discounts.',
+    pricingSummary: 'Check Printful’s current account plans, product costs, customization options, and shipping rates directly with the provider.',
     headline: 'Build a Premium Print-on-Demand Brand with Custom Embroidery',
     heroSubhead: 'Create high-end embroidered hats, hoodies, and lifestyle products with custom inside neck labels and branded packaging inserts.',
     primaryCtaText: 'Start Creating With Printful',
@@ -574,7 +570,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
         description: 'Direct thread digitizing and high-density 3D puff embroidery on hats, beanies, and premium jackets.',
         problem: 'Decentralized printers often struggle with complex multi-color thread digitizing.',
         benefit: 'In-house commercial embroidery facilities ensure exact stitch density and durability.',
-        outcome: 'Command $38-$45 retail prices for premium embroidered headwear.',
+        outcome: 'Set retail prices using current production and shipping quotes, marketplace fees, taxes, and the buyer’s expectations for the product.',
         icon: 'Sparkles'
       },
       {
@@ -638,7 +634,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       {
         title: 'Launching a Branded Hat Line on Shopify',
         scenario: 'Creating vintage washed embroidered dad hats with custom woven labels.',
-        outcome: 'Base cost $16.50, sells for $38.00, generating strong premium brand equity.',
+        outcome: 'Compare a current product quote with your planned retail price and include shipping, selling fees, advertising, and refund costs in the calculation.',
         icon: 'TrendingUp'
       }
     ],
@@ -658,7 +654,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     faqs: [
       {
         question: 'How does Printful compare to Printify on price?',
-        answer: 'Printful generally has slightly higher base product prices because they own and operate their own centralized factories and offer custom inside labels. Printify uses a decentralized network of competing providers, which yields 15-30% lower base costs for standard printed items.'
+        answer: 'Compare current quotes for the same product, print area, shipping destination, and service level. Costs, branding options, and provider availability vary over time.'
       }
     ],
     seo: {
@@ -680,15 +676,14 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     name: 'Bluehost',
     category: 'Website Tools',
     categorySlug: 'website-tools',
-    tagline: 'WordPress-recommended web hosting with 1-click installation and free domain.',
-    description: 'Bluehost powers over 2 million websites worldwide, offering beginner-friendly WordPress hosting, automated backups, and 24/7 technical support.',
+    description: 'Bluehost offers web hosting plans and WordPress setup options. Check current plan features, support terms, backups, and renewal pricing before subscribing.',
     bestFor: 'Beginners launching their first WordPress blog, affiliate resource hub, or portfolio site with minimal setup friction.',
     standardUrl: 'https://www.bluehost.com',
     affiliateUrl: '/go/bluehost',
     isAffiliate: true,
-    pricingSummary: 'Introductory shared hosting plans start at $2.95/mo with a free domain name for the first year and free SSL certificate.',
+    pricingSummary: 'Review Bluehost’s current plan prices, renewal rates, resource limits, domain terms, and SSL details directly with the provider.',
     headline: 'Launch Your WordPress Website with Reliable Web Hosting',
-    heroSubhead: 'Get fast, secure hosting with an official WordPress.org recommendation, free SSL security, and 1-click WordPress installation.',
+    heroSubhead: 'Compare hosting plans, setup steps, renewal prices, security features, and resource limits for the site you plan to run.',
     primaryCtaText: 'Get Started with Bluehost',
     secondaryCtaText: 'Read Website Stack Guide',
     secondaryCtaPath: '/website-tools/essential-stack',
@@ -698,15 +693,15 @@ export const programsRegistry: Record<string, ProgramConfig> = {
         description: 'Recommended by WordPress.org since 2005 for reliability, security, and native compatibility.',
         problem: 'Unoptimized web hosts suffer from slow database queries and frequent PHP configuration errors.',
         benefit: 'Pre-configured Apache and MySQL environments optimized for WordPress speed.',
-        outcome: 'Zero configuration setup to launch your site in under 15 minutes.',
+        outcome: 'Compare setup steps, support options, and the time required for your own website before choosing a host.',
         icon: 'ShieldCheck'
       },
       {
-        title: 'Free Domain Name & SSL Included',
+        title: 'Domain and SSL Plan Details',
         description: 'Includes 1 year of free custom domain registration and automated Let’s Encrypt SSL certificates.',
         problem: 'Buying domains, hosting, and SSL certificates separately creates friction for beginners.',
         benefit: 'All essential infrastructure bundled in one simple onboarding package.',
-        outcome: 'Save $25+ in initial startup domain and SSL fees.',
+        outcome: 'Compare the full first-year and renewal costs with separate domain and SSL options before choosing a bundle.',
         icon: 'Globe'
       }
     ],
@@ -727,13 +722,13 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     workflowSteps: [
       {
         step: 1,
-        title: 'Choose a Hosting Plan & Register Free Domain',
+        title: 'Choose a Hosting Plan and Review Domain Terms',
         description: 'Select the Basic or Plus plan and claim your complimentary domain name.',
         detail: 'Tip: Choose a clean .com domain aligned with your publishing niche.'
       },
       {
         step: 2,
-        title: '1-Click WordPress Installation',
+        title: 'WordPress Setup Options',
         description: 'The automated setup wizard configures your database and admin credentials.',
         detail: 'Log into your WordPress dashboard with 1 click from the Bluehost control panel.'
       },
@@ -746,14 +741,14 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     ],
     features: [
       {
-        title: '24/7 Expert Support',
+        title: 'Customer Support Options',
         description: 'Live chat and phone support available round-the-clock for technical assistance.',
-        highlight: '24/7 Support',
+        highlight: 'Check Support Terms',
         icon: 'Users'
       },
       {
         title: 'Automated WordPress Updates',
-        description: 'Keeps your WordPress core and security patches updated automatically.',
+        description: 'Review which updates are managed by your selected plan and what maintenance remains your responsibility.',
         highlight: 'Auto-Updates',
         icon: 'RefreshCw'
       }
@@ -762,12 +757,12 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       {
         title: 'Building an SEO Affiliate Resource Site',
         scenario: 'Launching a dedicated niche blog reviewing print-on-demand tools and design workflows.',
-        outcome: 'Host up to 50,000 monthly visitors reliably for less than $4/month.',
+        outcome: 'Estimate expected traffic and compare current plan limits, renewal pricing, and performance needs before choosing a hosting plan.',
         icon: 'TrendingUp'
       }
     ],
     recommendation: {
-      whyRecommended: 'Bluehost provides the most affordable, beginner-friendly entry point for creators wanting to launch a self-hosted WordPress site with an included free domain.',
+      whyRecommended: 'Bluehost is one hosting option to compare. Review current introductory and renewal prices, included services, performance limits, and support terms for your site.',
       whoShouldUse: [
         'Beginner bloggers launching their first WordPress website',
         'Affiliate creators seeking an affordable, low-cost hosting foundation'
@@ -793,7 +788,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     },
     finalCta: {
       title: 'Ready to Launch Your Website Today?',
-      description: 'Get started with Bluehost today for just $2.95/month including a free domain name and SSL.',
+      description: 'Review current Bluehost plans, renewal pricing, included features, and resource limits before getting started.',
       buttonText: 'Get Started with Bluehost'
     }
   },
@@ -804,31 +799,30 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     name: 'Namecheap',
     category: 'Website Tools',
     categorySlug: 'website-tools',
-    tagline: 'Affordable domain registration with free lifetime WHOIS privacy protection.',
-    description: 'Namecheap is a leading ICANN-accredited domain registrar providing transparent renewal pricing, free lifetime privacy protection, and secure DNS management.',
-    bestFor: 'Entrepreneurs, brand builders, and creators securing custom domains without hidden renewal markups.',
+    description: 'Namecheap provides domain registration and DNS management. Compare current registration and renewal pricing, privacy eligibility, and service terms before choosing a domain.',
+    bestFor: 'Entrepreneurs, brand builders, and creators comparing domain registration and DNS management options.',
     standardUrl: 'https://www.namecheap.com',
     affiliateUrl: '/go/namecheap',
     isAffiliate: true,
-    pricingSummary: '.com domain registrations starting at $5.98 - $9.98/year with 100% free lifetime WhoisGuard privacy protection.',
-    headline: 'Register Your Custom Domain with Free Lifetime Privacy',
-    heroSubhead: 'Secure your brand name with competitive pricing, fast DNS routing, and permanent free privacy protection that never charges extra fees.',
+    pricingSummary: 'Check current registration and renewal prices, privacy eligibility, and terms for the specific domain extension before purchase.',
+    headline: 'Register a Custom Domain and Review Privacy Options',
+    heroSubhead: 'Compare domain availability, renewal pricing, DNS options, and privacy eligibility before choosing a registrar.',
     primaryCtaText: 'Search Domains on Namecheap',
     secondaryCtaText: 'Read Website Stack Guide',
     secondaryCtaPath: '/website-tools/essential-stack',
     benefits: [
       {
-        title: 'Free Lifetime WHOIS Privacy Protection',
-        description: 'Keep your personal name, home address, phone number, and email completely hidden from public registrar databases forever.',
-        problem: 'Many legacy domain registrars charge $12-$15/year extra just to hide your personal contact details.',
-        benefit: 'Namecheap includes WhoisGuard privacy 100% free for the life of the domain.',
-        outcome: 'Prevent spam phone calls and protect your personal privacy permanently.',
+        title: 'WHOIS privacy options for eligible domains',
+        description: 'Check whether privacy is available for the domain extension you choose and review what information may remain public under applicable policies.',
+        problem: 'Privacy features and charges vary by registrar, domain extension, and current terms.',
+        benefit: 'Review Namecheap’s current privacy eligibility and terms for the specific domain extension.',
+        outcome: 'Understand the privacy protections and disclosure exceptions that apply before registering a domain.',
         icon: 'ShieldCheck'
       },
       {
-        title: 'Transparent Pricing with Zero Hidden Upsells',
+        title: 'Registration and Renewal Pricing',
         description: 'Honest domain renewal rates with no deceptive checkout traps or surprise year-two price jumps.',
-        problem: 'Shady registrars hook buyers with $0.99 promos then quietly charge $29.99 renewals next year.',
+        problem: 'Promotional registration prices can differ from renewal rates and optional service costs.',
         benefit: 'Clear renewal pricing and simple DNS records management.',
         outcome: 'Manage your entire domain portfolio with predictable annual costs.',
         icon: 'CheckCircle2'
@@ -852,13 +846,13 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       {
         step: 1,
         title: 'Search Domain Availability',
-        description: 'Use the fast instant domain search tool to check .com, .store, and .co extensions.',
+        description: 'Search for available domain names and review the current terms for each extension.',
         detail: 'Take advantage of Beast Mode to search up to 5,000 keyword combinations at once.'
       },
       {
         step: 2,
         title: 'Add to Cart with Free Privacy',
-        description: 'Checkout with free lifetime WhoisGuard protection automatically enabled.',
+        description: 'Check current privacy eligibility and checkout settings for the domain extension you select.',
         detail: 'Set DNS servers to Cloudflare or point directly to Shopify/Bluehost in 1 click.'
       },
       {
@@ -885,13 +879,13 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     useCases: [
       {
         title: 'Securing a Custom Domain for a Shopify POD Store',
-        scenario: 'Buying a clean .com brand domain for $9.48 and pointing it to Shopify in 5 minutes.',
-        outcome: 'Builds consumer trust and professional brand authority with zero recurring privacy fees.',
+        scenario: 'A seller compares available domain names and renewal terms before connecting a chosen domain to a storefront.',
+        outcome: 'Review applicable privacy options and renewal charges for the domain you choose.',
         icon: 'TrendingUp'
       }
     ],
     recommendation: {
-      whyRecommended: 'Namecheap is our default recommendation for domain name registration because of their free lifetime privacy protection, clean interface, and transparent pricing structure.',
+      whyRecommended: 'Namecheap is one option to compare for domain registration. Check renewal pricing, privacy eligibility, DNS features, and support terms for the domain you need.',
       whoShouldUse: [
         'Anyone buying custom domain names for stores, blogs, or SaaS products',
         'Creators who want to avoid paying annual domain privacy upcharges'
@@ -905,19 +899,19 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     relatedArticles: ['website-tools/essential-stack'],
     faqs: [
       {
-        question: 'Is WHOIS privacy really free forever on Namecheap?',
-        answer: 'Yes. Unlike registrars that offer privacy free for 1 year and then bill $12+/year thereafter, Namecheap provides WhoisGuard privacy permanently free for all eligible domain extensions.'
+        question: 'What privacy options are available for my domain?',
+        answer: 'Privacy eligibility and terms depend on the domain extension and current provider policies. Check Namecheap’s current terms for the domain you plan to register.'
       }
     ],
     seo: {
       title: 'Namecheap Domain Registrar Review & Setup Guide | Bennie Tay',
-      metaDescription: 'Complete review of Namecheap domain registration: free lifetime WHOIS privacy, DNS management, pricing comparison, and store connection tutorial.',
+      metaDescription: 'Review Namecheap domain registration, DNS management, renewal pricing, privacy eligibility, and domain connection steps.',
       h1: 'Register Custom Domains with Namecheap',
       keywords: ['Namecheap review', 'cheap domain registration', 'Namecheap free WHOIS privacy', 'how to buy a domain']
     },
     finalCta: {
       title: 'Find Your Perfect Brand Domain Today',
-      description: 'Search available domain names on Namecheap and secure your custom brand name with free privacy protection.',
+      description: 'Search domain availability and review current registration, renewal, and privacy terms before choosing a domain.',
       buttonText: 'Search Domains on Namecheap'
     }
   }

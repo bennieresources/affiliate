@@ -3,7 +3,7 @@
 ## What runs automatically
 
 - Vercel checks `/api/organic-cron` daily at 04:00 UTC (around noon Malaysia time; Hobby has a one-hour scheduling window), separately from email automation. `CRON_SECRET` must exist in production. Requests without the bearer secret fail closed.
-- At most one approved, due article publishes per UTC day. Firestore transactions atomically enforce approval, revision, daily cap, publication and distribution-draft creation. Retries cannot create duplicate releases. Missed days catch up one article per day.
+- At most one approved, due article publishes per UTC day. Neon transactions atomically enforce approval, revision, daily cap, publication and distribution-draft creation. Retries cannot create duplicate releases. Missed days catch up one article per day.
 - Public `/learn` pages return complete HTML without requiring JavaScript. The library, related links, RSS and sitemap reflect published content automatically (up to two minutes of cache delay).
 - Search Console checks the last approximately 28 days with a three-day lag. Top query/page opportunities become a deduplicated improvement queue. Missing permissions and empty results never turn into demo traffic. Older opportunity entries retain their last-seen date.
 - Published articles create Pinterest caption drafts with UTM-tagged links. They are not posted automatically and need original images plus account scheduling.
@@ -46,7 +46,7 @@ The site can automate delivery, follow-up and attribution, but it cannot manufac
 
 `npm run lint`, `node --import tsx scripts/test-organic-engine.ts`, `node --import tsx scripts/test-production-fixes.ts`, and `npm run build`.
 
-The organic tests use a deterministic in-memory serialized transaction harness, not a Firestore emulator. Live verification must additionally check authenticated activation, repeated run behavior, public source HTML, draft 404s, protected endpoints, sitemap/RSS and deployment cron configuration. Tests never invoke the email scheduler.
+The organic tests use a deterministic in-memory serialized transaction harness, not a Neon emulator. Live verification must additionally check authenticated activation, repeated run behavior, public source HTML, draft 404s, protected endpoints, sitemap/RSS and deployment cron configuration. Tests never invoke the email scheduler.
 
 ## Limits and next integrations
 

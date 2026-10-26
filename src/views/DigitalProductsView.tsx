@@ -10,9 +10,9 @@ const displayPrice = (cents:number) => '$' + (cents/100).toFixed(0);
 
 const common = [
  {title:'Free Live POD Profit Calculator', price:'FREE', subtitle:'Estimate per-order contribution and export a CSV, with no login or email.', link:'/pod-profit-calculator', tag:'Works without a database'},
- {title:'Free POD Starter Kits', price:'FREE', subtitle:'Editable pricing, launch and Pinterest mini-kits; email delivery needs Firestore.', link:'/free-pod-resources', tag:'Downloadable templates'},
+ {title:'Free POD Starter Kits', price:'FREE', subtitle:'Editable pricing, launch and Pinterest mini-kits; email delivery needs Neon Postgres.', link:'/free-pod-resources', tag:'Downloadable templates'},
  ...DIGITAL_PRODUCTS.map(product=>({
-   title:product.name,price:displayPrice(product.priceCents),subtitle:product.tagline,link:'/products/'+product.slug,tag:product.sheets+' editable sheets'
+   title:product.name,price:displayPrice(product.priceCents),subtitle:product.description,link:'/products/'+product.slug,tag:product.sheets+' editable sheets'
  })),
  {title:'Complete POD Launch & Profit Operating Kit',price:'$79',subtitle:'24-sheet integrated operating workbook, four guides and marketing workflow assets.',link:'/toolkit',tag:'Full operating system'}
 ];
@@ -127,7 +127,6 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
     <div className="grid lg:grid-cols-[1.35fr_.8fr] gap-10 lg:gap-16 mt-7 items-start">
      <div><p className="text-xs tracking-widest uppercase text-sky-300 font-bold">One-time digital product · No subscription</p>
       <h1 className="text-4xl lg:text-5xl font-black mt-4 leading-tight">{product.name}</h1>
-      <p className="text-sky-200 mt-5 text-xl font-semibold">{product.tagline}</p>
       <p className="text-slate-300 mt-5 leading-relaxed">{product.description}</p>
       <ul className="grid sm:grid-cols-2 gap-4 mt-8">{product.bullets.map(item=><li key={item} className="flex gap-2 text-sm text-slate-200"><CheckCircle2 className="text-emerald-300 shrink-0" size={17}/>{item}</li>)}</ul>
      </div>

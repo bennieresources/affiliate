@@ -76,9 +76,27 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
 
   return (
     <div className="bg-slate-50 min-h-[70vh] pb-20">
-      <SeoHead title="POD Launch & Profit Operating Kit — 24-Tab Excel Workbook & 4 Playbooks | Bennie Tay Resources"
-        description="Get a 24-tab Excel workbook, 24 editable POD templates and 4 actionable playbooks for pricing, supplier research, listing SEO, Pinterest and launch operations. $79 USD one-time."
-        canonicalPath="/toolkit" />
+      <SeoHead
+        title="POD Profit Workbook & Launch Kit | Bennie Tay Resources"
+        description="Plan Etsy and Shopify POD pricing, supplier checks, listings, and launch tasks with a 24-tab Excel workbook and four playbooks. $79 once."
+        canonicalPath="/toolkit"
+        schemaJson={{
+          "@context": "https://schema.org",
+          "@type": "Product",
+          name: "POD Launch & Profit Operating Kit",
+          description: "A 24-tab Excel workbook, editable POD templates, and four practical playbooks for pricing, research, listings, traffic planning, and operations.",
+          brand: { "@type": "Brand", name: "Bennie Tay Resources" },
+          category: "Digital product",
+          offers: {
+            "@type": "Offer",
+            price: "79.00",
+            priceCurrency: "USD",
+            availability: "https://schema.org/InStock",
+            url: "https://resources.bennietay.com/toolkit",
+            seller: { "@type": "Organization", name: "Bennie Tay Resources" }
+          }
+        }}
+      />
       <section className="bg-[#101d35] text-white px-5 py-16 sm:py-24">
         <div className="max-w-6xl mx-auto grid lg:grid-cols-[1.4fr_.85fr] gap-12 items-center">
           <div className="space-y-6">
@@ -122,13 +140,13 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
               <div className="space-y-3 mt-6">
                 <button onClick={buy} disabled={busy || !status?.checkoutReady || checking}
                   className="w-full flex justify-center items-center gap-2 py-4 bg-sky-400 hover:bg-sky-300 text-slate-950 rounded-xl font-black disabled:opacity-50 disabled:cursor-not-allowed">
-                  <ShoppingBag size={18}/> {busy ? 'Connecting to checkout…' : checking ? 'Verifying your payment…' : status?.checkoutReady ? 'Get the Operating Kit' : 'Checkout currently offline'} <ArrowRight size={18}/>
+                  <ShoppingBag size={18}/> {busy ? 'Connecting to checkout…' : checking ? 'Verifying your payment…' : status?.checkoutReady ? 'Get the kit for $79 · one-time' : 'Checkout currently offline'} <ArrowRight size={18}/>
                 </button>
                 {!status?.checkoutReady && <p className="text-amber-200 text-xs flex gap-2"><AlertTriangle size={15}/> Secure checkout is unavailable right now. Try a free mini-kit or request implementation support.</p>}
                 {checkout === 'cancelled' && <p className="text-slate-300 text-xs">Payment was cancelled. No charge was completed.</p>}
                 {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
-                <a href="/free-pod-resources?utm_source=paid_toolkit&utm_medium=internal&utm_campaign=free_pod_kits" className="block text-center text-sm text-sky-200 underline underline-offset-4 hover:text-white">Need to try it first? Choose a complete free mini-kit</a>
-                <a href="/api/revenue/sample" className="block text-center text-sm text-sky-200 underline underline-offset-4 hover:text-white">Not sure? Download a free sample pricing sheet first</a>
+                <a href="/api/revenue/sample" className="block text-center text-sm text-sky-200 underline underline-offset-4 hover:text-white">Preview a real sample pricing sheet before you buy</a>
+                <a href="/free-pod-resources?utm_source=paid_toolkit&utm_medium=internal&utm_campaign=free_pod_kits" className="block text-center text-sm text-sky-200 underline underline-offset-4 hover:text-white">Prefer to start free? Choose a complete free mini-kit</a>
                 <a href="/pod-profit-calculator" className="block text-center text-sm text-sky-200 underline underline-offset-4 hover:text-white">Use the free live calculator (no signup)</a>
                 <div className="flex justify-center gap-2 items-center text-xs text-slate-300"><ShieldCheck size={15}/> Stripe-hosted checkout when enabled</div>
               </div>
@@ -150,6 +168,30 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
             </div>
           ))}
         </div>
+        <section className="mt-12 grid lg:grid-cols-2 gap-6" aria-labelledby="pod-workbook-fit">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+            <p className="text-xs font-bold uppercase tracking-widest text-indigo-700">A practical POD pricing example</p>
+            <h3 id="pod-workbook-fit" className="mt-2 text-2xl font-black text-slate-900">See the costs between a sale and your contribution</h3>
+            <p className="mt-3 text-sm leading-relaxed text-slate-700">A storefront's selling price is not the same as money kept. Before publishing a product, list the production charge, any shipping you absorb, marketplace and payment fees, discount allowance, advertising cost, and a reserve for refunds or replacements. The workbook keeps those assumptions visible so you can change one input and see how the decision changes.</p>
+            <div className="mt-4 rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm text-slate-800">
+              <p className="font-bold">Illustrative numbers only</p>
+              <p className="mt-2">$35 sale − $14 production − $5 shipping − $4 channel fees − $4 ad allowance = $8 estimated contribution before tax and fixed overhead.</p>
+            </div>
+            <p className="mt-3 text-xs leading-relaxed text-slate-500">This is a made-up example, not a typical result or forecast. Your provider, marketplace, payment, advertising and tax costs vary. Confirm current fees and quotes for your own product and country before setting a price.</p>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+            <p className="text-xs font-bold uppercase tracking-widest text-indigo-700">Who this is for</p>
+            <h3 className="mt-2 text-2xl font-black text-slate-900">Use it when you want a repeatable launch checklist</h3>
+            <p className="mt-3 text-sm leading-relaxed text-slate-700">This kit is designed for a new or early-stage print-on-demand seller who wants to compare an idea, organize supplier evidence, and plan one listing before spending on samples or promotion. It is a self-guided set of spreadsheets and playbooks, not a course, done-for-you store, market-demand database, or promise of sales.</p>
+            <ul className="mt-4 space-y-2 text-sm text-slate-700">
+              <li>• Enter your own item, shipping, platform and ad costs.</li>
+              <li>• Record the source and date for supplier quotes and fee assumptions.</li>
+              <li>• Check a listing against a documented photo, description and fulfilment checklist.</li>
+              <li>• Use the 30-day plan to assign small tasks and review what actually happened.</li>
+            </ul>
+            <p className="mt-3 text-xs leading-relaxed text-slate-500">You will need a spreadsheet app that opens .xlsx files. The kit does not connect to Etsy, Shopify, Printify or Printful and does not update when their fees change.</p>
+          </div>
+        </section>
         <section className="mt-12 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
           <p className="text-xs font-bold uppercase text-indigo-700">Start free, upgrade deliberately</p>
           <h3 className="text-2xl font-black text-slate-900 mt-2">Compare your free starter with the $79 operating kit</h3>

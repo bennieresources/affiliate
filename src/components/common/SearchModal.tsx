@@ -74,13 +74,12 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, onNav
       if (
         tool.name.toLowerCase().includes(q) ||
         tool.description.toLowerCase().includes(q) ||
-        tool.tagline.toLowerCase().includes(q) ||
         tool.bestFor.toLowerCase().includes(q)
       ) {
         results.push({
           id: tool.slug,
           title: `${tool.name} - Tool Overview`,
-          snippet: tool.tagline,
+          snippet: tool.description,
           slug: `/tools#${tool.slug}`,
           category: tool.category.replace('-', ' '),
           type: 'tool',

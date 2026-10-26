@@ -1,12 +1,13 @@
 import crypto from 'node:crypto';
-import type { Firestore } from 'firebase-admin/firestore';
+import type { NeonQuerySnapshot, NeonStore } from './neonStore.ts';
 import type { OrganicArticle } from '../src/types/organic.ts';
 import { organicSeeds } from './organicSeeds.ts';
 import { getLiveSearchConsoleData } from './trafficEngine.ts';
+import { selectSearchReviewOpportunities } from './searchOpportunity.ts';
 
 export const ORGANIC_ORIGIN = 'https://resources.bennietay.com';
-export const organicSettings = (db: Firestore) => db.collection('organic_config').doc('settings');
-export const articlesRef = (db: Firestore) => db.collection('organic_articles');
+export const organicSettings = (db: NeonStore) => db.collection('organic_config').doc('settings');
+export const articlesRef = (db: NeonStore) => db.collection('organic_articles');
 export const validSlug = (slug: unknown): slug is string => typeof slug === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length <= 100;
 export const escape = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 // Only default to active during first-time installation. Existing operator
@@ -59,7 +60,7 @@ export function validateArticle(a: OrganicArticle) {
   }
 }
 
-export async function installOrganicPack(db: Firestore, now = new Date()) {
+export async function installOrganicPack(db: NeonStore, now = new Date()) {
   return db.runTransaction(async tx => {
     const settings = await tx.get(organicSettings(db));
     const existingSnapshot = await tx.get(articlesRef(db));
@@ -85,7 +86,7 @@ export async function installOrganicPack(db: Firestore, now = new Date()) {
   });
 }
 
-export async function saveOrganicArticle(db: Firestore, input: any) {
+export async function saveOrganicArticle(db: NeonStore, input: any) {
   if (!validSlug(input?.slug)) throw new Error('Invalid article slug.');
   const ref = articlesRef(db).doc(input.slug);
   return db.runTransaction(async tx => {
@@ -109,7 +110,7 @@ export async function saveOrganicArticle(db: Firestore, input: any) {
   });
 }
 
-export async function publishDueArticles(db: Firestore, now = new Date()) {
+export async function publishDueArticles(db: NeonStore, now = new Date()) {
   const day = now.toISOString().slice(0, 10);
   const runRef = db.collection('organic_runs').doc(day);
   // Selection, approval recheck, publishing, distribution draft, and daily cap commit atomically.
@@ -146,21 +147,23 @@ export async function publishDueArticles(db: Firestore, now = new Date()) {
   });
 }
 
-export async function syncOrganicSearch(db: Firestore) {
+export async function syncOrganicSearch(db: NeonStore) {
   const config = (await organicSettings(db).get()).data();
   const report = await getLiveSearchConsoleData(config?.siteUrl);
   const checkedAt = new Date().toISOString();
+  const scored = selectSearchReviewOpportunities(report.opportunities, config);
+  const searchReport = { ...report, checkedAt, observationMode: scored.mode, minimumImpressions: scored.minimumImpressions, opportunities: scored.annotated };
   const batch = db.batch();
-  batch.set(db.collection('organic_config').doc('search'), {...report, checkedAt});
-  for (const o of report.opportunities.filter(o => o.impressions >= 100 && (o.position >= 4 || o.ctr < 3)).slice(0,20)) {
+  batch.set(db.collection('organic_config').doc('search'), searchReport);
+  for (const o of scored.eligible.filter(o => o.position >= 4 || o.ctr < 3).slice(0,20)) {
     const id = crypto.createHash('sha256').update(`${o.query}\n${o.page}`).digest('hex').slice(0,32);
-    batch.set(db.collection('organic_opportunities').doc(id), {...o, id, checkedAt, action:'Review the existing landing page before creating another page for this query.'}, {merge:true});
+    batch.set(db.collection('organic_opportunities').doc(id), {...o, id, checkedAt, action:'Review the existing landing page before creating another page for this query. This observation does not authorize a content rewrite or publish.'}, {merge:true});
   }
   await batch.commit();
-  return report;
+  return searchReport;
 }
 
-export async function runOrganicEngine(db: Firestore) {
+export async function runOrganicEngine(db: NeonStore) {
   // Keep an installed engine current as new, reviewed seed content is deployed.
   // The installer is migration-safe and preserves any editorial changes.
   const pack = await installOrganicPack(db);
@@ -178,18 +181,18 @@ export async function runOrganicEngine(db: Firestore) {
   return {pack, publishing, search, discovery};
 }
 
-export async function organicOverview(db: Firestore) {
+export async function organicOverview(db: NeonStore) {
   const [config, search, articles, runs, opportunities, distribution] = await Promise.all([
     organicSettings(db).get(), db.collection('organic_config').doc('search').get(),
     articlesRef(db).orderBy('publishAt','asc').get(), db.collection('organic_runs').orderBy('at','desc').limit(20).get(),
     db.collection('organic_opportunities').orderBy('checkedAt','desc').limit(20).get(),
     db.collection('organic_distribution').orderBy('createdAt','desc').limit(30).get()
   ]);
-  const data = (snapshot: FirebaseFirestore.QuerySnapshot) => snapshot.docs.map(d => d.data());
+  const data = (snapshot: NeonQuerySnapshot) => snapshot.docs.map(d => d.data());
   return {config:config.data() || {enabled:false}, search:search.data() || null, articles:data(articles), runs:data(runs), opportunities:data(opportunities), distribution:data(distribution)};
 }
 
-export async function publishedArticles(db: Firestore) {
+export async function publishedArticles(db: NeonStore) {
   const snapshot = await articlesRef(db).where('status','==','published').get();
   return snapshot.docs.map(d => d.data() as OrganicArticle).filter(a => a.publishedAt).sort((a,b) => b.publishedAt!.localeCompare(a.publishedAt!));
 }
@@ -228,7 +231,7 @@ const relatedArticles = (article: OrganicArticle, articles: OrganicArticle[]) =>
 };
 const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g,'\\u003c');
 export function renderOrganicPage(articles: OrganicArticle[], article?: OrganicArticle) {
-  const title = article?.title || 'Online business launch playbooks and practical worksheets';
+  const title = article?.title || 'Online Business Playbooks & Free Worksheets';
   const description = article?.description || 'Practical worksheets for demand research, Etsy SEO, fulfilment, storefronts, lead capture, and website infrastructure.';
   const url = `${ORGANIC_ORIGIN}/learn${article ? `/${article.slug}` : ''}`;
   const body = article ? `<p class="eyebrow">LAUNCH PLAYBOOK · BENNIE TAY RESOURCES</p><h1>${escape(title)}</h1><p class="intro">${escape(description)}</p><p class="meta">By Bennie Tay Resources editorial · Published ${escape(article.publishedAt?.slice(0,10))} · Updated ${escape(article.updatedAt.slice(0,10))}</p>
@@ -239,7 +242,7 @@ export function renderOrganicPage(articles: OrganicArticle[], article?: OrganicA
     <h2>Continue your launch plan</h2><ul class="cards">${relatedArticles(article, articles).map(articleLink).join('')}</ul>`
     : `<p class="eyebrow">THE PRACTICAL LAUNCH LIBRARY</p><h1>${escape(title)}</h1><p class="intro">Research demand. Make the numbers work. Choose the right tool for the job. Launch with fewer surprises.</p><p>Original decision worksheets for creators and small businesses building an online business. Use the library to choose a focused next action, then measure what happens.</p><ul class="cards">${articles.map(articleLink).join('')}</ul>${!articles.length ? '<p>The first playbooks are being prepared. Visit our <a href="/tools">recommended tools</a> in the meantime.</p>' : ''}`;
   const schema = article ? {'@context':'https://schema.org','@type':'Article',headline:title,description,datePublished:article.publishedAt,dateModified:article.updatedAt,mainEntityOfPage:url,author:{'@type':'Organization',name:'Bennie Tay Resources',url:ORGANIC_ORIGIN}} : {'@context':'https://schema.org','@type':'CollectionPage',name:title,url,description};
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} | Bennie Tay</title><meta name="description" content="${escape(description)}"><link rel="canonical" href="${escape(url)}"><link rel="alternate" type="application/rss+xml" title="Bennie Tay Playbooks" href="/feed.xml"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${escape(url)}"><meta property="og:type" content="${article ? 'article' : 'website'}"><script type="application/ld+json">${jsonLd(schema)}</script><script type="application/ld+json">${jsonLd({'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Home',item:ORGANIC_ORIGIN},{'@type':'ListItem',position:2,name:'Playbooks',item:ORGANIC_ORIGIN+'/learn'},...(article ? [{'@type':'ListItem',position:3,name:title,item:url}] : [])]})}</script><link rel="stylesheet" href="/organic.css"></head><body><header><a class="brand" href="/">Bennie Tay<span>RESOURCES</span></a><nav aria-label="Main navigation"><a href="/learn">Playbooks</a><a href="/tools">Launch tools</a><a href="/guides">Guides</a><a href="/about">About</a></nav></header><main>${body}</main><footer><a href="/learn">All playbooks</a> · <a href="/feed.xml">RSS feed</a> · <a href="/privacy">Privacy</a> · <a href="/contact">Contact</a><p>Useful decisions before subscriptions. No guaranteed earnings or results.</p></footer></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} | Bennie Tay</title><meta name="description" content="${escape(description)}"><link rel="canonical" href="${escape(url)}"><link rel="alternate" type="application/rss+xml" title="Bennie Tay Playbooks" href="/feed.xml"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${escape(url)}"><meta property="og:type" content="${article ? 'article' : 'website'}"><meta property="og:image" content="${ORGANIC_ORIGIN}/og-image.png"><meta property="og:image:alt" content="Bennie Tay Resources playbooks"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${ORGANIC_ORIGIN}/og-image.png"><script type="application/ld+json">${jsonLd(schema)}</script><script type="application/ld+json">${jsonLd({'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Home',item:ORGANIC_ORIGIN},{'@type':'ListItem',position:2,name:'Playbooks',item:ORGANIC_ORIGIN+'/learn'},...(article ? [{'@type':'ListItem',position:3,name:title,item:url}] : [])]})}</script><link rel="stylesheet" href="/organic.css"></head><body><header><a class="brand" href="/">Bennie Tay<span>RESOURCES</span></a><nav aria-label="Main navigation"><a href="/learn">Playbooks</a><a href="/tools">Launch tools</a><a href="/guides">Guides</a><a href="/about">About</a></nav></header><main>${body}</main><footer><a href="/learn">All playbooks</a> · <a href="/feed.xml">RSS feed</a> · <a href="/privacy">Privacy</a> · <a href="/contact">Contact</a><p>Useful decisions before subscriptions. No guaranteed earnings or results.</p></footer></body></html>`;
 }
 export function renderOrganicFeed(articles: OrganicArticle[]) {
   return `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Bennie Tay Online Business Playbooks</title><link>${ORGANIC_ORIGIN}/learn</link><description>Practical launch worksheets for creators and small businesses</description>${articles.slice(0,50).map(a => `<item><title>${escape(a.title)}</title><link>${ORGANIC_ORIGIN}/learn/${escape(a.slug)}</link><guid>${ORGANIC_ORIGIN}/learn/${escape(a.slug)}</guid><description>${escape(a.description)}</description><pubDate>${new Date(a.publishedAt!).toUTCString()}</pubDate></item>`).join('')}</channel></rss>`;

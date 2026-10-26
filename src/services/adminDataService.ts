@@ -9,7 +9,6 @@ const defaultToolsMap: Record<string, ToolConfig> = Object.values(programsRegist
     slug: p.slug,
     name: p.name,
     category: p.categorySlug || 'creator-tools',
-    tagline: p.tagline,
     description: p.description,
     bestFor: p.bestFor,
     standardUrl: p.standardUrl,
@@ -25,9 +24,8 @@ const defaultToolsMap: Record<string, ToolConfig> = Object.values(programsRegist
   return acc;
 }, {} as Record<string, ToolConfig>);
 
-import { auth } from '../App';
-
 export const getAuthHeaders = async (): Promise<Record<string, string>> => {
+  const { auth } = await import('./firebaseAuth');
   if (!auth.currentUser) return {};
   const token = await auth.currentUser.getIdToken();
   return { 'Authorization': `Bearer ${token}` };
@@ -37,7 +35,6 @@ export const defaultLeadMagnets: LeadMagnetItem[] = [
   {
     id: 'pod-profit-starter-kit',
     title: 'Free POD Profit Calculator Starter Kit',
-    tagline: 'Real unit economics before you commit to a listing',
     description: 'A practical pricing mini-kit with an editable 3-sheet Excel model, worked contribution-margin example, discount stress test, real cost-evidence checklist and a 30-minute step-by-step clinic.',
     badge: 'Free Excel Mini-Kit',
     format: 'ZIP: 3-sheet Excel workbook + CSV templates + guided manual',
@@ -50,7 +47,6 @@ export const defaultLeadMagnets: LeadMagnetItem[] = [
   {
     id: 'pod-7-day-launch-plan',
     title: 'Free 7-Day POD Launch Action Plan',
-    tagline: 'Seven useful days, 35 checks and an honest launch decision',
     description: 'Your day-by-day execution kit: seven tasks with proof to collect, a 35-point launch QA checklist, a supplier evidence scorecard, editable Excel sheets and an actionable printable guide.',
     badge: 'Free Launch Mini-Kit',
     format: 'ZIP: 3-sheet Excel workbook + CSV templates + 7-day playbook',
@@ -63,7 +59,6 @@ export const defaultLeadMagnets: LeadMagnetItem[] = [
   {
     id: 'pod-pinterest-traffic-kit',
     title: 'Free POD Pinterest Traffic Starter Kit',
-    tagline: 'Twelve authentic Pin concepts and seven days of publishing ideas',
     description: 'Create your next seven useful Pinterest posts from a curated 12-idea brief library, an editable 7-day calendar and a measurement tracker with working CTR and sales formulas.',
     badge: 'Free Pinterest Mini-Kit',
     format: 'ZIP: 3-sheet Excel workbook + CSV templates + Pinterest playbook',
@@ -76,7 +71,6 @@ export const defaultLeadMagnets: LeadMagnetItem[] = [
   {
     id: 'affiliate-conversion-toolkit',
     title: 'Affiliate Conversion & Compliance Blueprint',
-    tagline: 'FTC Compliance & High-CTR Review Architecture',
     description: 'Actionable printable reference blueprint covering FTC in-line disclosures, review structure, and EPC attribution tracking.',
     badge: 'Toolkit',
     format: 'Printable Reference Blueprint',
@@ -93,7 +87,6 @@ export const defaultLeadMagnets: LeadMagnetItem[] = [
   {
     id: 'pod-launch-checklist',
     title: 'Print-on-Demand Launch Checklist',
-    tagline: 'Zero to first sale operational roadmap',
     description: 'Complete 35-point verification checklist covering niche selection, supplier vetting, product mockup creation, and store launch.',
     badge: 'Checklist',
     format: 'Printable Verification Checklist',
@@ -110,7 +103,6 @@ export const defaultLeadMagnets: LeadMagnetItem[] = [
   {
     id: 'ecommerce-profit-calculator-sheet',
     title: 'Ecommerce Margin & Profit Forecaster',
-    tagline: 'Financial clarity before you launch',
     description: 'Spreadsheet template with dynamic formulas calculating exact product profit margins, break-even ROAS, and platform fees.',
     badge: 'Spreadsheet',
     format: 'Excel Spreadsheet Model (.xlsx)',
@@ -127,7 +119,6 @@ export const defaultLeadMagnets: LeadMagnetItem[] = [
   {
     id: 'website-stack-blueprint',
     title: 'Website Stack & Domain Launch Blueprint',
-    tagline: 'Launch a maintainable website without hidden infrastructure surprises',
     description: 'A printable checklist for domain, hosting, DNS, business email, analytics, backups, security, and renewal costs.',
     badge: 'Blueprint',
     format: 'Printable Web Guide',
@@ -211,7 +202,7 @@ class AdminDataService {
           const magnetMap = new Map<string, LeadMagnetItem>();
           // Seed defaults
           defaultLeadMagnets.forEach(m => magnetMap.set(m.id, m));
-          // Overlay server/firestore leadMagnets
+          // Overlay server/Neon leadMagnets
           data.leadMagnets.forEach((m: LeadMagnetItem) => {
             if (m && m.id) {
               const existing = magnetMap.get(m.id);
