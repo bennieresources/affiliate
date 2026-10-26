@@ -13,7 +13,7 @@ const revenue=read('server/revenueAutopilot.ts');
 assert.match(revenue,/STRIPE_LIVE_PAYMENTS_ENABLED === 'true'/,'Live payment gate missing');
 assert.match(revenue,/partially_refunded/,'Partial refund guard missing');
 assert.match(revenue,/charge\.dispute\.created/,'Charge dispute guard missing');
-assert.match(read('server/trafficAutopilot.ts'),/item\.isConfigured && item\.approvalStatus === 'approved'/,'Affiliate approval guard missing');
+assert.match(read('server/trafficAutopilot.ts'),/item\.isEligible/,'Verified affiliate eligibility guard missing');
 assert.match(read('server/organicEngine.ts'),/og:image/,'Organic social image missing');
 assert.match(read('src/components/common/SeoHead.tsx'),/og-image\.png/,'OG image fallback missing');
 assert.match(read('src/views/FreePODKitsView.tsx'),/marketingConsent: false/,'Consent should default off');

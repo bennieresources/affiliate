@@ -61,7 +61,6 @@ export interface ProgramConfig {
   name: string;
   category: string;
   categorySlug: CategoryId;
-  tagline: string;
   description: string;
   bestFor: string;
   standardUrl: string;
@@ -118,7 +117,6 @@ export interface ToolConfig {
   slug: string;
   name: string;
   category: CategoryId;
-  tagline: string;
   description: string;
   bestFor: string;
   standardUrl: string;
@@ -197,7 +195,7 @@ export interface SearchResult {
 }
 
 export interface ClickTrackingEvent {
-  eventType?: 'affiliate_click' | 'service_click' | 'lead_submit' | 'lead_download' | 'article_to_program_click' | 'program_to_program_click' | 'program_to_article_click' | 'cloaked_redirect';
+  eventType?: 'affiliate_click' | 'outbound_click' | 'service_click' | 'lead_submit' | 'lead_download' | 'article_to_program_click' | 'program_to_program_click' | 'program_to_article_click' | 'cloaked_redirect';
   clickId?: string;
   subid?: string;
   toolSlug: string;
@@ -234,7 +232,6 @@ export interface ClickTrackingEvent {
 export interface LeadMagnetItem {
   id: string;
   title: string;
-  tagline: string;
   description: string;
   badge: string;
   format: string;

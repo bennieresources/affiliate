@@ -9,6 +9,8 @@ import { initializeApp, getApps, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, NeonStore } from './server/neonStore.ts';
 import { programsRegistry } from './src/config/programsConfig.ts';
+import { MERCHANT_APPROVAL_STATUSES, merchantApprovalState, normalizeApprovalEvidence } from './server/merchantEligibility.ts';
+import { SEARCH_OBSERVATION_MODES } from './server/searchOpportunity.ts';
 import { allGuides, caseStudiesList } from './src/data/guidesData.ts';
 import { getAffiliateProgramRuntimeStatus, invalidateAffiliateSettingsCache, resolveOutboundClick, validateProductionAffiliateUrl, validateProductionSecret } from './server/affiliateEngine.ts';
 import { normalizeNetworkPayload, processConversion } from './server/conversionEngine.ts';
@@ -382,8 +384,9 @@ export async function startServer() {
       const partners = await getAffiliateProgramRuntimeStatus(db);
       return res.json({ programs: partners.map(p => ({
         slug: p.slug,
-        active: p.isConfigured && p.approvalStatus === 'approved',
-        approvalVerified: p.approvalStatus === 'approved'
+        active: p.isEligible,
+        approvalVerified: p.approvalStatus === 'approved' && !!p.approvalEvidence,
+        approvalStatus: p.approvalStatus,
       })) });
     } catch { return res.status(503).json({programs:[],error:'Partner status unavailable'}); }
   });
@@ -864,7 +867,6 @@ export async function startServer() {
         for (const [key, tool] of Object.entries(rawData.tools as Record<string, any>)) {
           sanitizedTools[key] = {
             name: tool.name || key,
-            tagline: tool.tagline || '',
             category: tool.category || '',
             rating: tool.rating || 4.8,
             reviewsCount: tool.reviewsCount || 0,
@@ -1575,16 +1577,31 @@ export async function startServer() {
   app.patch('/api/affiliate-os/merchants/:slug/approval', requireDb, requireAdmin, async (req: any, res: any) => {
     const slug = String(req.params.slug || '').toLowerCase().trim();
     const approvalStatus = String(req.body?.approvalStatus || '').toLowerCase().trim();
-    const evidence = String(req.body?.verificationEvidence || '').trim().slice(0, 300);
     if (!/^[a-z0-9_-]{2,60}$/.test(slug) ||
-        !['approved', 'unverified', 'paused', 'rejected'].includes(approvalStatus)) {
+        !MERCHANT_APPROVAL_STATUSES.includes(approvalStatus as any) || approvalStatus === 'expired') {
       return res.status(400).json({ error: 'Invalid merchant or approval status.' });
     }
-    if (approvalStatus === 'approved' && evidence.length < 8) {
-      return res.status(400).json({ error: 'Record meaningful merchant approval evidence before enabling affiliate tracking.' });
+    const now = new Date();
+    let approvalEvidence = null;
+    if (approvalStatus === 'approved') {
+      const reverifyAt = String(req.body?.approvalEvidence?.reverifyAt || '');
+      const candidate = {
+        source: req.body?.approvalEvidence?.source,
+        reference: req.body?.approvalEvidence?.reference,
+        url: req.body?.approvalEvidence?.url,
+        verifiedAt: now.toISOString(),
+        reverifyAt,
+        verifiedBy: String(req.user?.email || req.auth?.email || 'admin').toLowerCase(),
+      };
+      approvalEvidence = normalizeApprovalEvidence(candidate);
+      const due = Date.parse(reverifyAt);
+      if (!approvalEvidence || due <= now.getTime() || due > now.getTime() + 366 * 86400000) {
+        return res.status(400).json({ error: 'Approval needs a verification source, a non-sensitive evidence reference (at least 6 characters), and a re-verification date within 12 months.' });
+      }
     }
     try {
       const ref = db.collection('admin_settings').doc('public');
+      const auditRef = db.collection('affiliate_os_audit').doc('merchant_approval_' + crypto.randomUUID());
       await db.runTransaction(async (transaction: any) => {
         const snap = await transaction.get(ref);
         const current = snap.exists ? snap.data() || {} : {};
@@ -1596,13 +1613,18 @@ export async function startServer() {
         tools[slug] = {
           ...(tools[slug] || {}),
           approvalStatus,
-          verificationEvidence: approvalStatus === 'approved' ? evidence : '',
-          verifiedAt: approvalStatus === 'approved' ? new Date().toISOString() : null,
+          ...(approvalStatus === 'approved' ? { approvalEvidence, verifiedAt: approvalEvidence!.verifiedAt } : {}),
         };
         transaction.set(ref, { tools }, { merge: true });
+        transaction.set(auditRef, {
+          type: 'merchant_approval_change', slug, approvalStatus,
+          actor: String(req.user?.email || req.auth?.email || 'admin').toLowerCase(),
+          ...(approvalEvidence ? { evidenceSource: approvalEvidence.source, evidenceReference: approvalEvidence.reference } : {}),
+          createdAt: now.toISOString(),
+        });
       });
       invalidateAffiliateSettingsCache(db);
-      res.json({ success: true, slug, approvalStatus });
+      res.json({ success: true, slug, ...merchantApprovalState({ approvalStatus, approvalEvidence }, now) });
     } catch (error: any) {
       res.status(error?.message === 'Unknown merchant.' ? 404 : 500).json({ error: error?.message || 'Approval update failed' });
     }
@@ -1875,10 +1897,12 @@ export async function startServer() {
         name: program.name,
         category: program.category,
         isConfigured: program.isConfigured,
+        isEligible: program.isEligible,
+        approvalStatus: program.approvalStatus,
+        approvalReason: program.approvalReason,
         configSource: program.configSource,
-        affiliateUrl: program.affiliateUrl,
-        cloakedUrl: `/go/${program.slug}`,
-        status: program.isConfigured ? 'active' : 'unconfigured'
+        cloakedUrl: program.isEligible ? `/go/${program.slug}` : null,
+        status: program.isEligible ? 'active' : program.approvalStatus
       }]));
       res.json({
         success: true,
@@ -2042,7 +2066,6 @@ export async function startServer() {
         tools[slug] = {
           ...existing,
           slug, name, category: existing.category || 'creator-tools',
-          tagline: existing.tagline || `Recommended ${name} partner resource`,
           description: existing.description || `Explore ${name} as part of the recommended online business toolkit.`,
           bestFor: existing.bestFor || 'Creators and small businesses building online revenue',
           standardUrl: existing.standardUrl || new URL(url).origin,
@@ -2752,12 +2775,21 @@ export async function startServer() {
     catch (e) { res.status(400).json({error:(e as Error).message}); }
   });
   app.post('/api/organic-settings', requireDb, requireAdmin, async (req,res) => {
-    const {enabled,siteUrl} = req.body || {};
-    if (typeof enabled !== 'boolean' || !['https://resources.bennietay.com/','sc-domain:bennietay.com','sc-domain:resources.bennietay.com'].includes(siteUrl)) {
-      res.status(400).json({error:'Choose a valid property and publishing state.'}); return;
-    }
-    try { await organicSettings(db).set({enabled,siteUrl},{merge:true}); res.json({success:true}); }
-    catch { res.status(503).json({error:'Settings were not saved. Retry.'}); }
+    try {
+      const {enabled,siteUrl} = req.body || {};
+      const current = (await organicSettings(db).get()).data() || {};
+      const observationMode = req.body?.observationMode ?? current.observationMode ?? 'early_stage';
+      const hasMinimum = Object.prototype.hasOwnProperty.call(req.body || {}, 'minimumImpressions');
+      const minimumImpressions = !hasMinimum ? current.minimumImpressions ?? null
+        : req.body.minimumImpressions === '' || req.body.minimumImpressions == null ? null : Number(req.body.minimumImpressions);
+      if (typeof enabled !== 'boolean' || !['https://resources.bennietay.com/','sc-domain:bennietay.com','sc-domain:resources.bennietay.com'].includes(siteUrl) ||
+          !SEARCH_OBSERVATION_MODES.includes(observationMode) ||
+          (minimumImpressions !== null && (!Number.isInteger(minimumImpressions) || minimumImpressions < 1 || minimumImpressions > 100000))) {
+        res.status(400).json({error:'Choose a valid property and publishing state.'}); return;
+      }
+      await organicSettings(db).set({enabled,siteUrl,observationMode,minimumImpressions},{merge:true});
+      res.json({success:true,observationMode,minimumImpressions});
+    } catch { res.status(503).json({error:'Settings were not saved. Retry.'}); }
   });
   const organicRun = async (_req:express.Request,res:express.Response) => {
     try {

@@ -59,7 +59,6 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
     const matchesSearch = 
       prog.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       prog.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      prog.tagline.toLowerCase().includes(searchQuery.toLowerCase()) ||
       prog.category.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCategory && matchesSearch;
   });
@@ -169,7 +168,6 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
                 <div className="tools-program-summary">
                   <span className="tools-program-category">{prog.category}{prog.badge ? ` · ${prog.badge}` : ''}</span>
                   <h3>{prog.name}</h3>
-                  <p className="tools-program-tagline">{prog.tagline}</p>
                 </div>
                 <p className="tools-program-best"><strong>Useful for</strong> {prog.bestFor}</p>
                 <ul className="tools-program-benefits">

@@ -43,37 +43,35 @@ export const AffiliateDisclosureView: React.FC<AffiliateDisclosureViewProps> = (
         <div className="p-5 bg-amber-50 border border-amber-200 rounded-2xl text-sm text-amber-950 space-y-2">
           <strong>Summary for Readers:</strong>
           <p>
-            Some of the links on <strong>resources.bennietay.com</strong> are affiliate or referral links. This means that if you click on one of these links and create an account, purchase a plan, or place an order, Bennie Tay may earn an affiliate commission at <strong>no additional cost to you</strong>.
+            Where a current affiliate or referral relationship is active, a link is identified as such. If you use that link and the merchant records a qualifying signup or purchase, Bennie Tay may earn a commission at <strong>no additional cost to you</strong>. Other links go directly to the provider without affiliate tracking.
           </p>
         </div>
 
         <section className="space-y-4">
           <h2 className="text-2xl font-bold text-slate-900">1. How Affiliate Links Work</h2>
           <p>
-            When you click on an affiliate link on this website (such as our referral links for <strong>Printify</strong>), a tracking parameter (or cookie) is placed on your device to let the merchant know that you discovered their platform through our website.
+            A disclosed affiliate link may include a tracking parameter or cookie so the provider can attribute a qualifying action to this website. Availability and attribution depend on the provider's current program and terms.
           </p>
           <p>
-            If you subsequently sign up or make a purchase, the merchant compensates us with a referral fee. This commission helps cover the hosting costs, research time, tool subscriptions, and physical sample purchases required to test and document these workflows.
+            A click does not guarantee a commission. The provider determines whether an action qualifies and reports any resulting commission. We do not claim personal testing or purchases unless a guide explicitly describes that work.
           </p>
         </section>
 
         <section className="space-y-4">
           <h2 className="text-2xl font-bold text-slate-900">2. Editorial Independence & Integrity</h2>
           <p>
-            Our recommendations are based strictly on practical testing, software capabilities, pricing fairness, and genuine utility for creators.
+            Our guides compare tools using the information and research described on each page. A recommendation does not imply that we have personally tested every product or feature.
           </p>
           <ul className="list-disc pl-6 space-y-2 text-sm sm:text-base">
             <li>We do not accept payment to write positive reviews for tools we believe are inferior or deceptive.</li>
             <li>If a tool has drawbacks, limitations, or customer service bottlenecks, we openly highlight them in our "Pros & Cons" sections.</li>
-            <li>We clearly identify tools that do not have affiliate programs (such as standard marketplace tools) alongside affiliate partners when they are the best solution for the user.</li>
+            <li>Affiliate status does not determine whether a tool is included. We may link directly to a provider when no verified affiliate relationship is active.</li>
           </ul>
         </section>
 
         <section className="space-y-4">
           <h2 className="text-2xl font-bold text-slate-900">3. Specific Partner Disclosures</h2>
-          <p>
-            <strong>Printify Referral Program:</strong> Bennie Tay participates in the Printify referral program. When visitors register an account or subscribe to Printify Premium through our links, we may receive a commission based on their partner terms.
-          </p>
+          <p>Specific relationships can change. Any active affiliate relationship is disclosed next to the relevant link; please check the provider's current terms before signing up.</p>
         </section>
 
         <section className="space-y-4">

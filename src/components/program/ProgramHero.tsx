@@ -160,11 +160,8 @@ export const ProgramHero: React.FC<ProgramHeroProps> = ({ program, onNavigate })
                 </div>
               </div>
 
-              {/* Tagline & Best For */}
+              {/* Best For */}
               <div className="py-4 space-y-3">
-                <p className="text-xs sm:text-sm text-slate-600 italic">
-                  "{program.tagline}"
-                </p>
                 <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 text-xs text-slate-700 space-y-1">
                   <span className="font-bold text-slate-900 block">Best Suited For:</span>
                   <p className="leading-relaxed text-slate-600">{program.bestFor}</p>

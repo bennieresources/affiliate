@@ -32,7 +32,6 @@ const DEFAULT_LEAD_MAGNETS = [
   {
     id: 'pod-launch-checklist',
     title: 'Print on Demand Launch Checklist (2026 Edition)',
-    tagline: '10-step zero-to-first-sale blueprint for Etsy & Shopify POD stores',
     description: 'Avoid supplier delays and low-margin traps. Itemized supplier vetting questions, sizing charts, mockup standards, and pricing formulas.',
     badge: 'FREE PDF',
     format: 'Printable Web Guide',
@@ -47,7 +46,6 @@ const DEFAULT_LEAD_MAGNETS = [
   {
     id: 'ecommerce-margin-calculator',
     title: 'Ecommerce Net Profit & Fee Calculator',
-    tagline: 'Interactive spreadsheet & formula breakdown for Shopify and Etsy',
     description: 'Calculate real take-home profit after accounting for transaction fees, payment processing, shipping, ad spend, and supplier costs.',
     badge: 'INTERACTIVE SPREADSHEET',
     format: 'Google Sheets / Excel',
@@ -62,7 +60,6 @@ const DEFAULT_LEAD_MAGNETS = [
   {
     id: 'affiliate-conversion-toolkit',
     title: 'Affiliate Conversion Rate Optimization Blueprint',
-    tagline: '5 wireframes and copy templates that double opt-in and click-through rates',
     description: 'High-converting above-the-fold layout frameworks, FTC-compliant disclosure placements, and contextual comparison matrices.',
     badge: 'TOOLKIT',
     format: 'PDF & Swipe File',
@@ -77,7 +74,6 @@ const DEFAULT_LEAD_MAGNETS = [
   {
     id: 'website-stack-blueprint',
     title: 'Website Stack & Domain Launch Blueprint',
-    tagline: 'A practical domain, hosting, analytics, security, and launch checklist',
     description: 'Choose a maintainable website stack, avoid hidden renewal costs, and launch with tracking, backups, email, and security configured correctly.',
     badge: 'FREE BLUEPRINT',
     format: 'PDF Guide',

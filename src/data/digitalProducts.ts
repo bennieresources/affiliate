@@ -1,11 +1,11 @@
 export type DigitalProduct = {
-  id: string; slug: string; name: string; priceCents: number; tagline: string;
+  id: string; slug: string; name: string; priceCents: number;
   description: string; audience: string; sheets: number; bullets: string[];
 };
 export const DIGITAL_PRODUCTS: readonly DigitalProduct[] = [
   {
     id: 'etsy-pod-pricing-pack', slug: 'etsy-pod-pricing', name: 'Etsy & POD Pricing Decision Pack',
-    priceCents: 2900, tagline: 'Price a product from actual costs, not wishful margins.',
+    priceCents: 2900,
     description: 'Seven editable financial decision sheets: order contribution, configurable marketplace fees, discount scenarios, ads break-even, product prioritization, shipping zones and source verification, with an action guide.',
     audience: 'Etsy and print-on-demand sellers choosing realistic selling prices.',
     sheets: 7,
@@ -13,7 +13,7 @@ export const DIGITAL_PRODUCTS: readonly DigitalProduct[] = [
   },
   {
     id: 'pod-pinterest-conversion-pack', slug: 'pod-pinterest-system', name: 'POD Pinterest Content & Conversion System',
-    priceCents: 3900, tagline: 'Plan Pin campaigns around useful product decisions.',
+    priceCents: 3900,
     description: 'A seven-sheet editorial and analytics system with 24 distinct Pin concepts, 30-day scheduling planner, conversion metrics, creative QA, landing-page checks, attribution and a practical publishing manual.',
     audience: 'Creators who have products to sell and need measurable Pinterest workflows.',
     sheets: 7,
@@ -21,7 +21,7 @@ export const DIGITAL_PRODUCTS: readonly DigitalProduct[] = [
   },
   {
     id: 'pod-first-launch-qa-pack', slug: 'pod-launch-qa', name: 'First Product POD Launch & QA System',
-    priceCents: 4900, tagline: 'Launch one product with evidence, checks and clear ownership.',
+    priceCents: 4900,
     description: 'An eight-sheet product readiness and supplier assurance system: buyer evidence, sample tests, legal/design checks, listing QA, production operations, service scenarios and a 30-day decision tracker.',
     audience: 'First-time sellers preparing to launch a POD product responsibly.',
     sheets: 8,

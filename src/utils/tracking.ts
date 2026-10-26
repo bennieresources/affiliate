@@ -11,7 +11,8 @@ const clickEventsHistory: ClickTrackingEvent[] = [];
 export function trackAffiliateClick(
   toolSlug: string,
   ctaPosition: string,
-  sourceParam?: string
+  sourceParam?: string,
+  verifiedAffiliate?: boolean
 ): ClickTrackingEvent | null {
   const tool = getToolConfig(toolSlug);
   if (!tool) {
@@ -23,11 +24,12 @@ export function trackAffiliateClick(
   const targetUrl = getEffectiveToolUrl(toolSlug, ctaPosition);
 
   const eventData: ClickTrackingEvent = {
+    eventType: (verifiedAffiliate ?? (tool.isAffiliate && Boolean(tool.affiliateUrl))) ? 'affiliate_click' : 'outbound_click',
     toolSlug,
     toolName: tool.name,
     ctaPosition,
     targetUrl,
-    isAffiliate: tool.isAffiliate && Boolean(tool.affiliateUrl),
+    isAffiliate: verifiedAffiliate ?? (tool.isAffiliate && Boolean(tool.affiliateUrl)),
     pagePath: currentPath,
     timestamp: new Date().toISOString(),
     source: sourceParam || (typeof window !== 'undefined' && window.innerWidth < 768 ? 'mobile' : 'desktop'),
@@ -48,7 +50,7 @@ export function trackAffiliateClick(
   // 1. Google Analytics 4 integration (if gtag exists)
   if (typeof window !== 'undefined' && (window as unknown as { gtag?: Function }).gtag) {
     try {
-      (window as unknown as { gtag: Function }).gtag('event', 'affiliate_click', {
+      (window as unknown as { gtag: Function }).gtag('event', eventData.isAffiliate ? 'affiliate_click' : 'outbound_click', {
         tool_name: tool.name,
         tool_slug: toolSlug,
         cta_position: ctaPosition,
@@ -64,7 +66,7 @@ export function trackAffiliateClick(
 
   // 2. Custom window event for component observers/analytics tester
   if (typeof window !== 'undefined') {
-    const customEvent = new CustomEvent('affiliate_click_recorded', {
+    const customEvent = new CustomEvent(eventData.isAffiliate ? 'affiliate_click_recorded' : 'outbound_click_recorded', {
       detail: eventData,
     });
     window.dispatchEvent(customEvent);

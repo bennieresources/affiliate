@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { programsRegistry } from '../src/config/programsConfig.ts';
 import { serverDataStore } from './dataStore.ts';
+import { merchantApprovalState } from './merchantEligibility.ts';
 
 type AffiliateSettingsSnapshot = {
   expiresAt: number;
@@ -191,9 +192,10 @@ export interface AffiliateProgramRuntimeStatus {
   isConfigured: boolean;
   affiliateUrl: string | null;
   configSource: 'neon' | 'environment' | 'none';
-  approvalStatus: 'unverified' | 'approved' | 'paused' | 'rejected';
-  verificationEvidence?: string;
-  verifiedAt?: string;
+  approvalStatus: 'not_applied' | 'applied' | 'pending' | 'approved' | 'rejected' | 'suspended' | 'expired' | 'unknown';
+  approvalEvidence?: ReturnType<typeof merchantApprovalState>['evidence'];
+  isEligible: boolean;
+  approvalReason: string | null;
   network: string;
   trackingParam: string;
   commissionRate?: number;
@@ -239,6 +241,7 @@ export async function getAffiliateProgramRuntimeStatus(db: any): Promise<Affilia
       }
     }
 
+    const approval = merchantApprovalState(override);
     result.push({
       slug,
       name: String(merged.name || slug),
@@ -247,12 +250,10 @@ export async function getAffiliateProgramRuntimeStatus(db: any): Promise<Affilia
       isConfigured: !!affiliateUrl,
       affiliateUrl,
       configSource,
-      // Owner-attested approval is separate from the presence of a redirect URL.
-      approvalStatus: ['approved', 'paused', 'rejected'].includes(String(override.approvalStatus)) &&
-        (override.approvalStatus !== 'approved' || String(override.verificationEvidence || '').trim().length >= 8)
-        ? override.approvalStatus : 'unverified',
-      verificationEvidence: String(override.verificationEvidence || '').slice(0, 300),
-      verifiedAt: String(override.verifiedAt || ''),
+      approvalStatus: approval.status,
+      approvalEvidence: approval.evidence,
+      isEligible: !!affiliateUrl && approval.eligible,
+      approvalReason: affiliateUrl ? approval.reason : 'affiliate_destination_unconfigured',
       network: String(merged.network || 'custom'),
       trackingParam: String(merged.trackingParam || 'subid'),
       commissionRate: Number.isFinite(Number(merged.commissionRate)) ? Number(merged.commissionRate) : undefined,
@@ -289,12 +290,6 @@ export async function resolveOutboundClick(
     if (snapshot) {
       const toolOverride = snapshot.tools[cleanSlug];
       storedTool = toolOverride || null;
-      // Explicit owner rejection/pausing must stop redirects and revenue leakage.
-      if (toolOverride?.approvalStatus === 'paused' || toolOverride?.approvalStatus === 'rejected') {
-        return { clickId: '', redirectUrl: '/tools', isAffiliate: false, toolSlug: cleanSlug,
-          toolName: prog?.name || toolOverride?.name || cleanSlug,
-          network: prog?.network || 'custom', trackingParam: prog?.trackingParam || 'subid' };
-      }
       const settingsUrl = snapshot.affiliateUrls[cleanSlug];
       const rawSettingsUrl = (toolOverride?.affiliateUrl || settingsUrl || '').toString().trim();
 
@@ -318,11 +313,9 @@ export async function resolveOutboundClick(
       toolName: cleanSlug, network: 'custom', trackingParam: 'subid' };
   }
 
-  // A saved destination is not proof that the merchant approved this account.
-  // Only owner-attested approval evidence in the tool record enables tracked routing.
-  const approvalEvidence = String(storedTool?.verificationEvidence || '').trim();
-  const isOwnerApproved = String(storedTool?.approvalStatus || '').toLowerCase() === 'approved' &&
-    approvalEvidence.length >= 8;
+  // A saved destination or free-form note is not approval evidence. Tracking is
+  // enabled only by a structured, current, owner-recorded verification.
+  const isOwnerApproved = merchantApprovalState(storedTool).eligible;
   if (!isOwnerApproved) {
     let officialUrl = '/tools';
     // Built-in official URLs are source-controlled. Custom tools without a

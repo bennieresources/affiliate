@@ -3,6 +3,7 @@ import type { NeonQuerySnapshot, NeonStore } from './neonStore.ts';
 import type { OrganicArticle } from '../src/types/organic.ts';
 import { organicSeeds } from './organicSeeds.ts';
 import { getLiveSearchConsoleData } from './trafficEngine.ts';
+import { selectSearchReviewOpportunities } from './searchOpportunity.ts';
 
 export const ORGANIC_ORIGIN = 'https://resources.bennietay.com';
 export const organicSettings = (db: NeonStore) => db.collection('organic_config').doc('settings');
@@ -150,14 +151,16 @@ export async function syncOrganicSearch(db: NeonStore) {
   const config = (await organicSettings(db).get()).data();
   const report = await getLiveSearchConsoleData(config?.siteUrl);
   const checkedAt = new Date().toISOString();
+  const scored = selectSearchReviewOpportunities(report.opportunities, config);
+  const searchReport = { ...report, checkedAt, observationMode: scored.mode, minimumImpressions: scored.minimumImpressions, opportunities: scored.annotated };
   const batch = db.batch();
-  batch.set(db.collection('organic_config').doc('search'), {...report, checkedAt});
-  for (const o of report.opportunities.filter(o => o.impressions >= 100 && (o.position >= 4 || o.ctr < 3)).slice(0,20)) {
+  batch.set(db.collection('organic_config').doc('search'), searchReport);
+  for (const o of scored.eligible.filter(o => o.position >= 4 || o.ctr < 3).slice(0,20)) {
     const id = crypto.createHash('sha256').update(`${o.query}\n${o.page}`).digest('hex').slice(0,32);
-    batch.set(db.collection('organic_opportunities').doc(id), {...o, id, checkedAt, action:'Review the existing landing page before creating another page for this query.'}, {merge:true});
+    batch.set(db.collection('organic_opportunities').doc(id), {...o, id, checkedAt, action:'Review the existing landing page before creating another page for this query. This observation does not authorize a content rewrite or publish.'}, {merge:true});
   }
   await batch.commit();
-  return report;
+  return searchReport;
 }
 
 export async function runOrganicEngine(db: NeonStore) {

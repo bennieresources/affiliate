@@ -16,6 +16,76 @@ const modeClasses: Record<AffiliateOSMode, string> = {
   autonomous: 'bg-amber-950/50 text-amber-300 border-amber-800',
 };
 
+const approvalSources = ['network_dashboard', 'approval_email', 'network_statement'] as const;
+const merchantStatuses = ['not_applied', 'applied', 'pending', 'rejected', 'suspended', 'unknown'] as const;
+
+const MerchantApprovalRow: React.FC<{ merchant: any; busy: string; setBusy: (value: string) => void; onSaved: () => Promise<void> }> = ({ merchant, busy, setBusy, onSaved }) => {
+  const [open, setOpen] = useState(false);
+  const [source, setSource] = useState<(typeof approvalSources)[number]>('network_dashboard');
+  const [reference, setReference] = useState('');
+  const [evidenceUrl, setEvidenceUrl] = useState('');
+  const [reverifyAt, setReverifyAt] = useState(() => {
+    const date = new Date(); date.setMonth(date.getMonth() + 6); return date.toISOString().slice(0, 10);
+  });
+  const [nextStatus, setNextStatus] = useState<(typeof merchantStatuses)[number]>('pending');
+  const [error, setError] = useState('');
+  const save = async (status: string, evidence?: { source: string; reference: string; url?: string; reverifyAt: string }) => {
+    setBusy('merchant-' + merchant.slug); setError('');
+    try {
+      await affiliateOSService.setMerchantApproval(merchant.slug, status, evidence);
+      setOpen(false); setReference(''); await onSaved();
+    } catch (err: any) { setError(err?.message || 'Unable to update merchant approval.'); }
+    finally { setBusy(''); }
+  };
+  const verify = (event: React.FormEvent) => {
+    event.preventDefault();
+    void save('approved', { source, reference, ...(evidenceUrl.trim() ? { url: evidenceUrl.trim() } : {}), reverifyAt: new Date(reverifyAt + 'T23:59:59.000Z').toISOString() });
+  };
+  return <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+    <div className="grid sm:grid-cols-[1fr_190px_auto] items-center gap-3">
+      <div>
+        <div className="text-sm font-bold text-slate-100">{merchant.name} <span className="font-normal text-slate-500">({merchant.network})</span></div>
+        <div className="text-[11px] text-slate-400">{merchant.isConfigured ? 'Affiliate destination configured' : 'No valid affiliate destination'} · approval: {merchant.approvalStatus}</div>
+      </div>
+      <div className={'text-xs font-semibold ' + (merchant.readyToPromote ? 'text-emerald-300' : 'text-amber-300')}>
+        {merchant.readyToPromote ? 'Verified and eligible' : merchant.approvalReason || 'Owner verification required'}
+      </div>
+      <button type="button" disabled={!!busy} onClick={() => setOpen(!open)} className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-bold text-slate-200 disabled:opacity-50">
+        {open ? 'Close' : merchant.readyToPromote ? 'Manage status' : 'Verify partnership'}
+      </button>
+    </div>
+    {open && <div className="mt-3 border-t border-slate-800 pt-3">
+      <form onSubmit={verify} className="grid gap-2 sm:grid-cols-2">
+        <label className="text-[11px] text-slate-400">Evidence source
+          <select value={source} onChange={e => setSource(e.target.value as any)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-xs text-white">
+            <option value="network_dashboard">Partner network dashboard</option><option value="approval_email">Approval email</option><option value="network_statement">Network statement</option>
+          </select>
+        </label>
+        <label className="text-[11px] text-slate-400">Non-sensitive evidence reference (6+ characters)
+          <input required minLength={6} maxLength={160} value={reference} onChange={e => setReference(e.target.value)} placeholder="e.g. application ID or dated archive reference" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-xs text-white" />
+        </label>
+        <label className="text-[11px] text-slate-400">Optional HTTPS evidence location
+          <input type="url" value={evidenceUrl} onChange={e => setEvidenceUrl(e.target.value)} placeholder="https://..." className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-xs text-white" />
+        </label>
+        <label className="text-[11px] text-slate-400">Re-verify by
+          <input required type="date" value={reverifyAt} onChange={e => setReverifyAt(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-xs text-white" />
+        </label>
+        <p className="sm:col-span-2 text-[11px] text-slate-500">Record only after confirming approval in the partner account. Do not paste private email contents, credentials, or personal data. The system disables tracking when this date passes.</p>
+        <button type="submit" disabled={!!busy || reference.trim().length < 6} className="sm:col-span-2 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{merchant.readyToPromote ? 'Re-verify approval and extend eligibility' : 'Confirm approval and enable affiliate tracking'}</button>
+      </form>
+      <div className="mt-3 flex flex-wrap items-end gap-2">
+        <label className="text-[11px] text-slate-400">Update application status
+          <select value={nextStatus} onChange={e => setNextStatus(e.target.value as any)} className="mt-1 block rounded-lg border border-slate-700 bg-slate-950 p-2 text-xs text-white">
+            {merchantStatuses.map(status => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}
+          </select>
+        </label>
+        <button type="button" disabled={!!busy} onClick={() => void save(nextStatus)} className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-bold text-slate-200 disabled:opacity-50">Save status</button>
+      </div>
+      {error && <p role="alert" className="mt-2 text-xs text-rose-300">{error}</p>}
+    </div>}
+  </div>;
+};
+
 export const AffiliateOSControlCenter: React.FC = () => {
   const [data, setData] = useState<AffiliateOSOverview | null>(null);
   const [busy, setBusy] = useState('');
@@ -35,19 +105,6 @@ export const AffiliateOSControlCenter: React.FC = () => {
   };
 
   useEffect(() => { load(); }, []);
-
-  const setMerchantStatus = async (slug: string, status: 'active' | 'paused') => {
-    if (status === 'paused' && !window.confirm('Stop outbound affiliate redirects for ' + slug + '?')) return;
-    setBusy('merchant-' + slug);
-    setError('');
-    try {
-      await affiliateOSService.setMerchantApproval(slug, status === 'paused' ? 'paused' : 'unverified');
-      setMessage('Affiliate link ' + slug + ' is now ' + status + '.');
-      await load();
-    } catch (err: any) {
-      setError(err?.message || 'Affiliate link update failed.');
-    } finally { setBusy(''); }
-  };
 
   const grouped = useMemo(() => {
     const result: Record<number, any[]> = {};
@@ -194,23 +251,11 @@ export const AffiliateOSControlCenter: React.FC = () => {
       <div className="rounded-2xl border border-slate-800 bg-slate-950 p-5 space-y-4">
         <div>
           <h2 className="text-lg font-black text-white">Affiliate link availability</h2>
-          <p className="mt-1 text-xs text-slate-400">Configured destinations are available for promotion. Pause a link to stop its outbound redirects.</p>
+          <p className="mt-1 text-xs text-slate-400">Only current, documented approvals with a configured destination can create tracked affiliate referrals. Other pages remain available with direct merchant links.</p>
         </div>
         {m.excludedForeignCommissions > 0 && <p className="text-xs text-amber-300">Excluded {m.excludedForeignCommissions} commissions in {m.excludedCurrencies.join(', ')}. FX is not guessed.</p>}
         <div className="space-y-2">
-          {(data.intelligence.merchantReadiness || []).map((merchant: any) => (
-            <div key={merchant.slug} className="grid sm:grid-cols-[1fr_150px_140px] items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-3">
-              <div>
-                <div className="text-sm font-bold text-slate-100">{merchant.name} <span className="font-normal text-slate-500">({merchant.network})</span></div>
-                <div className="text-[11px] text-slate-400">{merchant.isConfigured ? 'Destination configured' : 'Missing valid affiliate destination'}</div>
-              </div>
-              <div className={'text-xs font-semibold ' + (merchant.readyToPromote ? 'text-emerald-300' : 'text-amber-300')}>{merchant.readyToPromote ? 'Available' : merchant.isConfigured ? 'Paused' : 'Not configured'}</div>
-              <select aria-label={'Link status for ' + merchant.name} value={merchant.readyToPromote ? 'active' : 'paused'} disabled={!!busy} onChange={(e) => setMerchantStatus(merchant.slug, e.target.value as 'active' | 'paused')} className="bg-slate-950 border border-slate-700 text-slate-200 rounded-lg p-2 text-xs">
-                <option value="active">ACTIVE</option>
-                <option value="paused">PAUSED</option>
-              </select>
-            </div>
-          ))}
+          {(data.intelligence.merchantReadiness || []).map((merchant: any) => <MerchantApprovalRow key={merchant.slug} merchant={merchant} busy={busy} setBusy={setBusy} onSaved={load} />)}
           {!data.intelligence.merchantReadiness?.length && <p className="text-xs text-slate-500">Affiliate link data is currently unavailable.</p>}
         </div>
       </div>

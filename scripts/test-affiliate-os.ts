@@ -48,7 +48,7 @@ const makeUnverifiedSettingsDb = (approvalStatus: string, verificationEvidence: 
 
 for (const [approvalStatus, verificationEvidence] of [
   ['unverified', ''],
-  ['approved', '   '],
+  ['approved', 'legacy free-form text should not verify a partner'],
 ] as const) {
   const result = await resolveOutboundClick(
     'leadpages',
