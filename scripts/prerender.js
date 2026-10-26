@@ -59,15 +59,15 @@ const pages = [
   // 2. Main Directory & Hub Pages
   {
     path: 'tools',
-    title: 'Curated Tools & Software Directory | Bennie Tay Resources',
+    title: 'POD & Ecommerce Tools Directory | Bennie Tay',
     description: 'Tested tools, platforms, and services for print on demand, ecommerce, lead generation, and website infrastructure.',
     ogImage: 'https://resources.bennietay.com/og-image.png',
     canonical: 'https://resources.bennietay.com/tools'
   },
   {
     path: 'free-pod-resources',
-    title: 'Free POD Profit Calculator, 7-Day Launch Plan & Pinterest Mini-Kits',
-    description: 'Free Excel POD mini-kits with real formulas: seller profit calculator, seven-day launch plan with 35 checks and twelve Pinterest content ideas. Instant editable ZIP downloads.',
+    title: 'Free POD Starter Kits & Excel Templates | Bennie Tay',
+    description: 'Download free POD Excel mini-kits: a profit calculator, seven-day launch plan and Pinterest planner. Practical worksheets with no required payment.',
     ogImage: 'https://resources.bennietay.com/og-printify.png',
     canonical: 'https://resources.bennietay.com/free-pod-resources'
   },
@@ -80,7 +80,7 @@ const pages = [
   },
   {
     path: 'services',
-    title: 'Done-for-You Website, Funnel & SEO Services | Bennie Tay Resources',
+    title: 'Website, Funnel & SEO Services | Bennie Tay',
     description: 'Fixed-scope website, ecommerce, landing page, and SEO implementation services for creators and small businesses.',
     ogImage: 'https://resources.bennietay.com/og-image.png',
     canonical: 'https://resources.bennietay.com/services'
@@ -103,7 +103,7 @@ const pages = [
   // 3. Key Guides & Case Studies
   {
     path: 'print-on-demand',
-    title: 'Print on Demand: The Complete Beginner’s Guide (2026) | Bennie Tay Resources',
+    title: 'Print on Demand Beginner Guide (2026) | Bennie Tay',
     description: 'Learn how print on demand works, how to choose products, connect Printify with Etsy, calculate realistic profit margins, and avoid beginner pitfalls.',
     ogImage: 'https://resources.bennietay.com/og-printify.png',
     canonical: 'https://resources.bennietay.com/print-on-demand'

@@ -71,7 +71,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
 
     // 3. Open Graph
     setMetaTag('property', 'og:title', settings.ogTitle || fullTitle);
-    if (settings.ogImage) setMetaTag('property', 'og:image', settings.ogImage);
+    setMetaTag('property', 'og:image', settings.ogImage || `${baseUrl.replace(/\/$/, '')}/og-image.png`);
     setMetaTag('property', 'og:description', settings.ogDescription || fullDescription);
     setMetaTag('property', 'og:type', ogType);
     setMetaTag('property', 'og:url', canonicalUrl);
@@ -81,6 +81,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     setMetaTag('name', 'twitter:card', 'summary_large_image');
     setMetaTag('name', 'twitter:title', fullTitle);
     setMetaTag('name', 'twitter:description', fullDescription);
+    setMetaTag('name', 'twitter:image', settings.ogImage || `${baseUrl.replace(/\/$/, '')}/og-image.png`);
 
     // 5. Canonical Link
     let linkCanonical = document.querySelector('link[rel="canonical"]') as HTMLLinkElement;

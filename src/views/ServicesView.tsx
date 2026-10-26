@@ -152,6 +152,14 @@ export const ServicesView: React.FC<ServicesViewProps> = () => {
           </form>
         )}
       </section>
+      <section className="max-w-4xl mx-auto bg-white border border-slate-200 rounded-3xl p-7 sm:p-10 space-y-4" aria-labelledby="service-questions">
+        <h2 id="service-questions" className="text-2xl font-black text-slate-900">What happens after your enquiry?</h2>
+        <p className="text-sm text-slate-700 leading-relaxed">An application begins a project-fit review, not a contract or automatic booking. We clarify goals, scope, deliverables, access and milestones before any work starts.</p>
+        <h3 className="font-bold text-slate-900">Is the listed price final?</h3>
+        <p className="text-sm text-slate-700 leading-relaxed">No. Published prices are starting estimates. Integrations, catalogue size, migrations, third-party subscriptions and project requirements can affect a written quote.</p>
+        <h3 className="font-bold text-slate-900">Are traffic and sales guaranteed?</h3>
+        <p className="text-sm text-slate-700 leading-relaxed">No. Delivery of a working, measurable website or funnel does not guarantee demand, search positions or sales.</p>
+      </section>
     </div>
   );
 };

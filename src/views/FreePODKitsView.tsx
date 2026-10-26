@@ -163,6 +163,14 @@ export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> =
           </div>
         </div>
       </section>
+      <section className="max-w-6xl mx-auto px-5 pb-14" aria-labelledby="free-kits-questions">
+        <h2 id="free-kits-questions" className="text-2xl font-black text-slate-900">Before you download</h2>
+        <div className="grid md:grid-cols-3 gap-4 mt-5">
+          <article className="rounded-2xl bg-white border border-slate-200 p-6"><h3 className="font-bold text-slate-900">Is payment required?</h3><p className="text-sm text-slate-600 mt-3">No. The mini-kits are free and editable. The standalone browser calculator also works without signup.</p></article>
+          <article className="rounded-2xl bg-white border border-slate-200 p-6"><h3 className="font-bold text-slate-900">How does delivery work?</h3><p className="text-sm text-slate-600 mt-3">After the server confirms your access, your ZIP link appears on this page. Delivery email is attempted if mail service is available; save the ZIP directly if you prefer.</p></article>
+          <article className="rounded-2xl bg-white border border-slate-200 p-6"><h3 className="font-bold text-slate-900">Will I receive promotions?</h3><p className="text-sm text-slate-600 mt-3">Only if you select the separate optional consent checkbox. Your free download is not conditioned on marketing permission.</p></article>
+        </div>
+      </section>
       <section className="bg-slate-900 text-white px-5 py-12">
         <div className="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-5">
           <div><h2 className="text-xl sm:text-2xl font-black">Ready for a complete POD operating system?</h2><p className="text-slate-300 text-sm mt-2">24-tab Excel workbook, real formulas, original marketing workflows and action guides.</p></div>

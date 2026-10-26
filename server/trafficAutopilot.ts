@@ -260,7 +260,8 @@ export async function runTrafficAutopilotV1(db: any, options: { actor?: string; 
     getAffiliateProgramRuntimeStatus(db),
     publishedArticles(db).catch(() => []),
   ]);
-  const activePrograms = runtimePrograms.filter((item) => item.isConfigured);
+  // A configured merchant URL is not verified affiliate approval.
+  const activePrograms = runtimePrograms.filter((item) => item.isConfigured && item.approvalStatus === 'approved');
   const actions: any[] = [];
 
   for (const item of Array.isArray(search?.opportunities) ? search.opportunities : []) {

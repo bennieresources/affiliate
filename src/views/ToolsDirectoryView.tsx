@@ -191,6 +191,12 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
           })}
         </div>
 
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-4" aria-labelledby="choosing-software">
+          <h2 id="choosing-software" className="text-2xl font-black text-slate-900">Choose the workflow before the subscription</h2>
+          <p className="text-sm text-slate-700 leading-relaxed">Before paying for software, identify the actual blocker. Test current product cost and marketplace fees with the <a href="/pod-profit-calculator" className="text-indigo-700 underline">free profit calculator</a>, and verify each supplier's real delivery costs and policies.</p>
+          <p className="text-sm text-slate-700 leading-relaxed">Compare current official prices, renewal conditions, geographic availability, cancellation policies, integration limits and data-export options. A listing or official-site link does not establish an approved affiliate relationship. Recommendations are not revenue guarantees.</p>
+          <p className="text-sm text-slate-700 leading-relaxed">For your next step, <a href="/free-pod-resources" className="text-indigo-700 underline">download the free POD starter kit</a>, or <a href="/toolkit" className="text-indigo-700 underline">compare the integrated 24-sheet workbook</a>.</p>
+        </div>
         {/* Lead Magnet CTA */}
         <LeadMagnetsSection />
 

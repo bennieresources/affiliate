@@ -11,7 +11,9 @@
     "lint": "tsc --noEmit",
     "start": "NODE_ENV=production node dist/server.cjs",
     "test:affiliate-os": "tsx scripts/test-affiliate-os.ts",
-    "test:organic-engine": "tsx scripts/test-organic-engine.ts"
+    "test:organic-engine": "tsx scripts/test-organic-engine.ts",
+    "test:release": "node scripts/test-release-contracts.mjs",
+    "test:smoke": "node scripts/smoke-e2e.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
