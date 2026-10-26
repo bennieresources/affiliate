@@ -20,8 +20,8 @@ export const siteConfig = {
     get googleSearchConsoleCode() { return import.meta.env.VITE_GSC_ID || ''; },
   },
   disclaimer: {
-    short: 'Some links on this page are affiliate links. If you click and purchase through them, I may earn a small commission at no additional cost to you.',
-    fullSummary: 'We recommend tools based on testing, practical utility, and suitability for building an online business. See our full Affiliate Disclosure for complete details.',
+    short: 'Where a current affiliate relationship is active, I may earn a commission if you use the disclosed link and complete a qualifying action, at no additional cost to you.',
+    fullSummary: 'Our guides compare tools for building an online business. See our full Affiliate Disclosure for details about active affiliate relationships.',
   },
 };
 

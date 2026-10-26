@@ -428,10 +428,10 @@ export async function getAffiliateOSOverview(db: any) {
         network: program.network,
         isConfigured: program.isConfigured,
         configSource: program.configSource,
-        approvalStatus: program.approvalStatus || 'unverified',
-        verificationEvidence: program.verificationEvidence || '',
-        verifiedAt: program.verifiedAt || null,
-        readyToPromote: program.isConfigured && !['paused', 'rejected'].includes(program.approvalStatus),
+        approvalStatus: program.approvalStatus || 'unknown',
+        approvalEvidence: program.approvalEvidence || null,
+        approvalReason: program.approvalReason || null,
+        readyToPromote: program.isEligible === true,
       }));
     }, [] as any[], 6000),
     isEnabled(control.features.conversionTracking || 'off', 'observe')
@@ -479,7 +479,7 @@ export async function getAffiliateOSPublicConfig(db: any) {
       const candidate = String(snap.data()?.recommendedProgram || '');
       if (candidate) {
         const available = (await getAffiliateProgramRuntimeStatus(db)).find((item) =>
-          item.slug === candidate && item.isConfigured && !['paused', 'rejected'].includes(item.approvalStatus)
+          item.slug === candidate && item.isEligible
         );
         recommendedProgram = available ? candidate : null;
       }

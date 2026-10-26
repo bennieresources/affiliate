@@ -132,7 +132,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
             </a>
           ))}
         </div>
-        <p className="field-list-note">Some links are affiliate links. If you buy through them, I may earn a commission at no extra cost to you. This does not change the price you pay.</p>
+        <p className="field-list-note">Where a current affiliate relationship is active, I may earn a commission from a qualifying action through a disclosed link, at no extra cost to you.</p>
         <button className="field-text-button field-all-tools" onClick={() => onNavigate('/tools')}>See tool comparisons and guides <ArrowRight size={15} /></button>
       </section>
 

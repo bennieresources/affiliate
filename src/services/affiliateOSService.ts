@@ -43,10 +43,10 @@ export const affiliateOSService = {
   weeklyRevenue: () => request('/api/revenue/weekly'),
   leadDeliveryStatus: () => request('/api/lead-delivery/status'),
   retryLeadDelivery: () => request('/api/lead-delivery/retry', { method: 'POST', body: '{}' }),
-  setMerchantApproval: (slug: string, approvalStatus: string, verificationEvidence = '') =>
+  setMerchantApproval: (slug: string, approvalStatus: string, approvalEvidence?: { source: string; reference: string; url?: string; reverifyAt: string }) =>
     request('/api/affiliate-os/merchants/' + encodeURIComponent(slug) + '/approval', {
       method: 'PATCH',
-      body: JSON.stringify({ approvalStatus, verificationEvidence }),
+      body: JSON.stringify({ approvalStatus, approvalEvidence }),
     }),
   evaluate: () => request('/api/affiliate-os/evaluate', { method: 'POST', body: '{}' }),
   runCycle: (dryRun = true) => request('/api/affiliate-os/cycle', { method: 'POST', body: JSON.stringify({ dryRun }) }),

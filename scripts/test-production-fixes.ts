@@ -233,7 +233,7 @@ async function runTestSuite() {
         tools: {
           printify: {
             // Synthetic test approval; never used in production or partner settings.
-            approvalStatus: "approved", verificationEvidence: "synthetic test-only merchant approval",
+            approvalStatus: "approved", approvalEvidence: { source: "network_dashboard", reference: "test-approval-reference", verifiedAt: "2026-01-01T00:00:00.000Z", reverifyAt: "2030-01-01T00:00:00.000Z", verifiedBy: "test@example.invalid" },
             affiliateUrl: 'https://printify.sjv.io/c/8888888/99999/0000' // Different valid affiliate URL
           }
         }
@@ -261,7 +261,7 @@ async function runTestSuite() {
         tools: {
           printify: {
             // Synthetic test approval; never used in production or partner settings.
-            approvalStatus: "approved", verificationEvidence: "synthetic test-only merchant approval",
+            approvalStatus: "approved", approvalEvidence: { source: "network_dashboard", reference: "test-approval-reference", verifiedAt: "2026-01-01T00:00:00.000Z", reverifyAt: "2030-01-01T00:00:00.000Z", verifiedBy: "test@example.invalid" },
             affiliateUrl: 'https://printify.com' // Naked homepage (invalid)
           }
         }
@@ -289,7 +289,7 @@ async function runTestSuite() {
         tools: {
           printify: {
             // Synthetic test approval; never used in production or partner settings.
-            approvalStatus: "approved", verificationEvidence: "synthetic test-only merchant approval",
+            approvalStatus: "approved", approvalEvidence: { source: "network_dashboard", reference: "test-approval-reference", verifiedAt: "2026-01-01T00:00:00.000Z", reverifyAt: "2030-01-01T00:00:00.000Z", verifiedBy: "test@example.invalid" },
             affiliateUrl: 'https://printify.sjv.io/c/12345/YOUR_AFFILIATE_ID' // Placeholder (invalid)
           }
         }
@@ -340,7 +340,12 @@ async function runTestSuite() {
   // --- SECTION 5: End-to-End Tracking, Idempotent Conversions, and Reversals ---
   console.log('\n[SECTION 5: End-to-End Tracking, Idempotent Conversions, and Reversals]');
 
-  const e2eDb = new MockNeonStore({ admin_settings: { public: { tools: { printify: { approvalStatus: "approved", verificationEvidence: "synthetic test-only merchant approval" } } } } });
+  const e2eDb = new MockNeonStore({
+    admin_settings: { public: { tools: { printify: {
+      approvalStatus: "approved",
+      approvalEvidence: { source: "network_dashboard", reference: "test-approval-reference", verifiedAt: "2026-01-01T00:00:00.000Z", reverifyAt: "2030-01-01T00:00:00.000Z", verifiedBy: "test@example.invalid" }
+    } } } },
+  });
   process.env.AFFILIATE_PRINTIFY = 'https://printify.sjv.io/c/4928192/12345/6789';
 
   // 5a. Lead signup
