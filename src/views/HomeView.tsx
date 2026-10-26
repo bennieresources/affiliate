@@ -52,7 +52,6 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
 
       <section className="field-hero" data-editorial-reveal>
         <div className="field-hero-copy">
-          <p className="field-eyebrow"><span className="field-eyebrow-mark" /> A practical guide to building online</p>
           <h1>Price your POD products{' '}<br />{' '}with <em>confidence.</em></h1>
           <p className="field-hero-intro">Understand what remains after production, shipping, marketplace fees and marketing. Start with a free Excel calculator and an evidence-based launch guide.</p>
           <div className="field-hero-actions">
@@ -63,7 +62,6 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
         </div>
         <figure className="field-hero-image">
           <img src="/images/editorial/field-guide-hero.jpg" alt="A creator planning a small online product business at a worktable" width="760" height="950" fetchPriority="high" />
-          <figcaption><span>THE WORKTABLE</span> Research first. Build what you can sustain.</figcaption>
         </figure>
       </section>
 
