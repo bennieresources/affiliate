@@ -11,7 +11,6 @@ export const toolsRegistry: Record<string, ToolConfig> = Object.values(programsR
     slug: p.slug,
     name: p.name,
     category: p.categorySlug || 'creator-tools',
-    tagline: p.tagline,
     description: p.description,
     bestFor: p.bestFor,
     standardUrl: p.standardUrl,

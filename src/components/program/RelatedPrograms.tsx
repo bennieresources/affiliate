@@ -83,9 +83,6 @@ export const RelatedPrograms: React.FC<RelatedProgramsProps> = ({ program, onNav
                   <h3 className="font-bold text-slate-900 text-base group-hover:text-indigo-600 transition-colors">
                     {rel.name}
                   </h3>
-                  <p className="text-xs text-slate-600 mt-1 line-clamp-2 leading-relaxed">
-                    {rel.tagline}
-                  </p>
                 </div>
               </div>
 

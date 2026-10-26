@@ -76,10 +76,7 @@ export const ToolCard: React.FC<ToolCardProps> = ({ tool, trackingPlacement = 't
           </button>
         </div>
 
-        {/* Tagline & Description */}
-        <p className="text-sm font-bold text-slate-900 mb-2 leading-snug">
-          {tool.tagline}
-        </p>
+        {/* Description */}
         <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
           {tool.description}
         </p>

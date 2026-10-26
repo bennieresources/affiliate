@@ -61,7 +61,6 @@ export interface ProgramConfig {
   name: string;
   category: string;
   categorySlug: CategoryId;
-  tagline: string;
   description: string;
   bestFor: string;
   standardUrl: string;
@@ -118,7 +117,6 @@ export interface ToolConfig {
   slug: string;
   name: string;
   category: CategoryId;
-  tagline: string;
   description: string;
   bestFor: string;
   standardUrl: string;
@@ -234,7 +232,6 @@ export interface ClickTrackingEvent {
 export interface LeadMagnetItem {
   id: string;
   title: string;
-  tagline: string;
   description: string;
   badge: string;
   format: string;

@@ -38,7 +38,7 @@ export const AffiliateCTA: React.FC<AffiliateCTAProps> = ({
   const destinationUrl = `/${tool.slug}`;
   const buttonText = customButtonText || experiment.content.buttonText || tool.primaryCtaText;
   const title = customTitle || `Start with ${tool.name}`;
-  const description = customDescription || tool.tagline;
+  const description = customDescription || tool.description;
   const features = highlightFeatures || tool.features.map(f => f.title).slice(0, 3);
 
   const handleClick = () => {

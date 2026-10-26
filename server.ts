@@ -867,7 +867,6 @@ export async function startServer() {
         for (const [key, tool] of Object.entries(rawData.tools as Record<string, any>)) {
           sanitizedTools[key] = {
             name: tool.name || key,
-            tagline: tool.tagline || '',
             category: tool.category || '',
             rating: tool.rating || 4.8,
             reviewsCount: tool.reviewsCount || 0,
@@ -2067,7 +2066,6 @@ export async function startServer() {
         tools[slug] = {
           ...existing,
           slug, name, category: existing.category || 'creator-tools',
-          tagline: existing.tagline || `Recommended ${name} partner resource`,
           description: existing.description || `Explore ${name} as part of the recommended online business toolkit.`,
           bestFor: existing.bestFor || 'Creators and small businesses building online revenue',
           standardUrl: existing.standardUrl || new URL(url).origin,

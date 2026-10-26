@@ -77,9 +77,6 @@ export const StickyProgramCTA: React.FC<StickyProgramCTAProps> = ({ program }) =
                   <span className="font-bold text-sm text-white truncate">{program.name}</span>
                   <span className="text-[10px] text-slate-400 bg-slate-800 px-1.5 py-0.5 rounded font-mono shrink-0">Free Tier</span>
                 </div>
-                <p className="text-[11px] text-slate-300 truncate max-w-[200px] sm:max-w-xs">
-                  {program.tagline}
-                </p>
               </div>
             </div>
 

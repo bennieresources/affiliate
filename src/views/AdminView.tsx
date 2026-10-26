@@ -428,7 +428,6 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
         t.name.toLowerCase().includes(q) ||
         t.slug.toLowerCase().includes(q) ||
         t.category.toLowerCase().includes(q) ||
-        t.tagline.toLowerCase().includes(q) ||
         t.description.toLowerCase().includes(q) ||
         t.bestFor.toLowerCase().includes(q) ||
         (t.affiliateUrl && t.affiliateUrl.toLowerCase().includes(q)) ||
@@ -1446,7 +1445,6 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
 
                         <div>
                           <h3 className="text-base font-bold text-white">{prog.name}</h3>
-                          <p className="text-xs text-slate-400 mt-1 line-clamp-2">{prog.tagline}</p>
                         </div>
 
                         <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800/80 text-[11px] font-mono text-slate-300 space-y-1">
@@ -1581,7 +1579,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                     </button>
                     <button
                       onClick={() => {
-                        setEditingMagnet({ id: '', title: '', tagline: '', description: '', badge: '', format: '', pages: 0, features: [], downloadUrl: '' });
+                        setEditingMagnet({ id: '', title: '', description: '', badge: '', format: '', pages: 0, features: [], downloadUrl: '' });
                         setIsMagnetModalOpen(true);
                       }}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600/20 text-indigo-400 hover:bg-indigo-600/30 text-xs font-bold transition-colors cursor-pointer"
@@ -1739,7 +1737,6 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                       slug: '',
                       name: '',
                       category: 'print-on-demand',
-                      tagline: '',
                       description: '',
                       bestFor: '',
                       standardUrl: 'https://',
@@ -1791,7 +1788,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                     <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
-                      placeholder="Search tools by name, slug, tagline, URL, features..."
+                      placeholder="Search tools by name, slug, description, URL, features..."
                       value={toolSearchQuery}
                       onChange={(e) => setToolSearchQuery(e.target.value)}
                       className="w-full pl-10 pr-9 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
@@ -1975,10 +1972,6 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                             {clicksCount} Clicks
                           </span>
                         </div>
-
-                        <p className="text-xs text-slate-400 line-clamp-1">
-                          {tool.tagline}
-                        </p>
 
                         <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400 font-mono">
                           <span className="truncate max-w-xs text-slate-300">
@@ -3770,16 +3763,6 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
               </div>
 
               <div className="sm:col-span-2">
-                <label className="text-xs text-slate-300 font-semibold block mb-1">Short Tagline</label>
-                <input
-                  type="text"
-                  value={editingTool.tagline}
-                  onChange={(e) => setEditingTool({ ...editingTool, tagline: e.target.value })}
-                  placeholder="e.g. Create and fulfill POD products without holding inventory."
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white"
-                />
-              </div>
-
               <div className="sm:col-span-2">
                 <label className="text-xs text-slate-300 font-semibold block mb-1">Full Description</label>
                 <textarea

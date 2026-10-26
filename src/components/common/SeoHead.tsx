@@ -27,12 +27,12 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
 }) => {
   const settings = adminDataService.getSettings();
   const siteName = settings.siteName || siteConfig.name;
-  const siteDesc = settings.siteDescription || siteConfig.tagline;
+  const siteDesc = settings.siteDescription || siteConfig.name;
   const baseUrl = settings.siteUrl || siteConfig.canonicalBaseUrl;
 
   const fullTitle = title 
     ? (title.includes(siteName) ? title : `${title} | ${siteName}`)
-    : `${siteName} - ${siteDesc}`;
+    : siteName;
   
   const fullDescription = description || siteDesc;
   const canonicalUrl = `${baseUrl}${canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`}`;
