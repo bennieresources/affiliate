@@ -242,6 +242,21 @@ export function TrafficAutopilotPanel() {
         </div>
       </div>
 
+      <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-3">
+        <h3 className="text-sm font-bold text-white">Verified distribution performance</h3>
+        <p className="text-[11px] text-slate-400">These are actual workflow records and observed source-level events, not estimates of future traffic.</p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {(data?.distributionInsights?.channels || []).map((channel:any) => (
+            <div key={channel.channel} className="rounded-xl bg-slate-950 p-3 border border-slate-800">
+              <div className="text-xs font-black uppercase text-indigo-300">{channel.channel}</div>
+              <div className="mt-2 text-xs text-slate-400">Approved: {channel.approved} · Exported: {channel.exported} · Verified live: {channel.published}</div>
+              <div className="mt-2 text-xs text-slate-200">{channel.measuredPageviews} attributed pageviews · {channel.measuredAffiliateClicks} affiliate clicks</div>
+              <div className="mt-1 text-xs text-emerald-300">Confirmed commission: ${Number(channel.confirmedCommissionsUsd || 0).toFixed(2)}</div>
+            </div>
+          ))}
+        </div>
+        <p className="text-[11px] text-amber-200">{data?.distributionInsights?.exportedAwaitingProof || 0} exported assets still require independent publication confirmation.</p>
+      </div>
       <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-white">Distribution queue · review and export</h3>

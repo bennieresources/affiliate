@@ -48,3 +48,22 @@ export function distributionCsv(items: any[]) {
     return item[k];
   }).map(cell).join(','))].join('\r\n')+'\r\n';
 }
+
+export function summarizeDistribution(items: any[], performance: {sources?: any[]} = {}) {
+  const channels = ['pinterest','x','email'];
+  const statusKeys = ['ready','approved','exported','published','blocked'];
+  const out = channels.map(channel => {
+    const selected = items.filter(item=>item.channel===channel);
+    const byStatus: Record<string,number> = Object.fromEntries(statusKeys.map(status=>[status,selected.filter(item=>item.status===status).length]));
+    const source = (performance.sources || []).find((row:any)=>row.source===channel) || {};
+    return {channel,total:selected.length,...byStatus,
+      measuredPageviews:Number(source.pageviews)||0,
+      measuredAffiliateClicks:Number(source.affiliateClicks)||0,
+      confirmedCommissionsUsd:Number(source.revenue)||0,
+      note:'Observed traffic and commissions are source-level, not proof that a particular social post caused an order.'};
+  });
+  return {channels:out,reviewable:items.filter(item=>['ready','approved'].includes(item.status)).length,
+    exportedAwaitingProof:items.filter(item=>item.status==='exported').length,
+    verifiedPublished:items.filter(item=>item.status==='published'&&item.publicPostUrl).length,
+    methodology:'Distribution statuses are internal workflow records. Only an external post URL confirms a publication. Traffic figures are based on existing first-party attribution; zero may mean missing data.'};
+}
