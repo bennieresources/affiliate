@@ -40,9 +40,8 @@ export const StickyProgramCTA: React.FC<StickyProgramCTAProps> = ({ program }) =
     return () => observer.disconnect();
   }, []);
 
-  if (isDismissed) return null;
-
   const { active: hasAffiliate } = usePartnerAvailability(program.slug);
+  if (isDismissed) return null;
   const outboundUrl = hasAffiliate ? getEffectiveToolUrl(program.slug, { placement: 'sticky-bottom-bar' }) : program.standardUrl;
 
   const handleCtaClick = () => {

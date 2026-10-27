@@ -56,7 +56,7 @@ export const ProgramRecommendation: React.FC<ProgramRecommendationProps> = ({ pr
 
             <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-800 rounded-full text-xs font-bold border border-emerald-100">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Tested Practical Stack</span>
+              <span>Practical Tool Evaluation</span>
             </div>
           </div>
 

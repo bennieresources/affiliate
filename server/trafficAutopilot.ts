@@ -260,7 +260,7 @@ export async function runTrafficAutopilotV1(db: any, options: { actor?: string; 
     getAffiliateProgramRuntimeStatus(db),
     publishedArticles(db).catch(() => []),
   ]);
-  // A configured merchant URL is not verified affiliate approval.
+  // Eligible links have a validated tracking destination; merchant commissions must still be reconciled.
   const activePrograms = runtimePrograms.filter((item) => item.isEligible);
   const actions: any[] = [];
 

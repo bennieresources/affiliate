@@ -13,11 +13,11 @@ interface ToolCardProps {
 
 export const ToolCard: React.FC<ToolCardProps> = ({ tool, trackingPlacement = 'tool-card' }) => {
   const [copied, setCopied] = useState(false);
-  const { active: hasVerifiedPartner } = usePartnerAvailability(tool.slug);
-  const destinationUrl = getEffectiveToolUrl(tool.slug, trackingPlacement);
+  const { active: hasAffiliate } = usePartnerAvailability(tool.slug);
+  const destinationUrl = hasAffiliate ? getEffectiveToolUrl(tool.slug, trackingPlacement) : tool.standardUrl;
 
   const handleClick = () => {
-    trackAffiliateClick(tool.slug, trackingPlacement, undefined, hasVerifiedPartner);
+    trackAffiliateClick(tool.slug, trackingPlacement, undefined, hasAffiliate);
   };
 
   const handleCopyLink = (e: React.MouseEvent) => {
@@ -110,10 +110,10 @@ export const ToolCard: React.FC<ToolCardProps> = ({ tool, trackingPlacement = 't
           whileTap={{ scale: 0.98 }}
           href={destinationUrl}
           target="_blank"
-          rel={hasVerifiedPartner ? 'sponsored nofollow noopener noreferrer' : 'noopener noreferrer'}
+          rel={hasAffiliate ? 'sponsored nofollow noopener noreferrer' : 'noopener noreferrer'}
           onClick={handleClick}
           className={`w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-xs sm:text-sm font-bold transition-all ${
-            hasVerifiedPartner
+            hasAffiliate
               ? 'bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white shadow-xs hover:shadow-indigo-500/10' 
               : 'bg-slate-100 hover:bg-slate-200 text-slate-900'
           }`}
@@ -124,7 +124,7 @@ export const ToolCard: React.FC<ToolCardProps> = ({ tool, trackingPlacement = 't
 
         <div className="flex items-center justify-between text-[11px] text-slate-400 px-1 font-medium">
           <span>{tool.pricingSummary.split('.')[0]}</span>
-          <span className="text-slate-500 font-semibold">{hasVerifiedPartner ? 'Verified affiliate referral' : 'Official direct link unless a partner is verified'}</span>
+          <span className="text-slate-500 font-semibold">{hasAffiliate ? 'Affiliate referral link' : 'Official direct link (not affiliate tracked)'}</span>
         </div>
       </div>
     </motion.div>

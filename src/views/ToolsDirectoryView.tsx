@@ -10,6 +10,17 @@ import { Search, ArrowRight, ExternalLink } from 'lucide-react';
 import { trackingService } from '../services/trackingService';
 import { affiliateOSPublicService } from '../services/affiliateOSPublicService';
 import { PartnerOpportunities } from '../components/common/PartnerOpportunities';
+import { usePartnerAvailability } from '../hooks/usePartnerAvailability';
+import { getEffectiveToolUrl } from '../config/affiliateConfig';
+
+const DirectoryMerchantLink: React.FC<{ program: ProgramConfig }> = ({ program }) => {
+  const { active } = usePartnerAvailability(program.slug);
+  const destination = active ? getEffectiveToolUrl(program.slug, { placement: 'tools-directory', article: '/tools' }) : program.standardUrl;
+  return <a href={destination} target="_blank" rel={active ? 'sponsored nofollow noopener noreferrer' : 'noopener noreferrer'}
+    onClick={() => trackingService.trackAffiliateClick({ toolSlug: program.slug, toolName: program.name, ctaPosition: 'tools-directory', targetUrl: destination, isAffiliate: active })}>
+    {active ? 'Visit via referral' : 'Official site'}<ExternalLink className="w-3.5 h-3.5" />
+  </a>;
+};
 
 const launchStack = [
   ['printify', 'Printify', 'Create and fulfil products without holding inventory.'],
@@ -134,7 +145,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
         </div>
       </section>
 
-      {/* Official merchant links unless verified referrals exist. */}
+      {/* Valid affiliate destinations use tracked referrals; otherwise direct merchant links. */}
       <PartnerOpportunities />
 
       {/* Directory Grid */}
@@ -165,9 +176,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
                   >
                     <span>Read the guide</span><ArrowRight className="w-3.5 h-3.5" />
                   </button>
-                  <a href={prog.standardUrl} target="_blank" rel="noopener noreferrer">
-                    Official {prog.name} site<ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+                  <DirectoryMerchantLink program={prog} />
                 </div>
               </motion.div>
             );

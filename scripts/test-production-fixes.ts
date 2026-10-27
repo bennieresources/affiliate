@@ -222,9 +222,10 @@ async function runTestSuite() {
   const originalEnv = { ...process.env };
   process.env.AFFILIATE_PRINTIFY = 'https://printify.sjv.io/c/4928192/12345/6789'; // Valid env URL
 
-  // A stored affiliate URL or environment variable alone is NOT network approval.
-  const unapproved = await resolveOutboundClick('printify', {}, {}, new MockNeonStore(), mockFieldValue);
-  assert(unapproved.isAffiliate === false && unapproved.clickId === '', 'Unapproved program never receives tracked affiliate click');
+  // Valid tracked destinations are usable without a separate approval-evidence form.
+  const configuredWithoutEvidence = await resolveOutboundClick('printify', {}, {}, new MockNeonStore(), mockFieldValue);
+  assert(configuredWithoutEvidence.isAffiliate === true && configuredWithoutEvidence.clickId.startsWith('clk_printify_'), 'Configured affiliate URL produces a tracked redirect');
+  assert(configuredWithoutEvidence.redirectUrl.startsWith(process.env.AFFILIATE_PRINTIFY!), 'Configured environment destination is used');
 
   // 3a. Valid Neon Postgres Override is Accepted and Used Over Env URL
   const mockDbWithValidOverride = new MockNeonStore({
