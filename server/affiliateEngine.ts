@@ -252,8 +252,8 @@ export async function getAffiliateProgramRuntimeStatus(db: any): Promise<Affilia
       configSource,
       approvalStatus: approval.status,
       approvalEvidence: approval.evidence,
-      isEligible: !!affiliateUrl && approval.eligible,
-      approvalReason: affiliateUrl ? approval.reason : 'affiliate_destination_unconfigured',
+      isEligible: !!affiliateUrl,
+      approvalReason: affiliateUrl ? null : 'affiliate_destination_unconfigured',
       network: String(merged.network || 'custom'),
       trackingParam: String(merged.trackingParam || 'subid'),
       commissionRate: Number.isFinite(Number(merged.commissionRate)) ? Number(merged.commissionRate) : undefined,
@@ -313,32 +313,8 @@ export async function resolveOutboundClick(
       toolName: cleanSlug, network: 'custom', trackingParam: 'subid' };
   }
 
-  // A saved destination or free-form note is not approval evidence. Tracking is
-  // enabled only by a structured, current, owner-recorded verification.
-  const isOwnerApproved = merchantApprovalState(storedTool).eligible;
-  if (!isOwnerApproved) {
-    let officialUrl = '/tools';
-    // Built-in official URLs are source-controlled. Custom tools without a
-    // reviewed official destination stay on the internal directory.
-    if (prog?.standardUrl) {
-      try {
-        const parsedOfficialUrl = new URL(prog.standardUrl);
-        if (parsedOfficialUrl.protocol === 'https:' && parsedOfficialUrl.hostname &&
-            !parsedOfficialUrl.username && !parsedOfficialUrl.password) {
-          officialUrl = parsedOfficialUrl.toString();
-        }
-      } catch {}
-    }
-    return {
-      clickId: '',
-      redirectUrl: officialUrl,
-      isAffiliate: false,
-      toolSlug: cleanSlug,
-      toolName: prog?.name || storedTool?.name || cleanSlug,
-      network: prog?.network || storedTool?.network || 'custom',
-      trackingParam: prog?.trackingParam || storedTool?.trackingParam || 'subid'
-    };
-  }
+  // A configured, validated affiliate destination may be used without owner approval paperwork.
+  // The publisher remains responsible for complying with the merchant/network's actual terms.
 
   // Fallback to legacy environment variable if defined
   if (!destinationUrl) {
@@ -442,13 +418,9 @@ export async function resolveOutboundClick(
       timestamp: new Date().toISOString()
     };
 
-    // Resilient recording with automatic fallback
-    // Do not make a visitor wait for Neon analytics before leaving for
-    // the merchant. The destination is already validated; click logging is
-    // best-effort and can finish after the redirect response is prepared.
-    void serverDataStore.recordClick(db, clickRecord).catch((logErr: unknown) => {
-      console.warn('Notice in logging click:', logErr);
-    });
+    // Await the first-party click write before returning the redirect. Serverless
+    // functions may terminate background writes immediately after responding.
+    await serverDataStore.recordClick(db, clickRecord);
   } catch (logErr) {
     console.warn('Notice in logging click:', logErr);
   }

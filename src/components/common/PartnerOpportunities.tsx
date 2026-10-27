@@ -15,14 +15,14 @@ export const PartnerOpportunities: React.FC = () => {
   let active=true;
   fetch('/api/public/partner-status',{headers:{Accept:'application/json'}})
    .then(async r=>{if(!r.ok)throw Error('Status unavailable');return r.json();})
-   .then(data=>{if(!active)return;const next:Record<string,boolean>={};for(const item of Array.isArray(data.programs)?data.programs:[])if(item?.slug&&item.active===true&&item.approvalVerified===true)next[item.slug]=true;setLive(next);})
+   .then(data=>{if(!active)return;const next:Record<string,boolean>={};for(const item of Array.isArray(data.programs)?data.programs:[])if(item?.slug&&item.active===true)next[item.slug]=true;setLive(next);})
    .catch(()=>{if(active)setLive({});});
   return ()=>{active=false};
  },[]);
  return <section aria-labelledby="specialist-tools" className="py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
   <div className="flex flex-wrap items-end justify-between gap-3">
    <div><p className="text-xs text-indigo-700 font-bold uppercase tracking-widest">Relevant additions</p><h2 id="specialist-tools" className="text-3xl font-black text-slate-900 mt-2">Specialist seller tools worth comparing</h2></div>
-   <p className="max-w-xl text-sm text-slate-600">These are options, not required purchases. Where a verified affiliate destination is unavailable, links go directly to the official website without referral tracking.</p>
+   <p className="max-w-xl text-sm text-slate-600">These are options, not required purchases. Where a configured affiliate destination is unavailable, links go directly to the official website without referral tracking.</p>
   </div>
   <div className="mt-7 grid md:grid-cols-2 lg:grid-cols-3 gap-4">
    {recommendedTools.map(tool=><article key={tool.slug} className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col gap-3">

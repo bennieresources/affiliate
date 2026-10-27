@@ -9,7 +9,6 @@ import { initializeApp, getApps, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, NeonStore } from './server/neonStore.ts';
 import { programsRegistry } from './src/config/programsConfig.ts';
-import { MERCHANT_APPROVAL_STATUSES, merchantApprovalState, normalizeApprovalEvidence } from './server/merchantEligibility.ts';
 import { SEARCH_OBSERVATION_MODES } from './server/searchOpportunity.ts';
 import { allGuides, caseStudiesList } from './src/data/guidesData.ts';
 import { getAffiliateProgramRuntimeStatus, invalidateAffiliateSettingsCache, resolveOutboundClick, validateProductionAffiliateUrl, validateProductionSecret } from './server/affiliateEngine.ts';
@@ -385,8 +384,7 @@ export async function startServer() {
       return res.json({ programs: partners.map(p => ({
         slug: p.slug,
         active: p.isEligible,
-        approvalVerified: p.approvalStatus === 'approved' && !!p.approvalEvidence,
-        approvalStatus: p.approvalStatus,
+        configured: p.isConfigured,
       })) });
     } catch { return res.status(503).json({programs:[],error:'Partner status unavailable'}); }
   });
@@ -1574,62 +1572,6 @@ export async function startServer() {
     }
   });
 
-  app.patch('/api/affiliate-os/merchants/:slug/approval', requireDb, requireAdmin, async (req: any, res: any) => {
-    const slug = String(req.params.slug || '').toLowerCase().trim();
-    const approvalStatus = String(req.body?.approvalStatus || '').toLowerCase().trim();
-    if (!/^[a-z0-9_-]{2,60}$/.test(slug) ||
-        !MERCHANT_APPROVAL_STATUSES.includes(approvalStatus as any) || approvalStatus === 'expired') {
-      return res.status(400).json({ error: 'Invalid merchant or approval status.' });
-    }
-    const now = new Date();
-    let approvalEvidence = null;
-    if (approvalStatus === 'approved') {
-      const reverifyAt = String(req.body?.approvalEvidence?.reverifyAt || '');
-      const candidate = {
-        source: req.body?.approvalEvidence?.source,
-        reference: req.body?.approvalEvidence?.reference,
-        url: req.body?.approvalEvidence?.url,
-        verifiedAt: now.toISOString(),
-        reverifyAt,
-        verifiedBy: String(req.user?.email || req.auth?.email || 'admin').toLowerCase(),
-      };
-      approvalEvidence = normalizeApprovalEvidence(candidate);
-      const due = Date.parse(reverifyAt);
-      if (!approvalEvidence || due <= now.getTime() || due > now.getTime() + 366 * 86400000) {
-        return res.status(400).json({ error: 'Approval needs a verification source, a non-sensitive evidence reference (at least 6 characters), and a re-verification date within 12 months.' });
-      }
-    }
-    try {
-      const ref = db.collection('admin_settings').doc('public');
-      const auditRef = db.collection('affiliate_os_audit').doc('merchant_approval_' + crypto.randomUUID());
-      await db.runTransaction(async (transaction: any) => {
-        const snap = await transaction.get(ref);
-        const current = snap.exists ? snap.data() || {} : {};
-        if (!Object.prototype.hasOwnProperty.call(programsRegistry, slug) &&
-            !Object.prototype.hasOwnProperty.call(current.tools || {}, slug)) {
-          throw new Error('Unknown merchant.');
-        }
-        const tools = { ...(current.tools || {}) };
-        tools[slug] = {
-          ...(tools[slug] || {}),
-          approvalStatus,
-          ...(approvalStatus === 'approved' ? { approvalEvidence, verifiedAt: approvalEvidence!.verifiedAt } : {}),
-        };
-        transaction.set(ref, { tools }, { merge: true });
-        transaction.set(auditRef, {
-          type: 'merchant_approval_change', slug, approvalStatus,
-          actor: String(req.user?.email || req.auth?.email || 'admin').toLowerCase(),
-          ...(approvalEvidence ? { evidenceSource: approvalEvidence.source, evidenceReference: approvalEvidence.reference } : {}),
-          createdAt: now.toISOString(),
-        });
-      });
-      invalidateAffiliateSettingsCache(db);
-      res.json({ success: true, slug, ...merchantApprovalState({ approvalStatus, approvalEvidence }, now) });
-    } catch (error: any) {
-      res.status(error?.message === 'Unknown merchant.' ? 404 : 500).json({ error: error?.message || 'Approval update failed' });
-    }
-  });
-
   app.get('/api/affiliate-os/overview', requireDb, requireAdmin, async (req: any, res: any) => {
     res.set('Cache-Control', 'private, no-store');
     try {
@@ -1898,11 +1840,9 @@ export async function startServer() {
         category: program.category,
         isConfigured: program.isConfigured,
         isEligible: program.isEligible,
-        approvalStatus: program.approvalStatus,
-        approvalReason: program.approvalReason,
         configSource: program.configSource,
         cloakedUrl: program.isEligible ? `/go/${program.slug}` : null,
-        status: program.isEligible ? 'active' : program.approvalStatus
+        status: program.isEligible ? 'active' : 'unconfigured'
       }]));
       res.json({
         success: true,
@@ -2006,7 +1946,7 @@ export async function startServer() {
         },
         affiliates: {
           candidates: programs.length,
-          verifiedActive: programs.filter(p => p.isConfigured && p.approvalStatus === 'approved').length
+          configuredActive: programs.filter(p => p.isEligible).length
         },
         schedulerSecretConfigured: Boolean(String(process.env.CRON_SECRET || '').trim()),
         searchConsole: {
@@ -2016,8 +1956,12 @@ export async function startServer() {
           ),
           propertyPermissionVerified: false
         },
+        analytics: {
+          ga4Configured: Boolean(String(process.env.VITE_GA_MEASUREMENT_ID || '').trim() || String((await getAdminSettings(db))?.ga4MeasurementId || '').trim()),
+          firstPartyTrackingEnabled: true
+        },
         checkedAt: new Date().toISOString(),
-        note: 'Configuration checks do not certify Stripe transactions, SMTP inbox delivery, or Search Console property permissions.'
+        note: 'Configured affiliate destinations are not evidence of partner approval or earned commission. Payments still require a verified live Stripe webhook and real checkout tests.'
       });
     } catch (error) {
       console.warn('[Integrations] Admin readiness check failed.');

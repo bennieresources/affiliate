@@ -24,9 +24,9 @@ assert.ok(violations.some((item) => item.includes('contentQA')));
 
 
 
-// Regression: configured destinations do not enable affiliate tracking without
-// an explicit owner approval status and evidence record.
-const makeUnverifiedSettingsDb = (approvalStatus: string, verificationEvidence: string) => ({
+// Regression: a valid configured tracking destination works without a separate
+// approval-evidence form. An URL alone does not imply an earned commission.
+const makeSettingsDb = (approvalStatus: string) => ({
   collection: (_name: string) => ({
     doc: (_id: string) => ({
       get: async () => ({
@@ -35,7 +35,6 @@ const makeUnverifiedSettingsDb = (approvalStatus: string, verificationEvidence: 
           tools: {
             leadpages: {
               approvalStatus,
-              verificationEvidence,
               affiliateUrl: 'https://click.partner-network.com/redirect?offer=leadpages',
             },
           },
@@ -45,21 +44,11 @@ const makeUnverifiedSettingsDb = (approvalStatus: string, verificationEvidence: 
     }),
   }),
 });
-
-for (const [approvalStatus, verificationEvidence] of [
-  ['unverified', ''],
-  ['approved', 'legacy free-form text should not verify a partner'],
-] as const) {
-  const result = await resolveOutboundClick(
-    'leadpages',
-    {},
-    {},
-    makeUnverifiedSettingsDb(approvalStatus, verificationEvidence),
-    null,
-  );
-  assert.equal(result.isAffiliate, false);
-  assert.equal(result.clickId, '');
-  assert.equal(result.redirectUrl, 'https://www.leadpages.com/');
+for (const approvalStatus of ['unknown', 'pending', 'approved']) {
+  const result = await resolveOutboundClick('leadpages', {}, {}, makeSettingsDb(approvalStatus), null);
+  assert.equal(result.isAffiliate, true, 'Valid destination should not require an approval form');
+  assert.ok(result.clickId.startsWith('clk_leadpages_'));
+  assert.ok(result.redirectUrl.startsWith('https://click.partner-network.com/redirect?offer=leadpages&'));
 }
 
 console.log('Affiliate OS registry tests passed');

@@ -5,7 +5,8 @@ type IntegrationReadiness = {
  databaseReady:boolean; firebaseAuthReady:boolean; schedulerSecretConfigured:boolean;
  payment:{mode:string;checkoutConfigured:boolean;liveGateEnabled:boolean;providerTransactionsVerified:boolean};
  email:{smtpConfigured:boolean;queue:Record<string,number>};
- affiliates:{candidates:number;verifiedActive:number};
+ affiliates:{candidates:number;configuredActive:number};
+ analytics?:{ga4Configured:boolean;firstPartyTrackingEnabled:boolean};
  searchConsole:{credentialsPresent:boolean;propertyPermissionVerified:boolean};
  checkedAt:string;note:string;
 };
@@ -31,7 +32,8 @@ export function IntegrationReadinessPanel() {
   {name:'Admin sign-in',ok:data.firebaseAuthReady,detail:'Firebase Admin initialized'},
   {name:'Payment checkout',ok:data.payment.checkoutConfigured,detail:'Stripe '+data.payment.mode+' mode; live-gate '+(data.payment.liveGateEnabled?'enabled':'disabled')},
   {name:'Lead email delivery',ok:data.email.smtpConfigured,detail:'SMTP '+(data.email.smtpConfigured?'credentials configured':'requires account password in server settings')},
-  {name:'Verified affiliate partners',ok:data.affiliates.verifiedActive>0,detail:data.affiliates.verifiedActive+' active out of '+data.affiliates.candidates+' candidates'},
+  {name:'Affiliate destinations',ok:data.affiliates.configuredActive>0,detail:data.affiliates.configuredActive+' tracked destinations ready out of '+data.affiliates.candidates+' programs'},
+  {name:'Google Analytics 4',ok:data.analytics?.ga4Configured===true,detail:data.analytics?.ga4Configured?'Measurement ID configured':'Set a real GA4 measurement ID in Admin Settings'},
   {name:'Daily scheduler authentication',ok:data.schedulerSecretConfigured,detail:'Cron secret availability'}
  ]:[];
  return <section className="rounded-2xl border border-slate-700 bg-slate-950 p-5 sm:p-6 space-y-3" aria-labelledby="integration-readiness-title">
@@ -42,7 +44,7 @@ export function IntegrationReadinessPanel() {
   {error&&<p role="alert" className="text-amber-300 text-sm">{error}</p>}
   {data&&<>
    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">{checks.map(row=><div key={row.name} className="rounded-xl bg-slate-900 border border-slate-800 p-4"><div className="flex justify-between gap-3"><span className="text-xs font-semibold text-white">{row.name}</span><span aria-label={row.ok?'Configured':'Needs attention'} className={'text-xs font-bold '+(row.ok?'text-emerald-300':'text-amber-300')}>{row.ok?'Configured':'Attention'}</span></div><p className="mt-2 text-xs text-slate-400">{row.detail}</p></div>)}</div>
-   <p className="text-xs text-amber-200">A configured connection does not confirm a completed Stripe test transaction, inbox delivery or Search Console property permission. Verify those directly before enabling production changes.</p>
+   <p className="text-xs text-amber-200">A configured affiliate URL is not evidence of partner approval or a payable sale. Stripe requires a verified signed webhook and a real checkout test. Search Console permissions and email delivery must also be checked independently. Verify those directly before enabling production changes.</p>
    <p className="text-xs text-slate-500">Checked: {new Date(data.checkedAt).toLocaleString()} · Email jobs pending: {data.email.queue.pending||0}</p>
   </>}
  </section>;

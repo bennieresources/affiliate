@@ -18,7 +18,7 @@
 1. Set STRIPE_SECRET_KEY for the correct Stripe account, initially test mode. Test keys beginning `sk_test_` are accepted for validation.
 2. Add a webhook endpoint at https://resources.bennietay.com/api/revenue/stripe-webhook.
 3. Subscribe to checkout.session.completed, checkout.session.async_payment_succeeded, charge.refunded, charge.dispute.created.
-4. Configure STRIPE_WEBHOOK_SECRET from that specific webhook endpoint. It differs from the Stripe API key. Keep `STRIPE_LIVE_PAYMENTS_ENABLED` unset or `false` during test work; live keys are blocked until the owner explicitly approves live collection and sets it to `true`.
+4. Configure STRIPE_WEBHOOK_SECRET from that specific webhook endpoint. It differs from the Stripe API key. Keep `STRIPE_WEBHOOK_VERIFIED=false` until signed event handling and paid/refund/dispute reconciliation are proven, then enable it in the correct production environment. `STRIPE_LIVE_PAYMENTS_ENABLED` is a separate live-payment switch.
 5. Enable STRIPE_AUTOMATIC_TAX only if Stripe Tax registration and collection requirements are actually configured. Verify local taxes/refunds and seller obligations.
 6. Redeploy once after configuring production variables, then check /api/revenue/status and /api/revenue/status?productId=etsy-pod-pricing-pack.
 7. `checkoutReady=true` means a database handle, an accepted key mode and a webhook-secret format are configured. It does not prove Stripe API access, webhook delivery, Neon Postgres access, payments or payout readiness.
@@ -32,7 +32,7 @@
 6. Move to live secrets only after completing the tests; verify an authorized live purchase and refund process when applicable.
 
 ## Affiliate and marketing launch
-1. Use the owner-provided partner URLs configured in Vercel. Track confirmed conversions and commission statements; a working redirect does not itself mean a commission was earned.
+1. The site activates validated configured affiliate URLs without a second approval-evidence workflow. Only use links for affiliate accounts you are permitted to promote under each network's actual terms. Track confirmed conversions and commission statements; a working redirect does not itself mean a commission was earned.
 2. Verify the published fee and commercial usage policies for promoted software and assets.
 3. Submit /pod-profit-calculator, /products, /toolkit and product pages to Search Console for inspection.
 4. Measure confirmed completed paid purchases and paid affiliate commissions, not referral clicks or impressions.

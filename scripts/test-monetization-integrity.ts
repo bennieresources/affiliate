@@ -53,7 +53,7 @@ const server = readFileSync(new URL('../server.ts', import.meta.url), 'utf8');
 const experiment = server.slice(server.indexOf('async function evaluateExperiments('), server.indexOf("app.all(['/api/scheduler'"));
 assert.doesNotMatch(experiment, /status: 'winner'/, 'CTR events must not auto-elect a revenue winner.');
 assert.match(experiment, /optimizationMetric: 'cta_ctr_not_revenue'/);
-assert.match(server, /normalizeApprovalEvidence/);
+assert.doesNotMatch(server, /app\.patch\('\/api\/affiliate-os\/merchants\/:slug\/approval'/);
 assert.doesNotMatch(server, /verificationEvidence\.length\s*<\s*8/);
 
 const clientExperiment = readFileSync(new URL('../src/hooks/useAffiliateExperiment.ts', import.meta.url), 'utf8');
@@ -61,7 +61,8 @@ assert.match(clientExperiment, /'cta_click'/);
 assert.doesNotMatch(clientExperiment, /'conversion'/);
 
 const serverAffiliate = readFileSync(new URL('../server/affiliateEngine.ts', import.meta.url), 'utf8');
-assert.match(serverAffiliate, /merchantApprovalState\(storedTool\)\.eligible/);
+assert.match(serverAffiliate, /isEligible: !!affiliateUrl/);
+assert.doesNotMatch(serverAffiliate, /const isOwnerApproved/);
 assert.doesNotMatch(serverAffiliate, /verificationEvidence\.length\s*>=\s*8/);
 
-console.log('Monetization ledger, conversion integrity, merchant-approval and experiment regression tests passed.');
+console.log('Monetization ledger, conversion integrity, configured-link and experiment regression tests passed.');
