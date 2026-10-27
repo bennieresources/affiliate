@@ -3,6 +3,7 @@ import { generateContentBrief, getLiveSearchConsoleData } from './trafficEngine.
 import { getAffiliateProgramRuntimeStatus } from './affiliateEngine.ts';
 import { serverDataStore } from './dataStore.ts';
 import { publishedArticles } from './organicEngine.ts';
+import { summarizeDistribution } from './distributionOperations.ts';
 
 type TrafficAutopilotConfig = {
   enabled: boolean;
@@ -709,6 +710,7 @@ export async function getTrafficAutopilotOverview(db: any) {
     runs,
     performance: performanceSnap?.exists ? performanceSnap.data() : { pages: [], sources: [] },
     emailCandidate: emailSnap?.exists ? emailSnap.data() : null,
+    distributionInsights: summarizeDistribution(distribution, performanceSnap?.exists ? performanceSnap.data() : {}),
     summary: {
       queuedActions: actions.filter((item: any) => ['queued', 'materialized'].includes(String(item.status))).length,
       contentActions: actions.filter((item: any) => ['content_expansion', 'commercial_gap'].includes(String(item.actionType))).length,
