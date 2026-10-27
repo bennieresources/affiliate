@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import { safeDistributionTransition, distributionCsv } from '../server/distributionOperations.ts';
+const item={id:'dist_0123456789abcdef01234567',channel:'pinterest',status:'ready',title:'POD spreadsheet',copy:'Compare realistic shipping costs',destinationUrl:'https://resources.bennietay.com/learn/pricing',assetStatus:'needs_image'};
+assert.throws(()=>safeDistributionTransition(item,'approved',{imagePath:'/images/editorial/illustration.webp'}),/rights/);
+assert.throws(()=>safeDistributionTransition(item,'approved',{imagePath:'https://evil.example/img.jpg',rightsConfirmed:true}),/image/);
+const approved=safeDistributionTransition(item,'approved',{imagePath:'/images/editorial/illustration.webp',rightsConfirmed:true});
+assert.equal(approved.status,'approved');assert.equal(approved.assetStatus,'image_approved');
+const exported=safeDistributionTransition({...item,...approved},'exported');
+assert.equal(exported.status,'exported');
+assert.throws(()=>safeDistributionTransition({...item,...exported},'published',{publicPostUrl:'https://evil.example/a'}),/supported/);
+assert.throws(()=>safeDistributionTransition({...item,...exported},'published',{publicPostUrl:'https://x.com/user/status/123'}),/Pinterest/);
+assert.equal(safeDistributionTransition({...item,...exported},'published',{publicPostUrl:'https://www.pinterest.com/pin/123456789/'}).status,'published');
+assert.throws(()=>safeDistributionTransition({...item,status:'published'},'ready'),/not permitted/);
+const csv=distributionCsv([item,{...item,id:'test',title:'=HYPERLINK("https://evil.example")'}]);
+assert.match(csv,/imageUrl/);assert.match(csv,/resources.bennietay.com/);
+assert.match(csv,/'=HYPERLINK/);
+console.log('PASS: approved distribution asset rights, allowed state changes, post proof and CSV safety.');
