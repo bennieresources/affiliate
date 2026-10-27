@@ -7,12 +7,26 @@ import { allGuides } from '../src/data/guidesData.ts';
  * Connects to the real Google Search Console API using service account or API credentials.
  * Missing permissions or empty data must never be replaced with synthetic traffic.
  */
+export type SearchPeriodSummary = { startDate: string; endDate: string; impressions: number; clicks: number; ctrPercent: number; averagePosition: number | null };
+export function summarizeSearchDateRows(rows: any[], startDate: string, endDate: string): SearchPeriodSummary {
+  let impressions = 0, clicks = 0, positionWeighted = 0;
+  for (const row of rows) {
+    const count = Math.max(0, Number(row?.impressions) || 0);
+    impressions += count;
+    clicks += Math.max(0, Number(row?.clicks) || 0);
+    positionWeighted += count * Math.max(0, Number(row?.position) || 0);
+  }
+  return {startDate, endDate, impressions:Math.round(impressions), clicks:Math.round(clicks),
+    ctrPercent: impressions ? Number((100 * clicks / impressions).toFixed(2)) : 0,
+    averagePosition: impressions ? Number((positionWeighted / impressions).toFixed(1)) : null};
+}
 export async function getLiveSearchConsoleData(siteUrlOverride?: string): Promise<{
   isLiveGsc: boolean;
   source: 'google_search_console_api' | 'not_connected' | 'connection_error';
   serviceAccountEmail?: string;
   siteUrl: string;
   opportunities: TrafficOpportunity[];
+  trend?: { current: SearchPeriodSummary; previous: SearchPeriodSummary; impressionsChangePct: number | null; clicksChangePct: number | null; enoughData: boolean };
   message?: string;
 }> {
   const targetSiteUrl = (
@@ -67,9 +81,48 @@ export async function getLiveSearchConsoleData(siteUrlOverride?: string): Promis
       }, {timeout: 15000, retry: false});
 
       const rows = response.data.rows || [];
+      // Search operators are owner diagnostic queries, not ordinary buyer demand.
+      // Retain their real impressions in the overall trend but do not generate
+      // monetization or new-content opportunities from them.
+      const buyerRows = rows.filter(row => !/^(site:|inurl:|intitle:|cache:)/i.test(String(row.keys?.[0] || '').trim()));
+      // Independent date-dimension queries are necessary: the 50 query/page rows
+      // above are truncated and cannot represent whole-site impressions.
+      const dateBefore = (days: number) => {
+        const value = new Date();
+        value.setUTCDate(value.getUTCDate() - days);
+        return value.toISOString().slice(0,10);
+      };
+      const periods = [
+        {startDate:dateBefore(16), endDate:dateBefore(3)},
+        {startDate:dateBefore(30), endDate:dateBefore(17)},
+      ];
+      let trend: {
+        current: SearchPeriodSummary; previous: SearchPeriodSummary;
+        impressionsChangePct: number | null; clicksChangePct: number | null; enoughData: boolean;
+      } | undefined;
+      try {
+        const periodRows = await Promise.all(periods.map(async period => {
+          const result = await searchconsole.searchanalytics.query({
+            siteUrl:targetSiteUrl, requestBody:{
+              startDate:period.startDate, endDate:period.endDate, dimensions:['date'], rowLimit:20,
+              dimensionFilterGroups:[{groupType:'and',filters:[{dimension:'page',operator:'includingRegex',expression:'^https://resources\\.bennietay\\.com/'}]}],
+            },
+          }, {timeout:12000, retry:false});
+          return summarizeSearchDateRows(result.data.rows || [], period.startDate, period.endDate);
+        }));
+        const current = periodRows[0], previous = periodRows[1];
+        trend = {current,previous,
+          impressionsChangePct:previous.impressions > 0 ? Number(((current.impressions - previous.impressions) / previous.impressions * 100).toFixed(1)) : null,
+          clicksChangePct:previous.clicks > 0 ? Number(((current.clicks - previous.clicks) / previous.clicks * 100).toFixed(1)) : null,
+          enoughData:current.impressions >= 100 && previous.impressions >= 100,
+        };
+      } catch {
+        // Permission/network failures in optional trend queries must not hide
+        // the primary real query/page observations.
+      }
 
-      if (rows.length > 0) {
-        const liveOpportunities: TrafficOpportunity[] = rows.map((row: any) => {
+      if (buyerRows.length > 0) {
+        const liveOpportunities: TrafficOpportunity[] = buyerRows.map((row: any) => {
           const query = (row.keys?.[0] || '').toLowerCase().trim();
           const page = row.keys?.[1] || '/';
           const clicks = Math.round(row.clicks || 0);
@@ -121,10 +174,11 @@ export async function getLiveSearchConsoleData(siteUrlOverride?: string): Promis
           source: 'google_search_console_api',
           siteUrl: targetSiteUrl,
           opportunities: liveOpportunities,
+          trend,
           serviceAccountEmail: clientEmail
         };
       }
-      return {isLiveGsc:true, source:'google_search_console_api', siteUrl:targetSiteUrl, opportunities:[], serviceAccountEmail:clientEmail, message:'Connected. No query data for this property in the reporting window yet. Search Console data is delayed; zero rows is not an error.'};
+      return {isLiveGsc:true, source:'google_search_console_api', siteUrl:targetSiteUrl, opportunities:[], trend, serviceAccountEmail:clientEmail, message: rows.length ? 'Connected. Observed queries are diagnostic site-search checks; no ordinary buyer query/page observations yet.' : 'Connected. No query data for this property in the reporting window yet. Search Console data is delayed; zero rows is not an error.'};
     } catch (gscErr: any) {
       const code = Number(gscErr.code || gscErr.response?.status || 0);
       return {isLiveGsc:false, source:'connection_error', siteUrl:targetSiteUrl, opportunities:[], serviceAccountEmail:clientEmail,

@@ -21,7 +21,7 @@ const DEFAULT_CONFIG: TrafficAutopilotConfig = {
   enabled: true,
   v1Enabled: true,
   v2Enabled: true,
-  minImpressions: 50,
+  minImpressions: 1,
   maxSeoActionsPerRun: 25,
   maxDistributionAssetsPerRun: 30,
   autoCreateContentBriefs: true,
@@ -84,6 +84,9 @@ function classifySeoAction(item: any) {
   const ctr = Number(item.ctr || 0);
   const position = Number(item.position || 100);
   const commercial = commercialIntentScore(item.query || '');
+  // Low-sample observations are monitored, never sent into autonomous
+  // content generation or assumed to demonstrate commercial demand.
+  if (impressions < 100) return 'early_observation';
 
   if (impressions >= 1000 && ctr < 3 && position <= 20) return 'ctr_optimization';
   if (position >= 4 && position <= 20 && impressions >= 100) return 'refresh_existing';
@@ -122,7 +125,7 @@ export async function updateTrafficAutopilotConfig(db: any, input: any, actor = 
     enabled: input?.enabled === undefined ? current.enabled : !!input.enabled,
     v1Enabled: input?.v1Enabled === undefined ? current.v1Enabled : !!input.v1Enabled,
     v2Enabled: input?.v2Enabled === undefined ? current.v2Enabled : !!input.v2Enabled,
-    minImpressions: clamp(Number(input?.minImpressions ?? current.minImpressions), 10, 10000),
+    minImpressions: clamp(Number(input?.minImpressions ?? current.minImpressions), 1, 10000),
     maxSeoActionsPerRun: clamp(Number(input?.maxSeoActionsPerRun ?? current.maxSeoActionsPerRun), 1, 100),
     maxDistributionAssetsPerRun: clamp(Number(input?.maxDistributionAssetsPerRun ?? current.maxDistributionAssetsPerRun), 1, 100),
     autoCreateContentBriefs: input?.autoCreateContentBriefs === undefined ? current.autoCreateContentBriefs : !!input.autoCreateContentBriefs,
@@ -255,10 +258,9 @@ export async function runTrafficAutopilotV1(db: any, options: { actor?: string; 
     return { version: 1, skipped: true, reason: 'Traffic Autopilot V1 is disabled.', generatedAt: nowIso() };
   }
 
-  const [search, runtimePrograms, articles] = await Promise.all([
+  const [search, runtimePrograms] = await Promise.all([
     loadSearchReport(db, options.refreshSearch !== false),
     getAffiliateProgramRuntimeStatus(db),
-    publishedArticles(db).catch(() => []),
   ]);
   // Eligible links have a validated tracking destination; merchant commissions must still be reconciled.
   const activePrograms = runtimePrograms.filter((item) => item.isEligible);
@@ -269,12 +271,16 @@ export async function runTrafficAutopilotV1(db: any, options: { actor?: string; 
     if (impressions < config.minImpressions) continue;
     const actionType = classifySeoAction(item);
     if (actionType === 'monitor' && impressions < config.minImpressions * 4) continue;
-    const priorityScore = seoPriority(item, actionType);
+    const priorityScore = actionType === 'early_observation'
+      ? Math.min(40, seoPriority(item, actionType))
+      : seoPriority(item, actionType);
     const page = cleanPath(item.page);
     const commercialIntent = commercialIntentScore(item.query || '');
     const program = sourceProgramForQuery(item.query || '', activePrograms);
     const reason =
-      actionType === 'ctr_optimization'
+      actionType === 'early_observation'
+        ? 'Fewer than 100 measured impressions: monitor and review search intent without changing the page or publishing new content.'
+        : actionType === 'ctr_optimization'
         ? 'High measured impressions with weak CTR. Improve title/meta promise before creating duplicate content.'
         : actionType === 'refresh_existing'
           ? 'Measured query is within striking distance. Strengthen the existing page and decision coverage.'
@@ -299,35 +305,16 @@ export async function runTrafficAutopilotV1(db: any, options: { actor?: string; 
       ctr: Number(item.ctr || 0),
       position: Number(item.position || 0),
       reason,
+      evidenceConfidence: impressions < 100 ? 'low' : impressions < 300 ? 'moderate' : 'higher',
       sourceCheckedAt: search?.checkedAt || nowIso(),
       createdAt: nowIso(),
     });
   }
 
-  const articleText = articles.map((article: any) => normalize(article.slug + ' ' + article.title + ' ' + article.keyword + ' ' + article.program)).join('\n');
-  for (const program of activePrograms) {
-    const programKey = normalize(program.slug || program.name);
-    if (!programKey || articleText.includes(programKey)) continue;
-    const query = program.name + ' review';
-    actions.push({
-      id: 'seo_' + hash(query + '|commercial-gap|' + program.slug),
-      version: 1,
-      source: 'affiliate_program',
-      query,
-      page: '',
-      program: program.slug,
-      actionType: 'commercial_gap',
-      priorityScore: 72,
-      commercialIntent: 90,
-      impressions: 0,
-      clicks: 0,
-      ctr: 0,
-      position: 0,
-      reason: 'A commission-capable affiliate program has no matching published commercial playbook yet.',
-      sourceCheckedAt: nowIso(),
-      createdAt: nowIso(),
-    });
-  }
+  // Do not manufacture "program review" article briefs solely because a
+  // commission-capable merchant exists. This site's indexed program pages
+  // already cover those brands. Require observed search intent before
+  // creating further research briefs, avoiding duplicate affiliate pages.
 
   const selected = actions
     .sort((a, b) => b.priorityScore - a.priorityScore || b.impressions - a.impressions)
@@ -343,7 +330,7 @@ export async function runTrafficAutopilotV1(db: any, options: { actor?: string; 
       program &&
       ['content_expansion', 'commercial_gap'].includes(action.actionType)
     ) {
-      if (await createContentBriefFromAction(db, action, program)) materializedContent++;
+      if (action.impressions >= 100 && await createContentBriefFromAction(db, action, program)) materializedContent++;
     } else if (
       config.autoQueueRefreshes &&
       action.page &&

@@ -55,7 +55,7 @@
   "crons": [
     {
       "path": "/api/organic-cron",
-      "schedule": "0 4 * * *"
+      "schedule": "0 5 * * *"
     },
     {
       "path": "/api/scheduler",

@@ -2,7 +2,7 @@
 
 ## What runs automatically
 
-- Vercel checks `/api/organic-cron` daily at 04:00 UTC (around noon Malaysia time; Hobby has a one-hour scheduling window), separately from email automation. `CRON_SECRET` must exist in production. Requests without the bearer secret fail closed.
+- Vercel checks `/api/organic-cron` daily at 05:00 UTC (around 1 PM Malaysia time; Hobby has a one-hour scheduling window), separately from email automation. `CRON_SECRET` must exist in production. Requests without the bearer secret fail closed.
 - At most one approved, due article publishes per UTC day. Neon transactions atomically enforce approval, revision, daily cap, publication and distribution-draft creation. Retries cannot create duplicate releases. Missed days catch up one article per day.
 - Public `/learn` pages return complete HTML without requiring JavaScript. The library, related links, RSS and sitemap reflect published content automatically (up to two minutes of cache delay).
 - Search Console checks the last approximately 28 days with a three-day lag. Top query/page opportunities become a deduplicated improvement queue. Missing permissions and empty results never turn into demo traffic. Older opportunity entries retain their last-seen date.
@@ -51,3 +51,26 @@ The organic tests use a deterministic in-memory serialized transaction harness, 
 ## Limits and next integrations
 
 This is scheduled editorial publishing and a search feedback loop, not an unlimited autonomous writer or a promise of rankings, traffic or income. Articles route readers to existing program/resource pages; the owner supplies affiliate URLs. Search Console owner permission and social-account connections remain external prerequisites. No paid tools or advertising are enabled by this feature.
+
+## Growth Engine V3 — search feedback, revenue relevance, and safe autonomy (2026-10-27)
+
+The daily Vercel job now runs at **05:00 UTC**, after the 04:53 UTC scheduled seed-article time, avoiding a routine one-day publishing lag. Its owner-approved publication cap, duplicate-run guard, and pause switch are retained.
+
+The engine records a growth-health snapshot plus idempotent review tasks. It audits published article age (120+ days), missing owner-reviewed social images, duplicated exact primary keywords, and low Search Console CTR **only after at least 100 measured impressions**. Reviews never silently rewrite source material, change canonical URLs, or falsely report crawling errors.
+
+Search Console now queries two distinct, non-overlapping 14-day windows with an approximately three-day data lag. Site-wide summaries use separate date-dimension queries, not the limited top 50 query/page rows. Under 100 impressions in either period, the dashboard labels the comparison too small for confident inference. Failure in secondary trend queries leaves existing Search Console reporting available.
+
+The Traffic Autopilot observes even one real GSC impression in early-stage mode with low confidence and review-only actions, instead of discarding observations on a new site. New content briefs still require at least 100 measured impressions. Speculative merchant-only review brief creation was removed to prevent duplicate affiliate pages and unsupported first-hand review claims.
+
+Each published playbook includes a relevant, accurately priced digital-product CTA (pricing $29, Pinterest $39, launch QA $49, or integrated kit $79) and a free calculator link, with UTM attribution. No increased sales are asserted.
+
+### What runs automatically versus what requires review
+
+- **Automatic:** daily publishing of approved articles, GSC observation and comparison, XML sitemap/RSS, IndexNow notification when configured, contextual internal links, content-health tasks, product matching, click attribution, distribution-asset drafts.
+- **Requires review:** new factual articles, updated vendor claims or prices, original social images, SEO title changes, new third-party partner contracts.
+- **Requires connected accounts:** actual social posts and campaign email delivery. The distribution queue is not proof of posting.
+- **Ranking limitation:** indexing and position are ultimately controlled by search engines. Google's Indexing API cannot be used for ordinary affiliate pages; IndexNow is not the Google Search indexing interface.
+- **Measurement:** real Search Console impressions and clicks, first-party referral clicks, opted-in leads, paid digital-product orders and merchant-confirmed commissions. No synthetic growth forecasts.
+
+### October 27 search-query hygiene and canonical links
+Search Console records included owner `site:` operator checks and crawled internal links with UTM parameters. Site-operator checks are now excluded from the commercial query/page opportunity queue; measured aggregate search impressions are not rewritten or fabricated. The engine now uses clean internal links to playbooks, products, free calculators and services; inbound external campaigns can still use UTMs. Canonical tags remain self-referential. This prevents the resource recommendation engine from treating diagnostic searches as potential buyers or generating unnecessary parameterized crawl URLs.
