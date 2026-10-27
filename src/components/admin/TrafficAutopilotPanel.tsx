@@ -75,6 +75,35 @@ export function TrafficAutopilotPanel() {
     }
   };
 
+  const [imagePaths,setImagePaths] = useState<Record<string,string>>({});
+  const [verifiedRights,setVerifiedRights] = useState<Record<string,boolean>>({});
+  const updateItem = async (item: any, status: string) => {
+    setBusy(item.id);setError('');setNotice('');
+    try {
+      await request('distribution/'+encodeURIComponent(item.id),{
+        method:'PATCH',
+        body:JSON.stringify({status,imagePath:imagePaths[item.id] || item.imagePath || '',
+          rightsConfirmed:verifiedRights[item.id] === true,
+          ...(status==='published'?{publicPostUrl:window.prompt('Paste the public post URL confirming this is live:') || ''}:{})})
+      });
+      await load();setNotice('Distribution item updated. Exported assets are not considered published.');
+    } catch(e:any){setError(e.message || 'Unable to update item.');}
+    finally {setBusy('');}
+  };
+  const exportApproved = async () => {
+    setBusy('export');setError('');
+    try {
+      const headers=await getAuthHeaders();
+      const response=await fetch('/api/traffic-autopilot/distribution-export',{headers});
+      if(!response.ok) throw Error('Export failed.');
+      const blob=await response.blob();
+      const href=URL.createObjectURL(blob);
+      const link=document.createElement('a');link.href=href;link.download='resources-approved-distribution.csv';link.click();
+      URL.revokeObjectURL(href);
+      setNotice('Approved CSV exported. Schedule it with your authorized platform; publishing is not yet confirmed.');
+    } catch(e:any){setError(e.message || 'Export failed.');}
+    finally{setBusy('');}
+  };
   const summary = data?.summary || {};
   const sources = data?.performance?.sources || [];
   const topSource = sources[0];
@@ -214,9 +243,12 @@ export function TrafficAutopilotPanel() {
       </div>
 
       <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-        <h3 className="text-sm font-bold text-white">Distribution queue</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-bold text-white">Distribution queue · review and export</h3>
+          <button type="button" disabled={!!busy} onClick={exportApproved} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Export approved CSV</button>
+        </div>
         <p className="mt-1 text-[11px] text-slate-500">
-          Email recirculation is automatic through the weekly newsletter. Pinterest/X copy is generated automatically; Pinterest items remain marked “needs image” until a publishable creative asset exists.
+          The engine prepares tracked posts; they are not posted to Pinterest or X until you upload them using an authorized publishing tool. Pinterest approval requires a first-party image and rights confirmation. Email delivery is managed separately by the consent-based newsletter.
         </p>
         {!distribution.length ? <p className="mt-3 text-xs text-slate-500">No distribution assets generated yet.</p> : (
           <div className="mt-3 grid grid-cols-1 lg:grid-cols-2 gap-2">
@@ -224,10 +256,21 @@ export function TrafficAutopilotPanel() {
               <div key={item.id} className="rounded-lg border border-slate-800 bg-slate-950/70 p-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[10px] uppercase font-black text-indigo-300">{item.channel} · {item.variant}</span>
-                  <span className="text-[10px] text-slate-500">{item.assetStatus}</span>
+                  <span className="text-[10px] text-slate-500">{item.status} · {item.assetStatus}</span>
                 </div>
                 <div className="mt-1 text-xs font-semibold text-white">{item.title}</div>
                 <div className="mt-1 text-[10px] text-slate-500 truncate" title={item.destinationUrl}>{item.destinationUrl}</div>
+                {item.channel==='pinterest' && item.status==='ready' && <div className="mt-2 space-y-1">
+                  <input className="w-full rounded bg-slate-900 border border-slate-700 p-2 text-xs text-white" placeholder="/images/editorial/rights-cleared.webp" value={imagePaths[item.id] ?? item.imagePath ?? ''} onChange={e=>setImagePaths({...imagePaths,[item.id]:e.target.value})}/>
+                  <label className="flex items-center gap-2 text-[11px] text-slate-300"><input type="checkbox" checked={verifiedRights[item.id]===true} onChange={e=>setVerifiedRights({...verifiedRights,[item.id]:e.target.checked})}/> I verified image rights and relevance</label>
+                </div>}
+                {item.channel!=='email' && <div className="mt-3 flex flex-wrap gap-2">
+                  {item.status==='ready' && <button disabled={!!busy} onClick={()=>updateItem(item,'approved')} className="rounded bg-indigo-700 px-2 py-1.5 text-[11px] text-white">Approve</button>}
+                  {item.status==='approved' && <button disabled={!!busy} onClick={()=>updateItem(item,'exported')} className="rounded bg-slate-700 px-2 py-1.5 text-[11px] text-white">Mark exported</button>}
+                  {item.status==='exported' && <button disabled={!!busy} onClick={()=>updateItem(item,'published')} className="rounded bg-emerald-700 px-2 py-1.5 text-[11px] text-white">Verify post URL</button>}
+                  {item.status!=='published' && item.status!=='blocked' && <button disabled={!!busy} onClick={()=>updateItem(item,'blocked')} className="rounded border border-slate-600 px-2 py-1.5 text-[11px] text-slate-300">Block</button>}
+                  {item.status==='blocked' && <button disabled={!!busy} onClick={()=>updateItem(item,'ready')} className="rounded border border-slate-600 px-2 py-1.5 text-[11px] text-slate-300">Return to queue</button>}
+                </div>}
               </div>
             ))}
           </div>

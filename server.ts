@@ -30,6 +30,7 @@ import { installOrganicPack, saveOrganicArticle, runOrganicEngine, organicOvervi
 import { evaluateAffiliateOS, getAffiliateOSOverview, getAffiliateOSPublicConfig, runAffiliateOSCycle, updateAffiliateOSFeatureMode, updateAffiliateOSKillSwitch } from './server/affiliateOS.ts';
 import { generateAIDraftForQueueItem, recordAICitationObservation, updateAffiliateOSWorkItem } from './server/affiliateOSIntelligence.ts';
 import { getTrafficAutopilotOverview, runTrafficAutopilot, updateTrafficAutopilotConfig } from './server/trafficAutopilot.ts';
+import { distributionCsv, safeDistributionTransition } from './server/distributionOperations.ts';
 import { getDigitalProduct, DIGITAL_PRODUCTS } from './src/data/digitalProducts.ts';
 import { getMiniProductFiles } from './server/miniProductAssets.ts';
 const isVercelRuntime = process.env.VERCEL === '1';
@@ -1707,6 +1708,33 @@ export async function startServer() {
     } catch (e: any) {
       res.status(400).json({ error: e?.message || 'Traffic Autopilot settings update failed' });
     }
+  });
+
+  // Manual external-channel publishing handoff. Never auto-post without
+  // an authorized account and return receipt from the provider.
+  app.patch('/api/traffic-autopilot/distribution/:id', requireDb, requireAdmin, async (req: any, res: any) => {
+    try {
+      const id = String(req.params.id || '');
+      if (!/^dist_[a-f0-9]{24}$/.test(id)) return res.status(400).json({error:'Invalid distribution item ID.'});
+      const ref = db.collection('traffic_autopilot_distribution').doc(id);
+      const record = await ref.get();
+      if (!record.exists) return res.status(404).json({error:'Distribution item not found.'});
+      const status = String(req.body?.status || '');
+      const next = safeDistributionTransition(record.data(), status as any, req.body);
+      await ref.set({...next,updatedBy:req.user?.email || req.auth?.email || 'admin'}, {merge:true});
+      res.set('Cache-Control','no-store').json({success:true,id,...next});
+    } catch (error: any) {res.status(400).json({error:error?.message || 'Distribution update failed.'});}
+  });
+  app.get('/api/traffic-autopilot/distribution-export', requireDb, requireAdmin, async (req: any, res: any) => {
+    try {
+      const snap = await db.collection('traffic_autopilot_distribution').get();
+      const channel = String(req.query.channel || '');
+      const items = snap.docs.map((doc:any)=>({id:doc.id,...doc.data()}))
+        .filter((item:any)=>item.status==='approved' && ['pinterest','x'].includes(item.channel) && (!channel || item.channel===channel))
+        .slice(0,200);
+      res.set({'Cache-Control':'no-store','Content-Disposition':'attachment; filename="resources-approved-distribution.csv"'})
+        .type('text/csv; charset=utf-8').send(distributionCsv(items));
+    } catch {res.status(503).json({error:'Could not prepare distribution export.'});}
   });
 
   // DECISION ENGINE & TRAFFIC MACHINE ROUTES
