@@ -81,6 +81,10 @@ export async function getLiveSearchConsoleData(siteUrlOverride?: string): Promis
       }, {timeout: 15000, retry: false});
 
       const rows = response.data.rows || [];
+      // Search operators are owner diagnostic queries, not ordinary buyer demand.
+      // Retain their real impressions in the overall trend but do not generate
+      // monetization or new-content opportunities from them.
+      const buyerRows = rows.filter(row => !/^(site:|inurl:|intitle:|cache:)/i.test(String(row.keys?.[0] || '').trim()));
       // Independent date-dimension queries are necessary: the 50 query/page rows
       // above are truncated and cannot represent whole-site impressions.
       const dateBefore = (days: number) => {
@@ -117,8 +121,8 @@ export async function getLiveSearchConsoleData(siteUrlOverride?: string): Promis
         // the primary real query/page observations.
       }
 
-      if (rows.length > 0) {
-        const liveOpportunities: TrafficOpportunity[] = rows.map((row: any) => {
+      if (buyerRows.length > 0) {
+        const liveOpportunities: TrafficOpportunity[] = buyerRows.map((row: any) => {
           const query = (row.keys?.[0] || '').toLowerCase().trim();
           const page = row.keys?.[1] || '/';
           const clicks = Math.round(row.clicks || 0);
@@ -174,7 +178,7 @@ export async function getLiveSearchConsoleData(siteUrlOverride?: string): Promis
           serviceAccountEmail: clientEmail
         };
       }
-      return {isLiveGsc:true, source:'google_search_console_api', siteUrl:targetSiteUrl, opportunities:[], trend, serviceAccountEmail:clientEmail, message:'Connected. No query data for this property in the reporting window yet. Search Console data is delayed; zero rows is not an error.'};
+      return {isLiveGsc:true, source:'google_search_console_api', siteUrl:targetSiteUrl, opportunities:[], trend, serviceAccountEmail:clientEmail, message: rows.length ? 'Connected. Observed queries are diagnostic site-search checks; no ordinary buyer query/page observations yet.' : 'Connected. No query data for this property in the reporting window yet. Search Console data is delayed; zero rows is not an error.'};
     } catch (gscErr: any) {
       const code = Number(gscErr.code || gscErr.response?.status || 0);
       return {isLiveGsc:false, source:'connection_error', siteUrl:targetSiteUrl, opportunities:[], serviceAccountEmail:clientEmail,

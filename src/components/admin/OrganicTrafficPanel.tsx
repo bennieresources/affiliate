@@ -100,7 +100,7 @@ export function OrganicTrafficPanel() {
         </div>
         <p className="mt-2 text-xs text-slate-500">Early observations are review prompts only. They do not imply search volume, ranking gains, or revenue.</p>
         <p className="mt-3 text-sm">Verify ownership and submit <a className="text-indigo-600 underline" href="/sitemap.xml" target="_blank" rel="noreferrer">the sitemap</a> in <a className="text-indigo-600 underline" href="https://search.google.com/search-console" target="_blank" rel="noreferrer">Google Search Console</a>. Enable the Search Console API in the service account’s Google Cloud project. This requires owner access; Firebase sign-in alone does not grant it.</p>
-        <p className="mt-2 text-xs text-slate-500">Reporting window: roughly the last 28 days, with a three-day lag. Top query/page rows are opportunities, not a complete site-traffic total. Checked: {data.search?.checkedAt || 'Never'}.</p>
+        <p className="mt-2 text-xs text-slate-500">Reporting window: roughly the last 28 days, with a three-day lag. Owner diagnostic queries such as site: are excluded from opportunities; the aggregate trend still includes them. Search Console may hide anonymous queries, and impressions do not equal buyers. Checked: {data.search?.checkedAt || 'Never'}.</p>
       </div>
       {editor && <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 space-y-4">
         <h3 className="text-xl font-bold">{editor.revision?'Edit playbook':'New playbook'}</h3>

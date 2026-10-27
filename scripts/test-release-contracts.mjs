@@ -17,6 +17,7 @@ assert.match(revenue,/charge\.dispute\.created/,'Charge dispute guard missing');
 assert.match(read('server/trafficAutopilot.ts'),/item\.isEligible/,'Configured affiliate eligibility guard missing');
 assert.doesNotMatch(read('server/trafficAutopilot.ts'),/const query = program\.name \+ ' review'/,'Do not fabricate affiliate review briefs without observed search demand');
 assert.match(read('server/organicEngine.ts'),/og:image/,'Organic social image missing');
+assert.doesNotMatch(read('server/organicEngine.ts'),/\/learn\/\$\{escape\(a\.slug\)\}\?utm_source=internal/,'Related internal links must stay canonical, without campaign parameters');
 assert.match(read('src/components/common/SeoHead.tsx'),/og-image\.png/,'OG image fallback missing');
 assert.match(read('src/views/FreePODKitsView.tsx'),/marketingConsent: false/,'Consent should default off');
 console.log('Release source contracts passed.');

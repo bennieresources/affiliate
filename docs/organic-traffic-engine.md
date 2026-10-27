@@ -71,3 +71,6 @@ Each published playbook includes a relevant, accurately priced digital-product C
 - **Requires connected accounts:** actual social posts and campaign email delivery. The distribution queue is not proof of posting.
 - **Ranking limitation:** indexing and position are ultimately controlled by search engines. Google's Indexing API cannot be used for ordinary affiliate pages; IndexNow is not the Google Search indexing interface.
 - **Measurement:** real Search Console impressions and clicks, first-party referral clicks, opted-in leads, paid digital-product orders and merchant-confirmed commissions. No synthetic growth forecasts.
+
+### October 27 search-query hygiene and canonical links
+Search Console records included owner `site:` operator checks and crawled internal links with UTM parameters. Site-operator checks are now excluded from the commercial query/page opportunity queue; measured aggregate search impressions are not rewritten or fabricated. The engine now uses clean internal links to playbooks, products, free calculators and services; inbound external campaigns can still use UTMs. Canonical tags remain self-referential. This prevents the resource recommendation engine from treating diagnostic searches as potential buyers or generating unnecessary parameterized crawl URLs.
