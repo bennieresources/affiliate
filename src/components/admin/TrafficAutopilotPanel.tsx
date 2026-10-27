@@ -88,7 +88,7 @@ export function TrafficAutopilotPanel() {
           <div className="flex items-center gap-2 text-indigo-300 text-[11px] uppercase font-black tracking-widest">
             <Zap className="w-4 h-4" /> Traffic Autopilot V1 + V2
           </div>
-          <h2 className="mt-2 text-xl font-black text-white">Search → distribution → revenue feedback</h2>
+          <h2 className="mt-2 text-xl font-black text-white">Measured search → editorial review → distribution → revenue</h2>
           <p className="mt-1 text-xs sm:text-sm text-slate-400 max-w-3xl">
             V1 converts measured Search Console demand into SEO refresh/content work. V2 uses measured affiliate clicks and confirmed commissions to select distribution, internal-link and newsletter priorities.
           </p>

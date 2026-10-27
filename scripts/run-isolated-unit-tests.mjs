@@ -8,6 +8,7 @@ for(const key of Object.keys(env)){
 const suite=[
   'scripts/test-production-fixes.ts',
   'scripts/test-organic-engine.ts',
+  'scripts/test-growth-intelligence.ts',
   'scripts/test-affiliate-os.ts',
   'scripts/test-monetization-integrity.ts',
   'scripts/test-revenue-autopilot.ts',

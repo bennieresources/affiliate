@@ -52,7 +52,18 @@ export function OrganicTrafficPanel() {
     {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">{error}</p>}
     {notice && <p role="status" className="rounded-xl bg-green-50 p-4 text-green-800">{notice}</p>}
     {!data ? <button className={buttonStyle} disabled={busy} onClick={()=>act(refresh,'Loaded.')}>Load engine</button> : <>
-      <div className="grid gap-3 sm:grid-cols-3">{[[live.length,'Published'],[approved.length,'Approved in queue'],[data.config.enabled?'Active':'Paused','Daily check · around noon Malaysia time']].map(([value,label])=><div key={label} className="rounded-xl border bg-white p-5"><strong className="text-2xl">{value}</strong><p className="text-sm text-slate-500">{label}</p></div>)}</div>
+      <div className="grid gap-3 sm:grid-cols-3">{[[live.length,'Published'],[approved.length,'Approved in queue'],[data.config.enabled?'Active':'Paused','Daily check · around 1 PM Malaysia time']].map(([value,label])=><div key={label} className="rounded-xl border bg-white p-5"><strong className="text-2xl">{value}</strong><p className="text-sm text-slate-500">{label}</p></div>)}</div>
+      <div className="rounded-xl border border-indigo-100 bg-white p-5 space-y-3">
+        <h3 className="font-bold">Automated growth health</h3>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[[data.growthHealth?.publishedCount ?? live.length,'Published pages'],[data.growthHealth?.approvedCount ?? approved.length,'Scheduled / approved'],[data.growthHealth?.issueCount ?? 0,'Review opportunities'],[data.growthHealth?.gscQueryPageRows ?? 0,'Search query/page rows']].map(([value,label])=>
+            <div key={String(label)} className="rounded-lg bg-slate-50 p-3"><p className="text-xl font-bold">{value}</p><p className="text-xs text-slate-500">{label}</p></div>)}
+        </div>
+        <p className="text-sm text-slate-600">Search and editorial checks are automated; issues are queued for review. Publishing still requires approved, evidence-backed content.</p>
+        {data.growthHealth?.nextScheduledAt && <p className="text-xs text-slate-500">Next approved publish time: {new Date(data.growthHealth.nextScheduledAt).toLocaleString()}.</p>}
+        {(data.growthReviews || []).filter((item:any)=>item.status==='queued').slice(0,6).map((item:any)=>
+          <div className="border-t pt-3" key={item.id}><p className="text-sm font-semibold">{item.articleSlug} · {String(item.kind).replaceAll('_',' ')}</p><p className="text-xs text-slate-600">{item.reason}</p><p className="text-xs text-indigo-700">{item.suggestedAction}</p></div>)}
+      </div>
       <div className="flex flex-wrap gap-3">
         <button disabled={busy} className={buttonStyle} onClick={()=>act(()=>request('install',{}),data.config.installedAt ? 'Commercial content pack synced. New approved articles were added to the queue without changing existing articles.' : 'Starter pack activated. The first article is published and the remaining playbooks are scheduled.')}>{data.config.installedAt?'Sync commercial content pack':'Activate launch content pack'}</button>
         <button disabled={busy} className={buttonStyle} onClick={()=>act(()=>request('settings',{enabled:!data.config.enabled,siteUrl:data.config.siteUrl || 'https://resources.bennietay.com/'}),'Publishing setting saved.')}>{data.config.enabled?'Pause publishing':'Resume publishing'}</button>
@@ -63,6 +74,14 @@ export function OrganicTrafficPanel() {
       <div className="rounded-xl border bg-white p-5">
         <h3 className="font-bold">Search Console: {data.search?.isLiveGsc?'Connected':'Setup required / not yet checked'}</h3>
         <p className="mt-2 text-sm">{data.search?.message || 'Run a search check to test the connection. No fabricated traffic is shown.'}</p>
+        {data.search?.trend && <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
+          <h4 className="text-sm font-bold">Two non-overlapping 14-day search windows (three-day data lag)</h4>
+          <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
+            <div><p className="text-xs text-slate-500">Most recent window</p><p className="font-bold">{data.search.trend.current.impressions} impressions · {data.search.trend.current.clicks} clicks</p><p className="text-xs text-slate-500">CTR {data.search.trend.current.ctrPercent}%</p></div>
+            <div><p className="text-xs text-slate-500">Previous window</p><p className="font-bold">{data.search.trend.previous.impressions} impressions · {data.search.trend.previous.clicks} clicks</p><p className="text-xs text-slate-500">CTR {data.search.trend.previous.ctrPercent}%</p></div>
+          </div>
+          <p className="mt-2 text-xs text-slate-500">{data.search.trend.enoughData ? 'Sample above 100 impressions in both windows. Compare with changes made and seasonality; causation is not established.' : 'Small sample. No ranking or growth conclusion should be drawn yet.'}</p>
+        </div>}
         {data.search?.serviceAccountEmail && <p className="mt-2 break-all text-sm">Grant this service account read access to the verified property (Restricted permission is sufficient for search reporting): <code>{data.search.serviceAccountEmail}</code></p>}
         <label className="mt-3 block text-sm">Exact Search Console property
           <select className={inputStyle} disabled={busy} value={data.config.siteUrl || 'https://resources.bennietay.com/'} onChange={e=>act(()=>request('settings',{enabled:!!data.config.enabled,siteUrl:e.target.value}),'Property saved. Run a search check next.')}>

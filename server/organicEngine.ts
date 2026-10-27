@@ -4,6 +4,7 @@ import type { OrganicArticle } from '../src/types/organic.ts';
 import { organicSeeds } from './organicSeeds.ts';
 import { getLiveSearchConsoleData } from './trafficEngine.ts';
 import { selectSearchReviewOpportunities } from './searchOpportunity.ts';
+import { recordOrganicGrowthHealth } from './growthIntelligence.ts';
 
 export const ORGANIC_ORIGIN = 'https://resources.bennietay.com';
 export const organicSettings = (db: NeonStore) => db.collection('organic_config').doc('settings');
@@ -178,18 +179,28 @@ export async function runOrganicEngine(db: NeonStore) {
   } catch (error: any) {
     discovery = { status: 'error', submitted: 0, urls: [], message: error?.message || 'IndexNow request failed.' };
   }
-  return {pack, publishing, search, discovery};
+  let growthHealth: any = null;
+  try {
+    const all = await articlesRef(db).get();
+    const currentSearch = search?.isLiveGsc === true ? search : (await db.collection('organic_config').doc('search').get()).data();
+    growthHealth = await recordOrganicGrowthHealth(db, all.docs.map(d => d.data() as OrganicArticle), currentSearch);
+  } catch (error) {
+    console.warn('[Organic Growth] Health snapshot was unavailable; publication state is unchanged.');
+  }
+  return {pack, publishing, search, discovery, growthHealth};
 }
 
 export async function organicOverview(db: NeonStore) {
-  const [config, search, articles, runs, opportunities, distribution] = await Promise.all([
+  const [config, search, articles, runs, opportunities, distribution, health, growthReviews] = await Promise.all([
     organicSettings(db).get(), db.collection('organic_config').doc('search').get(),
     articlesRef(db).orderBy('publishAt','asc').get(), db.collection('organic_runs').orderBy('at','desc').limit(20).get(),
     db.collection('organic_opportunities').orderBy('checkedAt','desc').limit(20).get(),
-    db.collection('organic_distribution').orderBy('createdAt','desc').limit(30).get()
+    db.collection('organic_distribution').orderBy('createdAt','desc').limit(30).get(),
+    db.collection('organic_growth_health').doc('current').get(),
+    db.collection('organic_growth_reviews').orderBy('lastSeenAt','desc').limit(30).get()
   ]);
   const data = (snapshot: NeonQuerySnapshot) => snapshot.docs.map(d => d.data());
-  return {config:config.data() || {enabled:false}, search:search.data() || null, articles:data(articles), runs:data(runs), opportunities:data(opportunities), distribution:data(distribution)};
+  return {config:config.data() || {enabled:false}, search:search.data() || null, articles:data(articles), runs:data(runs), opportunities:data(opportunities), distribution:data(distribution), growthHealth:health.data() || null, growthReviews:data(growthReviews)};
 }
 
 export async function publishedArticles(db: NeonStore) {
@@ -229,15 +240,38 @@ const relatedArticles = (article: OrganicArticle, articles: OrganicArticle[]) =>
     .slice(0,4)
     .map(row => row.candidate);
 };
+// Evergreen, topic-matched owned-product CTA; no fabricated urgency or discount.
+export function organicProductRecommendation(article: Pick<OrganicArticle,'title'|'keyword'>) {
+  const intent = (article.title + ' ' + article.keyword).toLowerCase();
+  if (/pinterest|pin |social media|content calendar|traffic planning/.test(intent)) return {
+    name: 'POD Pinterest Content & Conversion System', price: '$39', path: '/products/pod-pinterest-system',
+    benefit: 'Organize original Pin ideas, a 30-day calendar and a measurable conversion plan.',
+  };
+  if (/launch|sample order|supplier|first product|quality|fulfilment|fulfillment|checklist/.test(intent)) return {
+    name: 'First Product POD Launch & QA System', price: '$49', path: '/products/pod-launch-qa',
+    benefit: 'Use an editable supplier, sample-order and launch-readiness checklist.',
+  };
+  if (/pricing|price|margin|profit|etsy fee|cost|shipping|discount|break-even/.test(intent)) return {
+    name: 'Etsy & POD Pricing Decision Pack', price: '$29', path: '/products/etsy-pod-pricing',
+    benefit: 'Model editable product costs, fees, discounts and advertising break-even.',
+  };
+  return {
+    name: 'POD Launch & Profit Operating Kit', price: '$79', path: '/toolkit',
+    benefit: 'Work through an integrated launch and contribution-margin system.',
+  };
+}
 const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g,'\\u003c');
 export function renderOrganicPage(articles: OrganicArticle[], article?: OrganicArticle) {
   const title = article?.title || 'Online Business Playbooks & Free Worksheets';
   const description = article?.description || 'Practical worksheets for demand research, Etsy SEO, fulfilment, storefronts, lead capture, and website infrastructure.';
   const url = `${ORGANIC_ORIGIN}/learn${article ? `/${article.slug}` : ''}`;
+  const product = article ? organicProductRecommendation(article) : null;
+  const productSection = article && product ? `<section class="cta"><h2>Use an editable worksheet for this decision</h2><p>${escape(product.benefit)}</p><a href="${escape(product.path)}?utm_source=organic_playbook&amp;utm_medium=internal&amp;utm_campaign=topic_recommendation&amp;utm_content=${escape(article.slug)}">Explore ${escape(product.name)} · ${escape(product.price)} once</a><p>See the full contents and preview before purchasing. No sale or income outcome is promised. Start free with the <a href="/pod-profit-calculator?utm_source=organic_playbook&amp;utm_medium=internal">POD profit calculator</a>.</p></section>` : '';
   const body = article ? `<p class="eyebrow">LAUNCH PLAYBOOK · BENNIE TAY RESOURCES</p><h1>${escape(title)}</h1><p class="intro">${escape(description)}</p><p class="meta">By Bennie Tay Resources editorial · Published ${escape(article.publishedAt?.slice(0,10))} · Updated ${escape(article.updatedAt.slice(0,10))}</p>
     <aside>Some linked resources contain affiliate links. We may earn a commission if you buy through them, at no extra cost to you. These worksheets are educational; they do not imply firsthand product testing. <a href="/affiliate-disclosure">Full disclosure</a>.</aside>
     <article>${renderBody(article.body)}</article><h2>Sources and further reading</h2><ul>${article.sources.map(s => `<li><a href="${escape(s.url)}" rel="noopener noreferrer">${escape(s.label)}</a></li>`).join('')}</ul>
-    <section class="cta"><h2>Turn the worksheet into a next step</h2><p>Compare the resource, review current terms, and check whether it fits your needs before signing up.</p><a href="/go/${escape(article.program)}?pos=organic_playbook&amp;utm_medium=internal&amp;utm_content=${escape(article.slug)}">Explore ${escape(article.program)} →</a></section>
+    ${productSection}
+    <section class="cta"><h2>Turn the worksheet into a next step</h2><p>Compare the resource, review current terms, and check whether it fits your needs before signing up.</p><a rel="sponsored nofollow" href="/go/${escape(article.program)}?pos=organic_playbook&amp;utm_medium=internal&amp;utm_content=${escape(article.slug)}">Explore ${escape(article.program)} →</a></section>
     <section class="cta"><h2>Prefer done-for-you execution?</h2><p>Get a fixed-scope website, landing-page, ecommerce, or SEO implementation sprint from Bennie Tay.</p><a href="/services?utm_source=organic_playbook&amp;utm_medium=internal&amp;utm_content=${escape(article.slug)}">Work with Bennie →</a></section>
     <h2>Continue your launch plan</h2><ul class="cards">${relatedArticles(article, articles).map(articleLink).join('')}</ul>`
     : `<p class="eyebrow">THE PRACTICAL LAUNCH LIBRARY</p><h1>${escape(title)}</h1><p class="intro">Research demand. Make the numbers work. Choose the right tool for the job. Launch with fewer surprises.</p><p>Original decision worksheets for creators and small businesses building an online business. Use the library to choose a focused next action, then measure what happens.</p><ul class="cards">${articles.map(articleLink).join('')}</ul>${!articles.length ? '<p>The first playbooks are being prepared. Visit our <a href="/tools">recommended tools</a> in the meantime.</p>' : ''}`;
