@@ -28,6 +28,7 @@ import { serverDataStore } from './server/dataStore.ts';
 import { listPublicOffers, renderOfferHTML } from './server/offerPages.ts';
 import { planContentForOffer } from './server/offerPublishing.ts';
 import { listClickBankOffers, getClickBankOffer, saveClickBankOffer, transitionClickBankOffer, CLICKBANK_OFFER_STATUSES } from './server/clickbankOffers.ts';
+import { listPromotionCampaigns, savePromotionCampaign, transitionPromotionCampaign, promotionDestination } from './server/promotionStudio.ts';
 import { AIBudgetError, getAIBudgetOverview, updateAIBudget } from './server/aiBudget.ts';
 import { builtGuideRoutes } from './server/seoRoutes.ts';
 import { installOrganicPack, saveOrganicArticle, runOrganicEngine, organicOverview, organicSettings, publishedArticles, renderOrganicPage, renderOrganicFeed, validSlug } from './server/organicEngine.ts';
@@ -2042,6 +2043,24 @@ export async function startServer() {
       const offer = await transitionClickBankOffer(db, req.params.slug, req.body?.status, actor);
       res.json({ success: true, offer });
     } catch (error: any) { res.status(400).json({ error: error?.message || 'Unable to change ClickBank offer status.' }); }
+  });
+  app.get('/api/admin/promotions', requireDb, requireAdmin, async (_req, res) => {
+    try { res.json({ campaigns: (await listPromotionCampaigns(db)).map((campaign: any) => ({ ...campaign, destination: promotionDestination(campaign) })) }); }
+    catch { res.status(503).json({ error: 'Promotion campaign store unavailable.' }); }
+  });
+  app.post('/api/admin/promotions', requireDb, requireAdmin, async (req, res) => {
+    try {
+      const actor = (req as any).user?.email || 'admin';
+      const campaign = await savePromotionCampaign(db, req.body, actor);
+      res.status(201).json({ success: true, campaign: { ...campaign, destination: promotionDestination(campaign) } });
+    } catch (error: any) { res.status(400).json({ error: error?.message || 'Unable to save campaign.' }); }
+  });
+  app.post('/api/admin/promotions/:id/status', requireDb, requireAdmin, async (req, res) => {
+    try {
+      const actor = (req as any).user?.email || 'admin';
+      const campaign = await transitionPromotionCampaign(db, req.params.id, req.body?.status, actor, req.body?.actualPublishedUrl);
+      res.json({ success: true, campaign: { ...campaign, destination: promotionDestination(campaign) } });
+    } catch (error: any) { res.status(400).json({ error: error?.message || 'Unable to change campaign status.' }); }
   });
   // Explicitly owner-published offers only. Private referral destinations never enter JSON/HTML.
   app.get('/api/public/offers', async (_req, res) => {
