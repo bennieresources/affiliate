@@ -17,7 +17,7 @@ Apply the requested 100-point screen before recommending an offer: audience rele
 | Ready Client Sites | **65** — relevance 17, credibility 14, evidence 0, commission 14, content 11, suitability 9 | Narrow fit; marketplace showed CVR 0.00%, EPC $0.00, Gravity 0.0 | Does not qualify (below 80); self-install and hosting requirements narrow suitability |
 | Stealth Streams | **60** — relevance 16, credibility 5, evidence 11, commission 15, content 12, suitability 1 | Adjacent fit; marketplace snapshot showed avg commission $199.33, CVR 33.04%, EPC $65.86, Gravity 0.9 | Disqualified pending review of vendor earnings claims and funnel |
 
-Marketplace figures are point-in-time data shown in the authenticated ClickBank Marketplace on 2026-10-28. They can change and are not a forecast. Zero data means unproven, not bad or likely to earn. None of these candidates meets the 80-point recommendation threshold; the article drafts below are educational materials and do not endorse or activate any offer.
+Marketplace figures are point-in-time data shown in the authenticated ClickBank Marketplace on 2026-10-28. They can change and are not a forecast. Zero data means unproven, not bad or likely to earn. None of these seven candidates meets the 80-point recommendation threshold; the article drafts below are educational materials and do not endorse or activate any offer.
 
 ## Draft article: Build Your Business Tonight review
 
@@ -145,7 +145,7 @@ These drafts are for manual review and publication. They have not been scheduled
 - Ready Client Sites terms: https://readyclientsites.com/terms
 - Ready Client Sites product details: https://readyclientsites.com/
 
-**Promotion gate:** the ClickBank affiliate-link generator rejected the account nickname visible in the account UI. No HopLinks were generated. Confirm the correct affiliate nickname/account status, current seller approval, and ClickBank terms before replacing placeholders or publishing.
+**Promotion gate:** the ClickBank account email is verified and Marketplace accepted nickname `bennietayh` during link generation. A HopLink was generated for Online Seller Profit Series and kept out of site content because the offer does not meet the 80/100 gate. Verify the current offer, seller approval and working redirect before any future use. No HopLink is active on the public site.
 
 
 ## Draft article: How to evaluate an online business course before buying
@@ -196,4 +196,45 @@ For a new print-on-demand seller, a practical order is: calculate margins before
 Consider paying when you can identify a repeated limitation, quantify its cost, and confirm that the paid tier addresses it. Review the plan after a fixed period. If the feature is unused or does not remove the bottleneck, downgrade or cancel according to current terms.
 
 **Affiliate disclosure:** This draft has no affiliate CTA. Add a link only to a tool relevant to the described task, with a nearby disclosure and verified current pricing.
+
+
+
+## Additional candidate research (2026-10-28)
+
+### Online Seller Profit Series — 66/100, hold
+
+The ClickBank Marketplace described a 10-book PDF/EPUB collection covering online selling costs, pricing, returns, marketplace economics and recurring costs. Its topic is the closest fit to the existing print-on-demand margin calculator and ecommerce pricing guides. Marketplace CVR, EPC and Gravity were all zero in the snapshot. An independent review located during research reported a $33.99 price and a 60-day ClickBank refund window, but these details were not confirmed on the seller’s own checkout and are not used as factual claims here. The seller identity and product sample need direct verification. Draft a neutral cost-checklist article first; do not recommend the collection yet.
+
+### Listimo AI — 68/100, hold
+
+The ClickBank Marketplace described AI generation of Amazon listings from product photos, with a $229 credit pack and up to 30% affiliate commission; it showed no performance history. The official public site describes one-time credit packs from €89 to €790, excludes VAT, and says a complete listing may use 206 credits. It also states that it does not promise revenue or rankings. The discrepancy between the Marketplace offer and the public pricing page must be reconciled with the vendor before price or commission claims are used. Official product page: https://listimo.ai/en/. Affiliate tools page: https://listimo.ai/en/affiliate-tools.html.
+
+### BrandBox Shopify Storefront — 57/100, hold
+
+The ClickBank Marketplace snapshot showed 0.81% CVR, $0.28 EPC and 0.6 Gravity. The vendor page presented a $67 price and a “make a sale in your first 30 days or your money back” claim. These figures and claims need current checkout and guarantee-term verification. The low gravity/EPC snapshot and limited product evidence make this a low-priority candidate. Do not repeat the first-sale claim as a typical result. Vendor sales page: https://go.brandbox.co/indexvs2.php.
+
+### Editorial draft: seller-cost book collection comparison
+
+**SEO title:** Online Seller Profit Series Review: A Cost-First Look at the 10-Book Collection  
+**Meta description:** A cautious look at a 10-book online seller collection, the topics it covers, the costs buyers should verify, and free ways to check marketplace fees first.  
+**Suggested slug:** `online-seller-profit-series-review`  
+**Status:** Internal draft; no affiliate link or recommendation.
+
+Online sellers make better decisions when they can see the costs behind each order. A collection of guides can be useful if it explains a specific workflow clearly, but the title alone does not show the quality or depth of the material.
+
+The ClickBank Marketplace description for Online Seller Profit Series lists ten digital books about topics such as marketplace costs, pricing, returns and ongoing expenses. I have not reviewed the books themselves, so I cannot assess their accuracy, completeness or readability. The listing did not show performance history in the Marketplace snapshot checked on October 28, 2026.
+
+Before buying any seller guide, compare its table of contents with the questions you need answered: which fees apply to your channel, how shipping and refunds affect contribution margin, what assumptions to use for advertising, and how often fee schedules change. Verify figures against the marketplace’s own current documentation. For print-on-demand, include production, shipping, platform and payment fees before estimating a product’s margin.
+
+The Marketplace offer price and the seller’s checkout, refund policy, product sample and seller identity should be checked directly before making a purchase decision. This draft does not recommend the collection and has no affiliate link.
+
+**Free next step:** Use the site’s existing POD pricing calculator and compare the result against current official marketplace fee schedules.
+
+### Content sequence for the expanded portfolio
+
+1. Update the existing POD margin guide with a dated worked example and links to official fee schedules.
+2. Publish the seller-cost checklist as educational content with no commercial CTA.
+3. Write a neutral Listimo comparison only after the Marketplace offer and public pricing are reconciled.
+4. Keep BrandBox out of the main promotion plan unless the guarantee terms and product experience can be verified.
+5. Recheck marketplace metrics and seller terms before any new recommendation; no candidate currently passes the 80/100 gate.
 
