@@ -12,6 +12,14 @@
       "destination": "/api/indexnow-key"
     },
     {
+      "source": "/offers",
+      "destination": "/api/public/offer-hub"
+    },
+    {
+      "source": "/offers/:slug",
+      "destination": "/api/public/offer-page/:slug"
+    },
+    {
       "source": "/learn",
       "destination": "/api/organic-hub"
     },

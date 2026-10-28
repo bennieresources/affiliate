@@ -25,6 +25,8 @@ import {
 } from './server/revenueAutopilot.ts';
 import { getLiveSearchConsoleData, generateContentBrief, generatePinterestPins } from './server/trafficEngine.ts';
 import { serverDataStore } from './server/dataStore.ts';
+import { listPublicOffers, renderOfferHTML } from './server/offerPages.ts';
+import { planContentForOffer } from './server/offerPublishing.ts';
 import { builtGuideRoutes } from './server/seoRoutes.ts';
 import { installOrganicPack, saveOrganicArticle, runOrganicEngine, organicOverview, organicSettings, publishedArticles, renderOrganicPage, renderOrganicFeed, validSlug } from './server/organicEngine.ts';
 import { evaluateAffiliateOS, getAffiliateOSOverview, getAffiliateOSPublicConfig, runAffiliateOSCycle, updateAffiliateOSFeatureMode, updateAffiliateOSKillSwitch } from './server/affiliateOS.ts';
@@ -2015,6 +2017,34 @@ export async function startServer() {
     await serverDataStore.saveAdminSettings(db, { tools: req.body });
     res.json({ success: true });
   });
+  // Explicitly owner-published offers only. Private referral destinations never enter JSON/HTML.
+  app.get('/api/public/offers', async (_req, res) => {
+    if (!db) return res.status(503).json({ error: 'Database unavailable' });
+    try {
+      res.set('Cache-Control', 'public, max-age=0, s-maxage=60');
+      res.json({ offers: await listPublicOffers(db) });
+    } catch { res.status(503).json({ error: 'Offer directory unavailable' }); }
+  });
+  app.post('/api/affiliate-os/offers/:slug/plan', requireDb, requireAdmin, async (req, res) => {
+    try {
+      const actor = (req as any).user?.email || 'admin';
+      res.json({ success: true, ...(await planContentForOffer(db, req.params.slug, actor)) });
+    } catch (error: any) { res.status(400).json({ error: error.message || 'Content planning failed' }); }
+  });
+  const publicOffersPage = async (req: express.Request, res: express.Response) => {
+    if (!db) return res.status(503).send('Offer directory unavailable');
+    try {
+      const offers = await listPublicOffers(db);
+      const offer = req.params.slug ? offers.find(o => o.slug === req.params.slug) : null;
+      if (req.params.slug && !offer) return res.set('X-Robots-Tag','noindex').status(404).send('Offer not found');
+      const related = offer ? (await publishedArticles(db)).filter(a => a.program === offer.slug).map(a=>({slug:a.slug,title:a.title})) : [];
+      res.set('Cache-Control','public, max-age=0, s-maxage=60');
+      return res.type('html').send(renderOfferHTML(offer || null, offers, related));
+    } catch { return res.status(503).send('Offer directory temporarily unavailable'); }
+  };
+  app.get(['/offers','/api/public/offer-hub'], publicOffersPage);
+  app.get(['/offers/:slug','/api/public/offer-page/:slug'], publicOffersPage);
+
   app.post('/api/affiliate-import', requireAdmin, async (req, res) => {
     try {
       const rows = Array.isArray(req.body?.rows) ? req.body.rows : [];
@@ -2811,8 +2841,9 @@ export async function startServer() {
     try {
     // Keep core pages discoverable during transient Neon outages.
     const organicArticles = db ? await publishedArticles(db).catch(() => []) : [];
+    const curatedOffers = db ? await listPublicOffers(db).catch(() => []) : [];
     const staticRoutes = [
-      '/', '/learn', '/guides', '/tools', '/programs', '/services', '/toolkit', '/free-pod-resources', '/pod-profit-calculator', '/products',
+      '/', '/learn', '/guides', '/tools', '/offers', '/programs', '/services', '/toolkit', '/free-pod-resources', '/pod-profit-calculator', '/products',
       ...DIGITAL_PRODUCTS.map(product => '/products/' + product.slug),
       '/print-on-demand', '/ecommerce',
       '/creator-tools', '/website-tools', '/about', '/contact', 
@@ -2825,7 +2856,7 @@ export async function startServer() {
     const caseStudyRoutes = caseStudiesList.map(c => c.slug.startsWith('case-studies/') ? `/${c.slug}` : `/case-studies/${c.slug}`);
     
     // Deduplicate
-    const allRoutes = Array.from(new Set([...staticRoutes, ...programRoutes, ...guideRoutes, ...caseStudyRoutes]));
+    const allRoutes = Array.from(new Set([...staticRoutes, ...programRoutes, ...curatedOffers.map(o => '/offers/' + o.slug), ...guideRoutes, ...caseStudyRoutes]));
 
     const urls = allRoutes.map(route => `  <url>
     <loc>https://resources.bennietay.com${escapeHtml(route === '/' ? '/' : route)}</loc>

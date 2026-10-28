@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { SeoHead } from '../components/common/SeoHead';
 import { AffiliateDisclosureNotice } from '../components/common/AffiliateDisclosureNotice';
@@ -36,6 +36,11 @@ interface ToolsDirectoryViewProps {
 }
 
 export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNavigate }) => {
+  const [customOffers,setCustomOffers] = useState<Array<{slug:string;name:string;description:string}>>([]);
+  useEffect(() => { let live=true;
+    fetch('/api/public/offers').then(r=>r.ok?r.json():{offers:[]}).then(data=>{if(live)setCustomOffers(Array.isArray(data.offers)?data.offers:[]);}).catch(()=>{});
+    return () => {live=false;};
+  }, []);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -189,6 +194,13 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
           <p className="text-sm text-slate-700 leading-relaxed">Compare current official prices, renewal conditions, geographic availability, cancellation policies, integration limits and data-export options. A listing or official-site link does not establish an approved affiliate relationship. Recommendations are not revenue guarantees.</p>
           <p className="text-sm text-slate-700 leading-relaxed">For your next step, <a href="/free-pod-resources" className="text-indigo-700 underline">download the free POD starter kit</a>, or <a href="/toolkit" className="text-indigo-700 underline">compare the integrated 24-sheet workbook</a>.</p>
         </div>
+        {customOffers.length > 0 && <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 space-y-4" aria-label="Additional curated tools">
+          <h2 className="text-2xl font-black text-slate-900">More curated tools</h2>
+          <div className="grid sm:grid-cols-2 gap-4">{customOffers.map(offer=><article key={offer.slug} className="rounded-xl border border-slate-200 p-4">
+            <h3 className="text-base font-bold text-slate-900">{offer.name}</h3><p className="text-sm text-slate-600 mt-2">{offer.description}</p>
+            <a className="text-indigo-700 font-semibold underline mt-3 inline-block" href={'/offers/'+offer.slug}>Review this tool</a>
+          </article>)}</div>
+        </section>}
         {/* Lead Magnet CTA */}
         <LeadMagnetsSection />
 
