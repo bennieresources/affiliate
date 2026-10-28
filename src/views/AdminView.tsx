@@ -8,6 +8,7 @@ import { AIBudgetSettingsPanel } from '../components/admin/AIBudgetSettingsPanel
 import { TrafficAutopilotPanel } from '../components/admin/TrafficAutopilotPanel';
 import { ClickBankOffersPanel } from '../components/admin/ClickBankOffersPanel';
 import { PromotionStudioPanel } from '../components/admin/PromotionStudioPanel';
+import { ContentStudioPanel } from '../components/admin/ContentStudioPanel';
 import { auth } from '../services/firebaseAuth';
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -70,7 +71,7 @@ interface AdminViewProps {
   onNavigate: (path: string) => void;
 }
 
-type AdminTab = 'overview' | 'affiliate-os' | 'clickbank' | 'promotion-studio' | 'automated' | 'organic' | 'programs' | 'affiliates' | 'leads' | 'pipeline' | 'sequences' | 'cms' | 'analytics' | 'traffic' | 'commissions' | 'settings' | 'email';
+type AdminTab = 'overview' | 'affiliate-os' | 'clickbank' | 'promotion-studio' | 'content-studio' | 'automated' | 'organic' | 'programs' | 'affiliates' | 'leads' | 'pipeline' | 'sequences' | 'cms' | 'analytics' | 'traffic' | 'commissions' | 'settings' | 'email';
 
 export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
   // Navigation & UI State
@@ -1017,6 +1018,13 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
             </button>
 
             <button
+              onClick={() => setActiveTab('content-studio')}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold ${activeTab === 'content-studio' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'}`}
+            >
+              <FileText className="w-4 h-4" /> Content Studio
+            </button>
+
+            <button
               onClick={() => setActiveTab('automated')}
               className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 activeTab === 'automated'
@@ -1233,6 +1241,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
           {activeTab === 'affiliate-os' && <AffiliateOSControlCenter />}
           {activeTab === 'clickbank' && <ClickBankOffersPanel />}
           {activeTab === 'promotion-studio' && <PromotionStudioPanel />}
+          {activeTab === 'content-studio' && <ContentStudioPanel tools={tools} />}
           {activeTab === 'organic' && <OrganicTrafficPanel />}
           {activeTab === 'automated' && (
             <AutomatedAffiliateHub
