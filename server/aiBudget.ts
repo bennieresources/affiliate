@@ -53,7 +53,7 @@ export const currentAIMonth = (now = new Date()) => now.toISOString().slice(0, 7
 const emptyMonth = (): BudgetMonth => ({
   spentMicros: 0, reservedMicros: 0, calls: 0, estimatedProviderCostMicros: 0, uncertainCalls: 0
 });
-const defaultConfig = (): BudgetConfig => ({ enabled: false, monthlyLimitMicros: 0 });
+const defaultConfig = (): BudgetConfig => ({ enabled: false, monthlyLimitMicros: 5_000_000 });
 const roundUp = (v: number) => Math.ceil(v - 1e-9);
 const safeAmount = (v: any) => Number.isSafeInteger(v) && v >= 0 && v <= 10_000 * 1_000_000;
 const normalizeMonth = (input: any): BudgetMonth => {
