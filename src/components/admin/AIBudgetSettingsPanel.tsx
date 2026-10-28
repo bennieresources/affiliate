@@ -125,6 +125,9 @@ export function AIBudgetSettingsPanel() {
             className="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
             <div className="h-full bg-amber-500 rounded-full" style={{width:usedPct+'%'}}/>
           </div>
+          {usedPct >= 95 ? <p role="alert" className="mt-2 rounded-lg border border-red-800 bg-red-950/40 p-3 text-xs text-red-200">95% budget warning: pause new research and drafting unless the remaining reserved balance is intentionally available.</p> :
+            usedPct >= 80 ? <p role="status" className="mt-2 rounded-lg border border-amber-800 bg-amber-950/40 p-3 text-xs text-amber-200">80% budget warning: review current reservations before starting additional AI work.</p> :
+            usedPct >= 50 ? <p role="status" className="mt-2 rounded-lg border border-yellow-800 bg-yellow-950/30 p-3 text-xs text-yellow-200">50% budget warning: check remaining funds and planned research before continuing.</p> : null}
           <p className="mt-2 text-xs text-slate-500">
             {state.calls} requests reserved this month · {state.uncertainCalls} unconfirmed requests ·
             estimated API-provider cost so far {usd(state.estimatedProviderCostUsd)}. Budgets use conservative accounting, not invoice totals.
