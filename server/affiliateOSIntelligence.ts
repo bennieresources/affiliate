@@ -615,6 +615,17 @@ export async function generateAIDraftForQueueItem(db: any, id: string, control: 
   const keyCheck = validateProductionSecret('OPENAI_API_KEY', process.env.OPENAI_API_KEY);
   if (!keyCheck.valid) throw new Error('OPENAI_API_KEY is not configured for AI drafting.');
 
+  const ref = db.collection('affiliate_os_content_queue').doc(id);
+  const snap = await ref.get();
+  if (!snap.exists) throw new Error('Content work item not found.');
+  const data = snap.data() || {};
+  const brief = data.brief || {};
+  const researchPack = data.researchPack || {};
+  const query = String(brief.query || researchPack.query || '').trim();
+  const program = String(brief.primaryProgram || researchPack.programEvidence?.slug || '').trim().toLowerCase();
+  if (!query) throw new Error('Content brief has no target query.');
+  if (!program) throw new Error('Assign an affiliate offer before generating a draft.');
+
   const prompt = [
     'You are preparing an editorial DRAFT for an affiliate decision resource.',
     'Return strict JSON only with keys: title, description, keyword, body.',
