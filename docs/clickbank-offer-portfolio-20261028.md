@@ -17,7 +17,7 @@ Apply the requested 100-point screen before recommending an offer: audience rele
 | Ready Client Sites | **65** — relevance 17, credibility 14, evidence 0, commission 14, content 11, suitability 9 | Narrow fit; marketplace showed CVR 0.00%, EPC $0.00, Gravity 0.0 | Does not qualify (below 80); self-install and hosting requirements narrow suitability |
 | Stealth Streams | **60** — relevance 16, credibility 5, evidence 11, commission 15, content 12, suitability 1 | Adjacent fit; marketplace snapshot showed avg commission $199.33, CVR 33.04%, EPC $65.86, Gravity 0.9 | Disqualified pending review of vendor earnings claims and funnel |
 
-Marketplace figures are point-in-time data shown inside the user’s authenticated ClickBank Marketplace on 2026-10-28. They can change and are not a forecast. New listings showing zero data should be treated as unproven, not as bad products or as likely earners.
+Marketplace figures are point-in-time data shown in the authenticated ClickBank Marketplace on 2026-10-28. They can change and are not a forecast. Zero data means unproven, not bad or likely to earn. None of these candidates meets the 80-point recommendation threshold; the article drafts below are educational materials and do not endorse or activate any offer.
 
 ## Draft article: Build Your Business Tonight review
 
@@ -108,6 +108,32 @@ View current demos and package details: {{CLICKBANK_HOPLINK}}
 3. Send a separate freelancer-focused Ready Client Sites email only to readers whose interests match web design or client work.
 4. Record impressions, engaged visits, outbound clicks and ClickBank-confirmed orders by offer and source. Review after a fixed seven-day window; do not scale based on clicks alone.
 5. Pause any placement with broken tracking, inaccurate seller facts, a material complaint pattern or mismatched audience. Recheck price and terms before reusing evergreen copy.
+
+## Draft inventory
+
+| Draft | Proposed slug | Intent | Related existing content | Offer association | Status |
+|---|---|---|---|---|---|
+| Build Your Business Tonight research-based overview | `build-your-business-tonight-review` | Commercial investigation | `/guides` | BYBT (66/100; no CTA) | Draft; not approved for publication |
+| Launch90 research-based overview | `launch90-review` | Commercial investigation | `/creator-tools` | Launch90 (66/100; no CTA) | Draft; not approved for publication |
+| Ready Client Sites research-based overview | `ready-client-sites-review` | Commercial investigation | `/website-tools` | Ready Client Sites (65/100; no CTA) | Draft; not approved for publication |
+| Evaluate an online business course before buying | `evaluate-online-business-course` | Informational / commercial investigation | `/guides` | None | Draft; editorial review needed |
+| Free vs paid e-commerce tools | `free-vs-paid-ecommerce-tools` | Informational / commercial investigation | `/ecommerce/etsy-pricing-strategy`, `/creator-tools/best-design-tools-pod` | Existing tools only after current terms review | Draft; editorial review needed |
+
+Search volume and keyword competition are unknown. These are proposed topics based on the current content inventory and buyer questions, not verified keyword-demand estimates.
+
+### Manual promotion copy for educational drafts
+
+**Pinterest description — course-evaluation checklist**  
+Buying business training? Compare the curriculum, seller support, full cost, refund terms and evidence before you pay. A practical checklist for choosing training that fits a specific skill gap. Read the guide: `/evaluate-online-business-course`.
+
+**Facebook post — free vs paid tools**  
+A paid plan only helps when it removes a real bottleneck. Before upgrading, compare the task you need to complete, usage limits, integrations, total cost and cancellation terms. We’re preparing a checklist for ecommerce sellers who want to make that decision with their numbers in view: `/free-vs-paid-ecommerce-tools`.
+
+**Email newsletter draft — no commercial CTA**  
+Subject: Before paying for another business tool  
+\n\nIt’s easy to add a subscription because a tool promises to save time. Before you upgrade, write down the task that is slowing you down and how often it happens. Then compare the free and paid plan on the exact limit, integration or workflow step you need. Our new guide includes a checklist for making that call and a reminder to review cancellation terms before starting: `/free-vs-paid-ecommerce-tools`.
+
+These drafts are for manual review and publication. They have not been scheduled or sent.
 
 ## Sources checked
 
