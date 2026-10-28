@@ -3785,6 +3785,18 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                 />
               </div>
 
+              <div className="sm:col-span-2">
+                <label className="text-xs text-slate-300 font-semibold block mb-1">Editorial research sources (one per line, Label | HTTPS URL)</label>
+                <textarea rows={3} value={(editingTool.editorialSources || []).map(s => s.label + ' | ' + s.url).join('\n')}
+                  onChange={e => setEditingTool({ ...editingTool,
+                    editorialSources: e.target.value.split('\n').filter(Boolean).map(line => {
+                      const i = line.indexOf('|'); return {label: (i>=0?line.slice(0,i):line).trim(), url: i>=0?line.slice(i+1).trim():''};
+                    })
+                  })}
+                  placeholder="Official documentation | https://example.com/docs&#10;Terms and pricing | https://example.com/pricing"
+                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white font-mono" />
+                <p className="text-xs text-slate-400 mt-1">Sources are research references, not proof that any claim has been verified. Review before approving publication.</p>
+              </div>
               <div className="flex items-start gap-2 sm:col-span-2">
                 <input type="checkbox" id="offer-published" checked={editingTool.showPublicPage === true}
                   onChange={(e) => setEditingTool({ ...editingTool, showPublicPage: e.target.checked })}

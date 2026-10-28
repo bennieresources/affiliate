@@ -103,13 +103,13 @@ export const AffiliateOSOperationsPanel: React.FC<Props> = ({ data, reload, setB
       </div>
 
       <section className="rounded-2xl border border-slate-800 bg-slate-950 overflow-hidden">
-        <div className="p-5 border-b border-slate-800"><h3 className="font-black text-white flex items-center gap-2"><Sparkles className="w-4 h-4 text-indigo-400" /> Content production queue</h3><p className="text-[11px] text-slate-500 mt-1">AI drafts sync into Organic Traffic as drafts. Verification markers and source gaps block approval.</p></div>
+        <div className="p-5 border-b border-slate-800"><h3 className="font-black text-white flex items-center gap-2"><Sparkles className="w-4 h-4 text-indigo-400" /> Content production queue</h3><p className="text-[11px] text-slate-500 mt-1">OpenAI drafts sync into Organic Traffic as drafts. Verification markers and fewer than two distinct sources block approval.</p></div>
         <div className="divide-y divide-slate-900">
           {queues.content.slice(0, 12).map((item: any) => (
             <div key={item.id} className="p-4 flex flex-col lg:flex-row lg:items-center gap-3">
               <div className="flex-1 min-w-0"><div className="text-xs font-bold text-slate-200 truncate">{item.brief?.query || item.article?.title || item.id}</div><div className="text-[10px] text-slate-500 mt-1">{item.status || 'planned'} · score {Number(item.qualityScore || 0)} · {item.brief?.primaryProgram || 'unassigned'}</div></div>
               <div className="flex flex-wrap gap-2">
-                {item.status !== 'published' && <button className={button} disabled={busy === 'ai-' + item.id} onClick={() => generate(item.id)}><Bot className="inline w-3 h-3 mr-1" /> Generate draft</button>}
+                {item.status !== 'published' && <button className={button} disabled={busy === 'ai-' + item.id} onClick={() => generate(item.id)}><Bot className="inline w-3 h-3 mr-1" /> Generate OpenAI draft</button>}
                 {item.article && item.status !== 'approved' && item.status !== 'published' && <button className={button} disabled={!!busy} onClick={() => work('content', item.id, 'approve')}><CheckCircle2 className="inline w-3 h-3 mr-1" /> Approve after review</button>}
                 {!['published', 'dismissed'].includes(item.status) && <button className={button} disabled={!!busy} onClick={() => work('content', item.id, 'dismiss')}>Dismiss</button>}
               </div>

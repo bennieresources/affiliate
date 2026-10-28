@@ -179,7 +179,10 @@ export function scoreArticleQuality(article: any) {
     { id: 'clean', weight: 5, passed: placeholderFree, detail: 'No placeholder language' },
   ];
   const score = checks.reduce((sum, check) => sum + (check.passed ? check.weight : 0), 0);
-  return { score, passed: score >= 85, words, headings, sources, checks };
+  const evidenceReady = placeholderFree && sources >= 2 && Array.isArray(article.sources) &&
+    article.sources.every((source: any) => typeof source?.label === 'string' && source.label.trim() && typeof source?.url === 'string' && /^https:\/\/[^\s]+$/i.test(source.url)) &&
+    new Set(article.sources.map((source: any) => source.url)).size >= 2;
+  return { score, passed: score >= 85 && evidenceReady, words, headings, sources, evidenceReady, checks };
 }
 
 export async function runContentQA(db: any, mode: AffiliateOSMode, dryRun: boolean) {
@@ -427,7 +430,7 @@ const queueCollections: Record<string, string> = {
   refresh: 'affiliate_os_refresh_queue',
 };
 
-const supportedOrganicPrograms = new Set(['printify', 'printful', 'shopify', 'leadpages', 'hostinger', 'bluehost', 'everbee', 'erank']);
+// Newly approved custom offers can use the same Organic Traffic editor as built-in programs.
 
 export async function updateAffiliateOSWorkItem(
   db: any,
@@ -550,7 +553,7 @@ export async function updateAffiliateOSWorkItem(
 
   if (queue === 'programmatic') {
     const report = scoreArticleQuality(data.article);
-    if (report.score < 90) {
+    if (report.score < 90 || !report.passed) {
       const error: any = new Error('Programmatic candidates require a QA score of at least 90.');
       error.qualityReport = report;
       throw error;
@@ -643,6 +646,11 @@ export async function generateAIDraftForQueueItem(db: any, id: string, control: 
 
   const slug = contentSlug(query);
   const officialUrl = researchPack.programEvidence?.standardUrl;
+  const suppliedSources = Array.isArray(researchPack.sources) ? researchPack.sources : [];
+  const sources = [
+    ...(officialUrl ? [{label: (researchPack.programEvidence?.name || program) + ' official site', url: officialUrl}] : []),
+    ...suppliedSources.filter((s: any) => typeof s?.label === 'string' && typeof s?.url === 'string' && /^https:\/\/[^\s]+$/i.test(s.url)).map((s: any) => ({label:String(s.label).slice(0,180),url:String(s.url).slice(0,2000)}))
+  ].filter((s, i, arr) => arr.findIndex(other => other.url === s.url) === i).slice(0,12);
   if (!program) throw new Error('Select a manually managed affiliate offer before generating a draft.');
   const article = {
     slug,
@@ -651,7 +659,7 @@ export async function generateAIDraftForQueueItem(db: any, id: string, control: 
     keyword: String(parsed.keyword || query).slice(0, 150),
     body: String(parsed.body || ''),
     program,
-    sources: officialUrl ? [{ label: (researchPack.programEvidence?.name || program || 'Official source') + ' official site', url: officialUrl }] : [],
+    sources,
     status: 'draft',
     publishAt: new Date(Date.now() + 86400000).toISOString(),
     updatedAt: nowIso(),
@@ -675,7 +683,7 @@ export async function generateAIDraftForQueueItem(db: any, id: string, control: 
   }, { merge: true });
 
   let organicDraftSaved = false;
-  if (supportedOrganicPrograms.has(article.program)) {
+  if (program) {
     try {
       await saveOrganicArticle(db, { ...article, reviewed: false });
       organicDraftSaved = true;
@@ -689,6 +697,6 @@ export async function generateAIDraftForQueueItem(db: any, id: string, control: 
     article,
     qualityReport: qa,
     organicDraftSaved,
-    requiresVerification: /\[VERIFY:/i.test(article.body) || article.sources.length < 2,
+    requiresVerification: !qa.passed,
   };
 }
