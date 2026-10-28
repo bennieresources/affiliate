@@ -55,7 +55,7 @@ await assert.rejects(()=>reserveAIRequest(store,request,start),/paused/);
 
 await assert.rejects(()=>updateAIBudget(store,{enabled:true,monthlyLimitUsd:0},'admin',start),/positive/);
 await assert.rejects(()=>updateAIBudget(store,{enabled:true,monthlyLimitUsd:0.001},'admin',start),/valid USD/);
-await updateAIBudget(store,{enabled:true,monthlyLimitUsd:0.025},'admin',start);
+await updateAIBudget(store,{enabled:true,monthlyLimitUsd:0.03},'admin',start);
 const reservations=await Promise.allSettled([
   reserveAIRequest(store,request,start),reserveAIRequest(store,request,start)
 ]);
@@ -65,8 +65,8 @@ const one=reservations.find(x=>x.status==='fulfilled') as PromiseFulfilledResult
 let status=await getAIBudgetOverview(store,start);
 assert.equal(status.calls,1);
 assert.ok(status.reservedUsd > 0);
-assert.ok(status.remainingUsd < 0.025);
-await assert.rejects(()=>updateAIBudget(store,{enabled:true,monthlyLimitUsd:0.001},'admin',start),/below usage/);
+assert.ok(status.remainingUsd < 0.03);
+await assert.rejects(()=>updateAIBudget(store,{enabled:true,monthlyLimitUsd:0.01},'admin',start),/below usage/);
 
 await completeAIRequest(store,one.value,{status:'completed',usage:{input_tokens:1000,output_tokens:800},output:[]},start);
 const settled=await getAIBudgetOverview(store,start);
@@ -83,7 +83,7 @@ const november=await getAIBudgetOverview(store,nextMonth);
 assert.equal(november.uncertainCalls,1);
 assert.equal(november.reservedUsd,inNovember.reservedMicros / 1e6);
 assert.equal((await getAIBudgetOverview(store,start)).spentUsd,settled.spentUsd,'UTC monthly accounting remains separate');
-await updateAIBudget(store,{enabled:false,monthlyLimitUsd:0.025},'admin',nextMonth);
+await updateAIBudget(store,{enabled:false,monthlyLimitUsd:0.03},'admin',nextMonth);
 await assert.rejects(()=>reserveAIRequest(store,request,nextMonth),/paused/);
 
 // Verify fail-closed gate prevents external HTTP calls when the budget blocks.
