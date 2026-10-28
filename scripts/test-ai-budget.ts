@@ -51,6 +51,7 @@ assert.ok(measuredAICost({usage:{input_tokens:1500,output_tokens:1000},output:[]
 assert.ok(measuredAICost({usage:{input_tokens:1500,output_tokens:1000},output:[{type:'web_search_call'}]},1).accountedMicros > 10000);
 assert.throws(()=>measuredAICost({usage:{input_tokens:900}},0),/lacks trustworthy/);
 assert.equal((await getAIBudgetOverview(store,start)).status,'paused');
+assert.equal((await getAIBudgetOverview(store,start)).monthlyLimitUsd,5,'new installs default to a paused five-dollar monthly cap');
 await assert.rejects(()=>reserveAIRequest(store,request,start),/paused/);
 
 await assert.rejects(()=>updateAIBudget(store,{enabled:true,monthlyLimitUsd:0},'admin',start),/positive/);
