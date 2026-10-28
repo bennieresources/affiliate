@@ -3,14 +3,19 @@
 **Research date:** 2026-10-28  
 **Status:** Editorial drafts only. Do not publish or send until marketplace terms and offer availability are rechecked, the affiliate account can generate valid HopLinks, and every link is tested. Replace `{{CLICKBANK_HOPLINK}}` only with a ClickBank-generated encrypted link. Never use a vendor checkout link as an affiliate link.
 
+## Qualification model
+
+Apply the requested 100-point screen before recommending an offer: audience relevance (25), product quality and credibility (20), marketplace evidence (15), commission attractiveness (15), organic content opportunity (15), and compliance suitability (10). A score of 80 is required to recommend; a critical verification or compliance failure disqualifies an offer regardless of score. Scores below are internal editorial assessments from the evidence available on the research date, not marketplace measurements. Search volume and competition are unknown because no verified keyword dataset was checked.
+
 ## Portfolio decision
+
 
 | Offer | Audience fit | Marketplace signal on review date | Decision |
 |---|---|---|---|
-| Build Your Business Tonight | Strong: creators and small businesses moving from idea to launch | CVR 0.00%, EPC $0.00, Gravity 0.0; listing has no useful history | First small test; vendor affiliate center reviewed |
-| Launch90 | Strong: creators building digital products, websites and launch assets | CVR 0.00%, EPC $0.00, Gravity 0.0; listing has no useful history | Second small test; verify recurring price, cancellation/refund details and product status |
-| Ready Client Sites | Narrow: freelancers and small agencies who can install/edit sites | CVR 0.00%, EPC $0.00, Gravity 0.0; listing has no useful history | Separate audience-specific test; disclose self-install and hosting requirements |
-| Stealth Streams | Adjacent affiliate-marketing audience | Avg commission $199.33, CVR 33.04%, EPC $65.86, Gravity 0.9 | Hold for manual claim/funnel review; strong displayed metrics do not justify endorsing earnings claims |
+| Build Your Business Tonight | **66** — relevance 21, credibility 12, evidence 0, commission 14, content 12, suitability 7 | Good audience fit; marketplace showed CVR 0.00%, EPC $0.00, Gravity 0.0 | Does not qualify (below 80); vendor affiliate center reviewed |
+| Launch90 | **66** — relevance 23, credibility 10, evidence 0, commission 14, content 13, suitability 6 | Good audience fit; marketplace showed CVR 0.00%, EPC $0.00, Gravity 0.0 | Does not qualify (below 80); verify recurring price, cancellation/refund details and product status |
+| Ready Client Sites | **65** — relevance 17, credibility 14, evidence 0, commission 14, content 11, suitability 9 | Narrow fit; marketplace showed CVR 0.00%, EPC $0.00, Gravity 0.0 | Does not qualify (below 80); self-install and hosting requirements narrow suitability |
+| Stealth Streams | **60** — relevance 16, credibility 5, evidence 11, commission 15, content 12, suitability 1 | Adjacent fit; marketplace snapshot showed avg commission $199.33, CVR 33.04%, EPC $65.86, Gravity 0.9 | Disqualified pending review of vendor earnings claims and funnel |
 
 Marketplace figures are point-in-time data shown inside the user’s authenticated ClickBank Marketplace on 2026-10-28. They can change and are not a forecast. New listings showing zero data should be treated as unproven, not as bad products or as likely earners.
 
@@ -115,3 +120,54 @@ View current demos and package details: {{CLICKBANK_HOPLINK}}
 - Ready Client Sites product details: https://readyclientsites.com/
 
 **Promotion gate:** the ClickBank affiliate-link generator rejected the account nickname visible in the account UI. No HopLinks were generated. Confirm the correct affiliate nickname/account status, current seller approval, and ClickBank terms before replacing placeholders or publishing.
+
+
+## Draft article: How to evaluate an online business course before buying
+
+**SEO title:** How to Evaluate an Online Business Course Before You Buy  
+**Meta description:** Use this practical checklist to assess a business course’s curriculum, seller evidence, cost, refund terms and fit before spending money.  
+**Suggested slug:** `evaluate-online-business-course`  
+**Intent:** Commercial investigation / buyer education. Search volume and ranking competition are unknown.  
+**Offer association:** None until a course independently qualifies and its current terms are verified.
+
+A course or toolkit can organize information, but it cannot guarantee a business outcome. Before paying, compare the specific work you need to do with what the product actually includes.
+
+1. **Define the job you need done.** Write down one outcome you control—such as drafting a product description, planning a launch week, or understanding a marketplace workflow. Avoid buying a broad package because the sales page promises a new identity or financial result.
+2. **Inspect the curriculum.** Look for named modules, deliverables, examples, and the order in which you will use them. “Access to a system” is less informative than a visible outline and sample lesson.
+3. **Check the seller and support path.** Find the business identity, contact method, access requirements, and what happens if you cannot log in. Confirm whether software or subscriptions from other providers are needed.
+4. **Calculate total cost.** Include recurring billing, upsells, software, hosting, transaction fees, taxes and time to implement. A one-time price can still have additional costs.
+5. **Read refund and cancellation terms before checkout.** Save the policy and note any deadlines or conditions. Do not rely on a testimonial or affiliate post as a substitute.
+6. **Separate evidence from marketing.** Look for a sample lesson or demonstrable deliverable. Treat income screenshots, exceptional results and urgency claims cautiously; ask whether the result is typical and independently substantiated.
+7. **Compare a free path.** Check whether official documentation, library resources or a focused tutorial could solve the same problem. Paid material is useful when its structure, support or specific assets justify the cost to you.
+8. **Decide what would make you stop.** Set a budget and a review date. If the product is subscription-based, understand cancellation before starting.
+
+A useful purchase decision can still be “not now.” Choose training for the skill gap you have, verify its terms directly with the seller, and avoid treating any course as a promise of revenue.
+
+**Affiliate disclosure:** This draft has no affiliate CTA. If a qualifying product link is later added, place a plain-language commission disclosure beside the recommendation.
+
+## Draft article: Choosing free or paid e-commerce tools
+
+**SEO title:** Free vs Paid E-commerce Tools: A Cost Checklist for Small Sellers  
+**Meta description:** Decide when free ecommerce tools are enough and when a paid plan is worth testing. Compare total costs, workload, integrations and measurable bottlenecks.  
+**Suggested slug:** `free-vs-paid-ecommerce-tools`  
+**Intent:** Informational / commercial investigation. Search volume and competition are unknown.  
+**Offer association:** Existing tools may be referenced only after current official pricing and terms are checked.
+
+“Free” and “paid” are not the decision. The useful question is whether a tool removes a current bottleneck at a cost your store can support.
+
+Start with the task: product design, order fulfillment, listing research, email, analytics, or bookkeeping. Write down how often it happens and what it costs in time or errors today. Then compare the free plan with the paid plan against the same task.
+
+| Check | Free plan | Paid plan |
+|---|---|---|
+| Limits | Which stores, projects, exports or contacts are capped? | Which cap changes, and do you need that capacity now? |
+| Workflow | Can you complete the task without manual workarounds? | Does the paid feature reduce a repeated step you can measure? |
+| Integrations | Are your current sales channels supported? | Are the needed integrations included or billed separately? |
+| Total cost | Are there transaction, usage or overage charges? | What is the monthly or annual commitment and renewal price? |
+| Exit | Can you export your work and stop without losing access? | What happens to data, listings or automations if you cancel? |
+
+For a new print-on-demand seller, a practical order is: calculate margins before buying more research software; test one product workflow before adding multiple integrations; and sample products before spending on additional mockup or design subscriptions. Existing free calculators and official platform documentation may be enough while order volume is low.
+
+Consider paying when you can identify a repeated limitation, quantify its cost, and confirm that the paid tier addresses it. Review the plan after a fixed period. If the feature is unused or does not remove the bottleneck, downgrade or cancel according to current terms.
+
+**Affiliate disclosure:** This draft has no affiliate CTA. Add a link only to a tool relevant to the described task, with a nearby disclosure and verified current pricing.
+
