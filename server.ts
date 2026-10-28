@@ -30,7 +30,7 @@ import { planContentForOffer } from './server/offerPublishing.ts';
 import { builtGuideRoutes } from './server/seoRoutes.ts';
 import { installOrganicPack, saveOrganicArticle, runOrganicEngine, organicOverview, organicSettings, publishedArticles, renderOrganicPage, renderOrganicFeed, validSlug } from './server/organicEngine.ts';
 import { evaluateAffiliateOS, getAffiliateOSOverview, getAffiliateOSPublicConfig, runAffiliateOSCycle, updateAffiliateOSFeatureMode, updateAffiliateOSKillSwitch } from './server/affiliateOS.ts';
-import { generateAIDraftForQueueItem, recordAICitationObservation, updateAffiliateOSWorkItem } from './server/affiliateOSIntelligence.ts';
+import { generateAIDraftForQueueItem, researchContentQueueItem, recordAICitationObservation, updateAffiliateOSWorkItem } from './server/affiliateOSIntelligence.ts';
 import { getTrafficAutopilotOverview, runTrafficAutopilot, updateTrafficAutopilotConfig } from './server/trafficAutopilot.ts';
 import { distributionCsv, safeDistributionTransition } from './server/distributionOperations.ts';
 import { getDigitalProduct, DIGITAL_PRODUCTS } from './src/data/digitalProducts.ts';
@@ -1635,6 +1635,12 @@ export async function startServer() {
     }
   });
 
+  app.post('/api/affiliate-os/content/:id/research-openai', requireDb, requireAdmin, async (req: any, res: any) => {
+    try {
+      const overview=await getAffiliateOSOverview(db);
+      res.json({success:true,result:await researchContentQueueItem(db,String(req.params.id),overview.control,req.user?.email||'admin')});
+    } catch(e:any) {res.status(400).json({error:e?.message||'Research failed'});}
+  });
   app.post('/api/affiliate-os/content/:id/generate-ai-draft', requireDb, requireAdmin, async (req: any, res: any) => {
     try {
       const actor = req.user?.email || req.auth?.email || 'admin';

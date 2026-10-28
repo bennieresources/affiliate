@@ -5,6 +5,7 @@ import { saveOrganicArticle } from './organicEngine.ts';
 import type { AffiliateOSControl, AffiliateOSMode, AffiliateOSOpportunity } from '../src/types/affiliateOS.ts';
 import { isEnabled, modeRank } from './affiliateOSRegistry.ts';
 import { generateOpenAIArticleDraft } from './openaiDraft.ts';
+import { runOpenAIResearch } from './openaiResearch.ts';
 
 const nowIso = () => new Date().toISOString();
 const normalize = (value: unknown) => String(value || '').trim().toLowerCase();
@@ -605,6 +606,24 @@ function safeJsonFromModel(text: string) {
 
 function contentSlug(value: string) {
   return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 96);
+}
+
+export async function researchContentQueueItem(db:any,id:string,control:AffiliateOSControl,actor='admin'){
+  if(!isEnabled(control.features.contentResearch||'off','assist') || control.killSwitches.externalRequests || control.killSwitches.contentGeneration) throw new Error('Research is disabled');
+  if(!/^[a-z0-9_-]{1,200}$/.test(id)) throw new Error('Invalid queue ID');
+  const ref=db.collection('affiliate_os_content_queue').doc(id);
+  const snap=await ref.get();
+  if(!snap.exists) throw new Error('Queue item not found');
+  const row=snap.data()||{};
+  if(['approved','queued_for_publish','published','dismissed'].includes(row.status)) throw new Error('Finalized items cannot be researched again');
+  const query=String(row.brief?.query||row.researchPack?.query||'').trim();
+  const merchant=String(row.brief?.primaryProgram||row.researchPack?.programEvidence?.name||'').trim();
+  if(!query||!merchant) throw new Error('Incomplete brief');
+  const result=await runOpenAIResearch(query,merchant,row.researchPack?.programEvidence?.standardUrl);
+  const existing=Array.isArray(row.researchPack?.sources)?row.researchPack.sources:[];
+  const sources=[...existing,...result.sources].filter((s:any,i:number,arr:any[])=>arr.findIndex((o:any)=>o.url===s.url)===i).slice(0,12);
+  await ref.set({researchPack:{...(row.researchPack||{}),sources,webSearchSummary:result.summary,webSearchModel:result.model,webSearchAt:new Date().toISOString(),webSearchVerified:false},researchStatus:'needs_editorial_verification',researchedBy:actor,updatedAt:new Date().toISOString()},{merge:true});
+  return {summary:result.summary,sources,requiresEditorialVerification:true};
 }
 
 export async function generateAIDraftForQueueItem(db: any, id: string, control: AffiliateOSControl, actor = 'admin') {

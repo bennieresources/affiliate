@@ -29,6 +29,16 @@ export const AffiliateOSOperationsPanel: React.FC<Props> = ({ data, reload, setB
     } finally { setBusy(''); }
   };
 
+  const research = async (id:string) => {
+    setBusy('research-'+id);setError('');setMessage('');
+    try {
+      const result:any=await affiliateOSService.researchOpenAI(id);
+      setMessage('OpenAI found '+(result?.result?.sources?.length||0)+' cited source candidates. Verify before generating or publishing.');
+      await reload();
+    } catch(err:any){setError(err?.message||'OpenAI research failed.');}
+    finally{setBusy('');}
+  };
+
   const generate = async (id: string) => {
     const key = 'ai-' + id;
     setBusy(key); setError(''); setMessage('');
@@ -109,6 +119,7 @@ export const AffiliateOSOperationsPanel: React.FC<Props> = ({ data, reload, setB
             <div key={item.id} className="p-4 flex flex-col lg:flex-row lg:items-center gap-3">
               <div className="flex-1 min-w-0"><div className="text-xs font-bold text-slate-200 truncate">{item.brief?.query || item.article?.title || item.id}</div><div className="text-[10px] text-slate-500 mt-1">{item.status || 'planned'} · score {Number(item.qualityScore || 0)} · {item.brief?.primaryProgram || 'unassigned'}</div></div>
               <div className="flex flex-wrap gap-2">
+                {!['published','approved','dismissed'].includes(item.status) && <button className={button} disabled={!!busy} onClick={() => research(item.id)}>OpenAI research</button>}
                 {item.status !== 'published' && <button className={button} disabled={busy === 'ai-' + item.id} onClick={() => generate(item.id)}><Bot className="inline w-3 h-3 mr-1" /> Generate OpenAI draft</button>}
                 {item.article && item.status !== 'approved' && item.status !== 'published' && <button className={button} disabled={!!busy} onClick={() => work('content', item.id, 'approve')}><CheckCircle2 className="inline w-3 h-3 mr-1" /> Approve after review</button>}
                 {!['published', 'dismissed'].includes(item.status) && <button className={button} disabled={!!busy} onClick={() => work('content', item.id, 'dismiss')}>Dismiss</button>}

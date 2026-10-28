@@ -22,6 +22,7 @@ jobs:
       - run: npm run lint
       - run: node --import tsx scripts/test-production-fixes.ts
       - run: node --import tsx scripts/test-organic-engine.ts
+      - run: node --import tsx scripts/test-openai-research.ts
       - run: npm run test:offers
       - run: npm run test:openai
       - run: npm run test:affiliate-os

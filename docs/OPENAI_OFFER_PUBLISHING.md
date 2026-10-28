@@ -12,7 +12,7 @@
 2. Enter supporting source references in the Editorial Research Sources field (Label | HTTPS URL). Do not enter invented sources.
 3. Select **Publish a public offer overview**; only explicitly opted-in and valid offers appear at /offers/:slug and in the /offers index.
 4. In Admin → Dedicated Programs, use **Plan content** to create four deduplicated brief records. This never publishes articles, calls OpenAI or sends outreach.
-5. In Admin → Affiliate OS, choose **Generate OpenAI draft**. The OpenAI server secret and ASSIST mode must be enabled.
+5. Optionally select **OpenAI research** first; this makes a paid web-search API request and adds cited source candidates for review. Then choose **Generate OpenAI draft**. The OpenAI server secret and ASSIST mode must be enabled.
 6. Review the generated draft in Admin → Organic Traffic; independently verify product facts, dates, sources, pricing, comparisons, affiliate authorization, and image rights.
 7. Fix all [VERIFY:] markers; supply at least two distinct HTTPS editorial sources. QA rejects unverified markers and missing sources even when structural points would otherwise pass.
 8. Approve and schedule through Organic Traffic. The configured daily cron publishes only approved, due content.
