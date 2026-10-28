@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { getAuthHeaders } from '../../services/adminDataService';
 
 type Offer = {
-  slug: string; name: string; vendor: string; category: string; status: string; score: number;
+  slug: string; name: string; vendor: string; category: string; status: string; score: number; accountNickname: string;
   scoreConfidence: string; officialLandingPage: string; hopLink: string; approvalStatus: string;
   dateLastVerified: string; revision: number; editorialNotes?: string;
   publicSummary?: string; publicBestFor?: string; publicKeyFeatures?: string[]; publicPricingSummary?: string; showPublicPage?: boolean;
@@ -18,7 +18,7 @@ export function ClickBankOffersPanel() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-  const emptyForm = { slug: '', name: '', vendor: '', category: 'online-business', offerIdentifier: '', officialLandingPage: '', hopLink: '', commissionModel: '', editorialNotes: '', sourceUrl: '', sourceTitle: '', sourceClaim: '', approvalReference: '', termsVerifiedAt: '', linkVerifiedAt: '', dateLastVerified: '', publicSummary: '', publicBestFor: '', publicKeyFeatures: '', publicPricingSummary: '', showPublicPage: false };
+  const emptyForm = { slug: '', name: '', vendor: '', category: 'online-business', offerIdentifier: '', accountNickname: 'bennietayh', officialLandingPage: '', hopLink: '', commissionModel: '', editorialNotes: '', sourceUrl: '', sourceTitle: '', sourceClaim: '', approvalReference: '', termsVerifiedAt: '', linkVerifiedAt: '', dateLastVerified: '', publicSummary: '', publicBestFor: '', publicKeyFeatures: '', publicPricingSummary: '', showPublicPage: false };
   const [form, setForm] = useState(emptyForm);
   const [editing, setEditing] = useState<Offer | null>(null);
   const set = (key: string, value: string) => setForm(old => ({ ...old, [key]: value }));
@@ -76,6 +76,7 @@ export function ClickBankOffersPanel() {
       <input className={inputClass} required placeholder="Seller / vendor" value={form.vendor} onChange={e => set('vendor', e.target.value)} />
       <input className={inputClass} required placeholder="Slug, e.g. example-product" value={form.slug} onChange={e => set('slug', e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))} />
       <input className={inputClass} required placeholder="Category" value={form.category} onChange={e => set('category', e.target.value)} />
+      <input className={inputClass} required placeholder="Your ClickBank nickname" value={form.accountNickname} onChange={e => set('accountNickname', e.target.value)} />
       <input className={inputClass} placeholder="Marketplace product ID (if known)" value={form.offerIdentifier} onChange={e => set('offerIdentifier', e.target.value)} />
       <input className={inputClass} required type="url" placeholder="Official HTTPS sales page" value={form.officialLandingPage} onChange={e => set('officialLandingPage', e.target.value)} />
       <input className={`${inputClass} md:col-span-2`} placeholder="Genuine generated HopLink (optional until approved)" value={form.hopLink} onChange={e => set('hopLink', e.target.value)} />
@@ -103,7 +104,7 @@ export function ClickBankOffersPanel() {
       {offers.map(offer => <article key={offer.slug} className="rounded-xl border border-slate-800 bg-slate-950 p-4">
         <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-bold text-white">{offer.name}</h3><p className="text-xs text-slate-400">{offer.vendor} · {offer.category} · {offer.slug}</p></div><span className="rounded-full border border-slate-700 px-2.5 py-1 text-xs capitalize">{offer.status.replaceAll('_', ' ')} · score {offer.score}/100 · {offer.scoreConfidence} confidence</span></div>
         <div className="mt-3 grid gap-1 text-xs text-slate-400 sm:grid-cols-2"><span>Seller approval: {offer.approvalStatus}</span><span>Last verified: {offer.dateLastVerified ? new Date(offer.dateLastVerified).toLocaleDateString() : 'not recorded'}</span><span>HopLink: {offer.hopLink ? 'stored privately' : 'not supplied'}</span><a className="text-sky-300 underline" href={offer.officialLandingPage} target="_blank" rel="noreferrer">Official product page</a></div>
-        <div className="mt-3 flex gap-2"><button disabled={busy} onClick={() => { setEditing(offer); setForm({ ...emptyForm, slug: offer.slug, name: offer.name, vendor: offer.vendor, category: offer.category, officialLandingPage: offer.officialLandingPage, hopLink: offer.hopLink, editorialNotes: offer.editorialNotes || '', publicSummary: offer.publicSummary || '', publicBestFor: offer.publicBestFor || '', publicKeyFeatures: offer.publicKeyFeatures?.join('\n') || '', publicPricingSummary: offer.publicPricingSummary || '', showPublicPage: offer.showPublicPage || false, approvalReference: '', termsVerifiedAt: offer.termsVerifiedAt || '', linkVerifiedAt: offer.linkVerifiedAt || '', dateLastVerified: offer.dateLastVerified || '' }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold hover:bg-slate-800">Edit / add evidence</button>{NEXT[offer.status] && <button disabled={busy} onClick={() => void transition(offer, NEXT[offer.status])} className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold hover:bg-slate-800">Move to {NEXT[offer.status].replaceAll('_', ' ')}</button>}</div>
+        <div className="mt-3 flex gap-2"><button disabled={busy} onClick={() => { setEditing(offer); setForm({ ...emptyForm, slug: offer.slug, name: offer.name, vendor: offer.vendor, category: offer.category, accountNickname: offer.accountNickname, officialLandingPage: offer.officialLandingPage, hopLink: offer.hopLink, editorialNotes: offer.editorialNotes || '', publicSummary: offer.publicSummary || '', publicBestFor: offer.publicBestFor || '', publicKeyFeatures: offer.publicKeyFeatures?.join('\n') || '', publicPricingSummary: offer.publicPricingSummary || '', showPublicPage: offer.showPublicPage || false, approvalReference: '', termsVerifiedAt: offer.termsVerifiedAt || '', linkVerifiedAt: offer.linkVerifiedAt || '', dateLastVerified: offer.dateLastVerified || '' }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold hover:bg-slate-800">Edit / add evidence</button>{NEXT[offer.status] && <button disabled={busy} onClick={() => void transition(offer, NEXT[offer.status])} className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold hover:bg-slate-800">Move to {NEXT[offer.status].replaceAll('_', ' ')}</button>}</div>
       </article>)}
     </section>
   </div>;

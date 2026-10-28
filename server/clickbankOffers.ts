@@ -26,6 +26,7 @@ export interface ClickBankScoreBreakdown {
 export interface ClickBankOfferRecord {
   slug: string;
   network: 'clickbank';
+  accountNickname: string;
   name: string;
   vendor: string;
   category: string;
@@ -176,6 +177,7 @@ export function normalizeClickBankOfferInput(input: any, now = new Date()) {
   const slug = boundedText(input?.slug, 80).toLowerCase();
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error('Offer slug must contain lowercase letters, numbers, and hyphens only.');
   const name = boundedText(input?.name, 160);
+  const accountNickname = boundedText(input?.accountNickname, 80);
   const vendor = boundedText(input?.vendor, 160);
   const category = boundedText(input?.category, 100);
   const offerIdentifier = boundedText(input?.offerIdentifier, 160);
@@ -205,7 +207,10 @@ export function normalizeClickBankOfferInput(input: any, now = new Date()) {
     if (sourceEvidence.length === 0) throw new Error('Add at least one dated source for offer claims before promotion approval.');
   }
   if (requestedStatus === 'active') {
+    if (!accountNickname) throw new Error('Enter your ClickBank account nickname before activation.');
     if (!hopLink) throw new Error(hopLinkValidation.reason || 'A valid generated HopLink is required before activation.');
+    const hopAffiliate = new URL(hopLink).searchParams.get('affiliate');
+    if (hopAffiliate?.toLowerCase() !== accountNickname.toLowerCase()) throw new Error('HopLink affiliate nickname does not match the configured ClickBank account.');
     if (!termsVerifiedAt || ageDays(termsVerifiedAt) > 90) throw new Error('Confirm current terms before activation.');
     if (!linkVerifiedAt || ageDays(linkVerifiedAt) > 90) throw new Error('Test and verify the HopLink redirect before activation.');
     if (cleanStringArray(input?.complianceFlags, 30, 200).some(flag => flag.toLowerCase().startsWith('critical:'))) {
@@ -216,7 +221,7 @@ export function normalizeClickBankOfferInput(input: any, now = new Date()) {
     throw new Error('A public offer page requires an active offer and an editorial summary of at least 30 characters.');
   }
   return {
-    slug, network: 'clickbank' as const, name, vendor, category, offerIdentifier,
+    slug, network: 'clickbank' as const, accountNickname, name, vendor, category, offerIdentifier,
     officialLandingPage, hopLink,
     commissionModel: boundedText(input?.commissionModel, 500),
     landingPageVariants: cleanStringArray(input?.landingPageVariants, 20, 500),
@@ -349,6 +354,9 @@ export function canUseClickBankOfferForPromotion(offer: any, now = new Date()) {
   if (!approval.eligible) return { eligible: false, reason: approval.reason || 'seller_approval_unverified' };
   const hopLink = validateClickBankHopLink(offer.hopLink);
   if (!hopLink.valid) return { eligible: false, reason: 'hoplink_invalid' };
+  const hopAffiliate = new URL(hopLink.normalized!).searchParams.get('affiliate');
+  if (!offer.accountNickname || hopAffiliate?.toLowerCase() !== String(offer.accountNickname).toLowerCase()) return { eligible: false, reason: 'hoplink_affiliate_mismatch' };
+  if (!Array.isArray(offer.sourceEvidence) || offer.sourceEvidence.length === 0) return { eligible: false, reason: 'source_evidence_missing' };
   const fresh = (value: unknown) => typeof value === 'string' && Number.isFinite(Date.parse(value)) && Date.parse(value) <= now.getTime() && now.getTime() - Date.parse(value) <= 90 * 86_400_000;
   if (!fresh(offer.dateLastVerified) || !fresh(offer.termsVerifiedAt) || !fresh(offer.linkVerifiedAt)) return { eligible: false, reason: 'verification_stale_or_missing' };
   if ((offer.complianceFlags || []).some((flag: unknown) => String(flag).toLowerCase().startsWith('critical:'))) return { eligible: false, reason: 'critical_compliance_flag' };

@@ -18,7 +18,7 @@ assert.equal(selectClickBankClickParameter('https://hop.clickbank.net/?unique_af
 assert.throws(() => selectClickBankClickParameter('https://hop.clickbank.net/?unique_aff_sub1=1&unique_aff_sub2=2&unique_aff_sub3=3&unique_aff_sub4=4&unique_aff_sub5=5'), /all ClickBank unique attribution slots/);
 
 const base: any = {
-  slug: 'sample-offer', name: 'Sample Offer', vendor: 'Sample Vendor', category: 'online-business',
+  slug: 'sample-offer', name: 'Sample Offer', vendor: 'Sample Vendor', category: 'online-business', accountNickname: 'bennietayh',
   officialLandingPage: 'https://vendor.example/product', hopLink: validLink, status: 'research_candidate',
   scoreBreakdown: { audienceFit: 100, productCredibility: 20 }, sourceEvidence: [],
 };
@@ -35,6 +35,7 @@ const approved = normalizeClickBankOfferInput({
   sourceEvidence: [{ url: 'https://vendor.example/terms', title: 'Current Terms', claim: 'Affiliate terms for this product', verifiedAt: '2026-10-27T00:00:00.000Z', confidence: 'high' }],
 }, now);
 assert.equal(canUseClickBankOfferForPromotion(approved, now).eligible, true);
+assert.equal(canUseClickBankOfferForPromotion({ ...approved, accountNickname: 'someoneelse' }, now).reason, 'hoplink_affiliate_mismatch');
 assert.equal(canUseClickBankOfferForPromotion({ ...approved, status: 'paused' }, now).eligible, false);
 assert.equal(canUseClickBankOfferForPromotion({ ...approved, complianceFlags: ['critical: prohibited claim'] }, now).eligible, false);
 console.log('ClickBank offer validation, scoring, approval gates, and HopLink attribution tests passed.');
