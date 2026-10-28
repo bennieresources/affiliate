@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type { NeonQuerySnapshot, NeonStore } from './neonStore.ts';
 import type { OrganicArticle } from '../src/types/organic.ts';
+import { programsRegistry } from '../src/config/programsConfig.ts';
 import { organicSeeds } from './organicSeeds.ts';
 import { getLiveSearchConsoleData } from './trafficEngine.ts';
 import { selectSearchReviewOpportunities } from './searchOpportunity.ts';
@@ -266,10 +267,11 @@ export function renderOrganicPage(articles: OrganicArticle[], article?: OrganicA
   const description = article?.description || 'Practical worksheets for demand research, Etsy SEO, fulfilment, storefronts, lead capture, and website infrastructure.';
   const url = `${ORGANIC_ORIGIN}/learn${article ? `/${article.slug}` : ''}`;
   const product = article ? organicProductRecommendation(article) : null;
+  const programPage = article ? (programsRegistry[article.program] ? '/' + article.program : '/offers/' + article.program) : '/tools';
   const productSection = article && product ? `<section class="cta"><h2>Use an editable worksheet for this decision</h2><p>${escape(product.benefit)}</p><a href="${escape(product.path)}">Explore ${escape(product.name)} · ${escape(product.price)} once</a><p>See the full contents and preview before purchasing. No sale or income outcome is promised. Start free with the <a href="/pod-profit-calculator">POD profit calculator</a>.</p></section>` : '';
   const body = article ? `<p class="eyebrow">LAUNCH PLAYBOOK · BENNIE TAY RESOURCES</p><h1>${escape(title)}</h1><p class="intro">${escape(description)}</p><p class="meta">By Bennie Tay Resources editorial · Published ${escape(article.publishedAt?.slice(0,10))} · Updated ${escape(article.updatedAt.slice(0,10))}</p>
     <aside>Some linked resources contain affiliate links. We may earn a commission if you buy through them, at no extra cost to you. These worksheets are educational; they do not imply firsthand product testing. <a href="/affiliate-disclosure">Full disclosure</a>.</aside>
-    <article>${renderBody(article.body)}</article><p><a href="/offers/${escape(article.program)}">Read the curated offer overview</a></p><h2>Sources and further reading</h2><ul>${article.sources.map(s => `<li><a href="${escape(s.url)}" rel="noopener noreferrer">${escape(s.label)}</a></li>`).join('')}</ul>
+    <article>${renderBody(article.body)}</article><p><a href="${escape(programPage)}">Read the curated offer overview</a></p><h2>Sources and further reading</h2><ul>${article.sources.map(s => `<li><a href="${escape(s.url)}" rel="noopener noreferrer">${escape(s.label)}</a></li>`).join('')}</ul>
     ${productSection}
     <section class="cta"><h2>Turn the worksheet into a next step</h2><p>Compare the resource, review current terms, and check whether it fits your needs before signing up.</p><a rel="sponsored nofollow" href="/go/${escape(article.program)}?pos=organic_playbook&amp;utm_medium=internal&amp;utm_content=${escape(article.slug)}">Explore ${escape(article.program)} →</a></section>
     <section class="cta"><h2>Prefer done-for-you execution?</h2><p>Get a fixed-scope website, landing-page, ecommerce, or SEO implementation sprint from Bennie Tay.</p><a href="/services">Work with Bennie →</a></section>
