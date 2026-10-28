@@ -173,6 +173,7 @@ const pages = [
 // entry point. The React app remains interactive, but crawlers also receive
 // unique metadata and a useful no-JavaScript fallback.
 pages.push(
+  { path: 'clickbank-offers-review', title: 'ClickBank Offer Research Review | Bennie Tay Resources', description: 'A dated research review of ClickBank offer candidates, qualification scores, evidence and publication gates.', ogImage: 'https://resources.bennietay.com/og-image.png', canonical: 'https://resources.bennietay.com/clickbank-offers-review', noindex: true },
   { path: 'programs', title: 'Affiliate Programs & Online Business Tools | Bennie Tay Resources', description: 'Compare the online business platforms and tools used across our practical workflows, tutorials, and product experiments.', ogImage: 'https://resources.bennietay.com/og-image.png', canonical: 'https://resources.bennietay.com/programs' },
   { path: 'ecommerce', title: 'Ecommerce & Store Strategy | Bennie Tay Resources', description: 'Practical ecommerce guides for Etsy sellers and independent store owners, including pricing, fees, product research, and conversion workflows.', ogImage: 'https://resources.bennietay.com/og-image.png', canonical: 'https://resources.bennietay.com/ecommerce' },
   { path: 'creator-tools', title: 'Creator Tools & Design Software | Bennie Tay Resources', description: 'Practical reviews and workflows for creator software, design tools, mockups, product research, and content production.', ogImage: 'https://resources.bennietay.com/og-image.png', canonical: 'https://resources.bennietay.com/creator-tools' },
@@ -203,6 +204,18 @@ pages.push({
   canonical:'https://resources.bennietay.com/pod-profit-calculator'
 });
 const STATIC_PAGES = {
+  'clickbank-offers-review': {
+    heading:'ClickBank offer research review: candidates and qualification gate',
+    intro:'Research snapshot checked October 28, 2026. No candidate in this group currently clears the site’s 80/100 recommendation threshold. Marketplace figures are historical observations, not expected results. This page contains no affiliate links.',
+    sections:[
+      ['Build Your Business Tonight — 66/100','Good audience fit for new creators, but no useful ClickBank conversion history was visible. Product quality and checkout terms still need independent review. Status: not qualified for promotion.'],
+      ['Launch90 — 66/100','Relevant to digital product builders. The ClickBank snapshot showed no useful performance history; recurring billing and vendor launch-date wording need rechecking. Status: not qualified for promotion.'],
+      ['Ready Client Sites — 65/100','A narrower fit for web freelancers. Vendor says hosting and installation are separate and setup is self-service. The ClickBank snapshot showed no useful performance history. Status: not qualified for promotion.'],
+      ['Stealth Streams — 60/100','Marketplace metrics were stronger in this snapshot, but vendor earnings claims create a substantial review concern. Hold pending claim, funnel and terms review.'],
+      ['Scoring method','Audience relevance (25), product credibility (20), marketplace evidence (15), commission (15), content opportunity (15), and compliance suitability (10). Only scores of 80 or higher may be recommended; critical verification failures disqualify.']
+    ],
+    links:[['Read the educational guides','/guides'],['Compare practical tools','/tools'],['Free POD resources','/free-pod-resources']]
+  },
   'pod-profit-calculator': {
     heading:'Free print-on-demand profit calculator: realistic contribution, fees and break-even',
     intro:'Model a print-on-demand order using real selling prices, buyer-paid shipping, production costs, seller delivery charges, marketplace transaction fees, payment processing, advertising and expected refund losses. This free interactive calculator runs in your browser without signup or payment, even when the website database is temporarily offline.',
