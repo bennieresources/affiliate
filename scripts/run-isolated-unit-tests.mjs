@@ -3,9 +3,11 @@
 import {spawnSync} from 'node:child_process';
 const env={...process.env,CI:'true'};
 for(const key of Object.keys(env)){
-  if(/^(DATABASE|POSTGRES|PGHOST|PGUSER|PGPASSWORD|PGDATABASE|NEON|FIREBASE|STRIPE|SMTP|AFFILIATE_|CRON_SECRET|GSC_|GOOGLE_CLIENT_|GOOGLE_PRIVATE_|GOOGLE_APPLICATION_CREDENTIALS|INDEXNOW_)/.test(key)) delete env[key];
+  if(/^(DATABASE|POSTGRES|PGHOST|PGUSER|PGPASSWORD|PGDATABASE|NEON|FIREBASE|STRIPE|SMTP|AFFILIATE_|CRON_SECRET|GSC_|GOOGLE_CLIENT_|GOOGLE_PRIVATE_|GOOGLE_APPLICATION_CREDENTIALS|INDEXNOW_|OPENAI_)/.test(key)) delete env[key];
 }
 const suite=[
+  'scripts/test-openai-draft.ts',
+  'scripts/test-offer-pages.ts',
   'scripts/test-production-fixes.ts',
   'scripts/test-organic-engine.ts',
   'scripts/test-growth-intelligence.ts',
