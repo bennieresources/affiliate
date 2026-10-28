@@ -34,3 +34,13 @@ npm run test:affiliate-os
 npm run build
 
 Reconcile the production feature branch with main separately; do not force-push main while historic PRs are open. CI must pass on the exact reviewed commit before promotion.
+
+## Monthly AI spend guard (UTC, USD)
+- **Default is PAUSED with $0 configured.** No research or drafting request can reach OpenAI until the budget is explicitly saved/enabled in Admin → Settings → OpenAI Budget.
+- Every outgoing OpenAI API request reserves a worst-case allowance in a SERIALIZABLE Neon transaction. Concurrent requests cannot claim the same remaining funds.
+- Model allowlist is gpt-4.1-mini ONLY. Pricing assumptions are pinned in `server/aiBudget.ts` and must be reviewed before changing the model.
+- Single web search tool call max per research request, bounded 2800 output tokens. Drafts have 4500 output tokens max. Prompts are bounded at 24 KB UTF-8.
+- Successes settle using response token usage and conservatively priced web-search charges. Requests that timeout or lack trustworthy usage KEEP their reservation as unconfirmed (do not automatically refund uncertain provider usage).
+- The budget uses a UTC calendar month; prior months remain in separate immutable accounting buckets. Disabling halts new work; decreases below spent + reserved are rejected.
+- This budget is an application-side limit, not OpenAI's invoice or a cap on other projects using the same key. Configure an independent spend/usage control in the OpenAI project.
+- No key entered in admin: the secret remains server-side in Vercel. API calls never trigger when Neon budget ledger is unavailable.

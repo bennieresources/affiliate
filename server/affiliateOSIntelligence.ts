@@ -619,7 +619,7 @@ export async function researchContentQueueItem(db:any,id:string,control:Affiliat
   const query=String(row.brief?.query||row.researchPack?.query||'').trim();
   const merchant=String(row.brief?.primaryProgram||row.researchPack?.programEvidence?.name||'').trim();
   if(!query||!merchant) throw new Error('Incomplete brief');
-  const result=await runOpenAIResearch(query,merchant,row.researchPack?.programEvidence?.standardUrl);
+  const result=await runOpenAIResearch(db,query,merchant,row.researchPack?.programEvidence?.standardUrl);
   const existing=Array.isArray(row.researchPack?.sources)?row.researchPack.sources:[];
   const sources=[...existing,...result.sources].filter((s:any,i:number,arr:any[])=>arr.findIndex((o:any)=>o.url===s.url)===i).slice(0,12);
   await ref.set({researchPack:{...(row.researchPack||{}),sources,webSearchSummary:result.summary,webSearchModel:result.model,webSearchAt:new Date().toISOString(),webSearchVerified:false},researchStatus:'needs_editorial_verification',researchedBy:actor,updatedAt:new Date().toISOString()},{merge:true});
@@ -672,7 +672,7 @@ export async function generateAIDraftForQueueItem(db: any, id: string, control: 
   ].join('\n');
 
   const model = String(process.env.OPENAI_MODEL || 'gpt-4.1-mini').trim();
-  const parsed = await generateOpenAIArticleDraft(prompt, model);
+  const parsed = await generateOpenAIArticleDraft(db, prompt, model);
 
   const slug = contentSlug(query);
   const officialUrl = researchPack.programEvidence?.standardUrl;

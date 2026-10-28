@@ -38,25 +38,18 @@ export function parseOpenAIArticle(text: string): DraftResult {
   return { title: parsed.title, description: parsed.description, keyword: parsed.keyword, body: parsed.body };
 }
 
-export async function generateOpenAIArticleDraft(prompt: string, model = 'gpt-4.1-mini'): Promise<DraftResult> {
-  const apiKey = String(process.env.OPENAI_API_KEY || '').trim();
-  if (!apiKey) throw new Error('OPENAI_API_KEY not configured.');
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 45000);
-  try {
-    const response = await fetch('https://api.openai.com/v1/responses', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey },
-      signal: controller.signal,
-      body: JSON.stringify({
-        model,
-        store: false,
-        max_output_tokens: 4500,
-        input: [{ role: 'user', content: prompt }],
-        text: { format: { type: 'json_schema', name: 'affiliate_article_draft', strict: true, schema } }
-      })
-    });
-    if (!response.ok) throw new Error('OpenAI draft request failed (HTTP ' + response.status + ').');
-    return parseOpenAIArticle(extractOpenAIText(await response.json()));
-  } finally { clearTimeout(timeout); }
+import type { NeonStore } from './neonStore.ts';
+import { AI_MODEL, callBudgetedOpenAI } from './aiBudget.ts';
+
+/** All drafting is subject to the same database-enforced monthly allowance. */
+export async function generateOpenAIArticleDraft(db: NeonStore, prompt: string, model = AI_MODEL): Promise<DraftResult> {
+  const response = await callBudgetedOpenAI(db, {
+    operation: 'draft', prompt, model, maxOutputTokens: 4500,
+    maxWebSearchCalls: 0, timeoutMs: 45000,
+    requestBody: {
+      input: [{ role: 'user', content: prompt }],
+      text: { format: { type: 'json_schema', name: 'affiliate_article_draft', strict: true, schema } }
+    }
+  });
+  return parseOpenAIArticle(extractOpenAIText(response));
 }

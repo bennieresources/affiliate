@@ -27,6 +27,7 @@ import { getLiveSearchConsoleData, generateContentBrief, generatePinterestPins }
 import { serverDataStore } from './server/dataStore.ts';
 import { listPublicOffers, renderOfferHTML } from './server/offerPages.ts';
 import { planContentForOffer } from './server/offerPublishing.ts';
+import { AIBudgetError, getAIBudgetOverview, updateAIBudget } from './server/aiBudget.ts';
 import { builtGuideRoutes } from './server/seoRoutes.ts';
 import { installOrganicPack, saveOrganicArticle, runOrganicEngine, organicOverview, organicSettings, publishedArticles, renderOrganicPage, renderOrganicFeed, validSlug } from './server/organicEngine.ts';
 import { evaluateAffiliateOS, getAffiliateOSOverview, getAffiliateOSPublicConfig, runAffiliateOSCycle, updateAffiliateOSFeatureMode, updateAffiliateOSKillSwitch } from './server/affiliateOS.ts';
@@ -2050,6 +2051,33 @@ export async function startServer() {
   };
   app.get(['/offers','/api/public/offer-hub'], publicOffersPage);
   app.get(['/offers/:slug','/api/public/offer-page/:slug'], publicOffersPage);
+
+  // Admin-only, transactional monthly allowance for ALL OpenAI calls.
+  // Separate Neon documents prevent stale /api/settings saves from overriding
+  // the budget. Never expose internal API keys in these responses.
+  app.get('/api/admin/ai-budget', requireDb, requireAdmin, async (_req, res) => {
+    try {
+      res.set('Cache-Control', 'private, no-store');
+      res.json(await getAIBudgetOverview(db));
+    } catch {
+      res.status(503).json({ error: 'AI budget state unavailable. Spending fails closed.' });
+    }
+  });
+  app.put('/api/admin/ai-budget', requireDb, requireAdmin, async (req, res) => {
+    try {
+      const actor = String((req as any).user?.email || 'admin');
+      const result = await updateAIBudget(db, {
+        enabled: req.body?.enabled,
+        monthlyLimitUsd: req.body?.monthlyLimitUsd
+      }, actor);
+      res.set('Cache-Control', 'private, no-store');
+      res.json(result);
+    } catch (e: any) {
+      res.status(e instanceof AIBudgetError ? e.status : 503).json({
+        error: e instanceof AIBudgetError ? e.message : 'Unable to save budget; settings unchanged.'
+      });
+    }
+  });
 
   app.post('/api/affiliate-import', requireAdmin, async (req, res) => {
     try {
