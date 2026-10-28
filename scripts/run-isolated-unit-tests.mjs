@@ -10,6 +10,7 @@ const suite=[
   'scripts/test-openai-draft.ts',
   'scripts/test-openai-research.ts',
   'scripts/test-offer-pages.ts',
+  'scripts/test-clickbank-offers.ts',
   'scripts/test-production-fixes.ts',
   'scripts/test-organic-engine.ts',
   'scripts/test-growth-intelligence.ts',

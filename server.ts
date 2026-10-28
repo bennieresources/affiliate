@@ -27,6 +27,7 @@ import { getLiveSearchConsoleData, generateContentBrief, generatePinterestPins }
 import { serverDataStore } from './server/dataStore.ts';
 import { listPublicOffers, renderOfferHTML } from './server/offerPages.ts';
 import { planContentForOffer } from './server/offerPublishing.ts';
+import { listClickBankOffers, getClickBankOffer, saveClickBankOffer, transitionClickBankOffer, CLICKBANK_OFFER_STATUSES } from './server/clickbankOffers.ts';
 import { AIBudgetError, getAIBudgetOverview, updateAIBudget } from './server/aiBudget.ts';
 import { builtGuideRoutes } from './server/seoRoutes.ts';
 import { installOrganicPack, saveOrganicArticle, runOrganicEngine, organicOverview, organicSettings, publishedArticles, renderOrganicPage, renderOrganicFeed, validSlug } from './server/organicEngine.ts';
@@ -2023,6 +2024,24 @@ export async function startServer() {
   app.post('/api/tools', requireAdmin, async (req, res) => {
     await serverDataStore.saveAdminSettings(db, { tools: req.body });
     res.json({ success: true });
+  });
+  app.get('/api/admin/clickbank/offers', requireDb, requireAdmin, async (_req, res) => {
+    try { res.json({ offers: await listClickBankOffers(db), statuses: CLICKBANK_OFFER_STATUSES }); }
+    catch { res.status(503).json({ error: 'ClickBank offer store unavailable.' }); }
+  });
+  app.post('/api/admin/clickbank/offers', requireDb, requireAdmin, async (req, res) => {
+    try {
+      const actor = (req as any).user?.email || 'admin';
+      const offer = await saveClickBankOffer(db, req.body, actor);
+      res.status(201).json({ success: true, offer });
+    } catch (error: any) { res.status(400).json({ error: error?.message || 'Unable to save ClickBank offer.' }); }
+  });
+  app.post('/api/admin/clickbank/offers/:slug/status', requireDb, requireAdmin, async (req, res) => {
+    try {
+      const actor = (req as any).user?.email || 'admin';
+      const offer = await transitionClickBankOffer(db, req.params.slug, req.body?.status, actor);
+      res.json({ success: true, offer });
+    } catch (error: any) { res.status(400).json({ error: error?.message || 'Unable to change ClickBank offer status.' }); }
   });
   // Explicitly owner-published offers only. Private referral destinations never enter JSON/HTML.
   app.get('/api/public/offers', async (_req, res) => {
