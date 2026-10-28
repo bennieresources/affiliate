@@ -18,6 +18,7 @@ import { TermsOfServiceView } from './views/TermsOfServiceView';
 import { CookiePolicyView } from './views/CookiePolicyView';
 import { SitemapView } from './views/SitemapView';
 import { NotFoundView } from './views/NotFoundView';
+import { ClickBankOffersReviewView } from './views/ClickBankOffersReviewView';
 import { ProgramLandingPageView } from './views/ProgramLandingPageView';
 import { ToolsDirectoryView } from './views/ToolsDirectoryView';
 import { ServicesView } from './views/ServicesView';
@@ -103,6 +104,10 @@ export default function App() {
           <AdminPortal onNavigate={navigate} />
         </Suspense>
       );
+    }
+
+    if (path === '/clickbank-offers-review') {
+      return <ClickBankOffersReviewView />;
     }
 
     // 1. Home

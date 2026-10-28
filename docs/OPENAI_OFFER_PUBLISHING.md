@@ -36,7 +36,7 @@ npm run build
 Reconcile the production feature branch with main separately; do not force-push main while historic PRs are open. CI must pass on the exact reviewed commit before promotion.
 
 ## Monthly AI spend guard (UTC, USD)
-- **Default is PAUSED with $0 configured.** No research or drafting request can reach OpenAI until the budget is explicitly saved/enabled in Admin → Settings → OpenAI Budget.
+- **Default is PAUSED with a $5 monthly limit preset.** No research or drafting request can reach OpenAI until the budget is explicitly enabled in Admin → Settings → OpenAI Budget.
 - Every outgoing OpenAI API request reserves a worst-case allowance in a SERIALIZABLE Neon transaction. Concurrent requests cannot claim the same remaining funds.
 - Model allowlist is gpt-4.1-mini ONLY. Pricing assumptions are pinned in `server/aiBudget.ts` and must be reviewed before changing the model.
 - Single web search tool call max per research request, bounded 2800 output tokens. Drafts have 4500 output tokens max. Prompts are bounded at 24 KB UTF-8.
