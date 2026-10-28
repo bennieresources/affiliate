@@ -7,6 +7,8 @@ type Offer = {
   facts: string[];
   evidence: string;
   status: string;
+  score: number;
+  scoreBreakdown: string;
   url: string;
   urlLabel: string;
   watchouts: string[];
@@ -18,7 +20,7 @@ const offers: Offer[] = [
     fit: 'Strong audience fit: creators and small businesses who need help moving from an idea to a launch plan.',
     facts: ['$149 one-time digital toolkit; vendor states 50% affiliate commission.', 'Includes an idea-validation roadmap, AI prompt system, 30-day content planner, marketing/copy resources, visual guides and Canva materials.'],
     evidence: 'The vendor’s affiliate resource center supplies approved copy and campaign guidance. ClickBank marketplace snapshot showed 0.00% CVR, $0 EPC and 0.0 Gravity, so there is no marketplace performance history to rely on yet.',
-    status: 'Test first · new/unproven',
+    status: 'Does not qualify · unproven', score: 66, scoreBreakdown: 'Relevance 21/25 · credibility 12/20 · marketplace evidence 0/15 · commission 14/15 · content opportunity 12/15 · suitability 7/10',
     url: 'https://thevamphouse.com/pages/bybt-affiliates',
     urlLabel: 'Vendor affiliate resource center',
     watchouts: ['Confirm current approval and commission terms in ClickBank before promoting.', 'Do not imply that the toolkit guarantees a business, customers or income.']
@@ -28,7 +30,7 @@ const offers: Offer[] = [
     fit: 'Strong audience fit: creators building a digital product, simple site or launch funnel.',
     facts: ['$69.97 monthly membership; vendor affiliate page states a 50% ClickBank commission.', 'Vendor describes an AI workspace for digital products, websites, funnels, emails and launch materials. Monthly plan includes 1,000 AI credits; the vendor’s examples price a full ebook at 150 credits and a funnel at 50.'],
     evidence: 'Vendor product and affiliate pages were reviewed. ClickBank listing had 0.00% CVR, $0 EPC and 0.0 Gravity. No hands-on product test was performed.',
-    status: 'Test second · new/unproven',
+    status: 'Does not qualify · unproven', score: 66, scoreBreakdown: 'Relevance 23/25 · credibility 10/20 · marketplace evidence 0/15 · commission 14/15 · content opportunity 13/15 · suitability 6/10',
     url: 'https://www.launch90.nl/en/clickbank',
     urlLabel: 'Vendor affiliate details',
     watchouts: ['Subscription costs recur; describe cancellation and refund terms only after confirming current checkout terms.', 'Vendor pages showed inconsistent launch-date wording; avoid launch-date claims.']
@@ -38,7 +40,7 @@ const offers: Offer[] = [
     fit: 'Good adjacent fit: freelancers and small agencies who build websites for local-service clients.',
     facts: ['Vendor states $97 for 5 editable sites or $247 for 15; its affiliate center states 50% commission.', 'Digital downloads include editable site packages, commercial-use rights and self-install guidance. Hosting, domains, installation and customization are not included.'],
     evidence: 'Vendor home, terms and affiliate center reviewed. ClickBank marketplace snapshot showed 0.00% CVR, $0 EPC and 0.0 Gravity.',
-    status: 'Small test · new/unproven',
+    status: 'Does not qualify · unproven', score: 65, scoreBreakdown: 'Relevance 17/25 · credibility 14/20 · marketplace evidence 0/15 · commission 14/15 · content opportunity 11/15 · suitability 9/10',
     url: 'https://readyclientsites.com/affiliate-centre',
     urlLabel: 'Vendor affiliate center',
     watchouts: ['Requires technical ability and compatible hosting; make the self-install requirement prominent.', 'Verify product and current affiliate approval in ClickBank.']
@@ -48,7 +50,7 @@ const offers: Offer[] = [
     fit: 'Audience overlap, but promotional risk is higher than the first three.',
     facts: ['ClickBank marketplace snapshot showed $199.33 average commission, 33.04% CVR, $65.86 EPC and 0.9 Gravity.', 'Vendor sales material emphasizes high monthly affiliate earnings and outcomes; those are not representative guarantees.'],
     evidence: 'Marketplace performance metrics are a historical platform snapshot, not a forecast. Vendor sales materials and earnings disclaimer reviewed.',
-    status: 'Hold · verify claims, funnel and terms',
+    status: 'Disqualified pending claim review', score: 60, scoreBreakdown: 'Relevance 16/25 · credibility 5/20 · marketplace evidence 11/15 · commission 15/15 · content opportunity 12/15 · suitability 1/10',
     url: 'https://stealthstreams.com/terms-of-service/',
     urlLabel: 'Vendor terms',
     watchouts: ['Prominent earnings claims create elevated compliance and trust risk.', 'Do not publish until product contents, sales funnel, affiliate terms, and substantiation for claims are reviewed.']
@@ -68,8 +70,8 @@ export function ClickBankOffersReviewView() {
         <header className="max-w-3xl">
           <p className="text-sm font-bold uppercase tracking-[.18em] text-violet-600">Offer research · reviewed October 28, 2026</p>
           <h1 className="mt-4 text-4xl font-black tracking-tight text-slate-950 sm:text-5xl">Useful tools for the next step in your online business</h1>
-          <p className="mt-5 text-lg leading-8 text-slate-600">A short list for people building a digital product, online presence or client service. I compared vendor materials with the figures shown in ClickBank Marketplace. New listings do not have a performance track record yet, so treat these as test candidates—not proven earners.</p>
-          <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950"><strong>Review draft:</strong> no affiliate links are active on this page. Product facts and marketplace figures need a final recheck in ClickBank before publication. Some links below go to the seller’s own information pages.</p>
+          <p className="mt-5 text-lg leading-8 text-slate-600">A research snapshot for people building a digital product, online presence or client service. I compared vendor materials with the figures shown in ClickBank Marketplace. No candidate currently clears the site’s 80/100 recommendation threshold; the cards below are research records, not endorsements.</p>
+          <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950"><strong>Research review:</strong> no affiliate links are active on this page. No candidate currently qualifies for promotion under the 80/100 score gate. Product facts and marketplace figures need a final recheck in ClickBank. Some links below go to the seller’s own information pages.</p>
         </header>
 
         <section className="mt-10 grid gap-5 lg:grid-cols-2" aria-label="Offer shortlist">
@@ -77,10 +79,10 @@ export function ClickBankOffersReviewView() {
             <article key={offer.name} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="text-xs font-bold uppercase tracking-widest text-slate-500">Candidate {index + 1}</span>
-                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">{offer.status}</span>
+                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">{offer.status} · {offer.score}/100</span>
               </div>
               <h2 className="mt-3 text-2xl font-extrabold text-slate-950">{offer.name}</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-700">{offer.fit}</p>
+              <p className="mt-2 text-sm leading-6 text-slate-700">{offer.fit}</p>\n              <p className="mt-2 text-xs leading-5 text-slate-500">{offer.scoreBreakdown}</p>
               <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-700">{offer.facts.map((fact) => <li key={fact}>{fact}</li>)}</ul>
               <p className="mt-4 rounded-lg bg-slate-50 p-3 text-sm leading-6 text-slate-600"><strong>Evidence:</strong> {offer.evidence}</p>
               <div className="mt-4">
@@ -93,7 +95,7 @@ export function ClickBankOffersReviewView() {
         </section>
 
         <section className="mt-12 rounded-2xl bg-slate-950 p-7 text-white">
-          <h2 className="text-2xl font-extrabold">How I’d test this portfolio</h2>
+          <h2 className="text-2xl font-extrabold">Qualification decision</h2>
           <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-6 text-slate-300">
             <li>Start with Build Your Business Tonight and Launch90 because their intended buyers match the creator/small-business audience.</li>
             <li>Use Ready Client Sites in a separate web-freelancer article; its self-install requirements make it a narrower recommendation.</li>
