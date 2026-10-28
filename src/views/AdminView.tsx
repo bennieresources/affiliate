@@ -3,6 +3,8 @@ import { AutomatedAffiliateHub } from '../components/admin/AutomatedAffiliateHub
 import { OrganicTrafficPanel } from '../components/admin/OrganicTrafficPanel';
 import { IntegrationReadinessPanel } from '../components/admin/IntegrationReadinessPanel';
 import { AffiliateOSControlCenter } from '../components/admin/AffiliateOSControlCenter';
+import { OfferPublishingPanel } from '../components/admin/OfferPublishingPanel';
+import { AIBudgetSettingsPanel } from '../components/admin/AIBudgetSettingsPanel';
 import { TrafficAutopilotPanel } from '../components/admin/TrafficAutopilotPanel';
 import { auth } from '../services/firebaseAuth';
 import React, { useState, useEffect, useMemo } from 'react';
@@ -714,12 +716,16 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
   // -------------------------------------------------------------
   // TOOL ACTIONS
   // -------------------------------------------------------------
-  const handleSaveTool = (tool: ToolConfig) => {
-    adminDataService.updateTool(tool);
-    setTools(adminDataService.getTools());
-    setIsToolModalOpen(false);
-    setEditingTool(null);
-    showToast(`Saved tool "${tool.name}" successfully!`);
+  const handleSaveTool = async (tool: ToolConfig) => {
+    try {
+      await adminDataService.updateTool(tool);
+      setTools(adminDataService.getTools());
+      setIsToolModalOpen(false);
+      setEditingTool(null);
+      showToast(`Saved tool "${tool.name}" successfully!`);
+    } catch (error: any) {
+      showToast(error?.message || 'Unable to save this offer. Check the admin connection and retry.', 'error');
+    }
   };
 
   const handleDeleteTool = (slug: string) => {
@@ -1402,6 +1408,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
               ===================================================================== */}
           {activeTab === 'programs' && (
             <div className="space-y-6">
+              <OfferPublishingPanel tools={tools} />
               
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
@@ -2797,6 +2804,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                 </div>
               </div>
 
+              <AIBudgetSettingsPanel />
+
               <form onSubmit={handleSaveSettings} className="space-y-6">
                 
                 {/* General Platform & Canonical URLs */}
@@ -3781,6 +3790,28 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                   placeholder="e.g. Beginners wanting large catalogue and Etsy sync"
                   className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white"
                 />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="text-xs text-slate-300 font-semibold block mb-1">Editorial research sources (one per line, Label | HTTPS URL)</label>
+                <textarea rows={3} value={(editingTool.editorialSources || []).map(s => s.label + ' | ' + s.url).join('\n')}
+                  onChange={e => setEditingTool({ ...editingTool,
+                    editorialSources: e.target.value.split('\n').filter(Boolean).map(line => {
+                      const i = line.indexOf('|'); return {label: (i>=0?line.slice(0,i):line).trim(), url: i>=0?line.slice(i+1).trim():''};
+                    })
+                  })}
+                  placeholder="Official documentation | https://example.com/docs&#10;Terms and pricing | https://example.com/pricing"
+                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white font-mono" />
+                <p className="text-xs text-slate-400 mt-1">Sources are research references, not proof that any claim has been verified. Review before approving publication.</p>
+              </div>
+              <div className="flex items-start gap-2 sm:col-span-2">
+                <input type="checkbox" id="offer-published" checked={editingTool.showPublicPage === true}
+                  onChange={(e) => setEditingTool({ ...editingTool, showPublicPage: e.target.checked })}
+                  className="mt-1 rounded bg-slate-950" />
+                <label htmlFor="offer-published" className="text-xs text-white font-semibold cursor-pointer">
+                  Publish a public offer overview at /offers/{editingTool.slug || 'slug'}
+                  <span className="block font-normal text-slate-400 mt-1">Manual approval only. Requires a valid HTTPS official URL and a meaningful description; does not generate promotional claims or publish AI content.</span>
+                </label>
               </div>
 
               <div className="flex items-center gap-2 sm:col-span-2">

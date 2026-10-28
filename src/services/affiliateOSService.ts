@@ -65,6 +65,8 @@ export const affiliateOSService = {
       method: 'POST',
       body: JSON.stringify({ action }),
     }),
+  researchOpenAI: (id: string) =>
+    request('/api/affiliate-os/content/' + encodeURIComponent(id) + '/research-openai', { method: 'POST', body: '{}' }),
   generateAIDraft: (id: string) =>
     request('/api/affiliate-os/content/' + encodeURIComponent(id) + '/generate-ai-draft', {
       method: 'POST',

@@ -66,6 +66,8 @@ export interface ProgramConfig {
   standardUrl: string;
   affiliateUrl?: string;
   isAffiliate: boolean;
+  showPublicPage?: boolean;
+  editorialSources?: { label: string; url: string }[];
   network?: NetworkType;
   trackingParam?: TrackingParamType;
   pricingSummary: string;
@@ -122,6 +124,8 @@ export interface ToolConfig {
   standardUrl: string;
   affiliateUrl?: string;
   isAffiliate: boolean;
+  showPublicPage?: boolean;
+  editorialSources?: { label: string; url: string }[];
   network?: NetworkType;
   trackingParam?: TrackingParamType;
   ctaText: string;

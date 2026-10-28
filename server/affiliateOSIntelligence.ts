@@ -4,6 +4,8 @@ import { getAffiliateProgramRuntimeStatus, validateProductionAffiliateUrl, valid
 import { saveOrganicArticle } from './organicEngine.ts';
 import type { AffiliateOSControl, AffiliateOSMode, AffiliateOSOpportunity } from '../src/types/affiliateOS.ts';
 import { isEnabled, modeRank } from './affiliateOSRegistry.ts';
+import { generateOpenAIArticleDraft } from './openaiDraft.ts';
+import { runOpenAIResearch } from './openaiResearch.ts';
 
 const nowIso = () => new Date().toISOString();
 const normalize = (value: unknown) => String(value || '').trim().toLowerCase();
@@ -178,7 +180,10 @@ export function scoreArticleQuality(article: any) {
     { id: 'clean', weight: 5, passed: placeholderFree, detail: 'No placeholder language' },
   ];
   const score = checks.reduce((sum, check) => sum + (check.passed ? check.weight : 0), 0);
-  return { score, passed: score >= 85, words, headings, sources, checks };
+  const evidenceReady = placeholderFree && sources >= 2 && Array.isArray(article.sources) &&
+    article.sources.every((source: any) => typeof source?.label === 'string' && source.label.trim() && typeof source?.url === 'string' && /^https:\/\/[^\s]+$/i.test(source.url)) &&
+    new Set(article.sources.map((source: any) => source.url)).size >= 2;
+  return { score, passed: score >= 85 && evidenceReady, words, headings, sources, evidenceReady, checks };
 }
 
 export async function runContentQA(db: any, mode: AffiliateOSMode, dryRun: boolean) {
@@ -426,7 +431,7 @@ const queueCollections: Record<string, string> = {
   refresh: 'affiliate_os_refresh_queue',
 };
 
-const supportedOrganicPrograms = new Set(['printify', 'printful', 'shopify', 'leadpages', 'hostinger', 'bluehost', 'everbee', 'erank']);
+// Newly approved custom offers can use the same Organic Traffic editor as built-in programs.
 
 export async function updateAffiliateOSWorkItem(
   db: any,
@@ -549,7 +554,7 @@ export async function updateAffiliateOSWorkItem(
 
   if (queue === 'programmatic') {
     const report = scoreArticleQuality(data.article);
-    if (report.score < 90) {
+    if (report.score < 90 || !report.passed) {
       const error: any = new Error('Programmatic candidates require a QA score of at least 90.');
       error.qualityReport = report;
       throw error;
@@ -586,7 +591,7 @@ export async function updateAffiliateOSWorkItem(
   throw new Error('Unsupported work item action.');
 }
 
-function extractGeminiText(payload: any) {
+function extractLegacyModelText(payload: any) {
   return (payload?.candidates || [])
     .flatMap((candidate: any) => candidate?.content?.parts || [])
     .map((part: any) => part?.text || '')
@@ -603,13 +608,31 @@ function contentSlug(value: string) {
   return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 96);
 }
 
+export async function researchContentQueueItem(db:any,id:string,control:AffiliateOSControl,actor='admin'){
+  if(!isEnabled(control.features.contentResearch||'off','assist') || control.killSwitches.externalRequests || control.killSwitches.contentGeneration) throw new Error('Research is disabled');
+  if(!/^[a-z0-9_-]{1,200}$/.test(id)) throw new Error('Invalid queue ID');
+  const ref=db.collection('affiliate_os_content_queue').doc(id);
+  const snap=await ref.get();
+  if(!snap.exists) throw new Error('Queue item not found');
+  const row=snap.data()||{};
+  if(['approved','queued_for_publish','published','dismissed'].includes(row.status)) throw new Error('Finalized items cannot be researched again');
+  const query=String(row.brief?.query||row.researchPack?.query||'').trim();
+  const merchant=String(row.brief?.primaryProgram||row.researchPack?.programEvidence?.name||'').trim();
+  if(!query||!merchant) throw new Error('Incomplete brief');
+  const result=await runOpenAIResearch(db,query,merchant,row.researchPack?.programEvidence?.standardUrl);
+  const existing=Array.isArray(row.researchPack?.sources)?row.researchPack.sources:[];
+  const sources=[...existing,...result.sources].filter((s:any,i:number,arr:any[])=>arr.findIndex((o:any)=>o.url===s.url)===i).slice(0,12);
+  await ref.set({researchPack:{...(row.researchPack||{}),sources,webSearchSummary:result.summary,webSearchModel:result.model,webSearchAt:new Date().toISOString(),webSearchVerified:false},researchStatus:'needs_editorial_verification',researchedBy:actor,updatedAt:new Date().toISOString()},{merge:true});
+  return {summary:result.summary,sources,requiresEditorialVerification:true};
+}
+
 export async function generateAIDraftForQueueItem(db: any, id: string, control: AffiliateOSControl, actor = 'admin') {
   if (!isEnabled(control.features.aiDrafting || 'off', 'assist')) throw new Error('AI drafting is not enabled.');
   if (control.killSwitches.contentGeneration) throw new Error('Content generation kill switch is ON.');
   if (control.killSwitches.externalRequests) throw new Error('External requests kill switch is ON.');
 
-  const keyCheck = validateProductionSecret('GEMINI_API_KEY', process.env.GEMINI_API_KEY);
-  if (!keyCheck.valid) throw new Error('GEMINI_API_KEY is not configured for AI drafting.');
+  const keyCheck = validateProductionSecret('OPENAI_API_KEY', process.env.OPENAI_API_KEY);
+  if (!keyCheck.valid) throw new Error('OPENAI_API_KEY is not configured for AI drafting.');
 
   const ref = db.collection('affiliate_os_content_queue').doc(id);
   const snap = await ref.get();
@@ -620,6 +643,7 @@ export async function generateAIDraftForQueueItem(db: any, id: string, control: 
   const query = String(brief.query || researchPack.query || '').trim();
   const program = String(brief.primaryProgram || researchPack.programEvidence?.slug || '').trim().toLowerCase();
   if (!query) throw new Error('Content brief has no target query.');
+  if (!program) throw new Error('Assign an affiliate offer before generating a draft.');
 
   const prompt = [
     'You are preparing an editorial DRAFT for an affiliate decision resource.',
@@ -647,40 +671,25 @@ export async function generateAIDraftForQueueItem(db: any, id: string, control: 
     JSON.stringify(brief.evidenceRequired || []),
   ].join('\n');
 
-  const model = String(process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
-  const response = await fetch(
-    'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(process.env.GEMINI_API_KEY!),
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.2,
-          responseMimeType: 'application/json',
-        },
-      }),
-    }
-  );
+  const model = String(process.env.OPENAI_MODEL || 'gpt-4.1-mini').trim();
+  const parsed = await generateOpenAIArticleDraft(db, prompt, model);
 
-  if (!response.ok) {
-    const detail = await response.text().catch(() => '');
-    throw new Error('AI draft request failed (' + response.status + '): ' + detail.slice(0, 300));
-  }
-
-  const payload = await response.json();
-  const raw = extractGeminiText(payload);
-  const parsed = safeJsonFromModel(raw);
   const slug = contentSlug(query);
   const officialUrl = researchPack.programEvidence?.standardUrl;
+  const suppliedSources = Array.isArray(researchPack.sources) ? researchPack.sources : [];
+  const sources = [
+    ...(officialUrl ? [{label: (researchPack.programEvidence?.name || program) + ' official site', url: officialUrl}] : []),
+    ...suppliedSources.filter((s: any) => typeof s?.label === 'string' && typeof s?.url === 'string' && /^https:\/\/[^\s]+$/i.test(s.url)).map((s: any) => ({label:String(s.label).slice(0,180),url:String(s.url).slice(0,2000)}))
+  ].filter((s, i, arr) => arr.findIndex(other => other.url === s.url) === i).slice(0,12);
+  if (!program) throw new Error('Select a manually managed affiliate offer before generating a draft.');
   const article = {
     slug,
     title: String(parsed.title || brief.suggestedTitle || query).slice(0, 100),
     description: String(parsed.description || ('Practical decision guide for ' + query + '.')).slice(0, 200),
     keyword: String(parsed.keyword || query).slice(0, 150),
     body: String(parsed.body || ''),
-    program: program || 'printify',
-    sources: officialUrl ? [{ label: (researchPack.programEvidence?.name || program || 'Official source') + ' official site', url: officialUrl }] : [],
+    program,
+    sources,
     status: 'draft',
     publishAt: new Date(Date.now() + 86400000).toISOString(),
     updatedAt: nowIso(),
@@ -704,7 +713,7 @@ export async function generateAIDraftForQueueItem(db: any, id: string, control: 
   }, { merge: true });
 
   let organicDraftSaved = false;
-  if (supportedOrganicPrograms.has(article.program)) {
+  if (program) {
     try {
       await saveOrganicArticle(db, { ...article, reviewed: false });
       organicDraftSaved = true;
@@ -718,6 +727,6 @@ export async function generateAIDraftForQueueItem(db: any, id: string, control: 
     article,
     qualityReport: qa,
     organicDraftSaved,
-    requiresVerification: /\[VERIFY:/i.test(article.body) || article.sources.length < 2,
+    requiresVerification: !qa.passed,
   };
 }
