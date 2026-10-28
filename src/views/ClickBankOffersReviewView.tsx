@@ -54,6 +54,36 @@ const offers: Offer[] = [
     url: 'https://stealthstreams.com/terms-of-service/',
     urlLabel: 'Vendor terms',
     watchouts: ['Prominent earnings claims create elevated compliance and trust risk.', 'Do not publish until product contents, sales funnel, affiliate terms, and substantiation for claims are reviewed.']
+  },
+  {
+    name: 'Online Seller Profit Series',
+    fit: 'Very close topic fit: the existing site already helps POD sellers calculate costs and pricing.',
+    facts: ['Marketplace describes a 10-book PDF/EPUB collection on selling costs, pricing, returns and marketplace economics.', 'Third-party price/refund reports were not confirmed at the seller checkout; no verified commission terms are recorded.'],
+    evidence: 'ClickBank Marketplace snapshot showed 0.00% CVR, $0 EPC and 0.0 Gravity. Product contents and seller identity need direct verification.',
+    status: 'Does not qualify · unproven', score: 66, scoreBreakdown: 'Relevance 24/25 · credibility 12/20 · marketplace evidence 0/15 · commission 9/15 · content opportunity 14/15 · suitability 7/10',
+    url: 'https://stuff4everybody.com/online-seller-profit-series-clickbank-affiliate-tools/',
+    urlLabel: 'Seller affiliate information',
+    watchouts: ['Review a sample and confirm seller identity, current price and refund terms.', 'Verify all fee examples against current marketplace documentation; avoid promising seller profits.']
+  },
+  {
+    name: 'Listimo AI',
+    fit: 'Strong adjacent fit for Amazon sellers who need help drafting product listings from product photos.',
+    facts: ['Marketplace described an AI listing workflow and a $229 credit pack with up to 30% commission; the listing had no performance history.', 'Official public pricing lists one-time credit packs from €89 to €790 (VAT excluded), creating a price mismatch to resolve.'],
+    evidence: 'ClickBank Marketplace snapshot showed 0.00% CVR, $0 EPC and 0.0 Gravity. Official site says it does not promise revenue or rankings.',
+    status: 'Does not qualify · terms mismatch', score: 68, scoreBreakdown: 'Relevance 23/25 · credibility 15/20 · marketplace evidence 0/15 · commission 8/15 · content opportunity 14/15 · suitability 8/10',
+    url: 'https://listimo.ai/en/',
+    urlLabel: 'Official product and pricing',
+    watchouts: ['Resolve Marketplace versus public price and commission terms with the vendor.', 'Do not imply that generated listings will rank or increase sales.']
+  },
+  {
+    name: 'BrandBox Shopify Storefront',
+    fit: 'Relevant to readers considering Shopify, but the current site’s strongest audience is print-on-demand sellers.',
+    facts: ['Marketplace snapshot showed 0.81% CVR, $0.28 EPC and 0.6 Gravity.', 'Vendor page showed a $67 price and a first-sale guarantee claim; exact qualifying terms need review.'],
+    evidence: 'Some marketplace activity is visible, but the EPC and Gravity were low. Product quality and guarantee conditions have not been independently tested.',
+    status: 'Does not qualify · limited evidence', score: 57, scoreBreakdown: 'Relevance 18/25 · credibility 11/20 · marketplace evidence 2/15 · commission 8/15 · content opportunity 12/15 · suitability 6/10',
+    url: 'https://go.brandbox.co/indexvs2.php',
+    urlLabel: 'Vendor sales information',
+    watchouts: ['Verify checkout terms and guarantee conditions before describing the offer.', 'Do not frame the first-sale claim as a typical outcome.']
   }
 ];
 
@@ -71,7 +101,7 @@ export function ClickBankOffersReviewView() {
           <p className="text-sm font-bold uppercase tracking-[.18em] text-violet-600">Offer research · reviewed October 28, 2026</p>
           <h1 className="mt-4 text-4xl font-black tracking-tight text-slate-950 sm:text-5xl">Useful tools for the next step in your online business</h1>
           <p className="mt-5 text-lg leading-8 text-slate-600">A research snapshot for people building a digital product, online presence or client service. I compared vendor materials with the figures shown in ClickBank Marketplace. No candidate currently clears the site’s 80/100 recommendation threshold; the cards below are research records, not endorsements.</p>
-          <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950"><strong>Research review:</strong> no affiliate links are active on this page. No candidate currently qualifies for promotion under the 80/100 score gate. Product facts and marketplace figures need a final recheck in ClickBank. Some links below go to the seller’s own information pages.</p>
+          <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950"><strong>Research review:</strong> no affiliate links are active on this page. None of the seven candidates currently qualifies for promotion under the 80/100 score gate. Product facts and marketplace figures need a final recheck in ClickBank. Some links below go to the seller’s own information pages.</p>
         </header>
 
         <section className="mt-10 grid gap-5 lg:grid-cols-2" aria-label="Offer shortlist">
@@ -100,7 +130,8 @@ export function ClickBankOffersReviewView() {
             <li>Start with Build Your Business Tonight and Launch90 because their intended buyers match the creator/small-business audience.</li>
             <li>Use Ready Client Sites in a separate web-freelancer article; its self-install requirements make it a narrower recommendation.</li>
             <li>Keep Stealth Streams on hold until the earnings-focused claims and full funnel have been checked carefully.</li>
-            <li>Generate a valid ClickBank HopLink for each approved offer, then publish only after link testing, clear affiliate disclosure and a final product-fact review.</li>
+            <li>Generate a ClickBank HopLink only after an offer qualifies; test the redirect, add a clear disclosure and complete a final product-fact review before publishing.</li>
+            <li>Keep Online Seller Profit Series and Listimo as research-only candidates until product and terms checks pass; keep BrandBox low priority until its guarantee is verified.</li>
             <li>Compare qualified outbound clicks and ClickBank-reported conversions after a fixed test period. Do not treat commission percentages or vendor claims as expected revenue.</li>
           </ol>
           <p className="mt-5 text-xs leading-5 text-slate-400">Affiliate disclosure for a published version: “This page contains affiliate links. I may earn a commission if you purchase through my link, at no additional cost to you.” Place the disclosure near each recommendation and link.</p>
