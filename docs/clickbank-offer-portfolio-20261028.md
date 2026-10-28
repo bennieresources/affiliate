@@ -10,7 +10,7 @@ Apply the requested 100-point screen before recommending an offer: audience rele
 ## Portfolio decision
 
 
-| Offer | Audience fit | Marketplace signal on review date | Decision |
+| Offer | Score /100 (relevance, quality, evidence, commission, content, compliance) | Marketplace snapshot | Decision |
 |---|---|---|---|
 | Build Your Business Tonight | **66** — relevance 21, credibility 12, evidence 0, commission 14, content 12, suitability 7 | Good audience fit; marketplace showed CVR 0.00%, EPC $0.00, Gravity 0.0 | Does not qualify (below 80); vendor affiliate center reviewed |
 | Launch90 | **66** — relevance 23, credibility 10, evidence 0, commission 14, content 13, suitability 6 | Good audience fit; marketplace showed CVR 0.00%, EPC $0.00, Gravity 0.0 | Does not qualify (below 80); verify recurring price, cancellation/refund details and product status |
