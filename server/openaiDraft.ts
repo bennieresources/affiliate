@@ -42,7 +42,7 @@ import type { NeonStore } from './neonStore.ts';
 import { AI_MODEL, callBudgetedOpenAI } from './aiBudget.ts';
 
 /** All drafting is subject to the same database-enforced monthly allowance. */
-export async function generateOpenAIArticleDraft(db: NeonStore, prompt: string, model = AI_MODEL): Promise<DraftResult> {
+export async function generateOpenAIArticleDraft(db: NeonStore, prompt: string, model: string = AI_MODEL): Promise<DraftResult> {
   const response = await callBudgetedOpenAI(db, {
     operation: 'draft', prompt, model, maxOutputTokens: 4500,
     maxWebSearchCalls: 0, timeoutMs: 45000,
