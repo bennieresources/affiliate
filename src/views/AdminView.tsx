@@ -715,12 +715,16 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
   // -------------------------------------------------------------
   // TOOL ACTIONS
   // -------------------------------------------------------------
-  const handleSaveTool = (tool: ToolConfig) => {
-    adminDataService.updateTool(tool);
-    setTools(adminDataService.getTools());
-    setIsToolModalOpen(false);
-    setEditingTool(null);
-    showToast(`Saved tool "${tool.name}" successfully!`);
+  const handleSaveTool = async (tool: ToolConfig) => {
+    try {
+      await adminDataService.updateTool(tool);
+      setTools(adminDataService.getTools());
+      setIsToolModalOpen(false);
+      setEditingTool(null);
+      showToast(`Saved tool "${tool.name}" successfully!`);
+    } catch (error: any) {
+      showToast(error?.message || 'Unable to save this offer. Check the admin connection and retry.', 'error');
+    }
   };
 
   const handleDeleteTool = (slug: string) => {
