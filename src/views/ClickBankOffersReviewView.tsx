@@ -112,7 +112,8 @@ export function ClickBankOffersReviewView() {
                 <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">{offer.status} · {offer.score}/100</span>
               </div>
               <h2 className="mt-3 text-2xl font-extrabold text-slate-950">{offer.name}</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-700">{offer.fit}</p>\n              <p className="mt-2 text-xs leading-5 text-slate-500">{offer.scoreBreakdown}</p>
+              <p className="mt-2 text-sm leading-6 text-slate-700">{offer.fit}</p>
+              <p className="mt-2 text-xs leading-5 text-slate-500">{offer.scoreBreakdown}</p>
               <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-700">{offer.facts.map((fact) => <li key={fact}>{fact}</li>)}</ul>
               <p className="mt-4 rounded-lg bg-slate-50 p-3 text-sm leading-6 text-slate-600"><strong>Evidence:</strong> {offer.evidence}</p>
               <div className="mt-4">
