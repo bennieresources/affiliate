@@ -132,7 +132,7 @@ export async function updateAIBudget(db: NeonStore, input: { enabled: unknown; m
   const enabled = input.enabled;
   const amount = input.monthlyLimitUsd;
   if (typeof enabled !== 'boolean' || typeof amount !== 'number' || !Number.isFinite(amount) ||
-      amount < 0 || amount > 10000 || Math.round(amount * 100) !== amount * 100) {
+      amount < 0 || amount > 10000 || Math.abs(Math.round(amount * 100) - amount * 100) > 1e-7) {
     throw new AIBudgetError('invalid_settings', 'Set a valid USD monthly budget in cents (0.00 to 10000.00).', 400);
   }
   if (enabled && amount === 0) throw new AIBudgetError('invalid_settings', 'Set a positive budget before enabling AI.', 400);

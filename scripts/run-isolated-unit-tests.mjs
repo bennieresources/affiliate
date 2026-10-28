@@ -6,6 +6,7 @@ for(const key of Object.keys(env)){
   if(/^(DATABASE|POSTGRES|PGHOST|PGUSER|PGPASSWORD|PGDATABASE|NEON|FIREBASE|STRIPE|SMTP|AFFILIATE_|CRON_SECRET|GSC_|GOOGLE_CLIENT_|GOOGLE_PRIVATE_|GOOGLE_APPLICATION_CREDENTIALS|INDEXNOW_|OPENAI_)/.test(key)) delete env[key];
 }
 const suite=[
+  'scripts/test-ai-budget.ts',
   'scripts/test-openai-draft.ts',
   'scripts/test-openai-research.ts',
   'scripts/test-offer-pages.ts',

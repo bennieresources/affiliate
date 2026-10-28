@@ -4,6 +4,7 @@ import { OrganicTrafficPanel } from '../components/admin/OrganicTrafficPanel';
 import { IntegrationReadinessPanel } from '../components/admin/IntegrationReadinessPanel';
 import { AffiliateOSControlCenter } from '../components/admin/AffiliateOSControlCenter';
 import { OfferPublishingPanel } from '../components/admin/OfferPublishingPanel';
+import { AIBudgetSettingsPanel } from '../components/admin/AIBudgetSettingsPanel';
 import { TrafficAutopilotPanel } from '../components/admin/TrafficAutopilotPanel';
 import { auth } from '../services/firebaseAuth';
 import React, { useState, useEffect, useMemo } from 'react';
@@ -2802,6 +2803,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                   </button>
                 </div>
               </div>
+
+              <AIBudgetSettingsPanel />
 
               <form onSubmit={handleSaveSettings} className="space-y-6">
                 

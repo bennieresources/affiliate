@@ -15,6 +15,7 @@
     "test:release": "node scripts/test-release-contracts.mjs",
     "test:smoke": "node scripts/smoke-e2e.mjs",
     "test:openai": "tsx scripts/test-openai-draft.ts",
+    "test:ai-budget": "tsx scripts/test-ai-budget.ts",
     "test:offers": "tsx scripts/test-offer-pages.ts",
     "test:ci-isolated": "node scripts/run-isolated-unit-tests.mjs"
   },
