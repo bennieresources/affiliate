@@ -4,6 +4,7 @@ import { getAffiliateProgramRuntimeStatus, validateProductionAffiliateUrl, valid
 import { saveOrganicArticle } from './organicEngine.ts';
 import type { AffiliateOSControl, AffiliateOSMode, AffiliateOSOpportunity } from '../src/types/affiliateOS.ts';
 import { isEnabled, modeRank } from './affiliateOSRegistry.ts';
+import { generateOpenAIArticleDraft } from './openaiDraft.ts';
 
 const nowIso = () => new Date().toISOString();
 const normalize = (value: unknown) => String(value || '').trim().toLowerCase();
@@ -586,7 +587,7 @@ export async function updateAffiliateOSWorkItem(
   throw new Error('Unsupported work item action.');
 }
 
-function extractGeminiText(payload: any) {
+function extractLegacyModelText(payload: any) {
   return (payload?.candidates || [])
     .flatMap((candidate: any) => candidate?.content?.parts || [])
     .map((part: any) => part?.text || '')
@@ -608,18 +609,8 @@ export async function generateAIDraftForQueueItem(db: any, id: string, control: 
   if (control.killSwitches.contentGeneration) throw new Error('Content generation kill switch is ON.');
   if (control.killSwitches.externalRequests) throw new Error('External requests kill switch is ON.');
 
-  const keyCheck = validateProductionSecret('GEMINI_API_KEY', process.env.GEMINI_API_KEY);
-  if (!keyCheck.valid) throw new Error('GEMINI_API_KEY is not configured for AI drafting.');
-
-  const ref = db.collection('affiliate_os_content_queue').doc(id);
-  const snap = await ref.get();
-  if (!snap.exists) throw new Error('Content work item not found.');
-  const data = snap.data() || {};
-  const brief = data.brief || {};
-  const researchPack = data.researchPack || {};
-  const query = String(brief.query || researchPack.query || '').trim();
-  const program = String(brief.primaryProgram || researchPack.programEvidence?.slug || '').trim().toLowerCase();
-  if (!query) throw new Error('Content brief has no target query.');
+  const keyCheck = validateProductionSecret('OPENAI_API_KEY', process.env.OPENAI_API_KEY);
+  if (!keyCheck.valid) throw new Error('OPENAI_API_KEY is not configured for AI drafting.');
 
   const prompt = [
     'You are preparing an editorial DRAFT for an affiliate decision resource.',
@@ -647,39 +638,19 @@ export async function generateAIDraftForQueueItem(db: any, id: string, control: 
     JSON.stringify(brief.evidenceRequired || []),
   ].join('\n');
 
-  const model = String(process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
-  const response = await fetch(
-    'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(process.env.GEMINI_API_KEY!),
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.2,
-          responseMimeType: 'application/json',
-        },
-      }),
-    }
-  );
+  const model = String(process.env.OPENAI_MODEL || 'gpt-4.1-mini').trim();
+  const parsed = await generateOpenAIArticleDraft(prompt, model);
 
-  if (!response.ok) {
-    const detail = await response.text().catch(() => '');
-    throw new Error('AI draft request failed (' + response.status + '): ' + detail.slice(0, 300));
-  }
-
-  const payload = await response.json();
-  const raw = extractGeminiText(payload);
-  const parsed = safeJsonFromModel(raw);
   const slug = contentSlug(query);
   const officialUrl = researchPack.programEvidence?.standardUrl;
+  if (!program) throw new Error('Select a manually managed affiliate offer before generating a draft.');
   const article = {
     slug,
     title: String(parsed.title || brief.suggestedTitle || query).slice(0, 100),
     description: String(parsed.description || ('Practical decision guide for ' + query + '.')).slice(0, 200),
     keyword: String(parsed.keyword || query).slice(0, 150),
     body: String(parsed.body || ''),
-    program: program || 'printify',
+    program,
     sources: officialUrl ? [{ label: (researchPack.programEvidence?.name || program || 'Official source') + ' official site', url: officialUrl }] : [],
     status: 'draft',
     publishAt: new Date(Date.now() + 86400000).toISOString(),

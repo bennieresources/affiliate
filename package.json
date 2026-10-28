@@ -14,6 +14,7 @@
     "test:organic-engine": "tsx scripts/test-organic-engine.ts",
     "test:release": "node scripts/test-release-contracts.mjs",
     "test:smoke": "node scripts/smoke-e2e.mjs",
+    "test:openai": "tsx scripts/test-openai-draft.ts",
     "test:ci-isolated": "node scripts/run-isolated-unit-tests.mjs"
   },
   "dependencies": {
