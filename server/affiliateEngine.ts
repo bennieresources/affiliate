@@ -253,8 +253,8 @@ export async function getAffiliateProgramRuntimeStatus(db: any): Promise<Affilia
       configSource,
       approvalStatus: approval.status,
       approvalEvidence: approval.evidence,
-      isEligible: !!affiliateUrl,
-      approvalReason: affiliateUrl ? null : 'affiliate_destination_unconfigured',
+      isEligible: !!affiliateUrl && !['rejected', 'suspended', 'expired'].includes(approval.status),
+      approvalReason: !affiliateUrl ? 'affiliate_destination_unconfigured' : ['rejected', 'suspended', 'expired'].includes(approval.status) ? 'partner_not_active' : null,
       network: String(merged.network || 'custom'),
       trackingParam: String(merged.trackingParam || 'subid'),
       commissionRate: Number.isFinite(Number(merged.commissionRate)) ? Number(merged.commissionRate) : undefined,
@@ -294,6 +294,12 @@ export async function resolveOutboundClick(
       storedTool = toolOverride || null;
       const settingsUrl = snapshot.affiliateUrls[cleanSlug];
       const rawSettingsUrl = (toolOverride?.affiliateUrl || settingsUrl || '').toString().trim();
+      // Owner attests that the six configured partnerships are approved.
+      // A suspended or rejected partner must never redirect, even with an old URL.
+      if (['rejected', 'suspended', 'expired', 'paused'].includes(String(toolOverride?.approvalStatus || '').toLowerCase())) {
+        return { clickId: '', redirectUrl: '/tools', isAffiliate: false, toolSlug: cleanSlug,
+          toolName: prog?.name || toolOverride?.name || cleanSlug, network: prog?.network || 'custom', trackingParam: prog?.trackingParam || 'subid' };
+      }
 
       // ClickBank offers live in their own audited collection. A stored HopLink
       // is usable only when the offer has passed the explicit activation gate.
