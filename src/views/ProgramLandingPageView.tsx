@@ -38,7 +38,7 @@ export const ProgramLandingPageView: React.FC<ProgramLandingPageViewProps> = ({
   }, [program.slug]);
 
   const { active: hasAffiliate } = usePartnerAvailability(program.slug);
-  const outboundUrl = hasAffiliate ? getEffectiveToolUrl(program.slug, { placement: 'program-final-cta' }) : program.standardUrl;
+  const outboundUrl = getEffectiveToolUrl(program.slug, { placement: 'program-final-cta' });
 
   return (
     <div className="min-h-screen bg-white">
@@ -129,7 +129,7 @@ export const ProgramLandingPageView: React.FC<ProgramLandingPageViewProps> = ({
             <a
               href={outboundUrl}
               target="_blank"
-              rel={hasAffiliate ? "sponsored nofollow noopener noreferrer" : "noopener noreferrer"}
+              rel="sponsored nofollow noopener noreferrer"
               onClick={() => {
                 trackingService.trackAffiliateClick({
                   toolName: program.name,
@@ -141,7 +141,7 @@ export const ProgramLandingPageView: React.FC<ProgramLandingPageViewProps> = ({
               }}
               className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl text-sm font-bold text-slate-900 bg-white hover:bg-slate-100 active:bg-slate-200 transition-all shadow-xl cursor-pointer"
             >
-              <span>{hasAffiliate ? (program.finalCta?.buttonText || `Get Started With ${program.name}`) : 'Visit official website directly'}</span>
+              <span>{hasAffiliate ? (program.finalCta?.buttonText || `Get Started With ${program.name}`) : 'Check merchant offer'}</span>
               <ArrowRight className="w-4 h-4 text-indigo-600" />
             </a>
           </div>
