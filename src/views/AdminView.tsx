@@ -9,6 +9,7 @@ import { TrafficAutopilotPanel } from '../components/admin/TrafficAutopilotPanel
 import { ClickBankOffersPanel } from '../components/admin/ClickBankOffersPanel';
 import { PromotionStudioPanel } from '../components/admin/PromotionStudioPanel';
 import { ContentStudioPanel } from '../components/admin/ContentStudioPanel';
+import { ClickBankPerformancePanel } from '../components/admin/ClickBankPerformancePanel';
 import { auth } from '../services/firebaseAuth';
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -128,6 +129,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
   
   const [editingGuide, setEditingGuide] = useState<GuideArticle | null>(null);
   const [isGuideModalOpen, setIsGuideModalOpen] = useState(false);
+  const [isSavingGuide, setIsSavingGuide] = useState(false);
   const [guideEditorTab, setGuideEditorTab] = useState<'metadata' | 'content'>('metadata');
 
   // UTM Generator State
@@ -142,6 +144,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
   const [showShareasaleToken, setShowShareasaleToken] = useState(false);
   const [showCjSecret, setShowCjSecret] = useState(false);
   const [showConversionSecret, setShowConversionSecret] = useState(false);
+  const [showClickBankSecret, setShowClickBankSecret] = useState(false);
   const [showEmailSecret, setShowEmailSecret] = useState(false);
 
   // SMTP Live Verification Tool State
@@ -773,19 +776,31 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
   // -------------------------------------------------------------
   // GUIDE ACTIONS
   // -------------------------------------------------------------
-  const handleSaveGuide = (guide: GuideArticle) => {
-    adminDataService.saveGuide(guide);
-    setGuides(adminDataService.getGuides());
-    setIsGuideModalOpen(false);
-    setEditingGuide(null);
-    showToast(`Saved article "${guide.title}" successfully!`);
+  const handleSaveGuide = async (guide: GuideArticle | null) => {
+    if (!guide || isSavingGuide) return;
+    setIsSavingGuide(true);
+    try {
+      await adminDataService.saveGuide(guide);
+      setGuides(adminDataService.getGuides());
+      setIsGuideModalOpen(false);
+      setEditingGuide(null);
+      showToast(`Saved article "${guide.title}" successfully!`);
+    } catch (error: any) {
+      showToast(error?.message || 'Could not save the article. Please retry.', 'error');
+    } finally {
+      setIsSavingGuide(false);
+    }
   };
 
-  const handleDeleteGuide = (id: string, title: string) => {
+  const handleDeleteGuide = async (id: string, title: string) => {
     if (window.confirm(`Are you sure you want to delete the article "${title}"?`)) {
-      adminDataService.deleteGuide(id);
-      setGuides(adminDataService.getGuides());
-      showToast(`Deleted article "${title}"`, 'info');
+      try {
+        await adminDataService.deleteGuide(id);
+        setGuides(adminDataService.getGuides());
+        showToast(`Deleted article "${title}"`, 'info');
+      } catch (error: any) {
+        showToast(error?.message || 'Could not delete the article. Please retry.', 'error');
+      }
     }
   };
 
@@ -1239,9 +1254,9 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
               TAB: AUTOMATED AFFILIATE ENGINE HUB
               ===================================================================== */}
           {activeTab === 'affiliate-os' && <AffiliateOSControlCenter />}
-          {activeTab === 'clickbank' && <ClickBankOffersPanel />}
+          {activeTab === 'clickbank' && <><ClickBankOffersPanel /><ClickBankPerformancePanel /></>}
           {activeTab === 'promotion-studio' && <PromotionStudioPanel />}
-          {activeTab === 'content-studio' && <ContentStudioPanel tools={tools} />}
+          {activeTab === 'content-studio' && <ContentStudioPanel />}
           {activeTab === 'organic' && <OrganicTrafficPanel />}
           {activeTab === 'automated' && (
             <AutomatedAffiliateHub
@@ -1435,7 +1450,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
               ===================================================================== */}
           {activeTab === 'programs' && (
             <div className="space-y-6">
-              <OfferPublishingPanel tools={tools} />
+              <OfferPublishingPanel />
               
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
@@ -1443,7 +1458,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                     Dedicated Program Landing Pages
                   </h1>
                   <p className="text-xs sm:text-sm text-slate-400">
-                    Landing pages and outbound link configuration for our six core partner programs.
+                    Review public offer pages and plan content for the offers currently configured in Admin.
                   </p>
                 </div>
 
@@ -2326,7 +2341,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                       </button>
 
                       <button
-                        onClick={() => handleDeleteGuide(guide.id, guide.title)}
+                        onClick={() => void handleDeleteGuide(guide.id, guide.title)}
                         className="p-2 rounded-xl bg-slate-950 hover:bg-rose-950 text-slate-400 hover:text-rose-300 border border-slate-800 transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -3120,6 +3135,18 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                    <div className="sm:col-span-2 rounded-xl border border-violet-900/60 bg-violet-950/20 p-4 space-y-3">
+                      <h3 className="text-sm font-bold text-white">ClickBank commission reconciliation · INS v8</h3>
+                      <p className="text-xs text-slate-400">Enter the ClickBank account nickname and the INS secret key from ClickBank. Then configure the URL below in ClickBank INS v8. The receiver decrypts the signed notification, stores only affiliate-safe fields, marks sales pending, and reverses refunds/chargebacks.</p>
+                      <div className="grid sm:grid-cols-2 gap-3">
+                        <label className="text-xs text-slate-300">ClickBank affiliate nickname<input value={settings.clickbankAccountNickname || 'bennietayh'} onChange={e => setSettings({ ...settings, clickbankAccountNickname: e.target.value.trim() })} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-white" /></label>
+                        <div>
+                          <div className="flex items-center justify-between"><label className="text-xs text-slate-300">INS v8 secret key (max 16 characters)</label><button type="button" onClick={() => setShowClickBankSecret(!showClickBankSecret)} className="text-[10px] text-indigo-400">{showClickBankSecret ? 'Hide' : 'Show'}</button></div>
+                          <input type={showClickBankSecret ? 'text' : 'password'} maxLength={16} value={settings.clickbankInsSecretKey || ''} onChange={e => setSettings({ ...settings, clickbankInsSecretKey: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-white" placeholder="••••••••••••••••" />
+                        </div>
+                      </div>
+                      <p className="text-xs text-slate-300">INS callback URL: <code className="select-all text-violet-300">https://resources.bennietay.com/api/webhooks/clickbank/ins</code></p>
+                    </div>
                     {/* Cloud Scheduler */}
                     <div>
                       <div className="flex items-center justify-between mb-1">
@@ -4040,10 +4067,11 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
               </button>
               <button
                 type="button"
-                onClick={() => handleSaveGuide(editingGuide)}
-                className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-md cursor-pointer"
+                onClick={() => void handleSaveGuide(editingGuide)}
+                disabled={isSavingGuide}
+                className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-md cursor-pointer disabled:cursor-wait disabled:opacity-60"
               >
-                Save Article
+                {isSavingGuide ? 'Saving…' : 'Save Article'}
               </button>
             </div>
 

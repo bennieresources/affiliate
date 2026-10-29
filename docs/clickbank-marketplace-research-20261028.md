@@ -52,3 +52,22 @@ ClickBank's Marketplace also displayed offers promising passive income, high ear
 4. Recheck Marketplace metrics and record the capture date. Do not treat metrics as future performance guarantees.
 5. Score evidence quality, landing page quality, relevance and compliance. Keep any offer below approval status if unresolved.
 6. Create useful comparison or evaluation content only after the offer is genuinely approved; disclose affiliate links clearly.
+
+## Follow-up Marketplace review — 2026-10-29
+
+Authenticated Marketplace categories were reviewed again on 2026-10-29. Values below are what the account showed at capture time, not forecasts. ClickBank labels average commission as a 90-day figure and CVR/EPC as 30-day figures. No HopLinks were generated, no approvals were requested, and nothing was added to the live offer catalogue.
+
+| Candidate | Marketplace snapshot on 2026-10-29 | Fit and decision |
+|---|---|---|
+| InstaDoodle | Avg commission $41.42; CVR 1.93%; EPC $0.93; Gravity 16.6; rank #102 | Best adjacent candidate for tutorials and creator workflows. Research only: inspect the actual product, billing/refund terms, asset rights, and current affiliate terms. |
+| BlueFX AI Video Bundle | Avg commission $146.79; CVR 2.16%; EPC $5.07; Gravity 5.0; rank #254 | Stronger listed economics for video creation, but seller claims about EPC, compliance, and funnel results are not independent evidence. Research only; inspect product and restrictions before deciding. |
+| SaleHoo Wholesale & Dropship Directory | Avg commission $32.27; CVR 0.35%; EPC $0.15; Gravity 1.2; rank #352 | Strongest direct fit for online sellers, but low recent click economics. Keep as a useful lower-priority comparison candidate; do not prioritize a dedicated campaign until product/terms checks pass. |
+| Launch90 AI Digital Product Platform | CVR 0%; EPC $0; Gravity 0; rank #1093 | Topic fit is close, but the listing has no observed conversion evidence. Keep as research-only and do not treat seller positioning as proof of product value. |
+| Derila Ergo Memory Foam Pillow | Avg commission $54.38; CVR 4.53%; EPC $2.47; Gravity 56.6; rank #23 | Strong Marketplace metrics, but poor audience fit for the current ecommerce/POD site and approval is required. Do not add to this site's portfolio. |
+| Matsato Osuren knife | Avg commission $44.52; CVR 1.65%; EPC $0.73; Gravity 12.5; rank #194 | Physical-product listing with broad seller claims and weak site fit. Do not add to this portfolio. |
+
+### Follow-up decision
+
+Prioritize deeper product and terms review for InstaDoodle and BlueFX because their content-creation use cases can support genuinely useful comparison content. Keep SaleHoo as a direct audience-fit candidate but its Marketplace EPC is weak. Leave Launch90 on hold until it accumulates usable network performance data and its product can be reviewed. None passes the promotion gate from Marketplace data alone; none should be activated or publicly described as endorsed yet.
+
+For the next review, capture the exact ClickBank offer identifier, actual product access, pricing and recurring charges, refunds/guarantee terms, restrictions, approval state, and a real generated HopLink only after eligibility is confirmed. Do not quote seller-provided EPC or conversion claims as independently observed results. Use a comparison article only after these checks and explain the evaluation method, alternatives, and limitations.

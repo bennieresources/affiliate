@@ -55,7 +55,7 @@ export function renderOfferHTML(offer: PublicOffer | null, all: PublicOffer[] = 
   const relatedHtml = related.filter(a => /^[a-z0-9-]+$/.test(a.slug)).slice(0, 6).map(a => '<li><a href="/learn/' + escape(a.slug) + '">' + escape(a.title) + '</a></li>').join('');
   const action = offer ? (
     '<section class="cta"><h2>Is it right for you?</h2><p>Check the latest terms, availability, and costs on the merchant website before making a decision.</p>' +
-    (offer.hasAffiliateLink ? '<a rel="sponsored nofollow" href="/go/' + escape(offer.slug) + '?pos=offer_page">Visit ' + escape(offer.name) + ' via referral</a>' :
+    (offer.hasAffiliateLink ? '<p class="affiliate-disclosure">This is an affiliate link. I may earn a commission if you buy through it, at no additional cost to you.</p><a rel="sponsored nofollow" href="/go/' + escape(offer.slug) + '?pos=offer_page">Visit ' + escape(offer.name) + ' via referral</a>' :
       '<a rel="noopener noreferrer" href="' + escape(offer.standardUrl) + '">Visit the official website</a>') + '</section>'
   ) : '';
   const content = offer ? (

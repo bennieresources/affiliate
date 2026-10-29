@@ -13,4 +13,5 @@ export interface OrganicArticle {
   publishedAt?: string;
   updatedAt: string;
   revision: number;
+  editorialQualityReviewed?: boolean;
 }

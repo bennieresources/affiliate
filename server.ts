@@ -13,6 +13,8 @@ import { SEARCH_OBSERVATION_MODES } from './server/searchOpportunity.ts';
 import { allGuides, caseStudiesList } from './src/data/guidesData.ts';
 import { getAffiliateProgramRuntimeStatus, invalidateAffiliateSettingsCache, resolveOutboundClick, validateProductionAffiliateUrl, validateProductionSecret } from './server/affiliateEngine.ts';
 import { normalizeNetworkPayload, processConversion } from './server/conversionEngine.ts';
+import { decryptClickBankIns, normalizeClickBankIns } from './server/clickbankIns.ts';
+import { getClickBankPerformance } from './server/clickbankPerformance.ts';
 import { generateDecisionReport } from './server/decisionEngine.ts';
 import { FREE_POD_KITS, FREE_POD_NURTURE_SEQUENCES, getFreePodKitArchive, isFreePodKit } from './server/freePodKits.ts';
 import { enqueueLeadKitDelivery, processLeadKitDelivery, processLeadKitQueue, getLeadDeliveryHealth, nextLeadStepInterval } from './server/leadDeliveryQueue.ts';
@@ -353,6 +355,7 @@ export async function startServer() {
   });
 
   app.use(express.json({ limit: '1mb' }));
+  app.use(express.urlencoded({ extended: false, limit: '1mb' }));
 
   // Rate Limiting
   const apiLimiter = rateLimit({
@@ -553,6 +556,7 @@ export async function startServer() {
       shareasaleToken: (settings.shareasaleToken || process.env.SHAREASALE_TOKEN || '').trim(),
       cjSecret: (settings.cjWebhookSecret || process.env.CJ_WEBHOOK_SECRET || '').trim(),
       conversionSecret: (settings.conversionWebhookSecret || process.env.CONVERSION_WEBHOOK_SECRET || '').trim(),
+      clickbankInsSecretKey: (settings.clickbankInsSecretKey || process.env.CLICKBANK_INS_SECRET_KEY || '').trim(),
       emailSecret: (settings.emailWebhookSecret || process.env.EMAIL_WEBHOOK_SECRET || '').trim(),
       schedulerSecret: (settings.schedulerSecret || process.env.SCHEDULER_SECRET || '').trim(),
     };
@@ -1519,6 +1523,26 @@ export async function startServer() {
     }
   });
 
+  // ClickBank INS v8 delivers an encrypted affiliate-role notification.
+  // Decrypt first, discard customer fields, then reconcile by receipt ID.
+  app.post('/api/webhooks/clickbank/ins', requireDb, async (req, res) => {
+    try {
+      const secret = (await getEffectiveWebhookSecrets(db)).clickbankInsSecretKey;
+      if (!secret) return res.status(503).json({ error: 'ClickBank INS secret key is not configured.' });
+      const input = req.body && typeof req.body === 'object' ? req.body : {};
+      const notification = decryptClickBankIns(input, secret);
+      const settings = await getAdminSettings(db);
+      const nickname = String(settings.clickbankAccountNickname || 'bennietayh').trim();
+      const normalized = normalizeClickBankIns(notification, nickname);
+      if (normalized.ignored) return res.status(200).json({ success: true, ignored: true, message: normalized.reason });
+      const result = await processConversion(normalized.payload, db);
+      return res.status(200).json({ success: true, ...result });
+    } catch (error: any) {
+      console.error('[ClickBank INS] Notification rejected:', error?.message || 'invalid payload');
+      return res.status(400).json({ error: error?.message || 'ClickBank INS notification could not be processed.' });
+    }
+  });
+
   // Email Webhook for delivery, bounce, complaint events
   app.post(['/api/webhooks/email', '/api/webhook-email'], requireDb, async (req, res) => {
     try {
@@ -1987,6 +2011,9 @@ export async function startServer() {
           candidates: programs.length,
           configuredActive: programs.filter(p => p.isEligible).length
         },
+        clickbank: {
+          insConfigured: Boolean((await getEffectiveWebhookSecrets(db)).clickbankInsSecretKey),
+        },
         schedulerSecretConfigured: Boolean(String(process.env.CRON_SECRET || '').trim()),
         searchConsole: {
           credentialsPresent: Boolean(
@@ -2029,6 +2056,42 @@ export async function startServer() {
   app.get('/api/admin/clickbank/offers', requireDb, requireAdmin, async (_req, res) => {
     try { res.json({ offers: await listClickBankOffers(db), statuses: CLICKBANK_OFFER_STATUSES }); }
     catch { res.status(503).json({ error: 'ClickBank offer store unavailable.' }); }
+  });
+  app.get('/api/admin/clickbank/performance', requireDb, requireAdmin, async (_req, res) => {
+    try { res.set('Cache-Control', 'no-store').json(await getClickBankPerformance(db)); }
+    catch (error: any) { res.status(503).json({ error: error?.message || 'ClickBank performance report unavailable.' }); }
+  });
+  app.post('/api/admin/clickbank/commissions/:id/reconcile', requireDb, requireAdmin, async (req, res) => {
+    const ref = db.collection('commissions').doc(String(req.params.id || ''));
+    const auditRef = db.collection('clickbank_reconciliation_audit').doc(`reconcile_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`);
+    try {
+      const requestedStatus = String(req.body?.status || '').toLowerCase();
+      const evidenceReference = String(req.body?.evidenceReference || '').trim().slice(0, 160);
+      if (!['approved', 'paid'].includes(requestedStatus)) return res.status(400).json({ error: 'Choose approved or paid after checking the ClickBank account.' });
+      const status = requestedStatus as 'approved' | 'paid';
+      if (evidenceReference.length < 5) return res.status(400).json({ error: 'Add a ClickBank report or statement reference to the audit record.' });
+      const snapshot = await ref.get();
+      if (!snapshot.exists) return res.status(404).json({ error: 'ClickBank commission record was not found.' });
+      const prior = snapshot.data();
+      if (String(prior.network || '').toLowerCase() !== 'clickbank' || String(prior.status || '').toLowerCase() !== 'pending') {
+        return res.status(409).json({ error: 'Only pending ClickBank events can be reconciled here.' });
+      }
+      const actor = String((req as any).user?.email || 'admin').slice(0, 200);
+      await auditRef.set({ commissionId: ref.id, transactionId: String(prior.transactionId || ''), action: 'reconciliation_started', status, evidenceReference, actor, createdAt: new Date().toISOString() });
+      const result = await processConversion({
+        network: 'clickbank', transactionId: String(prior.transactionId || ''), clickId: String(prior.clickId || ''),
+        programSlug: String(prior.program || prior.platform || 'unknown'), amount: Number(prior.amount || 0),
+        currency: String(prior.currency || 'USD'), status, rawPayload: prior.rawPayload || {},
+      }, db);
+      if (result.isDuplicate && result.message.startsWith('Out-of-order ClickBank event ignored')) {
+        throw new Error('Receipt status changed during review. Reload the performance ledger and confirm the latest ClickBank status.');
+      }
+      await auditRef.set({ action: 'reconciled', completedAt: new Date().toISOString(), commissionId: result.commissionId || ref.id }, { merge: true });
+      return res.json({ success: true, result });
+    } catch (error: any) {
+      await auditRef.set({ action: 'reconciliation_failed', failure: String(error?.message || 'unknown error').slice(0, 250), completedAt: new Date().toISOString() }, { merge: true }).catch(() => undefined);
+      return res.status(400).json({ error: error?.message || 'ClickBank commission could not be reconciled.' });
+    }
   });
   app.post('/api/admin/clickbank/offers', requireDb, requireAdmin, async (req, res) => {
     try {

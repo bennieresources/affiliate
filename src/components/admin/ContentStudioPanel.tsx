@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import type { ToolConfig } from '../../types';
 import { OrganicTrafficPanel } from './OrganicTrafficPanel';
 import { AffiliateOSControlCenter } from './AffiliateOSControlCenter';
 import { OfferPublishingPanel } from './OfferPublishingPanel';
@@ -12,7 +11,7 @@ const TABS: Array<{ id: StudioTab; label: string; description: string }> = [
   { id: 'offer-briefs', label: 'Offer briefs', description: 'Create content briefs from explicitly published offers.' },
 ];
 
-export function ContentStudioPanel({ tools }: { tools: Record<string, ToolConfig> }) {
+export function ContentStudioPanel() {
   const [tab, setTab] = useState<StudioTab>('overview');
   return <div className="space-y-5">
     <header className="rounded-2xl border border-slate-800 bg-slate-950 p-5 text-slate-200">
@@ -24,6 +23,6 @@ export function ContentStudioPanel({ tools }: { tools: Record<string, ToolConfig
     {tab === 'overview' && <section className="grid gap-3 md:grid-cols-3">{TABS.filter(item => item.id !== 'overview').map(item => <button key={item.id} onClick={() => setTab(item.id)} className="rounded-xl border border-slate-800 bg-slate-900 p-4 text-left hover:border-indigo-500"><h2 className="font-bold text-white">{item.label}</h2><p className="mt-2 text-xs leading-5 text-slate-400">{item.description}</p></button>)}</section>}
     {tab === 'manual' && <OrganicTrafficPanel />}
     {tab === 'editorial' && <AffiliateOSControlCenter />}
-    {tab === 'offer-briefs' && <OfferPublishingPanel tools={tools} />}
+    {tab === 'offer-briefs' && <OfferPublishingPanel />}
   </div>;
 }

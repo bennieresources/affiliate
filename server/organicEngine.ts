@@ -57,8 +57,14 @@ export function validateArticle(a: OrganicArticle) {
   for (const s of a.sources) { const url = new URL(s.url); if (url.username || url.password) throw new Error('Source URLs cannot contain credentials.'); }
   if (!Number.isFinite(Date.parse(a.publishAt))) throw new Error('Choose a valid publication date.');
   if (a.status !== 'draft') {
-    if (a.body.trim().split(/\s+/).length < 300 || (a.body.match(/^## /gm) || []).length < 3) throw new Error('Before approval, provide at least 300 words and three section headings. Length alone does not establish quality.');
-    if (!a.sources.length || /\b(TODO|lorem ipsum|insert affiliate|placeholder)\b|\[VERIFY:/i.test(a.body)) throw new Error('Before approval, add sources and remove placeholders or unverified claims.');
+    const wordCount = a.body.trim().split(/\s+/).filter(Boolean).length;
+    const headingCount = (a.body.match(/^## /gm) || []).length;
+    const uniqueSourceCount = new Set(a.sources.map(source => source.url.trim().toLowerCase())).size;
+    const balanced = /\b(downside|limitation|not for|alternative|however|trade[- ]off|risk|constraint)\b/i.test(a.body);
+    if (a.editorialQualityReviewed && (wordCount < 600 || headingCount < 4)) throw new Error('Before approval, provide at least 600 words and four section headings, with enough detail to answer the reader’s decision question.');
+    if (a.editorialQualityReviewed && uniqueSourceCount < 2) throw new Error('Before approval, cite at least two distinct primary or authoritative sources.');
+    if (a.editorialQualityReviewed && !balanced) throw new Error('Before approval, explain a meaningful limitation, trade-off, risk, or alternative.');
+    if (/\b(TODO|lorem ipsum|insert affiliate|placeholder|TBD)\b|\[VERIFY:/i.test(a.body)) throw new Error('Before approval, remove placeholders and unresolved claims.');
   }
 }
 
@@ -104,6 +110,7 @@ export async function saveOrganicArticle(db: NeonStore, input: any) {
       coverImage: input.coverImage || previous?.coverImage || undefined,
       body: input.body, program: input.program, sources: input.sources, status,
       publishAt: input.publishAt, updatedAt: new Date().toISOString(), revision: (previous?.revision || 0) + 1,
+      editorialQualityReviewed: status !== 'draft',
       ...(previous?.publishedAt ? {publishedAt: previous.publishedAt} : {})
     };
     validateArticle(article);
@@ -273,7 +280,7 @@ export function renderOrganicPage(articles: OrganicArticle[], article?: OrganicA
     <aside>Some linked resources contain affiliate links. We may earn a commission if you buy through them, at no extra cost to you. These worksheets are educational; they do not imply firsthand product testing. <a href="/affiliate-disclosure">Full disclosure</a>.</aside>
     <article>${renderBody(article.body)}</article><p><a href="${escape(programPage)}">Read the curated offer overview</a></p><h2>Sources and further reading</h2><ul>${article.sources.map(s => `<li><a href="${escape(s.url)}" rel="noopener noreferrer">${escape(s.label)}</a></li>`).join('')}</ul>
     ${productSection}
-    <section class="cta"><h2>Turn the worksheet into a next step</h2><p>Compare the resource, review current terms, and check whether it fits your needs before signing up.</p><a rel="sponsored nofollow" href="/go/${escape(article.program)}?pos=organic_playbook&amp;utm_medium=internal&amp;utm_content=${escape(article.slug)}">Explore ${escape(article.program)} →</a></section>
+    <section class="cta"><h2>Turn the worksheet into a next step</h2><p>Compare the resource, review current terms, and check whether it fits your needs before signing up.</p><p class="affiliate-disclosure">This is an affiliate link. I may earn a commission if you buy through it, at no additional cost to you.</p><a rel="sponsored nofollow" href="/go/${escape(article.program)}?pos=organic_playbook&amp;utm_medium=internal&amp;utm_content=${escape(article.slug)}">Explore ${escape(article.program)} →</a></section>
     <section class="cta"><h2>Prefer done-for-you execution?</h2><p>Get a fixed-scope website, landing-page, ecommerce, or SEO implementation sprint from Bennie Tay.</p><a href="/services">Work with Bennie →</a></section>
     <h2>Continue your launch plan</h2><ul class="cards">${relatedArticles(article, articles).map(articleLink).join('')}</ul>`
     : `<p class="eyebrow">THE PRACTICAL LAUNCH LIBRARY</p><h1>${escape(title)}</h1><p class="intro">Research demand. Make the numbers work. Choose the right tool for the job. Launch with fewer surprises.</p><p>Original decision worksheets for creators and small businesses building an online business. Use the library to choose a focused next action, then measure what happens.</p><ul class="cards">${articles.map(articleLink).join('')}</ul>${!articles.length ? '<p>The first playbooks are being prepared. Visit our <a href="/tools">recommended tools</a> in the meantime.</p>' : ''}`;
