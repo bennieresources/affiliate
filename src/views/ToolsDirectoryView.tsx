@@ -15,10 +15,10 @@ import { getEffectiveToolUrl } from '../config/affiliateConfig';
 
 const DirectoryMerchantLink: React.FC<{ program: ProgramConfig }> = ({ program }) => {
   const { active } = usePartnerAvailability(program.slug);
-  const destination = active ? getEffectiveToolUrl(program.slug, { placement: 'tools-directory', article: '/tools' }) : program.standardUrl;
-  return <a href={destination} target="_blank" rel={active ? 'sponsored nofollow noopener noreferrer' : 'noopener noreferrer'}
+  const destination = getEffectiveToolUrl(program.slug, { placement: 'tools-directory', article: '/tools' });
+  return <a href={destination} target="_blank" rel="sponsored nofollow noopener noreferrer"
     onClick={() => trackingService.trackAffiliateClick({ toolSlug: program.slug, toolName: program.name, ctaPosition: 'tools-directory', targetUrl: destination, isAffiliate: active })}>
-    {active ? 'Visit via referral' : 'Official site'}<ExternalLink className="w-3.5 h-3.5" />
+    {active ? 'Visit via referral' : 'View merchant offer'}<ExternalLink className="w-3.5 h-3.5" />
   </a>;
 };
 
