@@ -5,6 +5,7 @@ type IntegrationReadiness = {
  databaseReady:boolean; firebaseAuthReady:boolean; schedulerSecretConfigured:boolean;
  payment:{mode:string;checkoutConfigured:boolean;liveGateEnabled:boolean;providerTransactionsVerified:boolean};
  email:{smtpConfigured:boolean;queue:Record<string,number>};
+ clickbank?:{insConfigured:boolean};
  affiliates:{candidates:number;configuredActive:number};
  analytics?:{ga4Configured:boolean;firstPartyTrackingEnabled:boolean};
  searchConsole:{credentialsPresent:boolean;propertyPermissionVerified:boolean};
@@ -33,6 +34,7 @@ export function IntegrationReadinessPanel() {
   {name:'Payment checkout',ok:data.payment.checkoutConfigured,detail:'Stripe '+data.payment.mode+' mode; live-gate '+(data.payment.liveGateEnabled?'enabled':'disabled')},
   {name:'Lead email delivery',ok:data.email.smtpConfigured,detail:'SMTP '+(data.email.smtpConfigured?'credentials configured':'requires account password in server settings')},
   {name:'Affiliate destinations',ok:data.affiliates.configuredActive>0,detail:data.affiliates.configuredActive+' tracked destinations ready out of '+data.affiliates.candidates+' programs'},
+  {name:'ClickBank commission reconciliation',ok:data.clickbank?.insConfigured===true,detail:data.clickbank?.insConfigured?'INS v8 secret configured; verify its test delivery in ClickBank':'Set the ClickBank INS v8 secret in Admin Settings'},
   {name:'Google Analytics 4',ok:data.analytics?.ga4Configured===true,detail:data.analytics?.ga4Configured?'Measurement ID configured':'Set a real GA4 measurement ID in Admin Settings'},
   {name:'Daily scheduler authentication',ok:data.schedulerSecretConfigured,detail:'Cron secret availability'}
  ]:[];

@@ -59,13 +59,14 @@ await store.doc('organic_config/settings').update({enabled:true});
 await publishDueArticles(db,next);
 assert.equal((await publishedArticles(db)).length,3,'Configured maxPerDay allows the next two due articles to publish');
 
-const fresh={...organicSeeds[0],slug:'a-new-worksheet',status:'draft',publishAt:now.toISOString(),revision:0};
+const reviewedBody=['## Choose the decision criteria','## Compare the available options','## Check costs and constraints','## Decide what to test next'].map(section=>`${section}\n${Array.from({length:45},()=> 'Compare the listed price, recurring cost, setup time, and support before deciding whether this tool fits your workflow.').join(' ')}`).join('\n\n')+'\n\nHowever, record limitations and compare a reasonable alternative before deciding.';
+const fresh={...organicSeeds[0],slug:'a-new-worksheet',status:'draft',body:reviewedBody,sources:[...organicSeeds[0].sources,{label:'Official Shopify guide',url:'https://help.shopify.com/en/manual/intro-to-shopify'}],publishAt:now.toISOString(),revision:0};
 const saved=await saveOrganicArticle(db,fresh);
 await assert.rejects(()=>saveOrganicArticle(db,{...saved,status:'approved'}),/Confirm/);
 await assert.rejects(()=>saveOrganicArticle(db,{...saved,status:'published',reviewed:true}),/scheduler/);
 await assert.rejects(()=>saveOrganicArticle(db,{...saved,revision:0}),/changed/);
 await assert.rejects(()=>saveOrganicArticle(db,{...saved,sources:[{label:'bad',url:'javascript:alert(1)'}]}),/HTTPS/);
-await assert.rejects(()=>saveOrganicArticle(db,{...saved,status:'approved',reviewed:true,body:'Thin draft'}),/300 words/);
+await assert.rejects(()=>saveOrganicArticle(db,{...saved,status:'approved',reviewed:true,body:'Thin draft'}),/600 words/);
 await saveOrganicArticle(db,{...saved,status:'approved',reviewed:true});
 const third = new Date('2026-09-09T04:00:00.000Z');
 await publishDueArticles(db,third);

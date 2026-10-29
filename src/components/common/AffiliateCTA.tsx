@@ -110,7 +110,7 @@ export const AffiliateCTA: React.FC<AffiliateCTAProps> = ({
         {showDisclosure && hasVerifiedPartner && (
           <p className="mt-4 pt-3 border-t border-slate-200/70 text-[11px] text-slate-400 font-medium flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-slate-400" />
-            <span>Referral link: At no extra cost to you, we may receive a commission if you sign up.</span>
+            <span>This is an affiliate link. We may earn a commission if you sign up, at no additional cost to you.</span>
           </p>
         )}
       </motion.div>
@@ -179,7 +179,7 @@ export const AffiliateCTA: React.FC<AffiliateCTAProps> = ({
           <div className="pt-4 border-t border-slate-800/80 mt-4">
             <p className="text-[11px] text-slate-400 flex items-center gap-1.5 font-medium">
               <ShieldCheck className="w-3.5 h-3.5 text-slate-500" />
-              <span>Affiliate disclosure: We may earn a commission if you sign up through this link at no additional charge to you.</span>
+              <span>This is an affiliate link. We may earn a commission if you sign up, at no additional cost to you.</span>
             </p>
           </div>
         )}

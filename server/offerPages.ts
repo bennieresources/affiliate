@@ -1,4 +1,5 @@
 import { serverDataStore } from './dataStore.ts';
+import { listClickBankOffers, canUseClickBankOfferForPromotion } from './clickbankOffers.ts';
 
 /** Offer records must be explicitly published by an administrator. */
 export interface PublicOffer {
@@ -32,7 +33,14 @@ export function publicOfferFromTool(tool: any): PublicOffer | null {
 }
 export async function listPublicOffers(db: any): Promise<PublicOffer[]> {
   const settings = await serverDataStore.getAdminSettings(db);
-  return Object.values(settings.tools || {}).map(publicOfferFromTool).filter((x): x is PublicOffer => x !== null).sort((a,b) => a.name.localeCompare(b.name));
+  const tools = Object.values(settings.tools || {}).map(publicOfferFromTool).filter((x): x is PublicOffer => x !== null);
+  const clickbank = (await listClickBankOffers(db)).filter(o => o.showPublicPage && canUseClickBankOfferForPromotion(o).eligible && o.publicSummary.length >= 30)
+    .map(o => ({
+      slug: o.slug, name: o.name, description: o.publicSummary, bestFor: o.publicBestFor,
+      category: o.category, standardUrl: o.officialLandingPage, hasAffiliateLink: true,
+      keyFeatures: o.publicKeyFeatures, pricingSummary: o.publicPricingSummary || 'Check current pricing and billing terms on the seller website.'
+    } satisfies PublicOffer));
+  return [...tools, ...clickbank].sort((a,b) => a.name.localeCompare(b.name));
 }
 export function renderOfferHTML(offer: PublicOffer | null, all: PublicOffer[] = [], related: {slug:string;title:string}[] = []) {
   const title = offer ? offer.name + ' — Product overview & resources' : 'Recommended Tools';
@@ -47,7 +55,7 @@ export function renderOfferHTML(offer: PublicOffer | null, all: PublicOffer[] = 
   const relatedHtml = related.filter(a => /^[a-z0-9-]+$/.test(a.slug)).slice(0, 6).map(a => '<li><a href="/learn/' + escape(a.slug) + '">' + escape(a.title) + '</a></li>').join('');
   const action = offer ? (
     '<section class="cta"><h2>Is it right for you?</h2><p>Check the latest terms, availability, and costs on the merchant website before making a decision.</p>' +
-    (offer.hasAffiliateLink ? '<a rel="sponsored nofollow" href="/go/' + escape(offer.slug) + '?pos=offer_page">Visit ' + escape(offer.name) + ' via referral</a>' :
+    (offer.hasAffiliateLink ? '<p class="affiliate-disclosure">This is an affiliate link. I may earn a commission if you buy through it, at no additional cost to you.</p><a rel="sponsored nofollow" href="/go/' + escape(offer.slug) + '?pos=offer_page">Visit ' + escape(offer.name) + ' via referral</a>' :
       '<a rel="noopener noreferrer" href="' + escape(offer.standardUrl) + '">Visit the official website</a>') + '</section>'
   ) : '';
   const content = offer ? (

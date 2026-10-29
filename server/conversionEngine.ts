@@ -3,7 +3,7 @@ import { programsRegistry } from '../src/config/programsConfig.ts';
 import { commissionDocumentId } from './monetizationIntegrity.ts';
 
 export interface WebhookPayload {
-  network: 'impact' | 'shareasale' | 'cj' | 'custom';
+  network: 'impact' | 'shareasale' | 'cj' | 'clickbank' | 'custom';
   transactionId: string;
   clickId: string;
   leadId?: string;
@@ -280,6 +280,24 @@ export async function processConversion(
       const assocLeadId = prevData?.leadId || payload.leadId || '';
       const assocClickId = prevData?.clickId || clickId || '';
       const wasEarning = isEarningStatus(prevStatus);
+
+      // ClickBank INS retries prior transaction notifications. Do not let a
+      // retried SALE/BILL move an owner-reconciled commission backwards or
+      // undo a later refund/chargeback event for the same receipt.
+      const previousClickBankStatus = String(prevStatus).toLowerCase();
+      const staleClickBankUpdate = network === 'clickbank' && (
+        (status === 'pending' && ['approved', 'paid', 'reversed'].includes(previousClickBankStatus)) ||
+        (previousClickBankStatus === 'reversed' && status !== 'reversed') ||
+        (previousClickBankStatus === 'paid' && status !== 'paid')
+      );
+      if (staleClickBankUpdate) {
+        return {
+          success: true,
+          message: `Out-of-order ClickBank event ignored for receipt ${transactionId} (${prevStatus} is already recorded).`,
+          commissionId: commissionDocRef.id,
+          isDuplicate: true
+        };
+      }
 
       // Check if this is a strict duplicate (same status and same amount)
       if (prevStatus === status && Math.abs(prevAmount - amount) < 0.001 &&

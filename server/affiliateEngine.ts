@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { programsRegistry } from '../src/config/programsConfig.ts';
 import { serverDataStore } from './dataStore.ts';
 import { merchantApprovalState } from './merchantEligibility.ts';
+import { appendClickBankTrackingParameters, canUseClickBankOfferForPromotion, getClickBankOffer, selectClickBankClickParameter } from './clickbankOffers.ts';
 
 type AffiliateSettingsSnapshot = {
   expiresAt: number;
@@ -281,6 +282,7 @@ export async function resolveOutboundClick(
   const cleanSlug = (slug || '').toLowerCase().trim();
   const prog = programsRegistry[cleanSlug];
   let storedTool: any = null;
+  let clickBankOffer: any = null;
 
   // Resolve built-in and admin-created partner tools from the same server-side store.
   let destinationUrl = '';
@@ -293,7 +295,19 @@ export async function resolveOutboundClick(
       const settingsUrl = snapshot.affiliateUrls[cleanSlug];
       const rawSettingsUrl = (toolOverride?.affiliateUrl || settingsUrl || '').toString().trim();
 
-      if (rawSettingsUrl) {
+      // ClickBank offers live in their own audited collection. A stored HopLink
+      // is usable only when the offer has passed the explicit activation gate.
+      clickBankOffer = await getClickBankOffer(db, cleanSlug).catch(() => null);
+      if (clickBankOffer?.network === 'clickbank') {
+        const readiness = canUseClickBankOfferForPromotion(clickBankOffer);
+        if (!readiness.eligible) {
+          return { clickId: '', redirectUrl: '/offers', isAffiliate: false, toolSlug: cleanSlug,
+            toolName: clickBankOffer.name || cleanSlug, network: 'clickbank', trackingParam: 'unique_aff_sub1' };
+        }
+        destinationUrl = clickBankOffer.hopLink;
+      }
+
+      if (!destinationUrl && rawSettingsUrl) {
         const validation = validateProductionAffiliateUrl(rawSettingsUrl, cleanSlug);
         if (validation.valid) {
           destinationUrl = rawSettingsUrl;
@@ -307,7 +321,7 @@ export async function resolveOutboundClick(
   }
 
   // Unknown slugs are accepted only when an admin-created tool exists in Neon.
-  if (!prog && !storedTool) {
+  if (!prog && !storedTool && !clickBankOffer) {
     console.warn(`[AffiliateEngine] Rejecting unknown program slug "${cleanSlug}". Redirecting to safe internal fallback /tools.`);
     return { clickId: '', redirectUrl: '/tools', isAffiliate: false, toolSlug: cleanSlug,
       toolName: cleanSlug, network: 'custom', trackingParam: 'subid' };
@@ -369,8 +383,8 @@ export async function resolveOutboundClick(
   const trafficSource = (query.utm_source || query.traffic_source || '').toString().slice(0, 120);
 
   // Determine network and network-specific tracking parameter
-  let network = prog?.network || storedTool?.network || 'custom';
-  let trackingParam = prog?.trackingParam || storedTool?.trackingParam || 'subid';
+  let network = clickBankOffer?.network || prog?.network || storedTool?.network || 'custom';
+  let trackingParam = network === 'clickbank' ? 'unique_aff_sub1' : (prog?.trackingParam || storedTool?.trackingParam || 'subid');
 
   if (network === 'impact') {
     trackingParam = 'subId1';
@@ -381,8 +395,26 @@ export async function resolveOutboundClick(
   }
 
   // Build the network-attributed final destination URL
-  const separator = destinationUrl.includes('?') ? '&' : '?';
-  const finalDestinationUrl = `${destinationUrl}${separator}${trackingParam}=${encodeURIComponent(clickId)}`;
+  let finalDestinationUrl: string;
+  if (network === 'clickbank') {
+    try {
+      trackingParam = selectClickBankClickParameter(destinationUrl);
+      finalDestinationUrl = appendClickBankTrackingParameters(destinationUrl, {
+        traffic_source: trafficSource || 'resources.bennietay.com',
+        traffic_type: 'website',
+        offer: cleanSlug,
+        campaign,
+        creative: placement,
+        [trackingParam]: clickId,
+      });
+    } catch {
+      return { clickId: '', redirectUrl: '/offers', isAffiliate: false, toolSlug: cleanSlug,
+        toolName: clickBankOffer?.name || storedTool?.name || cleanSlug, network, trackingParam };
+    }
+  } else {
+    const separator = destinationUrl.includes('?') ? '&' : '?';
+    finalDestinationUrl = `${destinationUrl}${separator}${trackingParam}=${encodeURIComponent(clickId)}`;
+  }
 
   // Record the click event in Neon Postgres.
   try {

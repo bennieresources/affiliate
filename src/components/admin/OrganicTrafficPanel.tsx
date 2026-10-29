@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { getAuthHeaders } from '../../services/adminDataService';
 import type { OrganicArticle } from '../../types/organic';
 
@@ -11,23 +11,34 @@ async function request(path:string, body?:unknown) {
   if (!response.ok) throw new Error(result.error || 'Request failed. Please retry.');
   return result;
 }
-const newArticle = ():OrganicArticle => ({slug:'',title:'',description:'',keyword:'',body:'## Who this helps\n\n\n\n## Practical steps\n\n\n\n## What to check next\n\n',program:'printify',sources:[],status:'draft',publishAt:new Date(Date.now()+86400000).toISOString(),updatedAt:'',revision:0});
+type OfferOption = { slug: string; name: string };
+const newArticle = (program: string):OrganicArticle => ({slug:'',title:'',description:'',keyword:'',body:'## Who this helps\n\n\n\n## Practical steps\n\n\n\n## What to check next\n\n',program,sources:[],status:'draft',publishAt:new Date(Date.now()+86400000).toISOString(),updatedAt:'',revision:0});
 export function OrganicTrafficPanel() {
   const [data,setData] = useState<any>(null);
+  const [offers,setOffers] = useState<OfferOption[]>([]);
   const [busy,setBusy] = useState(false);
   const [notice,setNotice] = useState('');
   const [error,setError] = useState('');
   const [editor,setEditor] = useState<OrganicArticle|null>(null);
   const [reviewed,setReviewed] = useState(false);
   const [sourceText,setSourceText] = useState('');
-  const refresh = async () => setData(await request('overview'));
+  const refresh = useCallback(async () => {
+    const [overview, response] = await Promise.all([
+      request('overview'),
+      fetch('/api/public/offers', { headers: { Accept: 'application/json' }, cache: 'no-store' })
+    ]);
+    const offerData = await response.json();
+    if (!response.ok) throw new Error(offerData.error || 'Unable to load approved public offers.');
+    setData(overview);
+    setOffers((offerData.offers || []).map((offer: any) => ({ slug: offer.slug, name: offer.name })).filter((offer: OfferOption) => offer.slug && offer.name));
+  }, []);
   const act = async (fn:()=>Promise<unknown>, message:string) => {
     setBusy(true);setError('');setNotice('');
     try { await fn(); await refresh(); setNotice(message); }
     catch(e) {setError((e as Error).message);}
     finally {setBusy(false);}
   };
-  useEffect(() => {let active=true; request('overview').then(d=>{if(active)setData(d);}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[]);
+  useEffect(() => {let active=true; refresh().catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[refresh]);
   const edit = (a:OrganicArticle) => {setEditor({...a});setReviewed(false);setSourceText(a.sources.map(s=>`${s.label} | ${s.url}`).join('\n'));};
   const articles:OrganicArticle[] = data?.articles || [];
   const dailyCap = Math.max(1,Math.min(5,Number(data?.config?.maxPerDay)||2));
@@ -59,7 +70,7 @@ export function OrganicTrafficPanel() {
           {[[data.growthHealth?.publishedCount ?? live.length,'Published pages'],[data.growthHealth?.approvedCount ?? approved.length,'Scheduled / approved'],[data.growthHealth?.issueCount ?? 0,'Review opportunities'],[data.growthHealth?.gscQueryPageRows ?? 0,'Search query/page rows']].map(([value,label])=>
             <div key={String(label)} className="rounded-lg bg-slate-50 p-3"><p className="text-xl font-bold">{value}</p><p className="text-xs text-slate-500">{label}</p></div>)}
         </div>
-        <p className="text-sm text-slate-600">Search and editorial checks are automated; issues are queued for review. Publishing still requires approved, evidence-backed content.</p>
+        <p className="text-sm text-slate-600">Search checks are automated; editorial review remains yours. Before approval, each article needs 600+ words, four headings, two distinct sources, a real limitation or alternative, and original practical guidance.</p>
         {data.growthHealth?.nextScheduledAt && <p className="text-xs text-slate-500">Next approved publish time: {new Date(data.growthHealth.nextScheduledAt).toLocaleString()}.</p>}
         {(data.growthReviews || []).filter((item:any)=>item.status==='queued').slice(0,6).map((item:any)=>
           <div className="border-t pt-3" key={item.id}><p className="text-sm font-semibold">{item.articleSlug} · {String(item.kind).replaceAll('_',' ')}</p><p className="text-xs text-slate-600">{item.reason}</p><p className="text-xs text-indigo-700">{item.suggestedAction}</p></div>)}
@@ -68,9 +79,11 @@ export function OrganicTrafficPanel() {
         <button disabled={busy} className={buttonStyle} onClick={()=>act(()=>request('install',{}),data.config.installedAt ? 'Commercial content pack synced. New approved articles were added to the queue without changing existing articles.' : 'Starter pack activated. The first article is published and the remaining playbooks are scheduled.')}>{data.config.installedAt?'Sync commercial content pack':'Activate launch content pack'}</button>
         <button disabled={busy} className={buttonStyle} onClick={()=>act(()=>request('settings',{enabled:!data.config.enabled,siteUrl:data.config.siteUrl || 'https://resources.bennietay.com/'}),'Publishing setting saved.')}>{data.config.enabled?'Pause publishing':'Resume publishing'}</button>
         <button disabled={busy} className={buttonStyle} onClick={()=>act(async()=>{const result=await request('run',{});if(result.publishing.state==='paused')throw new Error('Publishing is paused. Search data refreshed; resume publishing to release due articles.');},`Check completed. Up to ${dailyCap} due article${dailyCap===1?'':'s'} may publish per UTC day; see the run log below.`)}>Run publishing + search check</button>
-        <button disabled={busy} className={buttonStyle} onClick={()=>edit(newArticle())}>New draft</button>
+        <button disabled={busy || !offers.length} className={buttonStyle} onClick={()=>edit(newArticle(offers[0]?.slug || ''))}>New draft</button>
+        <button disabled={busy} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold disabled:opacity-50" onClick={()=>refresh().then(()=>setNotice('Offer list refreshed.')).catch(e=>setError(e.message))}>Refresh offer list</button>
       </div>
-      <p className="text-sm text-slate-500">No emails are sent by this engine. Social captions are drafts only. Only approved, due content is published. Pausing stops new publishing, not existing pages. Sync the content pack after deployments to add new commercial playbooks without overwriting your editorial work.</p>
+      {!offers.length && <p className="text-sm text-amber-700">Publish an approved offer overview in Admin first. It will appear here automatically as an article destination.</p>}
+      <p className="text-sm text-slate-500">Create ongoing articles with New draft and choose from the current approved offer list; these records save through Admin without a code change. The optional starter pack only installs built-in starter articles that are missing. No emails are sent, and social captions are drafts only.</p>
       <div className="rounded-xl border bg-white p-5">
         <h3 className="font-bold">Search Console: {data.search?.isLiveGsc?'Connected':'Setup required / not yet checked'}</h3>
         <p className="mt-2 text-sm">{data.search?.message || 'Run a search check to test the connection. No fabricated traffic is shown.'}</p>
@@ -106,7 +119,7 @@ export function OrganicTrafficPanel() {
         <h3 className="text-xl font-bold">{editor.revision?'Edit playbook':'New playbook'}</h3>
         <p className="text-sm">Use original, useful content and verify sources. Plain text supports ## section headings and - list items. Published edits go live on save.</p>
         {(['slug','title','description','keyword'] as const).map(key=><label key={key} className="block text-sm capitalize">{key}<input className={inputStyle} value={editor[key]} disabled={key==='slug' && editor.revision>0} onChange={e=>setEditor({...editor,[key]:e.target.value})}/></label>)}
-        <label className="block text-sm">Resource destination<select className={inputStyle} value={editor.program} onChange={e=>setEditor({...editor,program:e.target.value as OrganicArticle['program']})}><option>printify</option><option>printful</option><option>shopify</option><option>leadpages</option><option>hostinger</option><option>bluehost</option><option>everbee</option><option>erank</option></select></label>
+        <label className="block text-sm">Approved offer or resource<select required className={inputStyle} value={editor.program} onChange={e=>setEditor({...editor,program:e.target.value as OrganicArticle['program']})}><option value="">Select a published offer</option>{editor.program && !offers.some(offer=>offer.slug===editor.program) && <option value={editor.program}>Existing association · {editor.program}</option>}{offers.map(offer=><option key={offer.slug} value={offer.slug}>{offer.name}</option>)}</select></label>
         <label className="block text-sm">Publish at (UTC)<input type="datetime-local" className={inputStyle} value={editor.publishAt.slice(0,16)} onChange={e=>setEditor({...editor,publishAt:e.target.value ? `${e.target.value}:00.000Z` : ''})}/></label>
         <label className="block text-sm">Approved cover image for RSS/Pinterest (optional)
           <input className={inputStyle} value={editor.coverImage || ''} placeholder="/images/editorial/approved-pin.jpg" onChange={e=>setEditor({...editor,coverImage:e.target.value})}/>
@@ -114,17 +127,17 @@ export function OrganicTrafficPanel() {
         </label>
         <label className="block text-sm">Article body<textarea rows={18} className={inputStyle} value={editor.body} onChange={e=>setEditor({...editor,body:e.target.value})}/></label>
         <label className="block text-sm">Sources (one per line: label | HTTPS URL)<textarea rows={3} className={inputStyle} value={sourceText} onChange={e=>setSourceText(e.target.value)}/></label>
-        <label className="flex items-start gap-3 text-sm"><input type="checkbox" checked={reviewed} onChange={e=>setReviewed(e.target.checked)}/><span>I reviewed usefulness, factual accuracy, source support, and rights. There are no fabricated tests, testimonials, or earnings promises.</span></label>
+        <label className="flex items-start gap-3 text-sm"><input type="checkbox" checked={reviewed} onChange={e=>setReviewed(e.target.checked)}/><span>I reviewed usefulness, factual accuracy, source support, rights, original synthesis, practical steps, balanced trade-offs, and offer fit. There are no fabricated tests, testimonials, or earnings promises.</span></label>
         <div className="flex flex-wrap gap-3">
           {editor.status!=='published' && <button disabled={busy} className={buttonStyle} onClick={()=>act(()=>save('draft'),'Draft saved; it will not publish until approved.')}>Save draft</button>}
-          <button disabled={busy || !reviewed} className={buttonStyle} onClick={()=>act(()=>save(editor.status==='published'?'published':'approved'),'Reviewed article saved.')}>{editor.status==='published'?'Save reviewed live update':'Approve and schedule'}</button>
+          <button disabled={busy || !reviewed || !offers.some(offer=>offer.slug===editor.program)} className={buttonStyle} onClick={()=>act(()=>save(editor.status==='published'?'published':'approved'),'Reviewed article saved.')}>{editor.status==='published'?'Save reviewed live update':'Approve and schedule'}</button>
           <button disabled={busy} className="p-2 underline" onClick={()=>setEditor(null)}>Cancel</button>
         </div>
       </div>}
       <div className="rounded-xl border bg-white p-5"><h3 className="mb-4 font-bold">Publishing queue</h3>{articles.length===0 && <p>Activate the starter pack or add a draft to begin.</p>}
         {articles.map(a=><div key={a.slug} className="flex flex-wrap items-center justify-between gap-3 border-t py-4"><div><strong>{a.title}</strong><p className="text-xs text-slate-500">{a.status} · Due {new Date(a.publishAt).toLocaleString()} · Revision {a.revision}</p>{a.status==='published' && <a className="text-sm text-indigo-600 underline" href={`/learn/${a.slug}`} target="_blank" rel="noreferrer">View live article</a>}</div><button disabled={busy} className="text-sm font-bold text-indigo-600" onClick={()=>edit(a)}>Edit / review</button></div>)}
       </div>
-      <div className="rounded-xl border bg-white p-5"><h3 className="font-bold">Search-led improvement queue</h3><p className="my-2 text-sm">Real queries only. Improve the existing landing page first to avoid competing articles. Entries retain their last-seen date and may become stale.</p>{!data.opportunities.length && <p className="text-sm text-slate-500">No measured opportunities yet.</p>}{data.opportunities.map((o:any)=><div className="border-t py-3" key={o.id}><strong>{o.query}</strong><p className="text-sm">{o.impressions} impressions · {o.clicks} clicks · Position {o.position} · {o.ctr}% CTR · {o.evidenceConfidence || 'unrated'} confidence</p><p className="text-xs text-amber-700">Review only · heuristic priority {Number.isFinite(o.opportunityScore) ? o.opportunityScore : 'not scored'} / 100</p><p className="break-all text-xs text-slate-500">{o.page} · Seen {o.checkedAt}</p><p className="text-sm">{o.action}</p><button disabled={busy} className="text-sm text-indigo-600 underline" onClick={()=>edit({...newArticle(),keyword:o.query,title:`A practical guide to ${o.query}`,body:`## Reader question\n\n${o.query}\n\n## Existing coverage to review\n\n${o.page}\n\n## Evidence and original steps\n\n`})}>Create research draft</button></div>)}</div>
+      <div className="rounded-xl border bg-white p-5"><h3 className="font-bold">Search-led improvement queue</h3><p className="my-2 text-sm">Real queries only. Improve the existing landing page first to avoid competing articles. Entries retain their last-seen date and may become stale.</p>{!data.opportunities.length && <p className="text-sm text-slate-500">No measured opportunities yet.</p>}{data.opportunities.map((o:any)=><div className="border-t py-3" key={o.id}><strong>{o.query}</strong><p className="text-sm">{o.impressions} impressions · {o.clicks} clicks · Position {o.position} · {o.ctr}% CTR · {o.evidenceConfidence || 'unrated'} confidence</p><p className="text-xs text-amber-700">Review only · heuristic priority {Number.isFinite(o.opportunityScore) ? o.opportunityScore : 'not scored'} / 100</p><p className="break-all text-xs text-slate-500">{o.page} · Seen {o.checkedAt}</p><p className="text-sm">{o.action}</p><button disabled={busy || !offers.length} className="text-sm text-indigo-600 underline disabled:opacity-50" onClick={()=>edit({...newArticle(offers[0]?.slug || ''),keyword:o.query,title:`A practical guide to ${o.query}`,body:`## Reader question\n\n${o.query}\n\n## Existing coverage to review\n\n${o.page}\n\n## Evidence and original steps\n\n`})}>Create research draft</button></div>)}</div>
       <div className="rounded-xl border bg-white p-5"><h3 className="font-bold">Distribution drafts</h3><p className="my-2 text-sm">{data.distribution.length} caption drafts with tracked Pinterest links. These have not been posted. Pair each with an original image and review before scheduling on your social account.</p><button disabled={!data.distribution.length} className={buttonStyle} onClick={exportDrafts}>Export drafts</button></div>
       <div className="rounded-xl border bg-white p-5"><h3 className="font-bold">Publishing run log</h3>{!data.runs.length && <p className="text-sm">No publishing runs yet.</p>}{data.runs.map((r:any)=><div key={r.at} className="border-t py-3 text-sm"><p>{r.at} · {r.state} · {(r.published || []).join(', ') || 'No article published'}</p>{r.rejected?.map((e:any)=><p className="text-red-700" key={e.slug}>{e.slug}: {e.reason}</p>)}</div>)}</div>
     </>}

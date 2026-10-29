@@ -618,12 +618,14 @@ export interface SiteSettings {
   adminNotifyEmail?: string;
   testEmailTo?: string;
 
-  // Webhook & Automation Secrets (Env Var Equivalents: SCHEDULER_SECRET, IMPACT_WEBHOOK_SECRET, SHAREASALE_TOKEN, CJ_WEBHOOK_SECRET, CONVERSION_WEBHOOK_SECRET, EMAIL_WEBHOOK_SECRET)
+  // Webhook & Automation Secrets
   schedulerSecret?: string;
   impactWebhookSecret?: string;
   shareasaleToken?: string;
   cjWebhookSecret?: string;
   conversionWebhookSecret?: string;
+  clickbankInsSecretKey?: string;
+  clickbankAccountNickname?: string;
   emailWebhookSecret?: string;
 
   // Access & Admins (Env Var Equivalents: ADMIN_EMAILS, VITE_ENABLE_ADMIN)
