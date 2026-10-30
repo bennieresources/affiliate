@@ -89,6 +89,19 @@ export function getEffectiveToolUrl(
   if (campaign) params.set('campaign', campaign);
   if (session) params.set('sid', session);
 
+  // Preserve first-touch acquisition context in links opened in a new tab.
+  // This is only attribution metadata; the server remains the source of truth.
+  if (typeof window !== 'undefined') {
+    try {
+      const acquisition = sessionStorage.getItem('traffic_source') || '';
+      const storedSession = sessionStorage.getItem('session_id') || '';
+      const campaignFromPage = new URLSearchParams(window.location.search).get('utm_campaign') || '';
+      if (acquisition && !params.has('traffic_source')) params.set('traffic_source', acquisition.slice(0, 100));
+      if (storedSession && !params.has('sid')) params.set('sid', storedSession.slice(0, 160));
+      if (campaignFromPage && !params.has('campaign')) params.set('campaign', campaignFromPage.slice(0, 160));
+    } catch { /* Attribution must never block navigation. */ }
+  }
+
   const queryString = params.toString();
   return `/go/${cleanSlug}${queryString ? `?${queryString}` : ''}`;
 }
