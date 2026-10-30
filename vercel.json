@@ -70,5 +70,5 @@
       "schedule": "0 3 * * *"
     }
   ],
-  "installCommand": "env -u npm_config_cache_dir -u NPM_CONFIG_CACHE_DIR npm ci"
+  "installCommand": "env -u npm_config_cache_dir -u NPM_CONFIG_CACHE_DIR npm install"
 }
