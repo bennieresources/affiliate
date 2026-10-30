@@ -15,10 +15,11 @@ import { getEffectiveToolUrl } from '../config/affiliateConfig';
 
 const DirectoryMerchantLink: React.FC<{ program: ProgramConfig }> = ({ program }) => {
   const { active } = usePartnerAvailability(program.slug);
-  const destination = getEffectiveToolUrl(program.slug, { placement: 'tools-directory', article: '/tools' });
-  return <a href={destination} target="_blank" rel="sponsored nofollow noopener noreferrer"
-    onClick={() => trackingService.trackAffiliateClick({ toolSlug: program.slug, toolName: program.name, ctaPosition: 'tools-directory', targetUrl: destination, isAffiliate: active })}>
-    {active ? 'Visit via referral' : 'View merchant offer'}<ExternalLink className="w-3.5 h-3.5" />
+  const isTrackedPartner = program.isAffiliate !== false;
+  const destination = isTrackedPartner ? getEffectiveToolUrl(program.slug, { placement: 'tools-directory', article: '/tools' }) : program.standardUrl;
+  return <a href={destination} target="_blank" rel={isTrackedPartner ? "sponsored nofollow noopener noreferrer" : "noopener noreferrer"}
+    onClick={() => trackingService.trackAffiliateClick({ toolSlug: program.slug, toolName: program.name, ctaPosition: 'tools-directory', targetUrl: destination, isAffiliate: isTrackedPartner })}>
+    {isTrackedPartner ? (active ? 'Visit via referral' : 'Check availability') : 'Official site'}<ExternalLink className="w-3.5 h-3.5" />
   </a>;
 };
 
@@ -150,7 +151,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
         </div>
       </section>
 
-      {/* Valid affiliate destinations use tracked referrals; otherwise direct merchant links. */}
+      {/* Configured affiliate programs use server-validated, tracked redirects. */}
       <PartnerOpportunities />
 
       {/* Directory Grid */}
