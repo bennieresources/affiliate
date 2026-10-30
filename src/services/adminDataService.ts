@@ -24,11 +24,10 @@ const defaultToolsMap: Record<string, ToolConfig> = Object.values(programsRegist
   return acc;
 }, {} as Record<string, ToolConfig>);
 
+// Import admin authentication only on demand: public pages must not eagerly load Firebase.
 export const getAuthHeaders = async (): Promise<Record<string, string>> => {
-  const { auth } = await import('./firebaseAuth');
-  if (!auth.currentUser) return {};
-  const token = await auth.currentUser.getIdToken();
-  return { 'Authorization': `Bearer ${token}` };
+  const { getAdminAuthHeaders } = await import('./adminAuthHeaders');
+  return getAdminAuthHeaders();
 };
 
 export const defaultLeadMagnets: LeadMagnetItem[] = [

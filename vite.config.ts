@@ -87,6 +87,9 @@ export default defineConfig(() => {
       rollupOptions: {
         output: {
           manualChunks(id) {
+            // Keep large shared libraries outside the public entry bundle.
+            if (id.includes('/node_modules/react/') || id.includes('/node_modules/react-dom/') || id.includes('/node_modules/scheduler/')) return 'react-vendor';
+            if (id.includes('/node_modules/gsap/')) return 'animation';
             if (id.includes('/src/views/AdminView')) return 'admin';
             if (id.includes('/node_modules/firebase')) return 'firebase';
             if (id.includes('/node_modules/recharts')) return 'charts';

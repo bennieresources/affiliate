@@ -1,5 +1,5 @@
 {
-  "buildCommand": "npm run build",
+  "buildCommand": "env -u npm_config_cache_dir -u NPM_CONFIG_CACHE_DIR npm run build",
   "functions": {
     "api/health.ts": {
       "maxDuration": 120,
@@ -69,5 +69,6 @@
       "path": "/api/scheduler",
       "schedule": "0 3 * * *"
     }
-  ]
+  ],
+  "installCommand": "env -u npm_config_cache_dir -u NPM_CONFIG_CACHE_DIR npm ci"
 }
