@@ -20,4 +20,12 @@ assert.match(read('server/organicEngine.ts'),/og:image/,'Organic social image mi
 assert.doesNotMatch(read('server/organicEngine.ts'),/\/learn\/\$\{escape\(a\.slug\)\}\?utm_source=internal/,'Related internal links must stay canonical, without campaign parameters');
 assert.match(read('src/components/common/SeoHead.tsx'),/og-image\.png/,'OG image fallback missing');
 assert.match(read('src/views/FreePODKitsView.tsx'),/marketingConsent: false/,'Consent should default off');
+// Prevent a future refactor from leaking affiliate visits to a raw merchant URL.
+for (const path of ['src/components/program/ProgramHero.tsx', 'src/components/program/StickyProgramCTA.tsx', 'src/views/ProgramLandingPageView.tsx', 'src/views/ToolsDirectoryView.tsx']) {
+  const source = read(path);
+  assert.match(source,/isTrackedPartner\s*\?\s*getEffectiveToolUrl/, 'Affiliate routing not gated by affiliate program: '+path);
+  assert.doesNotMatch(source,/hasAffiliate\s*\?\s*getEffectiveToolUrl/, 'Race can bypass tracked referral: '+path);
+}
+assert.match(read('src/config/affiliateConfig.ts'),/sessionStorage\.getItem\('traffic_source'\)/,'Affiliate source should be preserved across outbound navigation');
+
 console.log('Release source contracts passed.');
