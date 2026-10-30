@@ -38,7 +38,8 @@ export const ProgramLandingPageView: React.FC<ProgramLandingPageViewProps> = ({
   }, [program.slug]);
 
   const { active: hasAffiliate } = usePartnerAvailability(program.slug);
-  const outboundUrl = getEffectiveToolUrl(program.slug, { placement: 'program-final-cta' });
+  const isTrackedPartner = program.isAffiliate !== false;
+  const outboundUrl = isTrackedPartner ? getEffectiveToolUrl(program.slug, { placement: 'program-final-cta' }) : program.standardUrl;
 
   return (
     <div className="min-h-screen bg-white">
@@ -129,19 +130,19 @@ export const ProgramLandingPageView: React.FC<ProgramLandingPageViewProps> = ({
             <a
               href={outboundUrl}
               target="_blank"
-              rel="sponsored nofollow noopener noreferrer"
+              rel={isTrackedPartner ? "sponsored nofollow noopener noreferrer" : "noopener noreferrer"}
               onClick={() => {
                 trackingService.trackAffiliateClick({
                   toolName: program.name,
                   toolSlug: program.slug,
                   ctaPosition: 'program-final-cta',
                   targetUrl: outboundUrl,
-                  isAffiliate: hasAffiliate
+                  isAffiliate: isTrackedPartner
                 });
               }}
               className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl text-sm font-bold text-slate-900 bg-white hover:bg-slate-100 active:bg-slate-200 transition-all shadow-xl cursor-pointer"
             >
-              <span>{hasAffiliate ? (program.finalCta?.buttonText || `Get Started With ${program.name}`) : 'Check merchant offer'}</span>
+              <span>{isTrackedPartner ? (hasAffiliate ? (program.finalCta?.buttonText || `Get Started With ${program.name}`) : 'Check merchant availability') : 'Visit official website'}</span>
               <ArrowRight className="w-4 h-4 text-indigo-600" />
             </a>
           </div>
