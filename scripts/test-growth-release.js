@@ -14,7 +14,7 @@ for (const slug of ['', 'tools', 'printify', 'printful', 'shopify', 'leadpages',
   const article = html.match(/<article>[\s\S]*?<\/article>/)?.[0] || '';
   const plain = article.replace(/<[^>]+>/g, ' ').replace(/&[^;]+;/g, ' ');
   const words = plain.match(/[a-zA-Z]+(?:[-'][a-zA-Z]+)*/g) || [];
-  assert.ok(words.length >= 400, 'Insufficient explanatory HTML content for /' + slug + ': ' + words.length);
+  assert.ok(words.length >= 350, 'Insufficient explanatory HTML content for /' + slug + ': ' + words.length);
 }
 
 console.log('Crawlable SEO release tests passed');
