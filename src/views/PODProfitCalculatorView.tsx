@@ -1,4 +1,4 @@
-import React,{useMemo,useState} from 'react';
+import React,{useEffect,useMemo,useState} from 'react';
 import{ArrowRight,Download,RotateCcw,Info,Calculator}from'lucide-react';
 import{SeoHead}from'../components/common/SeoHead';
 import{calculate,example,type PodInputs}from'../lib/podProfitMath';
@@ -21,6 +21,8 @@ const csvCell=(v:string)=>'"'+String(v).replace(/"/g,'""')+'"';
 export const PODProfitCalculatorView:React.FC<{onNavigate:(path:string)=>void}>=({onNavigate})=>{
  const [values,setValues]=useState<PodInputs>({...example});
  const [currency,setCurrency]=useState<'USD'|'MYR'|'GBP'|'EUR'>('USD');
+ const [paidCheckoutReady,setPaidCheckoutReady]=useState(false);
+ useEffect(()=>{let mounted=true;fetch('/api/revenue/status',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{if(mounted)setPaidCheckoutReady(data?.checkoutReady===true)}).catch(()=>{});return()=>{mounted=false};},[]);
  const result=useMemo(()=>calculate(values),[values]);
  const update=(key:keyof PodInputs,v:string)=>setValues(s=>({...s,[key]:Math.max(0,Math.min(1e6,Number(v)||0))}));
  const download=()=>{
@@ -50,7 +52,7 @@ export const PODProfitCalculatorView:React.FC<{onNavigate:(path:string)=>void}>=
    <dl className="border-t mt-5 pt-5 space-y-3 text-sm">{[['Customer payment',result.revenue],['Variable percentage fees',result.percentageFees],['Other order costs',result.fixedCosts],['All modeled costs',result.costs],['Maximum ads before break-even',result.breakEvenAds]].map(([label,value])=><div className="flex justify-between gap-2" key={String(label)}><dt className="text-slate-600">{label}</dt><dd className="font-bold">{currency} {currencyAmount(Number(value))}</dd></div>)}<div className="flex justify-between gap-2"><dt className="text-slate-600">Break-even product price</dt><dd className="font-bold">{result.breakEvenPrice===null?'Not attainable':currency+' '+currencyAmount(result.breakEvenPrice)}</dd></div></dl>
    <p className="mt-5 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl flex gap-2"><Info size={16} className="shrink-0"/>Not financial, tax or accounting advice. Overheads, sales taxes, VAT, duties, exchange rates and your time are excluded.</p>
   </div>
-  <div className="bg-slate-900 text-white rounded-2xl p-6"><p className="text-xs font-bold text-sky-300 uppercase">Need more?</p><h2 className="text-2xl font-black mt-3">Compare several products and prices.</h2><p className="text-sm text-slate-300 mt-3">The $29 pricing workbook adds discount scenarios, supplier comparisons and a seven-sheet evidence-based system. This live tool remains free.</p><button className="mt-5 flex gap-2 items-center bg-sky-300 text-slate-950 font-bold text-sm px-5 py-3 rounded-lg" onClick={()=>onNavigate('/products/etsy-pod-pricing')}>Explore $29 pricing pack <ArrowRight size={16}/></button><button onClick={()=>onNavigate('/free-pod-resources')} className="block text-sky-200 text-sm underline mt-5">See the free downloadable mini-kits</button></div>
+  <div className="bg-slate-900 text-white rounded-2xl p-6"><p className="text-xs font-bold text-sky-300 uppercase">Need more?</p><h2 className="text-2xl font-black mt-3">Compare several products and prices.</h2><p className="text-sm text-slate-300 mt-3">{paidCheckoutReady ? 'The $29 pricing workbook adds discount scenarios, supplier comparisons and a seven-sheet evidence-based system. This live tool remains free.' : 'The live calculator is free. Download the optional pricing mini-kit for editable worksheets while the paid checkout is unavailable.'}</p><button className="mt-5 flex gap-2 items-center bg-sky-300 text-slate-950 font-bold text-sm px-5 py-3 rounded-lg" onClick={()=>onNavigate(paidCheckoutReady?'/products/etsy-pod-pricing':'/free-pod-resources')}>{paidCheckoutReady?'Explore $29 pricing pack':'Get free pricing mini-kit'} <ArrowRight size={16}/></button><button onClick={()=>onNavigate('/free-pod-resources')} className="block text-sky-200 text-sm underline mt-5">See the free downloadable mini-kits</button></div>
    <div className="bg-white border border-slate-200 rounded-2xl p-6"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">After you check your margin</p><h2 className="text-xl font-black mt-2 text-slate-900">Verify real fulfilment quotes</h2><p className="text-sm text-slate-600 mt-3">Compare the same product, variant and delivery country before selecting a print provider. These are educational guides with disclosed referral options, not guaranteed savings.</p><div className="flex gap-4 flex-wrap mt-4"><a href="/printify" className="font-semibold underline text-indigo-700 text-sm">Compare Printify</a><a href="/printful" className="font-semibold underline text-indigo-700 text-sm">Compare Printful</a></div></div>
 </aside>
  </section>
