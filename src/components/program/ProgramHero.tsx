@@ -25,7 +25,10 @@ interface ProgramHeroProps {
 export const ProgramHero: React.FC<ProgramHeroProps> = ({ program, onNavigate }) => {
   const experiment = useAffiliateExperiment('program-hero-primary-cta');
   const { active: hasAffiliate } = usePartnerAvailability(program.slug);
-  const outboundUrl = hasAffiliate ? getEffectiveToolUrl(program.slug, { placement: 'program-hero-primary-cta' }) : program.standardUrl;
+  const isTrackedPartner = program.isAffiliate !== false;
+  // Route all affiliate CTAs through our server even before availability loads.
+  // The server validates destinations and refuses suspended or unconfigured offers.
+  const outboundUrl = isTrackedPartner ? getEffectiveToolUrl(program.slug, { placement: 'program-hero-primary-cta' }) : program.standardUrl;
 
   const handleAffiliateClick = () => {
     experiment.trackCtaClick();
@@ -34,7 +37,7 @@ export const ProgramHero: React.FC<ProgramHeroProps> = ({ program, onNavigate })
       toolName: program.name,
       ctaPosition: 'program-hero-primary-cta',
       targetUrl: outboundUrl,
-      isAffiliate: hasAffiliate,
+      isAffiliate: isTrackedPartner,
     });
   };
 
@@ -104,13 +107,13 @@ export const ProgramHero: React.FC<ProgramHeroProps> = ({ program, onNavigate })
                 id={`program-hero-cta-${program.slug}`}
                 href={outboundUrl}
                 target="_blank"
-                rel={hasAffiliate ? "sponsored nofollow noopener noreferrer" : "noopener noreferrer"}
+                rel={isTrackedPartner ? "sponsored nofollow noopener noreferrer" : "noopener noreferrer"}
                 onClick={handleAffiliateClick}
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 className="inline-flex items-center justify-center gap-2.5 px-6 sm:px-7 py-3.5 rounded-2xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 active:bg-slate-950 transition-all shadow-md hover:shadow-indigo-500/10 cursor-pointer group"
               >
-                <span>{hasAffiliate ? (experiment.content.buttonText || program.primaryCtaText) : 'Visit official website directly'}</span>
+                <span>{isTrackedPartner ? (hasAffiliate ? (experiment.content.buttonText || program.primaryCtaText) : 'Check partner availability') : 'Visit official website'}</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
               </motion.a>
 
@@ -188,11 +191,11 @@ export const ProgramHero: React.FC<ProgramHeroProps> = ({ program, onNavigate })
                 <a
                   href={outboundUrl}
                   target="_blank"
-                  rel={hasAffiliate ? "sponsored nofollow noopener noreferrer" : "noopener noreferrer"}
+                  rel={isTrackedPartner ? "sponsored nofollow noopener noreferrer" : "noopener noreferrer"}
                   onClick={handleAffiliateClick}
                   className="w-full py-2.5 px-4 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <span>{hasAffiliate ? 'Visit via referral' : 'Visit official website directly'}</span>
+                  <span>{isTrackedPartner ? (hasAffiliate ? 'Visit via referral' : 'Check partner availability') : 'Visit official website'}</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>
