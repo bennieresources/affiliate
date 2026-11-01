@@ -424,11 +424,11 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
 
           {/* Contextual CTA */}
           <AffiliateCTA
-            toolSlug="canva"
+            toolSlug="printify"
             trackingPlacement="canva-to-printify-guide"
             variant="inline-box"
-            customTitle="Open Canva to Create Your Print Assets"
-            customDescription="Use custom pixel dimensions and transparent PNG exports to prepare artwork for Printify."
+            customTitle="Move Your Finished Artwork Into Printify"
+            customDescription="After creating and checking your licensed design, compare Printify product templates, print dimensions and sample costs."
           />
 
           <section id="design-principles-pod" className="space-y-4">
