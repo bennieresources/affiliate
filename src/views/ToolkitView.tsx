@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowRight, CheckCircle2, Download, FileSpreadsheet, LockKeyhole, ShieldCheck, ShoppingBag, AlertTriangle } from 'lucide-react';
 import { SeoHead } from '../components/common/SeoHead';
 import { PODLeadMagnetFunnel } from '../components/common/PODLeadMagnetFunnel';
+import { trackingService } from '../services/trackingService';
 
 type Receipt = { paid: boolean; sessionId: string; files: string[] };
 type ProductStatus = { checkoutReady: boolean; productId: string; priceUsd: number };
@@ -17,6 +18,7 @@ const INCLUDED = [
 
 export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ onNavigate }) => {
   const [status, setStatus] = useState<ProductStatus | null>(null);
+  const [statusLoading, setStatusLoading] = useState(true);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -29,7 +31,8 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
     fetch('/api/revenue/status', { cache: 'no-store' })
       .then(async (res) => res.ok ? res.json() : null)
       .then((data) => { if (!cancelled) setStatus(data); })
-      .catch(() => { if (!cancelled) setStatus(null); });
+      .catch(() => { if (!cancelled) setStatus(null); })
+      .finally(() => { if (!cancelled) setStatusLoading(false); });
     return () => { cancelled = true; };
   }, []);
 
@@ -43,7 +46,7 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
         if (!res.ok) throw new Error(data.error || 'Payment could not be verified.');
         return data as Receipt;
       })
-      .then((data) => { if (!cancelled) setReceipt(data); })
+      .then((data) => { if (!cancelled) { setReceipt(data); if (data.paid) trackingService.trackConversion('purchase', { transaction_id: sessionId, item_id: 'pod-operating-kit', currency: 'USD', value: 79 }, sessionId); } })
       .catch((err) => { if (!cancelled) setError(err?.message || 'Payment verification unavailable.'); })
       .finally(() => { if (!cancelled) setChecking(false); });
     return () => { cancelled = true; };
@@ -67,6 +70,7 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
       if (!response.ok || !/^https:\/\/checkout\.stripe\.com\//.test(data.url || '')) {
         throw new Error(data.error || 'Secure checkout is unavailable.');
       }
+      trackingService.trackConversion('begin_checkout', { item_id: 'pod-operating-kit', currency: 'USD', value: 79 });
       window.location.assign(data.url);
     } catch (err: any) {
       setError(err?.message || 'Checkout temporarily unavailable.');
@@ -120,11 +124,11 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
               </div>
             ) : (
               <div className="space-y-3 mt-6">
-                <button onClick={buy} disabled={busy || !status?.checkoutReady || checking}
+                <button onClick={buy} disabled={busy || statusLoading || !status?.checkoutReady || checking}
                   className="w-full flex justify-center items-center gap-2 py-4 bg-sky-400 hover:bg-sky-300 text-slate-950 rounded-xl font-black disabled:opacity-50 disabled:cursor-not-allowed">
-                  <ShoppingBag size={18}/> {busy ? 'Connecting to checkout…' : checking ? 'Verifying your payment…' : status?.checkoutReady ? 'Get the Operating Kit' : 'Checkout currently offline'} <ArrowRight size={18}/>
+                  <ShoppingBag size={18}/> {busy ? 'Connecting to checkout…' : checking ? 'Verifying your payment…' : statusLoading ? 'Checking secure checkout…' : status?.checkoutReady ? 'Get the Operating Kit' : 'Checkout currently offline'} <ArrowRight size={18}/>
                 </button>
-                {!status?.checkoutReady && <p className="text-amber-200 text-xs flex gap-2"><AlertTriangle size={15}/> Secure checkout is unavailable right now. Try a free mini-kit or request implementation support.</p>}
+                {!statusLoading && !status?.checkoutReady && <p className="text-amber-200 text-xs flex gap-2"><AlertTriangle size={15}/> Secure checkout is unavailable right now. Try a free mini-kit or request implementation support.</p>}
                 {checkout === 'cancelled' && <p className="text-slate-300 text-xs">Payment was cancelled. No charge was completed.</p>}
                 {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
                 <a href="/free-pod-resources?utm_source=paid_toolkit&utm_medium=internal&utm_campaign=free_pod_kits" className="block text-center text-sm text-sky-200 underline underline-offset-4 hover:text-white">Need to try it first? Choose a complete free mini-kit</a>
