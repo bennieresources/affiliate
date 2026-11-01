@@ -19,7 +19,7 @@ assert.match(tracking, /fingerprint >>> 0/, 'storage key stores hashed rather th
 assert.doesNotMatch(kit, /transaction_id:\s*sessionId/, 'flagship never sends download session ID to third parties');
 assert.doesNotMatch(mini, /transaction_id:\s*sessionId/, 'mini products never send download session ID to third parties');
 
-assert.match(tracking, /!\/\(email\|name\|address\|phone\|token\|secret\)\/i\.test\(key\)/, 'sensitive fields are rejected');
+assert.match(tracking, /!\/\(email\|name\|address\|phone\|token\|secret\|session_id\|transaction_id\)\/i\.test\(key\)/, 'sensitive fields are rejected');
 assert.match(legacyTracking, /localStorage\.getItem\('cookie-consent'\) === 'accepted'/, 'legacy analytics honors consent');
 
 for (const [page, source] of [['flagship', kit], ['mini products', mini]] as const) {
