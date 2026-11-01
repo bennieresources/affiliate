@@ -1,5 +1,6 @@
 import { SequenceEditorModal } from '../components/admin/SequenceEditorModal';
 import { AutomatedAffiliateHub } from '../components/admin/AutomatedAffiliateHub';
+import { usePartnerAvailability } from '../hooks/usePartnerAvailability';
 import { OrganicTrafficPanel } from '../components/admin/OrganicTrafficPanel';
 import { AffiliateOSControlCenter } from '../components/admin/AffiliateOSControlCenter';
 import { TrafficAutopilotPanel } from '../components/admin/TrafficAutopilotPanel';
@@ -60,6 +61,15 @@ import { LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip 
 import { SeoHead } from '../components/common/SeoHead';
 import { getAllPrograms } from '../services/programService';
 import { Mail, Users, Compass } from 'lucide-react';
+
+const ProgramReferralStatus: React.FC<{slug:string}> = ({slug}) => {
+  const {active,approvalVerified} = usePartnerAvailability(slug);
+  return <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${active
+    ? 'bg-emerald-950 text-emerald-300 border-emerald-800'
+    : 'bg-amber-950 text-amber-300 border-amber-800'}`}>
+    {active ? 'Approved referral active' : approvalVerified ? 'Approval recorded; check tracking URL' : 'Unverified — official destination only'}
+  </span>;
+};
 
 interface AdminViewProps {
   onNavigate: (path: string) => void;
@@ -714,12 +724,26 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
   // -------------------------------------------------------------
   // TOOL ACTIONS
   // -------------------------------------------------------------
-  const handleSaveTool = (tool: ToolConfig) => {
-    adminDataService.updateTool(tool);
-    setTools(adminDataService.getTools());
-    setIsToolModalOpen(false);
-    setEditingTool(null);
-    showToast(`Saved tool "${tool.name}" successfully!`);
+  const handleSaveTool = async (tool: ToolConfig) => {
+    if (tool.approvalStatus === 'approved' &&
+      (!tool.affiliateUrl?.trim() || (tool.verificationEvidence || '').trim().length < 8)) {
+      showToast('Approved referrals require an actual tracking URL and merchant approval reference.', 'error');
+      return;
+    }
+    const updated: ToolConfig = {
+      ...tool,
+      verificationEvidence: (tool.verificationEvidence || '').trim().slice(0, 300),
+      verifiedAt: tool.approvalStatus === 'approved' ? new Date().toISOString() : (tool.verifiedAt || ''),
+    };
+    try {
+      await adminDataService.updateTool(updated);
+      setTools(adminDataService.getTools());
+      setIsToolModalOpen(false);
+      setEditingTool(null);
+      showToast(`Saved "${tool.name}". Approval remains subject to merchant/network verification.`);
+    } catch {
+      showToast('Unable to save affiliate status; check permissions and retry.', 'error');
+    }
   };
 
   const handleDeleteTool = (slug: string) => {
@@ -734,7 +758,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
     const updated = { ...tool, isAffiliate: !tool.isAffiliate };
     adminDataService.updateTool(updated);
     setTools(adminDataService.getTools());
-    showToast(`Switched "${tool.name}" affiliate mode to ${updated.isAffiliate ? 'ACTIVE' : 'STANDARD'}`);
+    showToast(`Updated "${tool.name}" link mode; tracked referrals require merchant approval.`);
   };
 
   const handleImportAffiliates = async () => {
@@ -1408,13 +1432,13 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                     Dedicated Program Landing Pages
                   </h1>
                   <p className="text-xs sm:text-sm text-slate-400">
-                    High-converting standalone landing pages for our 6 core recommended partner programs.
+                    Provider review pages. Affiliate tracking is enabled only with approved merchant agreements.
                   </p>
                 </div>
 
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-mono text-emerald-400 bg-emerald-950/80 border border-emerald-800 px-3 py-1.5 rounded-xl font-bold">
-                    6 Active Programs
+                    6 Provider Reviews
                   </span>
                 </div>
               </div>
@@ -1422,8 +1446,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
               {/* Programs Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {Object.values(getAllPrograms()).map((prog) => {
-                  const hasAffiliate = Boolean(prog.affiliateUrl && prog.affiliateUrl.trim().length > 0);
-                  const effectiveUrl = hasAffiliate ? prog.affiliateUrl! : prog.standardUrl;
+                  const effectiveUrl = '/go/' + prog.slug + '?pos=admin_review';
 
                   return (
                     <div
@@ -1435,11 +1458,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                           <span className="text-[10px] uppercase font-mono font-bold px-2 py-0.5 rounded bg-slate-950 text-slate-300 border border-slate-800">
                             /{prog.slug}
                           </span>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                            hasAffiliate ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-slate-800 text-slate-400'
-                          }`}>
-                            {hasAffiliate ? 'Affiliate Active' : 'Standard Link'}
-                          </span>
+                          <ProgramReferralStatus slug={prog.slug} />
                         </div>
 
                         <div>
@@ -3754,6 +3773,27 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                   placeholder="https://printify.grsm.io/bennietay"
                   className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-emerald-300 font-mono"
                 />
+              </div>
+
+              <div className="sm:col-span-2 space-y-3 rounded-xl border border-amber-900 bg-amber-950/20 p-4">
+                <p className="text-xs font-bold text-amber-200">Merchant approval — needed before earning tracked commissions</p>
+                <label className="text-xs text-slate-300 font-semibold block">Approval status
+                  <select value={editingTool.approvalStatus || 'unverified'}
+                    onChange={e => setEditingTool({...editingTool,approvalStatus:e.target.value as ToolConfig['approvalStatus']})}
+                    className="block mt-2 w-full p-3 rounded-xl bg-slate-950 border border-slate-700 text-white">
+                    <option value="unverified">Unverified — direct merchant destination</option>
+                    <option value="approved">Approved by merchant/network</option>
+                    <option value="paused">Paused</option>
+                    <option value="rejected">Rejected</option>
+                  </select>
+                </label>
+                <label className="text-xs text-slate-300 font-semibold block">Written approval reference
+                  <textarea value={editingTool.verificationEvidence || ''} rows={2} maxLength={300}
+                    onChange={e => setEditingTool({...editingTool,verificationEvidence:e.target.value})}
+                    placeholder="Approval email date, partner ID or agreement reference"
+                    className="block mt-2 w-full p-3 rounded-xl bg-slate-950 border border-slate-700 text-white"/>
+                </label>
+                <p className="text-xs text-slate-400">Only attest real merchant approval. A URL alone does not prove commission eligibility. Unverified programs send buyers to the official provider without tracking.</p>
               </div>
 
               <div className="sm:col-span-2">
