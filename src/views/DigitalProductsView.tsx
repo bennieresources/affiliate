@@ -99,7 +99,7 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
   let active=true;setChecking(true);
   fetch('/api/revenue/receipt?session_id='+encodeURIComponent(sessionId),{cache:'no-store'})
    .then(async res=>{const data=await res.json().catch(()=>({}));if(!res.ok)throw Error(data.error||'Payment not verified');return data as Receipt;})
-   .then(data=>{if(active){if(data.productId!==product.id)throw Error('This receipt belongs to another product.');setReceipt(data);if(data.paid)trackingService.trackConversion('purchase',{transaction_id:sessionId,item_id:product.id,currency:'USD',value:product.priceCents/100},sessionId);}})
+   .then(data=>{if(active){if(data.productId!==product.id)throw Error('This receipt belongs to another product.');setReceipt(data);if(data.paid)trackingService.trackConversion('purchase',{item_id:product.id,currency:'USD',value:product.priceCents/100},sessionId);}})
    .catch(err=>{if(active)setError(err?.message||'Could not verify receipt')})
    .finally(()=>{if(active)setChecking(false)});
   return ()=>{active=false};
