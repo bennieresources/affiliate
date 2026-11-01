@@ -54,7 +54,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
         <div className="field-hero-copy">
           <p className="field-eyebrow"><span className="field-eyebrow-mark" /> A practical guide to building online</p>
           <h1>Price your POD products{' '}<br />{' '}with <em>confidence.</em></h1>
-          <p className="field-hero-intro">Understand what remains after production, shipping, marketplace fees and marketing. Start with a free Excel calculator and an evidence-based launch guide.</p>
+          <p className="field-hero-intro">See how much each sale contributes after supplier costs, delivery, marketplace fees and marketing. Enter your numbers in the free browser calculator—no account, email or payment required.</p>
           <div className="field-hero-actions">
             <a className="field-button" href="/pod-profit-calculator">Use the free live calculator <ArrowRight size={15} /></a>
             <button className="field-text-button" onClick={() => onNavigate("/toolkit")}>Explore the $79 kit <ArrowRight size={15} /></button>
