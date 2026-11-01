@@ -36,6 +36,12 @@ export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> =
   const [message, setMessage] = useState('');
   const [emailStatus, setEmailStatus] = useState('');
   const kit = KITS.find(k => k.id === selected)!;
+  const paidNextStep: Record<KitId, {path:string;name:string;price:string;benefit:string}> = {
+    'pod-profit-starter-kit': {path:'/products/etsy-pod-pricing',name:'Etsy & POD Pricing Decision Pack',price:'$29',benefit:'Expand from a starter calculator to seven configurable pricing and break-even sheets.'},
+    'pod-7-day-launch-plan': {path:'/products/pod-launch-qa',name:'First Product POD Launch & QA System',price:'$49',benefit:'Go deeper on supplier tests, listing QA, customer support and launch decisions.'},
+    'pod-pinterest-traffic-kit': {path:'/products/pod-pinterest-system',name:'POD Pinterest Content & Conversion System',price:'$39',benefit:'Move from starter ideas to a 30-day plan, tracking sheets and campaign QA.'},
+  };
+  const nextStep = paidNextStep[selected];
   const activate = (id: KitId) => {
     setSelected(id);
     setDownloadUrl('');
@@ -103,7 +109,6 @@ export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> =
           </div>
         </div>
       </section>
-      <div className="max-w-6xl mx-auto px-5 pt-8"><div className="rounded-xl p-5 bg-indigo-50 border border-indigo-200 flex flex-wrap gap-4 items-center justify-between"><div><p className="font-black text-slate-900">Need a calculator without signing up?</p><p className="text-sm text-slate-700">Our browser calculator and CSV export need no Firestore, email or payment.</p></div><a href="/pod-profit-calculator" className="rounded-lg bg-indigo-700 text-white font-bold text-sm px-5 py-3">Use free live calculator →</a></div></div>
       <section className="max-w-6xl mx-auto px-5 py-14">
         <h2 className="text-3xl font-black text-slate-900">Pick the problem you want to solve</h2>
         <p className="mt-2 text-slate-600 text-sm">These are standalone free downloads. The paid operating kit is optional.</p>
@@ -139,9 +144,9 @@ export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> =
               </a>
               <p className="text-xs text-slate-500">The link is private and expires after 30 days. Save a local copy. You can request a fresh free link anytime.</p>
               <div className="border-t border-slate-200 pt-5 text-left">
-                <p className="text-sm font-black text-slate-900">Want the next level?</p>
-                <p className="text-xs text-slate-600 mt-2">The optional $79 POD operating system includes 24 spreadsheet tabs, detailed comparisons, additional copy briefs and operating playbooks.</p>
-                <button onClick={() => onNavigate('/toolkit')} className="mt-4 text-sm text-indigo-700 font-bold flex items-center gap-2">Explore complete toolkit <ArrowRight size={16}/></button>
+                <p className="text-sm font-black text-slate-900">Next step for this exact task</p>
+                <p className="text-xs text-slate-600 mt-2">{nextStep.benefit}</p>
+                <button onClick={() => onNavigate(nextStep.path)} className="mt-4 text-sm text-indigo-700 font-bold flex items-center gap-2">See {nextStep.name} · {nextStep.price} <ArrowRight size={16}/></button>
               </div>
             </div> : <form onSubmit={submit} className="space-y-4">
               <p className="font-black text-xl text-slate-900">Get your free mini-kit</p>
@@ -167,8 +172,10 @@ export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> =
       </section>
       <section className="bg-slate-900 text-white px-5 py-12">
         <div className="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-5">
-          <div><h2 className="text-xl sm:text-2xl font-black">Ready for a complete POD operating system?</h2><p className="text-slate-300 text-sm mt-2">24-tab Excel workbook, real formulas, original marketing workflows and action guides.</p></div>
-          <button className="bg-sky-300 text-slate-900 font-bold rounded-xl px-5 py-3 flex items-center gap-2" onClick={() => onNavigate('/toolkit')}>Explore the $79 kit <ArrowRight size={16}/></button>
+          <div><p className="text-xs uppercase tracking-widest text-sky-300 font-bold">Optional workbook upgrade</p><h2 className="text-xl sm:text-2xl font-black mt-2">{nextStep.name}</h2>
+            <p className="text-slate-300 text-sm mt-2">{nextStep.benefit} Free downloads remain useful on their own.</p></div>
+          <a className="bg-sky-300 text-slate-900 font-bold rounded-xl px-5 py-3 flex items-center gap-2" href={nextStep.path}>
+            Explore {nextStep.price} pack <ArrowRight size={16}/></a>
         </div>
       </section>
     </div>

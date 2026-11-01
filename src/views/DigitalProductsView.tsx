@@ -128,7 +128,7 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
         {checkout==='cancelled'&&<p className="text-xs text-slate-500">Payment was cancelled.</p>}
         {error&&<p role="alert" className="text-rose-700 text-sm">{error}</p>}
         <div className="flex gap-2 text-xs text-slate-500"><ShieldCheck size={17}/> Secure Stripe-hosted checkout when enabled. Downloads are gated to the purchased product.</div>
-        <a href="/api/revenue/sample" className="block text-sm font-bold text-indigo-700 underline">Preview a sample pricing sheet before buying</a>
+        {product.slug === 'etsy-pod-pricing' && <a href="/api/revenue/sample" className="block text-sm font-bold text-indigo-700 underline">Preview a free pricing example</a>}
        </div>
       )}
      </div>
@@ -146,7 +146,17 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
       <li>Follow the included operating manual, reviewing formula outputs, quality checks and applicable policies.</li>
       <li>Decide on a specific next step; review results after real orders or qualified traffic.</li>
      </ol>
-     <p className="text-sm text-slate-500 mt-7">Every product is designed for planning and execution, not the promise of a sale or passive income. The $79 kit is an alternative for sellers wanting the broader, integrated operating system.</p>
+     <p className="text-sm text-slate-500 mt-7">Your example rows are hypothetical. Results depend on real costs, qualified traffic and execution; no sales or income are guaranteed.</p>
+     <div className="mt-7 border-t border-slate-200 pt-6 flex flex-col gap-3">
+       <p className="text-lg font-bold text-slate-900">Ready to use the ${product.sheets}-sheet workbook?</p>
+       <p className="text-sm text-slate-600">One-time ${displayPrice(product.priceCents)} USD. Secure Stripe checkout when enabled, followed by protected files.</p>
+       <button type="button" disabled={busy||checking||statusLoading||!status?.checkoutReady}
+          onClick={buy} className="disabled:opacity-50 disabled:cursor-not-allowed inline-flex justify-center gap-2 items-center rounded-xl bg-indigo-700 text-white px-5 py-3.5 font-bold">
+          <ShoppingBag size={17}/>{busy?'Connecting…':statusLoading?'Checking payment availability…':status?.checkoutReady?'Get this workbook':'Checkout unavailable'} <ArrowRight size={17}/>
+       </button>
+       {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
+       <a href="/products" className="text-indigo-800 text-sm underline">Compare other workbook formats</a>
+     </div>
     </div>
     </div>
    </section>

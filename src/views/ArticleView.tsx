@@ -21,7 +21,6 @@ import { AffiliateDisclosureNotice } from '../components/common/AffiliateDisclos
 import { ProsAndCons } from '../components/common/ProsAndCons';
 import { ComparisonTable } from '../components/common/ComparisonTable';
 import { InteractiveProfitCalculator } from '../components/common/InteractiveProfitCalculator';
-import { FloatingArticleCTA } from '../components/common/FloatingArticleCTA';
 import { getGuideBySlug, getRelatedGuides } from '../data/guidesData';
 import { toolsRegistry } from '../config/affiliateConfig';
 
@@ -50,6 +49,7 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
 
   const relatedGuides = getRelatedGuides(guide.slug, guide.category, 3);
   const cleanSlug = guide.slug.replace(/^\/+|\/+$/g, '');
+  const pricingArticle = cleanSlug === 'ecommerce/etsy-pricing-strategy';
 
   const renderArticleBody = () => {
     // -------------------------------------------------------------
@@ -690,7 +690,7 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
       </article>
 
       {/* Bottom CTA for primary tool */}
-      {guide.primaryToolSlug && toolsRegistry[guide.primaryToolSlug] && (
+      {!pricingArticle && guide.primaryToolSlug && toolsRegistry[guide.primaryToolSlug] && (
         <div className="my-12">
           <AffiliateCTA
             toolSlug={guide.primaryToolSlug}
@@ -700,13 +700,13 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
         </div>
       )}
 
-      {(guide.primaryToolSlug === 'printify' || guide.primaryToolSlug === 'printful') && (
+      {pricingArticle && (
         <aside className="my-10 rounded-2xl border border-indigo-200 bg-indigo-50 p-6 sm:p-8">
-          <p className="text-xs font-bold uppercase tracking-widest text-indigo-700">For sellers ready to take the next step</p>
-          <h2 className="text-2xl font-black text-slate-900 mt-2">Turn your product research into a real launch plan.</h2>
-          <p className="text-sm text-slate-700 mt-3">The $79 POD Launch & Profit Operating Kit includes a 24-sheet Excel workbook, 30 customisable Pinterest copy starters, 20 practical AI workflow prompts and four guides. No sales or income guarantees.</p>
-          <a href="/toolkit?utm_source=resources_article&utm_medium=internal&utm_campaign=pod_toolkit"
-            className="inline-flex items-center rounded-xl mt-5 px-5 py-3 bg-indigo-700 text-white text-sm font-bold hover:bg-indigo-600">View the operating kit →</a>
+          <p className="text-xs font-bold uppercase tracking-widest text-indigo-700">Pricing article → pricing workbook</p>
+          <h2 className="text-2xl font-black text-slate-900 mt-2">Need to compare several Etsy or POD prices?</h2>
+          <p className="text-sm text-slate-700 mt-3">The $29 Pricing Decision Pack adds seven editable sheets for fee evidence, discount scenarios, ad break-even and supplier comparisons. No subscription or guaranteed results.</p>
+          <a href="/products/etsy-pod-pricing?utm_source=resources_article&utm_medium=internal&utm_campaign=pricing_pack"
+             className="inline-flex items-center rounded-xl mt-5 px-5 py-3 bg-indigo-700 text-white text-sm font-bold hover:bg-indigo-600">Explore the $29 pricing workbook <ArrowRight size={17} className="ml-2"/></a>
         </aside>
       )}
 
@@ -754,7 +754,7 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
         </div>
       )}
       
-      <FloatingArticleCTA category={guide.category} onNavigate={onNavigate} />
+
     </div>
   );
 };

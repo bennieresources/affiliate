@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, CheckCircle2, Download, FileSpreadsheet, LockKeyhole, ShieldCheck, ShoppingBag, AlertTriangle } from 'lucide-react';
 import { SeoHead } from '../components/common/SeoHead';
-import { PODLeadMagnetFunnel } from '../components/common/PODLeadMagnetFunnel';
 import { trackingService } from '../services/trackingService';
 
 type Receipt = { paid: boolean; productId: string; sessionId: string; files: string[] };
@@ -97,7 +96,7 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
               <span className="inline-flex gap-2 items-center"><CheckCircle2 size={17} className="text-emerald-300"/> One-time purchase</span>
             </div>
           </div>
-          <div className="rounded-3xl border border-slate-600 bg-white/10 p-7 shadow-2xl">
+          <div id="kit-checkout" className="rounded-3xl border border-slate-600 bg-white/10 p-7 shadow-2xl scroll-mt-28">
             <p className="text-xs tracking-widest text-slate-300 font-bold">COMPLETE SELF-SERVICE BUSINESS KIT</p>
             <div className="flex items-baseline gap-2 mt-3"><span className="text-6xl font-black">$79</span><span className="text-slate-300">USD / once</span></div>
             <p className="text-slate-200 mt-3 text-sm">All 24 worksheets, the multi-tab Excel file, four guides, and a single ZIP download. One purchase, no recurring fee. No earnings guarantee.</p>
@@ -132,9 +131,9 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
                 {!statusLoading && !status?.checkoutReady && <p className="text-amber-200 text-xs flex gap-2"><AlertTriangle size={15}/> Secure checkout is unavailable right now. Try a free mini-kit or request implementation support.</p>}
                 {checkout === 'cancelled' && <p className="text-slate-300 text-xs">Payment was cancelled. No charge was completed.</p>}
                 {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
-                <a href="/free-pod-resources?utm_source=paid_toolkit&utm_medium=internal&utm_campaign=free_pod_kits" className="block text-center text-sm text-sky-200 underline underline-offset-4 hover:text-white">Need to try it first? Choose a complete free mini-kit</a>
+
                 <a href="/api/revenue/sample" className="block text-center text-sm text-sky-200 underline underline-offset-4 hover:text-white">Not sure? Download a free sample pricing sheet first</a>
-                <a href="/pod-profit-calculator" className="block text-center text-sm text-sky-200 underline underline-offset-4 hover:text-white">Use the free live calculator (no signup)</a>
+
                 <div className="flex justify-center gap-2 items-center text-xs text-slate-300"><ShieldCheck size={15}/> Stripe-hosted checkout when enabled</div>
               </div>
             )}
@@ -156,7 +155,7 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
           ))}
         </div>
         <section className="mt-12 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
-          <p className="text-xs font-bold uppercase text-indigo-700">Start free, upgrade deliberately</p>
+          <p className="text-xs font-bold uppercase text-indigo-700">Compare the contents before buying</p>
           <h3 className="text-2xl font-black text-slate-900 mt-2">Compare your free starter with the $79 operating kit</h3>
           <div className="overflow-x-auto mt-5"><table className="w-full text-left text-sm">
             <thead><tr className="border-b border-slate-200"><th className="py-3">Feature</th><th>Free kit</th><th>$79 complete kit</th></tr></thead>
@@ -167,7 +166,7 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
           <a href="/api/revenue/sample" className="font-bold text-indigo-700 underline mt-4 inline-block">Preview a real sample sheet</a>
           <a href="/products" className="font-bold text-indigo-700 underline mt-4 ml-5 inline-block">Compare the smaller $29–$49 packs</a>
         </section>
-        <PODLeadMagnetFunnel />
+
         <div className="mt-12 grid lg:grid-cols-2 gap-6">
           <div className="bg-white border border-slate-200 rounded-2xl p-7">
             <p className="text-xs font-bold tracking-widest text-indigo-700 uppercase">Your first 30 minutes</p>
@@ -205,13 +204,12 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
             ))}
           </div>
         </section>
-        <div className="mt-12 p-7 bg-indigo-50 border border-indigo-100 rounded-3xl flex flex-col md:flex-row gap-5 justify-between items-start md:items-center">
-          <div><h3 className="text-xl font-black text-slate-900">Not ready for the paid kit?</h3><p className="text-sm text-slate-600 mt-1">Start with the free Print-on-Demand guide, or get professional help with your storefront.</p></div>
-          <div className="flex flex-wrap gap-3">
-            <button className="px-4 py-2.5 bg-white border border-indigo-200 rounded-lg text-indigo-800 font-bold text-sm" onClick={() => onNavigate('/print-on-demand')}>Free POD guide</button>
-            <button className="px-4 py-2.5 bg-indigo-700 rounded-lg text-white font-bold text-sm" onClick={() => onNavigate('/services')}>Done-for-you service</button>
-          </div>
-        </div>
+        <section className="mt-12 rounded-3xl bg-[#101d35] p-7 sm:p-9 text-white flex flex-col sm:flex-row justify-between items-center gap-6">
+          <div><p className="text-xs uppercase tracking-widest font-bold text-sky-300">One-time download · $79 USD</p>
+            <h3 className="text-2xl font-black mt-2">Ready to put the complete workbook to work?</h3>
+            <p className="text-slate-300 text-sm mt-3">You receive 24 editable worksheets and four practical guides. No subscription or earnings promise.</p></div>
+          <a href="#kit-checkout" className="shrink-0 inline-flex bg-sky-300 px-6 py-3 rounded-xl text-slate-900 font-bold text-sm gap-2 items-center">View secure checkout <ArrowRight size={17}/></a>
+        </section>
         <p className="text-slate-500 text-xs mt-9 flex gap-2 items-start"><LockKeyhole size={14} className="shrink-0"/> Purchases are delivered after payment verification. Results depend on product selection, costs, execution and demand. You are responsible for applicable sales taxes and marketplace policies.</p>
       </section>
     </div>
