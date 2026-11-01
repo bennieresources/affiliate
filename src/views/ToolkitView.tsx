@@ -4,7 +4,7 @@ import { SeoHead } from '../components/common/SeoHead';
 import { PODLeadMagnetFunnel } from '../components/common/PODLeadMagnetFunnel';
 import { trackingService } from '../services/trackingService';
 
-type Receipt = { paid: boolean; sessionId: string; files: string[] };
+type Receipt = { paid: boolean; productId: string; sessionId: string; files: string[] };
 type ProductStatus = { checkoutReady: boolean; productId: string; priceUsd: number };
 
 const INCLUDED = [
@@ -44,6 +44,7 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || 'Payment could not be verified.');
+        if (data.productId !== 'pod-operating-kit' || data.paid !== true) throw new Error('This receipt does not grant access to the operating kit.');
         return data as Receipt;
       })
       .then((data) => { if (!cancelled) { setReceipt(data); if (data.paid) trackingService.trackConversion('purchase', { transaction_id: sessionId, item_id: 'pod-operating-kit', currency: 'USD', value: 79 }, sessionId); } })
