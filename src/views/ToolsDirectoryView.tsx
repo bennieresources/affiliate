@@ -4,8 +4,6 @@ import { SeoHead } from '../components/common/SeoHead';
 import { AffiliateDisclosureNotice } from '../components/common/AffiliateDisclosureNotice';
 import { getAllPrograms } from '../services/programService';
 import { ProgramConfig } from '../types';
-import { LeadMagnetsSection } from '../components/common/LeadMagnetsSection';
-import { ServiceCTA } from '../components/common/ServiceCTA';
 import { 
   Search, 
   ArrowRight, 
@@ -18,7 +16,8 @@ import {
 } from 'lucide-react';
 import { trackingService } from '../services/trackingService';
 import { affiliateOSPublicService } from '../services/affiliateOSPublicService';
-import { PartnerOpportunities } from '../components/common/PartnerOpportunities';
+import { usePartnerAvailability } from '../hooks/usePartnerAvailability';
+import { getEffectiveToolUrl } from '../config/affiliateConfig';
 
 const launchStack = [
   ['printify', 'Printify', 'Create and fulfil products without holding inventory.'],
@@ -28,6 +27,26 @@ const launchStack = [
   ['bluehost', 'Bluehost', 'Launch a familiar WordPress content site.'],
   ['namecheap', 'Namecheap', 'Register a domain and manage DNS settings.'],
 ] as const;
+
+/**
+ * A merchant action is only commission-tracked when its approval is verified.
+ * Otherwise the buyer sees the official link, not a misleading referral.
+ */
+const MerchantOutboundLink: React.FC<{program:ProgramConfig}> = ({program}) => {
+  const {active: approved} = usePartnerAvailability(program.slug);
+  const destination = approved
+    ? getEffectiveToolUrl(program.slug,{placement:'tools-directory-card'})
+    : program.standardUrl;
+  return <a href={destination} target="_blank"
+    rel={approved ? 'sponsored nofollow noopener noreferrer' : 'noopener noreferrer'}
+    onClick={() => trackingService.trackAffiliateClick({
+      toolSlug: program.slug,toolName: program.name,ctaPosition:'tools-directory-card',
+      targetUrl:destination,isAffiliate:approved,
+    })}>
+    {approved ? 'Visit '+program.name+' via referral' : 'Visit '+program.name+' official site'}
+    <ExternalLink className="w-3.5 h-3.5"/>
+  </a>;
+};
 
 interface ToolsDirectoryViewProps {
   onNavigate: (path: string) => void;
@@ -77,7 +96,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
     <div className="tools-directory-view min-h-screen">
       <SeoHead
         title="Recommended Creator & Ecommerce Tools Stack (2026) | Bennie Tay"
-        description="The six-tool launch stack for Etsy research, product fulfilment, storefronts, lead capture, hosting, and SEO."
+        description="Compare POD production, ecommerce storefronts and creator software, then visit the right official provider through verified affiliate links when available."
         canonicalPath="/tools"
       />
 
@@ -92,7 +111,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
           </div>
 
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
-            Recommended Tools & Software Stack
+            Compare POD, Store & Creator Software
           </h1>
 
           <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
@@ -152,8 +171,9 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
         </div>
       </section>
 
-      {/* Official merchant links unless verified referrals exist. */}
-      <PartnerOpportunities />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+        <p className="text-sm text-slate-600">Choose a software category, review its fit, then visit the provider. When an affiliate agreement is verified, outbound links use the approved tracked destination; otherwise they go to the official site.</p>
+      </div>
 
       {/* Directory Grid */}
       <section className="tools-directory-listing py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
@@ -192,20 +212,14 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
                   >
                     <span>Read the guide</span><ArrowRight className="w-3.5 h-3.5" />
                   </button>
-                  <a href={prog.standardUrl} target="_blank" rel="noopener noreferrer">
-                    Official {prog.name} site<ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+                  <MerchantOutboundLink program={prog} />
                 </div>
               </motion.div>
             );
           })}
         </div>
 
-        {/* Lead Magnet CTA */}
-        <LeadMagnetsSection />
-
-        {/* Agency Service CTA */}
-        <ServiceCTA context="pod" placement="tools-directory-bottom" />
+        <p className="text-sm text-slate-500">Software pricing, eligibility and merchant terms can change. Review the provider's terms before purchasing.</p>
       </section>
     </div>
   );

@@ -77,33 +77,8 @@ export const ProgramLandingPageView: React.FC<ProgramLandingPageViewProps> = ({
       {/* 10. Competitor / Structural Comparison */}
       <ProgramComparison program={program} />
 
-      {/* 11. Lead Magnet Opt-In: POD Launch & Profit Checklist */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-        <LeadMagnetCTA
-          resourceId={program.categorySlug === 'ecommerce' ? 'ecommerce-profit-calculator-sheet' : program.categorySlug === 'website-tools' ? 'website-stack-blueprint' : program.categorySlug === 'creator-tools' ? 'affiliate-conversion-toolkit' : 'pod-launch-checklist'}
-          resourceTitle={program.leadMagnet?.title || `Free Print-on-Demand & ${program.name} Launch Checklist`}
-          resourceSubtitle={program.leadMagnet?.subtitle || `The exact tactical checklist to streamline your workflow with ${program.name} and eliminate costly beginner mistakes.`}
-        />
-      </div>
-
-      {/* 12. Related Programs / Tool Stack Pairing */}
-      <RelatedPrograms program={program} onNavigate={onNavigate} />
-
-      {/* 13. Related Tutorials & In-Depth Articles */}
-      <RelatedArticles program={program} onNavigate={onNavigate} />
-
-      {/* 14. Context-Aware Done-For-You Service Cross-Sell */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-        <ServiceCTA
-          context={
-            program.categorySlug === 'print-on-demand' ? 'pod' :
-            program.categorySlug === 'ecommerce' ? 'ecommerce' :
-            program.categorySlug === 'creator-tools' ? 'design' : 'general'
-          }
-          placement={`program-${program.slug}-footer`}
-        />
-      </div>
-
+      {/* The provider decision is the only commercial goal on this page.
+          Avoid unrelated workbooks, email capture, and agency service offers. */}
       {/* 15. Frequently Asked Questions */}
       <ProgramFAQ program={program} />
 
@@ -152,7 +127,7 @@ export const ProgramLandingPageView: React.FC<ProgramLandingPageViewProps> = ({
         </div>
       </section>
 
-      {/* 17. Sticky Floating Outbound Bar on Scroll */}
+      {/* Persistent provider CTA: same destination, same conversion goal */}
       <StickyProgramCTA program={program} />
     </div>
   );

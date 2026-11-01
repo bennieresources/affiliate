@@ -38,14 +38,6 @@ export const ProgramHero: React.FC<ProgramHeroProps> = ({ program, onNavigate })
     });
   };
 
-  const handleSecondaryClick = () => {
-    trackingService.trackProgramToArticle({
-      articleSlug: program.secondaryCtaPath.replace(/^\//, ''),
-      programSlug: program.slug,
-      ctaPosition: 'program-hero-secondary-cta',
-    });
-    onNavigate(program.secondaryCtaPath);
-  };
 
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-white via-slate-50/50 to-white border-b border-slate-200/80 pt-8 pb-12 sm:pt-12 sm:pb-16">
@@ -110,23 +102,11 @@ export const ProgramHero: React.FC<ProgramHeroProps> = ({ program, onNavigate })
                 whileTap={{ scale: 0.98 }}
                 className="inline-flex items-center justify-center gap-2.5 px-6 sm:px-7 py-3.5 rounded-2xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 active:bg-slate-950 transition-all shadow-md hover:shadow-indigo-500/10 cursor-pointer group"
               >
-                <span>{hasAffiliate ? (experiment.content.buttonText || program.primaryCtaText) : 'Visit official website directly'}</span>
+                <span>{hasAffiliate ? (experiment.content.buttonText || program.primaryCtaText) : `Visit ${program.name} official site`}</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
               </motion.a>
 
-              {program.secondaryCtaText && program.secondaryCtaPath && (
-                <motion.button
-                  id={`program-hero-secondary-${program.slug}`}
-                  onClick={handleSecondaryClick}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className="inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3.5 rounded-2xl text-sm font-bold text-indigo-900 bg-indigo-50 hover:bg-indigo-100/80 active:bg-indigo-200 transition-all border border-indigo-100 cursor-pointer"
-                >
-                  <BookOpen className="w-4 h-4 text-indigo-600" />
-                  <span>{program.secondaryCtaText}</span>
-                </motion.button>
-              )}
-            </div>
+           </div>
 
             {/* Pricing & Free Tier Indicator */}
             <div className="flex items-center gap-2 text-xs text-slate-500 pt-1">
