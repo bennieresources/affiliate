@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, BadgeCheck, CheckCircle2, Download, ExternalLink, FileSpreadsheet, LockKeyhole, ShieldCheck, ShoppingBag, AlertTriangle } from 'lucide-react';
 import { SeoHead } from '../components/common/SeoHead';
+import { trackingService } from '../services/trackingService';
 import { DIGITAL_PRODUCTS, getDigitalProductBySlug } from '../data/digitalProducts';
 
 type Navigation = { onNavigate: (path:string) => void };
@@ -76,6 +77,7 @@ export const DigitalProductsView: React.FC<Navigation> = ({onNavigate}) => {
 export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slug,onNavigate}) => {
  const product = getDigitalProductBySlug(slug);
  const [status,setStatus] = useState<CheckoutState|null>(null);
+ const [statusLoading,setStatusLoading] = useState(true);
  const [receipt,setReceipt] = useState<Receipt|null>(null);
  const [checking,setChecking] = useState(false);
  const [busy,setBusy] = useState(false);
@@ -85,10 +87,11 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
  useEffect(()=>{
   if(!product) return;
   let active=true;
-  setStatus(null);setError('');
+  setStatus(null);setStatusLoading(true);setError('');
   fetch('/api/revenue/status?productId='+encodeURIComponent(product.id),{cache:'no-store'})
    .then(async res=>res.ok?res.json():null).then(data=>{if(active)setStatus(data);})
-   .catch(()=>{if(active)setStatus(null);});
+   .catch(()=>{if(active)setStatus(null);})
+   .finally(()=>{if(active)setStatusLoading(false);});
   return ()=>{active=false};
  },[product?.id]);
  useEffect(()=>{
@@ -96,7 +99,7 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
   let active=true;setChecking(true);
   fetch('/api/revenue/receipt?session_id='+encodeURIComponent(sessionId),{cache:'no-store'})
    .then(async res=>{const data=await res.json().catch(()=>({}));if(!res.ok)throw Error(data.error||'Payment not verified');return data as Receipt;})
-   .then(data=>{if(active){if(data.productId!==product.id)throw Error('This receipt belongs to another product.');setReceipt(data);}})
+   .then(data=>{if(active){if(data.productId!==product.id)throw Error('This receipt belongs to another product.');setReceipt(data);if(data.paid)trackingService.trackConversion('purchase',{transaction_id:sessionId,item_id:product.id,currency:'USD',value:product.priceCents/100},sessionId);}})
    .catch(err=>{if(active)setError(err?.message||'Could not verify receipt')})
    .finally(()=>{if(active)setChecking(false)});
   return ()=>{active=false};
@@ -111,6 +114,7 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
    })});
    const data=await response.json().catch(()=>({}));
    if(!response.ok||!/^https:\/\/checkout\.stripe\.com\//.test(data.url||''))throw Error(data.error||'Checkout unavailable');
+   trackingService.trackConversion('begin_checkout',{item_id:product.id,currency:'USD',value:product.priceCents/100});
    window.location.assign(data.url);
   } catch(e:any){setError(e?.message||'Secure checkout unavailable');setBusy(false);}
  };
@@ -147,8 +151,8 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
        </div>
       ):(
        <div className="mt-6 space-y-3">
-        <button disabled={busy||checking||!status?.checkoutReady} onClick={buy} className="bg-indigo-700 hover:bg-indigo-600 disabled:opacity-50 disabled:cursor-not-allowed text-white w-full rounded-xl px-5 py-4 font-bold flex justify-center gap-2 items-center"><ShoppingBag size={17}/>{busy?'Connecting…':checking?'Verifying payment…':status?.checkoutReady?'Get this product':'Checkout currently offline'} <ArrowRight size={17}/></button>
-        {!status?.checkoutReady&&<p className="flex gap-2 text-xs text-amber-800 bg-amber-50 p-3 rounded-lg"><AlertTriangle size={17} className="shrink-0"/> Secure checkout is not active. Digital products can be reviewed, but payment requires verified Stripe and database setup.</p>}
+        <button disabled={busy||checking||statusLoading||!status?.checkoutReady} onClick={buy} className="bg-indigo-700 hover:bg-indigo-600 disabled:opacity-50 disabled:cursor-not-allowed text-white w-full rounded-xl px-5 py-4 font-bold flex justify-center gap-2 items-center"><ShoppingBag size={17}/>{busy?'Connecting…':checking?'Verifying payment…':statusLoading?'Checking checkout…':status?.checkoutReady?'Get this product':'Checkout currently offline'} <ArrowRight size={17}/></button>
+        {!statusLoading&&!status?.checkoutReady&&<p className="flex gap-2 text-xs text-amber-800 bg-amber-50 p-3 rounded-lg"><AlertTriangle size={17} className="shrink-0"/> Secure checkout is not active. Digital products can be reviewed, but payment requires verified Stripe and database setup.</p>}
         {checkout==='cancelled'&&<p className="text-xs text-slate-500">Payment was cancelled.</p>}
         {error&&<p role="alert" className="text-rose-700 text-sm">{error}</p>}
         <div className="flex gap-2 text-xs text-slate-500"><ShieldCheck size={17}/> Secure Stripe-hosted checkout when enabled. Downloads are gated to the purchased product.</div>
