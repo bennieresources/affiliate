@@ -123,6 +123,8 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
               id="mobile-menu-toggle"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label={mobileMenuOpen ? 'Close navigation' : 'Open navigation'}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-site-navigation"
               className="lg:hidden p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -139,7 +141,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="lg:hidden border-t border-slate-200 bg-white/95 backdrop-blur-xl shadow-xl overflow-hidden"
+            id="mobile-site-navigation" className="lg:hidden border-t border-slate-200 bg-white/95 backdrop-blur-xl shadow-xl overflow-hidden"
           >
             <div className="px-4 pt-3 pb-6 space-y-1">
               {navLinks.map((link) => {
