@@ -710,8 +710,10 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
         </aside>
       )}
 
+      {/* The commercial next step above is intentionally the only sales offer.
+          Related reading remains available without a second checkout or merchant offer. */}
       {/* Author Profile */}
-      <AuthorBox showMainSiteLink={true} />
+      <AuthorBox showMainSiteLink={false} />
 
       {/* Related Guides */}
       {relatedGuides.length > 0 && (

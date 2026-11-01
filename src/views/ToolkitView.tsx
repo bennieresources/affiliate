@@ -132,7 +132,7 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
                 {checkout === 'cancelled' && <p className="text-slate-300 text-xs">Payment was cancelled. No charge was completed.</p>}
                 {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
 
-                <a href="/api/revenue/sample" className="block text-center text-sm text-sky-200 underline underline-offset-4 hover:text-white">Not sure? Download a free sample pricing sheet first</a>
+                <a href="/api/revenue/sample" className="block text-center text-sm text-sky-200 underline underline-offset-4 hover:text-white">Preview a sample pricing sheet</a>
 
                 <div className="flex justify-center gap-2 items-center text-xs text-slate-300"><ShieldCheck size={15}/> Stripe-hosted checkout when enabled</div>
               </div>
@@ -164,7 +164,7 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
             <tr><td className="py-3">Pinterest preparation</td><td>12 content angles</td><td>30 editable drafts and 20 AI prompts</td></tr></tbody>
           </table></div><p className="text-xs text-slate-500 mt-4">Examples are hypothetical. This kit does not guarantee earnings.</p>
           <a href="/api/revenue/sample" className="font-bold text-indigo-700 underline mt-4 inline-block">Preview a real sample sheet</a>
-          <a href="/products" className="font-bold text-indigo-700 underline mt-4 ml-5 inline-block">Compare the smaller $29–$49 packs</a>
+          <a href="/products" className="font-bold text-indigo-700 underline mt-4 ml-5 inline-block">Need only one task? See focused packs</a>
         </section>
 
         <div className="mt-12 grid lg:grid-cols-2 gap-6">

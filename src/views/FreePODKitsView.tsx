@@ -170,14 +170,14 @@ export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> =
           </div>
         </div>
       </section>
-      <section className="bg-slate-900 text-white px-5 py-12">
+      {downloadUrl && <section className="bg-slate-900 text-white px-5 py-12">
         <div className="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-5">
           <div><p className="text-xs uppercase tracking-widest text-sky-300 font-bold">Optional workbook upgrade</p><h2 className="text-xl sm:text-2xl font-black mt-2">{nextStep.name}</h2>
             <p className="text-slate-300 text-sm mt-2">{nextStep.benefit} Free downloads remain useful on their own.</p></div>
           <a className="bg-sky-300 text-slate-900 font-bold rounded-xl px-5 py-3 flex items-center gap-2" href={nextStep.path}>
             Explore {nextStep.price} pack <ArrowRight size={16}/></a>
         </div>
-      </section>
+      </section>}
     </div>
   );
 };

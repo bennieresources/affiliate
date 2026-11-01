@@ -105,7 +105,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 text-center max-w-3xl">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">
             <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-            <span>Curated Software Architecture</span>
+            <span>Software & supplier decisions</span>
           </div>
 
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
@@ -113,7 +113,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
           </h1>
 
           <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-            Start with the job to be done: research demand, protect your margins, create the product, publish the offer, capture interest, and improve from measured clicks.
+            Compare the provider that solves your current task. Visit its website when ready, or read the independent fit guide first. An official link is not automatically a commission-bearing referral.
           </p>
 
           {/* Search & Filter Controls */}
@@ -152,8 +152,8 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
 
       <section className="tools-stack-section py-10 sm:py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="rounded-3xl bg-slate-900 p-7 sm:p-9 text-white">
-          <span className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-300">Start with the 6-tool stack</span>
-          <h2 className="mt-3 text-2xl sm:text-3xl font-black tracking-tight">Choose the next action, not another subscription.</h2>
+          <span className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-300">Six providers, six specific jobs</span>
+          <h2 className="mt-3 text-2xl sm:text-3xl font-black tracking-tight">Choose a provider that fits your task.</h2>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300">These recommendations are organised by launch task. Use one or two that solve today’s bottleneck, then return to your numbers before expanding the stack.</p>
           <div className="tools-stack-list mt-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {orderedLaunchStack.map(([slug, name, description]) => (
@@ -204,13 +204,15 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
                   {prog.benefits.slice(0, 2).map((benefit, i) => <li key={i}>{benefit.title}</li>)}
                 </ul>
                 <div className="tools-program-actions">
+                  <MerchantOutboundLink program={prog} />
                   <button
+                    type="button"
                     onClick={() => handleProgramNavigate(prog)}
                     className="tools-review-link"
+                    aria-label={`Read the independent ${prog.name} suitability guide`}
                   >
-                    <span>Read the guide</span><ArrowRight className="w-3.5 h-3.5" />
+                    <span>Compare features first</span><ArrowRight className="w-3.5 h-3.5" />
                   </button>
-                  <MerchantOutboundLink program={prog} />
                 </div>
               </motion.div>
             );

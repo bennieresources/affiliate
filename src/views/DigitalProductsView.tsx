@@ -26,7 +26,7 @@ export const DigitalProductsView: React.FC<Navigation> = ({onNavigate}) => (
      <p className="text-sm text-slate-600 mt-3">{product.tagline}</p>
      <p className="text-xs text-indigo-700 font-semibold mt-4">Best for: {product.audience}</p>
      <ul className="mt-6 space-y-3 flex-1">{product.bullets.slice(0,3).map(item=><li key={item} className="flex items-start gap-2 text-sm text-slate-700"><CheckCircle2 size={17} className="text-emerald-700 shrink-0"/>{item}</li>)}</ul>
-     <a href={'/products/'+product.slug} className="mt-7 bg-indigo-700 hover:bg-indigo-600 text-white rounded-xl px-5 py-3.5 font-bold inline-flex justify-center items-center gap-2">See this pack & checkout <ArrowRight size={17}/></a>
+     <a href={'/products/'+product.slug} className="mt-7 bg-indigo-700 hover:bg-indigo-600 text-white rounded-xl px-5 py-3.5 font-bold inline-flex justify-center items-center gap-2">View this workbook & price <ArrowRight size={17}/></a>
    </article>)}
    <article className="rounded-2xl bg-slate-900 text-white border border-slate-800 p-7 flex flex-col">
      <div className="flex justify-between items-center"><span className="font-black text-3xl">$79 <span className="text-sm font-normal text-slate-300">USD once</span></span><span className="text-xs uppercase text-sky-300 font-bold tracking-wide">Full operating system</span></div>
@@ -34,13 +34,13 @@ export const DigitalProductsView: React.FC<Navigation> = ({onNavigate}) => (
      <p className="text-sm text-slate-300 mt-3">A broader 24-sheet workbook, four guides, and coordinated pricing, supplier, creative and launch workflows.</p>
      <p className="text-xs text-sky-200 font-semibold mt-4">Best for: sellers managing several parts of the POD business</p>
      <ul className="mt-6 space-y-3 flex-1">{['24-tab Excel workbook with editable formulas','Individual CSV sheets and operating playbooks','One protected ZIP after verified payment'].map(item=><li className="flex items-start gap-2 text-sm text-slate-200" key={item}><CheckCircle2 size={17} className="text-emerald-300 shrink-0"/>{item}</li>)}</ul>
-     <a href="/toolkit" className="mt-7 bg-sky-300 text-slate-950 rounded-xl px-5 py-3.5 font-bold inline-flex items-center justify-center gap-2">See complete kit & checkout <ArrowRight size={17}/></a>
+     <a href="/toolkit" className="mt-7 bg-sky-300 text-slate-950 rounded-xl px-5 py-3.5 font-bold inline-flex items-center justify-center gap-2">View complete kit & price <ArrowRight size={17}/></a>
    </article>
    </div>
    <p className="text-sm text-slate-600 mt-6">No income promises, recurring subscriptions or automatic product upgrades. Check the contents of the pack before paying.</p>
   </section>
   <section className="max-w-6xl mx-auto px-5"><div className="border-t border-slate-200 pt-8 flex gap-5 flex-wrap justify-between items-center">
-   <div><h2 className="text-xl font-bold text-slate-900">Not ready to buy?</h2><p className="text-sm text-slate-600 mt-1">Test a single product's costs with our free in-browser calculator first.</p></div>
+   <div><h2 className="text-xl font-bold text-slate-900">Still comparing the numbers?</h2><p className="text-sm text-slate-600 mt-1">Test a single product's costs with our free in-browser calculator first.</p></div>
    <a href="/pod-profit-calculator" className="text-indigo-800 text-sm font-bold underline">Open free profit calculator</a>
   </div></section>
  </div>
@@ -155,7 +155,7 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
           <ShoppingBag size={17}/>{busy?'Connecting…':statusLoading?'Checking payment availability…':status?.checkoutReady?'Get this workbook':'Checkout unavailable'} <ArrowRight size={17}/>
        </button>
        {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
-       <a href="/products" className="text-indigo-800 text-sm underline">Compare other workbook formats</a>
+       <a href="/products" className="text-indigo-800 text-sm underline">Browse workbook options</a>
      </div>
     </div>
     </div>
