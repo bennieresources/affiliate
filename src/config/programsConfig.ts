@@ -218,7 +218,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     },
     finalCta: {
       title: 'Ready to Launch Your First Print-on-Demand Product?',
-      description: 'Review Printify's current free plan, compare real base costs and samples, and connect a supported store when ready.',
+      description: 'Review Printify’s current free plan, compare real base costs and samples, and connect a supported store when ready.',
       buttonText: 'Start With Printify For Free'
     }
   },
@@ -240,7 +240,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     standardUrl: 'https://www.shopify.com',
     affiliateUrl: '/go/shopify',
     isAffiliate: true,
-    pricingSummary: 'Plan prices and promotional trials vary by country and date; check Shopify's official pricing before starting.',
+    pricingSummary: 'Plan prices and promotional trials vary by country and date; check Shopify’s official pricing before starting.',
     badge: 'Leading Independent Ecommerce Platform',
     headline: 'Build Your Own Ecommerce Store and Start Selling Online',
     heroSubhead: 'Own your customer list, build repeat-purchase email funnels, and scale a direct-to-consumer print-on-demand brand without marketplace competition or fees.',
@@ -493,7 +493,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
         step: 3,
         title: 'Publish on Custom Domain & Drive Traffic',
         description: 'Publish live in 1 click on your custom domain or WordPress plugin.',
-        detail: 'Review the plan's available split-testing features, then compare performance with adequate traffic.'
+        detail: 'Review the plan’s available split-testing features, then compare performance with adequate traffic.'
       }
     ],
     features: [
