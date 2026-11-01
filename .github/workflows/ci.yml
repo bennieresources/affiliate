@@ -21,6 +21,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: node --import tsx scripts/test-production-fixes.ts
+      - run: node --import tsx scripts/test-revenue-conversion-ui.ts
       - run: node --import tsx scripts/test-organic-engine.ts
       - run: npm run test:affiliate-os
       - run: node --import tsx scripts/test-monetization-integrity.ts
