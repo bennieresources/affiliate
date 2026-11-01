@@ -84,6 +84,41 @@ class TrackingService {
   }
 
   /**
+   * Consent-aware conversion events. Do not include names, email addresses,
+   * download tokens or other personal data in analytics payloads.
+   * Checkout starts are not sales. Purchases fire only after a verified receipt.
+   */
+  public trackConversion(
+    eventName: 'lead_submitted' | 'free_resource_download' | 'begin_checkout' | 'purchase' | 'service_enquiry_submitted' | 'calculator_completed',
+    params: Record<string, string | number | boolean> = {},
+    dedupeKey?: string
+  ): void {
+    if (typeof window === 'undefined') return;
+    const consent = localStorage.getItem('cookie-consent');
+    if (consent !== 'accepted') return;
+    const permitted = Object.fromEntries(
+      Object.entries(params).filter(([key, value]) =>
+        /^[a-z][a-z0-9_]*$/i.test(key) &&
+        !/(email|name|address|phone|token|secret)/i.test(key) &&
+        ['string', 'number', 'boolean'].includes(typeof value)
+      )
+    );
+    if (dedupeKey) {
+      try {
+        const key = 'bt_converted_' + eventName + '_' + dedupeKey;
+        if (sessionStorage.getItem(key)) return;
+        this.sendToGA4(eventName, permitted);
+        sessionStorage.setItem(key, '1');
+        return;
+      } catch {
+        // Storage may be unavailable; do not block tracking.
+      }
+    }
+    this.sendToGA4(eventName, permitted);
+  }
+
+
+  /**
    * Track Page Views
    */
   public trackPageView(pagePath: string): void {
