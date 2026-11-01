@@ -1962,9 +1962,33 @@ export async function startServer() {
     await serverDataStore.saveAdminSettings(db, { settings: req.body });
     res.json({ success: true });
   });
-  app.post('/api/tools', requireAdmin, async (req, res) => {
-    await serverDataStore.saveAdminSettings(db, { tools: req.body });
-    res.json({ success: true });
+  app.post('/api/tools', requireDb, requireAdmin, async (req, res) => {
+    try {
+      const tools = req.body;
+      if (!tools || typeof tools !== 'object' || Array.isArray(tools) || Object.keys(tools).length > 300) {
+        return res.status(400).json({ error: 'Invalid affiliate tool registry.' });
+      }
+      for (const [slug, tool] of Object.entries(tools) as Array<[string, any]>) {
+        if (!/^[a-z0-9-]{1,80}$/.test(slug) || !tool || typeof tool !== 'object') {
+          return res.status(400).json({ error: 'Invalid affiliate tool identifier.' });
+        }
+        if (tool.approvalStatus === 'approved') {
+          const evidence = String(tool.verificationEvidence || '').trim();
+          if (evidence.length < 8 || !validateProductionAffiliateUrl(String(tool.affiliateUrl || ''), slug).valid) {
+            return res.status(400).json({ error: 'Approval requires a valid merchant tracking URL and written partner reference.' });
+          }
+        }
+      }
+      // A failed Firestore write must fail the admin action, not report a false
+      // approval that exists only in this instance's local fallback store.
+      await db.collection('admin_settings').doc('public').set({ tools }, { merge: true });
+      await serverDataStore.saveAdminSettings(null, { tools });
+      invalidateAffiliateSettingsCache(db);
+      return res.json({ success: true, savedToDatabase: true });
+    } catch (error) {
+      console.error('[Affiliate Admin] Failed to persist approved links:', error);
+      return res.status(503).json({ error: 'Could not save verified merchant settings. Please retry.' });
+    }
   });
   app.post('/api/affiliate-import', requireAdmin, async (req, res) => {
     try {
@@ -2003,8 +2027,11 @@ export async function startServer() {
         imported.push(slug);
       }
 
-      await serverDataStore.saveAdminSettings(db, { tools, settings: { affiliateUrls } });
-      res.json({ success: true, imported, rejected, total: Object.keys(tools).length });
+      if (!db) return res.status(503).json({ error: 'Database unavailable; imports cannot be activated.' });
+      await db.collection('admin_settings').doc('public').set({ tools, settings: { affiliateUrls } }, { merge: true });
+      await serverDataStore.saveAdminSettings(null, { tools, settings: { affiliateUrls } });
+      invalidateAffiliateSettingsCache(db);
+      return res.json({ success: true, imported, rejected, total: Object.keys(tools).length, savedToDatabase: true });
     } catch (e: any) {
       res.status(500).json({ error: e?.message || 'Affiliate import failed.' });
     }
