@@ -34,11 +34,9 @@ const launchStack = [
  */
 const MerchantOutboundLink: React.FC<{program:ProgramConfig}> = ({program}) => {
   const {active: approved} = usePartnerAvailability(program.slug);
-  const destination = approved
-    ? getEffectiveToolUrl(program.slug,{placement:'tools-directory-card'})
-    : program.standardUrl;
+  const destination = getEffectiveToolUrl(program.slug,{placement:'tools-directory-card'});
   return <a href={destination} target="_blank"
-    rel={approved ? 'sponsored nofollow noopener noreferrer' : 'noopener noreferrer'}
+    rel="sponsored nofollow noopener noreferrer"
     onClick={() => trackingService.trackAffiliateClick({
       toolSlug: program.slug,toolName: program.name,ctaPosition:'tools-directory-card',
       targetUrl:destination,isAffiliate:approved,

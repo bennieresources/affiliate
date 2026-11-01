@@ -38,7 +38,7 @@ export const ProgramLandingPageView: React.FC<ProgramLandingPageViewProps> = ({
   }, [program.slug]);
 
   const { active: hasAffiliate } = usePartnerAvailability(program.slug);
-  const outboundUrl = hasAffiliate ? getEffectiveToolUrl(program.slug, { placement: 'program-final-cta' }) : program.standardUrl;
+  const outboundUrl = getEffectiveToolUrl(program.slug, { placement: 'program-final-cta' });
 
   return (
     <div className="min-h-screen bg-white">
@@ -104,7 +104,7 @@ export const ProgramLandingPageView: React.FC<ProgramLandingPageViewProps> = ({
             <a
               href={outboundUrl}
               target="_blank"
-              rel={hasAffiliate ? "sponsored nofollow noopener noreferrer" : "noopener noreferrer"}
+              rel="sponsored nofollow noopener noreferrer"
               onClick={() => {
                 trackingService.trackAffiliateClick({
                   toolName: program.name,

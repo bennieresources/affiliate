@@ -36,8 +36,9 @@ export const AffiliateCTA: React.FC<AffiliateCTAProps> = ({
   if (!tool) {
     return null;
   }
-  const destinationUrl = approvedAffiliate ? getEffectiveToolUrl(toolSlug, { placement: trackingPlacement }) : tool.standardUrl;
-  const buttonText = approvedAffiliate ? (customButtonText || experiment.content.buttonText || tool.primaryCtaText) : `Visit ${tool.name} official website`;
+  // The backend checks approval on each click; avoid losing valid attribution while status loads.
+  const destinationUrl = getEffectiveToolUrl(toolSlug, { placement: trackingPlacement });
+  const buttonText = approvedAffiliate ? (customButtonText || experiment.content.buttonText || tool.primaryCtaText) : `Visit ${tool.name} website`;
   const title = customTitle || `Start with ${tool.name}`;
   const description = customDescription || tool.tagline;
   const features = highlightFeatures || tool.features.map(f => f.title).slice(0, 3);
@@ -61,7 +62,7 @@ export const AffiliateCTA: React.FC<AffiliateCTAProps> = ({
         id={`cta-btn-${toolSlug}-${trackingPlacement}`}
         href={destinationUrl}
         target="_blank"
-        rel={approvedAffiliate ? 'nofollow sponsored noopener noreferrer' : 'noopener noreferrer'}
+        rel="nofollow sponsored noopener noreferrer"
         onClick={handleClick}
         className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl text-xs sm:text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 active:bg-slate-950 transition-all shadow-md"
       >
@@ -101,7 +102,7 @@ export const AffiliateCTA: React.FC<AffiliateCTAProps> = ({
             whileTap={{ scale: 0.98 }}
             href={destinationUrl}
             target="_blank"
-            rel={approvedAffiliate ? 'nofollow sponsored noopener noreferrer' : 'noopener noreferrer'}
+            rel="nofollow sponsored noopener noreferrer"
             onClick={handleClick}
             className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl text-xs sm:text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 active:bg-slate-950 transition-all shadow-md whitespace-nowrap"
           >
@@ -165,7 +166,7 @@ export const AffiliateCTA: React.FC<AffiliateCTAProps> = ({
             whileTap={{ scale: 0.98 }}
             href={destinationUrl}
             target="_blank"
-            rel={approvedAffiliate ? 'nofollow sponsored noopener noreferrer' : 'noopener noreferrer'}
+            rel="nofollow sponsored noopener noreferrer"
             onClick={handleClick}
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-2xl text-sm sm:text-base font-bold text-slate-950 bg-indigo-400 hover:bg-indigo-300 active:bg-indigo-500 transition-all shadow-md"
           >

@@ -25,7 +25,7 @@ interface ProgramHeroProps {
 export const ProgramHero: React.FC<ProgramHeroProps> = ({ program, onNavigate }) => {
   const experiment = useAffiliateExperiment('program-hero-primary-cta');
   const { active: hasAffiliate } = usePartnerAvailability(program.slug);
-  const outboundUrl = hasAffiliate ? getEffectiveToolUrl(program.slug, { placement: 'program-hero-primary-cta' }) : program.standardUrl;
+  const outboundUrl = getEffectiveToolUrl(program.slug, { placement: 'program-hero-primary-cta' });
 
   const handleAffiliateClick = () => {
     experiment.trackCtaClick();
@@ -96,7 +96,7 @@ export const ProgramHero: React.FC<ProgramHeroProps> = ({ program, onNavigate })
                 id={`program-hero-cta-${program.slug}`}
                 href={outboundUrl}
                 target="_blank"
-                rel={hasAffiliate ? "sponsored nofollow noopener noreferrer" : "noopener noreferrer"}
+                rel="sponsored nofollow noopener noreferrer"
                 onClick={handleAffiliateClick}
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
@@ -171,7 +171,7 @@ export const ProgramHero: React.FC<ProgramHeroProps> = ({ program, onNavigate })
                 <a
                   href={outboundUrl}
                   target="_blank"
-                  rel={hasAffiliate ? "sponsored nofollow noopener noreferrer" : "noopener noreferrer"}
+                  rel="sponsored nofollow noopener noreferrer"
                   onClick={handleAffiliateClick}
                   className="w-full py-2.5 px-4 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >

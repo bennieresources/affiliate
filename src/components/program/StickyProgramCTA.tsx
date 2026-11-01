@@ -44,7 +44,7 @@ export const StickyProgramCTA: React.FC<StickyProgramCTAProps> = ({ program }) =
   if (isDismissed) return null;
 
 
-  const outboundUrl = hasAffiliate ? getEffectiveToolUrl(program.slug, { placement: 'sticky-bottom-bar' }) : program.standardUrl;
+  const outboundUrl = getEffectiveToolUrl(program.slug, { placement: 'sticky-bottom-bar' });
 
   const handleCtaClick = () => {
     experiment.trackCtaClick();
@@ -88,7 +88,7 @@ export const StickyProgramCTA: React.FC<StickyProgramCTAProps> = ({ program }) =
               <a
                 href={outboundUrl}
                 target="_blank"
-                rel={hasAffiliate ? "sponsored nofollow noopener noreferrer" : "noopener noreferrer"}
+                rel="sponsored nofollow noopener noreferrer"
                 onClick={handleCtaClick}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-slate-900 bg-white hover:bg-slate-100 transition-colors shadow-sm cursor-pointer whitespace-nowrap"
               >
