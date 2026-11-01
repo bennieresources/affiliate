@@ -134,7 +134,7 @@ export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> =
               <h2 role="status" aria-live="polite" className="text-2xl font-black text-slate-900">Your mini-kit is ready</h2>
               <p className="text-sm text-slate-600">{message}</p>
               <p className="text-xs text-indigo-700">{emailStatus === 'sent' ? 'A copy of your link was emailed automatically.' : emailStatus === 'waiting_for_smtp' ? 'Email delivery is not yet configured; use your download link now.' : 'Your download is available now; email delivery is queued for automatic retry.'}</p>
-              <a href={downloadUrl} className="inline-flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-600 rounded-xl px-5 py-4 text-white font-bold w-full">
+              <a href={downloadUrl} onClick={() => trackingService.trackConversion('free_resource_download', { resource_id: selected, action: 'download_clicked' })} className="inline-flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-600 rounded-xl px-5 py-4 text-white font-bold w-full">
                 <Download size={19}/> Download complete free ZIP
               </a>
               <p className="text-xs text-slate-500">The link is private and expires after 30 days. Save a local copy. You can request a fresh free link anytime.</p>
