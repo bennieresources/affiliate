@@ -126,6 +126,9 @@ export interface ToolConfig {
   bestFor: string;
   standardUrl: string;
   affiliateUrl?: string;
+  approvalStatus?: 'unverified' | 'approved' | 'paused' | 'rejected';
+  verificationEvidence?: string;
+  verifiedAt?: string;
   isAffiliate: boolean;
   network?: NetworkType;
   trackingParam?: TrackingParamType;
