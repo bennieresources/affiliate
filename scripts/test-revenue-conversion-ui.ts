@@ -14,6 +14,11 @@ const header = read('src/components/layout/Header.tsx');
 
 assert.match(tracking, /consent !== 'accepted' \|\| typeof window\.gtag !== 'function'/, 'GA4 conversions require consent and analytics');
 assert.match(tracking, /sessionStorage\.getItem\(key\)/, 'purchase events are deduplicated');
+assert.match(tracking, /isPrivateDeliveryPage\(\)/, 'private download URLs are excluded from analytics');
+assert.match(tracking, /fingerprint >>> 0/, 'storage key stores hashed rather than raw session ID');
+assert.doesNotMatch(kit, /transaction_id:\s*sessionId/, 'flagship never sends download session ID to third parties');
+assert.doesNotMatch(mini, /transaction_id:\s*sessionId/, 'mini products never send download session ID to third parties');
+
 assert.match(tracking, /!\/\(email\|name\|address\|phone\|token\|secret\)\/i\.test\(key\)/, 'sensitive fields are rejected');
 assert.match(legacyTracking, /localStorage\.getItem\('cookie-consent'\) === 'accepted'/, 'legacy analytics honors consent');
 
