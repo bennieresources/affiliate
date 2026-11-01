@@ -1960,8 +1960,9 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
               {/* Tools Data Grid */}
               <div className="grid grid-cols-1 gap-4">
                 {filteredToolsList.map((tool) => {
-                  const effectiveUrl = tool.isAffiliate && tool.affiliateUrl ? tool.affiliateUrl : tool.standardUrl;
-                  const utmFullUrl = `${effectiveUrl}${effectiveUrl.includes('?') ? '&' : '?'}utm_source=${encodeURIComponent(utmSource)}&utm_medium=${encodeURIComponent(utmMedium)}&utm_campaign=${encodeURIComponent(utmCampaign)}`;
+                  const effectiveUrl = `https://resources.bennietay.com/go/${tool.slug}?pos=admin_shared`;
+                  const referralApproved = tool.isAffiliate && tool.approvalStatus === 'approved' && Boolean(tool.affiliateUrl) && (tool.verificationEvidence || '').trim().length >= 8;
+                  const utmFullUrl = `${effectiveUrl}&utm_source=${encodeURIComponent(utmSource)}&utm_medium=${encodeURIComponent(utmMedium)}&utm_campaign=${encodeURIComponent(utmCampaign)}`;
                   const clicksCount = analyticsSummary.clicksByTool[tool.name] || 0;
 
                   return (
@@ -1981,12 +1982,10 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                               {tool.badge}
                             </span>
                           )}
-                          <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${
-                            tool.isAffiliate 
-                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                              : 'bg-slate-800 text-slate-400'
-                          }`}>
-                            {tool.isAffiliate ? 'Affiliate Active' : 'Standard Link'}
+                          <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${referralApproved
+                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                            : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'}`}>
+                            {referralApproved ? 'Approval recorded' : 'Unverified referral'}
                           </span>
                           <span className="text-[10px] font-mono font-bold text-slate-400 px-2 py-0.5 rounded bg-slate-950 border border-slate-800">
                             {clicksCount} Clicks
@@ -1999,7 +1998,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
 
                         <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400 font-mono">
                           <span className="truncate max-w-xs text-slate-300">
-                            URL: {tool.affiliateUrl || tool.standardUrl}
+                            URL: {effectiveUrl} (approval checked by server)
                           </span>
                         </div>
                       </div>
@@ -2020,7 +2019,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
 
                         <button
                           onClick={() => handleCopy(utmFullUrl, `${tool.name} UTM Link`)}
-                          title="Copy Full UTM Tracking Link"
+                          title="Copy validated first-party merchant referral link"
                           className="p-2 rounded-xl bg-slate-950 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 transition-colors cursor-pointer"
                         >
                           {copiedLink === utmFullUrl ? (
