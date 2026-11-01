@@ -1,170 +1,94 @@
-import React, { useLayoutEffect, useRef } from 'react';
-import { ArrowDown, ArrowRight, ArrowUpRight, BookOpen, Check, Search, ShoppingBag, Sparkles } from 'lucide-react';
-import { gsap } from 'gsap';
+import React from 'react';
+import { ArrowRight, ArrowUpRight, BookOpen, CheckCircle2, FileSpreadsheet, ShieldCheck } from 'lucide-react';
 import { SeoHead } from '../components/common/SeoHead';
-import { adminDataService } from '../services/adminDataService';
-import { allGuides as builtInGuides } from '../data/guidesData';
-import { siteConfig } from '../config/siteConfig';
-import { LeadMagnetsSection } from '../components/common/LeadMagnetsSection';
-import { ServiceCTA } from '../components/common/ServiceCTA';
+import { DIGITAL_PRODUCTS } from '../data/digitalProducts';
 
-const tools = [
-  { slug: 'printify', name: 'Printify', lane: 'Make products', detail: 'Compare print-on-demand products and fulfilment.' },
-  { slug: 'printful', name: 'Printful', lane: 'Make products', detail: 'Compare fulfilment, branding and product options.' },
-  { slug: 'shopify', name: 'Shopify', lane: 'Sell direct', detail: 'Build an independent online storefront.' },
-  { slug: 'leadpages', name: 'Leadpages', lane: 'Capture interest', detail: 'Create landing pages for a product or free resource.' },
-  { slug: 'namecheap', name: 'Namecheap', lane: 'Register a domain', detail: 'Compare domains and DNS management options.' },
-  { slug: 'bluehost', name: 'Bluehost', lane: 'Build a website', detail: 'Explore hosting options for a content-led business.' },
-];
+const featuredTools = [
+  { slug: 'printify', name: 'Printify', job: 'Make and fulfil products', description: 'Review supplier options, print costs and Etsy integration.' },
+  { slug: 'printful', name: 'Printful', job: 'Compare production alternatives', description: 'Evaluate branding, samples, fulfilment and shipping.' },
+  { slug: 'shopify', name: 'Shopify', job: 'Build your own storefront', description: 'Compare an independent store against marketplace selling.' },
+] as const;
 
-const paths = [
-  { number: '01', title: 'Research a product', description: 'Start with the audience, demand and costs. Use the research guides to narrow your options before you invest.', href: '/creator-tools', link: 'Explore research guides' },
-  { number: '02', title: 'Set up a shop', description: 'Work through product setup, pricing and the practical details of selling on Etsy or your own storefront.', href: '/ecommerce', link: 'Explore shop guides' },
-  { number: '03', title: 'Build your audience', description: 'Create helpful content, capture interest and grow an owned audience with a publishing rhythm you can maintain.', href: '/guides', link: 'Explore audience-building guides' },
-];
-
-interface HomeViewProps { onNavigate: (path: string) => void; }
-
-export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
-  const pageRef = useRef<HTMLDivElement>(null);
-  let guides = adminDataService.getGuides();
-  if (!guides?.length) guides = builtInGuides;
-  const featuredGuide = guides.find((guide) => guide.featured) || guides[0];
-  const latestGuides = guides.filter((guide) => guide.id !== featuredGuide?.id).slice(0, 3);
-
-  useLayoutEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const context = gsap.context(() => {
-      gsap.fromTo('[data-editorial-reveal]', { autoAlpha: 0, y: 14 }, {
-        autoAlpha: 1, y: 0, duration: .65, stagger: .08, ease: 'power2.out', clearProps: 'transform',
-      });
-    }, pageRef);
-    return () => context.revert();
-  }, []);
-
-  return (
-    <div ref={pageRef} className="field-guide-page">
-      <SeoHead
-        title="POD Pricing Tools & Free Templates | Bennie Tay"
-        description="Use a free POD and Etsy profit calculator, review real seller expenses, and compare editable workbook and launch resources."
-        canonicalPath="/"
-      />
-
-      <section className="field-hero" data-editorial-reveal>
-        <div className="field-hero-copy">
-          <p className="field-eyebrow"><span className="field-eyebrow-mark" /> A practical guide to building online</p>
-          <h1>Price your POD products{' '}<br />{' '}with <em>confidence.</em></h1>
-          <p className="field-hero-intro">See how much each sale contributes after supplier costs, delivery, marketplace fees and marketing. Enter your numbers in the free browser calculator—no account, email or payment required.</p>
-          <div className="field-hero-actions">
-            <a className="field-button" href="/pod-profit-calculator">Use the free live calculator <ArrowRight size={15} /></a>
-            <button className="field-text-button" onClick={() => onNavigate("/toolkit")}>Explore the $79 kit <ArrowRight size={15} /></button>
-          </div>
-          <p className="field-disclosure">{siteConfig.disclaimer.short}</p>
+export const HomeView: React.FC<{onNavigate:(path:string)=>void}> = ({onNavigate}) => (
+  <div className="min-h-screen bg-[#f7f4ed] text-slate-900">
+    <SeoHead title="POD Seller Workbooks & Software Reviews | Bennie Tay Resources"
+      description="Choose one path: buy a practical print-on-demand workbook or compare fulfilment and ecommerce software. Free profit calculator available."
+      canonicalPath="/" />
+    <section className="bg-[#101d35] text-white px-5 py-14 sm:py-20">
+      <div className="max-w-6xl mx-auto">
+        <p className="text-xs font-bold tracking-[.2em] uppercase text-sky-300">Print-on-demand decisions, made practical</p>
+        <h1 className="text-4xl sm:text-6xl font-black max-w-4xl leading-tight mt-5">One problem. <span className="text-sky-300">One useful next step.</span></h1>
+        <p className="text-lg max-w-2xl text-slate-300 mt-5">Want to improve your POD margins? Choose an editable workbook. Choosing a supplier or store platform? Read the comparison before visiting the provider. No confusing bundles or required subscriptions.</p>
+        <div className="grid md:grid-cols-2 gap-5 mt-10">
+          <a href="/products" className="group bg-white text-slate-900 p-7 sm:p-8 rounded-3xl border-2 border-white hover:border-sky-300 transition-colors">
+            <span className="flex items-center gap-2 text-xs uppercase tracking-widest text-indigo-700 font-bold"><FileSpreadsheet size={17}/> Buy a digital workbook</span>
+            <h2 className="text-3xl font-black mt-4">Solve a specific seller problem.</h2>
+            <p className="text-slate-600 mt-3 text-sm leading-relaxed">Pricing, Pinterest conversion or first-product launch QA. One-time $29–$79 purchases with editable files after verified payment.</p>
+            <span className="flex items-center gap-2 mt-7 font-bold text-indigo-700">Compare paid workbooks <ArrowRight size={19}/></span>
+          </a>
+          <a href="/tools" className="group bg-slate-800 text-white p-7 sm:p-8 rounded-3xl border border-slate-600 hover:border-sky-300 transition-colors">
+            <span className="flex items-center gap-2 text-xs uppercase tracking-widest text-sky-300 font-bold"><ShieldCheck size={17}/> Compare software & suppliers</span>
+            <h2 className="text-3xl font-black mt-4">Choose the right platform.</h2>
+            <p className="text-slate-300 mt-3 text-sm leading-relaxed">Understand which POD provider, store or creator tool fits your job. Merchant links are tracked only when an approved affiliate relationship exists.</p>
+            <span className="flex items-center gap-2 mt-7 font-bold text-sky-300">Compare recommended tools <ArrowRight size={19}/></span>
+          </a>
         </div>
-        <figure className="field-hero-image">
-          <img src="/images/editorial/field-guide-hero.jpg" alt="A creator planning a small online product business at a worktable" fetchPriority="high" />
-          <figcaption><span>THE WORKTABLE</span> Research first. Build what you can sustain.</figcaption>
-        </figure>
-      </section>
+        <p className="text-xs text-slate-400 mt-6">Some approved merchant links can earn us a commission at no additional cost to you. Our paid workbooks are separate products.</p>
+      </div>
+    </section>
 
-      <section className="max-w-7xl mx-auto px-5 sm:px-6 pt-8" data-editorial-reveal>
-        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 sm:p-8 flex flex-wrap justify-between gap-5 items-center">
-          <div>
-            <p className="uppercase tracking-widest text-emerald-700 text-xs font-bold">Start without spending</p>
-            <h2 className="text-slate-900 font-black text-xl sm:text-2xl mt-2">Free POD mini-kits with working Excel templates</h2>
-            <p className="text-slate-700 text-sm mt-2">Choose a pricing calculator, a 35-check launch roadmap, or 12 useful Pinterest content angles. Each includes three editable worksheets and a detailed guide.</p>
-          </div>
-          <button onClick={() => onNavigate('/free-pod-resources')} className="bg-emerald-800 text-white font-bold text-sm px-5 py-3 rounded-xl">Choose your free kit →</button>
-        </div>
-      </section>
-      <section className="max-w-7xl mx-auto px-5 sm:px-6 pt-8" data-editorial-reveal>
-        <div className="grid md:grid-cols-[1fr_auto] items-center gap-5 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-6 sm:p-8">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-indigo-700">New · task-specific seller workbooks</p>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900 mt-2">Pricing, Pinterest and launch QA packs · $29–$49</h2>
-            <p className="text-sm text-slate-600 mt-2">Three separate editable workbooks with formula-based planning, execution guides and protected downloads. Try free starter kits first or choose only the pack solving your next problem.</p>
-          </div>
-          <button onClick={() => onNavigate('/products')} className="bg-indigo-700 text-white font-bold text-sm px-6 py-3 rounded-lg flex items-center gap-2">Explore all digital products <ArrowRight size={16}/></button>
-        </div>
-      </section>
-      <section className="max-w-7xl mx-auto px-5 sm:px-6 py-8" data-editorial-reveal>
-        <div className="grid md:grid-cols-[1fr_auto] items-center gap-5 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-indigo-700">For sellers ready to launch</p>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900 mt-2">The editable POD Launch & Profit Operating Kit</h2>
-            <p className="text-sm text-slate-600 mt-2">A 24-sheet Excel workbook, 30 editable Pinterest copy starters, 20 evidence-first AI workflows and four practical playbooks. $79 USD once, when secure checkout is enabled.</p>
-          </div>
-          <button onClick={() => onNavigate('/toolkit')} className="bg-slate-900 hover:bg-indigo-700 text-white px-6 py-3 rounded-lg font-bold text-sm flex items-center gap-2">
-            View the operating kit <ArrowRight size={16}/>
-          </button>
-        </div>
-      </section>
+    <section className="max-w-6xl mx-auto px-5 py-14" aria-labelledby="workbook-heading">
+      <div className="flex flex-wrap items-end justify-between gap-5">
+        <div><p className="text-xs font-bold uppercase tracking-widest text-indigo-700">The workbook path</p>
+          <h2 id="workbook-heading" className="text-3xl sm:text-4xl font-black mt-2">Pick the work you need to finish.</h2></div>
+        <a href="/products" className="font-bold text-indigo-800 inline-flex gap-2 items-center">View all workbooks <ArrowRight size={17}/></a>
+      </div>
+      <div className="grid md:grid-cols-3 gap-5 mt-8">
+        {DIGITAL_PRODUCTS.map(product => (
+          <a href={'/products/'+product.slug} key={product.id}
+             className="block rounded-2xl border border-slate-200 bg-white p-6 hover:border-indigo-500 hover:shadow-md transition-all">
+            <p className="text-xs font-bold text-indigo-700 uppercase tracking-wide">{product.audience}</p>
+            <h3 className="text-xl font-black mt-4">{product.name}</h3>
+            <p className="text-sm text-slate-600 mt-3 min-h-12">{product.tagline}</p>
+            <div className="mt-6 border-t border-slate-200 pt-4 flex items-center justify-between">
+              <span className="font-black text-2xl">${(product.priceCents/100).toFixed(0)} <small className="text-xs font-normal">USD once</small></span>
+              <span className="text-indigo-700 text-sm font-bold flex gap-1 items-center">See the pack <ArrowRight size={17}/></span>
+            </div>
+          </a>
+        ))}
+      </div>
+      <div className="bg-indigo-50 border border-indigo-200 rounded-2xl p-6 mt-6 flex flex-wrap gap-5 justify-between items-center">
+        <div><p className="font-black text-xl">Need the full operating system?</p>
+          <p className="text-slate-700 text-sm mt-2">The $79 flagship combines 24 spreadsheet tabs and four operating guides. No subscription or sales guarantee.</p></div>
+        <a href="/toolkit" className="px-5 py-3 rounded-xl bg-indigo-700 text-white font-bold text-sm inline-flex gap-2 items-center">See the $79 operating kit <ArrowRight size={17}/></a>
+      </div>
+    </section>
 
-      <section className="field-pathways" id="start-here" data-editorial-reveal>
-        <div className="field-section-heading">
-          <div><p className="field-eyebrow">Start where you are</p><h2>Three useful ways in.</h2></div>
-          <p>You do not need a perfect plan or a dozen subscriptions. Choose the job you are working on and follow the relevant steps.</p>
+    <section className="bg-white border-y border-slate-200 px-5 py-14" aria-labelledby="compare-heading">
+      <div className="max-w-6xl mx-auto">
+        <p className="text-xs font-bold uppercase tracking-widest text-indigo-700">The software path</p>
+        <h2 id="compare-heading" className="text-3xl sm:text-4xl font-black mt-2">Find a provider that fits your next task.</h2>
+        <p className="text-slate-600 text-sm mt-3 max-w-2xl">Start with the review. Check live terms and prices on the merchant site before signing up.</p>
+        <div className="grid md:grid-cols-3 gap-5 mt-8">
+          {featuredTools.map(tool => <a href={'/'+tool.slug} key={tool.slug} className="rounded-2xl bg-[#f7f4ed] border border-slate-200 p-6 hover:border-indigo-500 transition-all">
+            <span className="text-xs font-bold uppercase text-indigo-700">{tool.job}</span>
+            <h3 className="text-2xl font-black mt-4">{tool.name}</h3>
+            <p className="text-sm text-slate-600 mt-3">{tool.description}</p>
+            <span className="flex gap-2 items-center text-indigo-800 font-bold text-sm mt-6">Read provider review <ArrowUpRight size={17}/></span>
+          </a>)}
         </div>
-        <div className="field-path-list">
-          {paths.map((path) => (
-            <a className="field-path-row" href={path.href} key={path.number}>
-              <span className="field-path-number">{path.number}</span>
-              <div><h3>{path.title}</h3><p>{path.description}</p></div>
-              <span className="field-path-link">{path.link}<ArrowUpRight size={15} /></span>
-            </a>
-          ))}
-        </div>
-      </section>
+        <a href="/tools" className="inline-flex items-center gap-2 text-indigo-800 font-bold mt-8">See all provider comparisons <ArrowRight size={17}/></a>
+      </div>
+    </section>
 
-      <section className="field-tools" data-editorial-reveal>
-        <div className="field-section-heading">
-          <div><p className="field-eyebrow">A considered toolkit</p><h2>Tools for the work ahead.</h2></div>
-          <p>These are options to compare, not a required stack. Check each provider’s current features, terms and pricing before signing up.</p>
-        </div>
-        <div className="field-tool-list">
-          {tools.map((tool, index) => (
-            <a key={tool.slug} className="field-tool-row" href={'/' + tool.slug}>
-              <span className="field-tool-index">{String(index + 1).padStart(2, '0')}</span>
-              <span className="field-tool-lane">{tool.lane}</span>
-              <strong>{tool.name}</strong>
-              <span className="field-tool-detail">{tool.detail}</span>
-              <span className="field-tool-arrow" aria-label={`Explore ${tool.name}`}><ArrowUpRight size={17} /></span>
-            </a>
-          ))}
-        </div>
-        <p className="field-list-note">Some links are affiliate links. If you buy through them, I may earn a commission at no extra cost to you. This does not change the price you pay.</p>
-        <button className="field-text-button field-all-tools" onClick={() => onNavigate('/tools')}>See tool comparisons and guides <ArrowRight size={15} /></button>
-      </section>
-
-      {featuredGuide && (
-        <section className="field-feature" data-editorial-reveal>
-          <div className="field-feature-photo"><img src="/images/editorial/field-guide-worktable.jpg" alt="Notebook, product samples and a laptop arranged on a creator's worktable" loading="lazy" /></div>
-          <div className="field-feature-copy">
-            <p className="field-eyebrow"><BookOpen size={14} /> Read the field notes</p>
-            <p className="field-feature-category">{featuredGuide.category.replace('-', ' ')}</p>
-            <h2>{featuredGuide.title}</h2>
-            <p>{featuredGuide.excerpt}</p>
-            <button className="field-button" onClick={() => onNavigate(`/${featuredGuide.slug}`)}>Read the guide <ArrowRight size={15} /></button>
-          </div>
-        </section>
-      )}
-
-      {latestGuides.length > 0 && (
-        <section className="field-latest" data-editorial-reveal>
-          <div className="field-section-heading"><div><p className="field-eyebrow">Keep learning</p><h2>More from the guidebook.</h2></div><button className="field-text-button" onClick={() => onNavigate('/guides')}>All guides <ArrowRight size={15} /></button></div>
-          <div className="field-latest-list">
-            {latestGuides.map((guide) => <button className="field-latest-row" key={guide.id} onClick={() => onNavigate(`/${guide.slug}`)}><span>{guide.category.replace('-', ' ')}</span><strong>{guide.title}</strong><span className="field-latest-read">{guide.readTimeMinutes} min <ArrowUpRight size={14} /></span></button>)}
-          </div>
-        </section>
-      )}
-
-      <section className="field-resources" data-editorial-reveal>
-        <div className="field-resources-heading"><p className="field-eyebrow"><Sparkles size={14} /> Free, practical downloads</p><h2>Make the next decision easier.</h2><p>Use the checklists and worksheets to turn a broad idea into a small, manageable next step.</p></div>
-        <LeadMagnetsSection />
-      </section>
-
-      <section className="field-service" data-editorial-reveal><ServiceCTA context="pod" placement="homepage-service-cross-sell" /></section>
-      <aside className="field-trust-note"><Check size={15} /><p>Recommendations are independent. Affiliate relationships are disclosed, and tools are never a prerequisite to use the free guides.</p><button onClick={() => onNavigate('/affiliate-disclosure')}>How recommendations work <ArrowRight size={14} /></button></aside>
-    </div>
-  );
-};
+    <section className="max-w-6xl mx-auto px-5 py-12">
+      <div className="rounded-2xl border border-slate-200 p-6 sm:p-8 flex flex-wrap justify-between gap-5 items-center bg-white">
+        <div><p className="text-xs uppercase font-bold tracking-widest text-indigo-700">Free starting point for the workbook path</p>
+          <h2 className="text-2xl font-black mt-2">Check one product's margin before you buy a workbook.</h2>
+          <p className="text-slate-600 text-sm mt-2">A live browser calculator, with CSV export. No email, payment, or signup.</p></div>
+        <a href="/pod-profit-calculator" className="inline-flex items-center gap-2 bg-slate-900 text-white px-5 py-3 rounded-xl font-bold text-sm">Use free calculator <ArrowRight size={17}/></a>
+      </div>
+      <p className="text-slate-500 text-xs mt-7 flex gap-2 items-center"><BookOpen size={15}/> Educational material and illustrative examples are not earnings guarantees.</p>
+    </section>
+  </div>
+);
