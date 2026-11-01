@@ -47,7 +47,7 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
         if (data.productId !== 'pod-operating-kit' || data.paid !== true) throw new Error('This receipt does not grant access to the operating kit.');
         return data as Receipt;
       })
-      .then((data) => { if (!cancelled) { setReceipt(data); if (data.paid) trackingService.trackConversion('purchase', { transaction_id: sessionId, item_id: 'pod-operating-kit', currency: 'USD', value: 79 }, sessionId); } })
+      .then((data) => { if (!cancelled) { setReceipt(data); if (data.paid) trackingService.trackConversion('purchase', { item_id: 'pod-operating-kit', currency: 'USD', value: 79 }, sessionId); } })
       .catch((err) => { if (!cancelled) setError(err?.message || 'Payment verification unavailable.'); })
       .finally(() => { if (!cancelled) setChecking(false); });
     return () => { cancelled = true; };
