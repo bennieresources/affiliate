@@ -95,7 +95,7 @@ class TrackingService {
   ): void {
     if (typeof window === 'undefined') return;
     const consent = localStorage.getItem('cookie-consent');
-    if (consent !== 'accepted') return;
+    if (consent !== 'accepted' || typeof window.gtag !== 'function') return;
     const permitted = Object.fromEntries(
       Object.entries(params).filter(([key, value]) =>
         /^[a-z][a-z0-9_]*$/i.test(key) &&
