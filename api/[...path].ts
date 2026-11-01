@@ -25,8 +25,8 @@ const forwardedApiPaths = new Set([
 function restoreForwardedRoute(req: any) {
   const path = req.query?.forward;
   if (typeof path !== 'string') return;
-  const normalized = path.replace(/^\\/?api\\//, '').replace(/^\\//, '');
-  if (!forwardedApiPaths.has(normalized) && !/^download\\/[a-z0-9-]{1,100}$/i.test(normalized)) {
+  const normalized = path.replace(/^\/?api\//, '').replace(/^\//, '');
+  if (!forwardedApiPaths.has(normalized) && !/^download\/[a-z0-9-]{1,100}$/i.test(normalized)) {
     throw new Error('Unsupported forwarded API route.');
   }
   const original = typeof req.url === 'string' ? req.url : '/api/route';
