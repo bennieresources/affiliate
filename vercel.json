@@ -41,6 +41,30 @@
     "api/traffic-autopilot/settings.ts": {
       "maxDuration": 120,
       "includeFiles": "{dist/**,server.ts,server/**,src/**}"
+    },
+    "api/revenue/[...path].ts": {
+      "maxDuration": 120,
+      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
+    },
+    "api/revenue/stripe-webhook.ts": {
+      "maxDuration": 120,
+      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
+    },
+    "api/download/[assetId].ts": {
+      "maxDuration": 120,
+      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
+    },
+    "api/public/[...path].ts": {
+      "maxDuration": 120,
+      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
+    },
+    "api/admin/[...path].ts": {
+      "maxDuration": 120,
+      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
+    },
+    "api/lead-delivery/[...path].ts": {
+      "maxDuration": 120,
+      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
     }
   },
   "rewrites": [
