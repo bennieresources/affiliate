@@ -249,7 +249,7 @@ export async function getAffiliateProgramRuntimeStatus(db: any): Promise<Affilia
       configSource,
       // Owner-attested approval is separate from the presence of a redirect URL.
       approvalStatus: ['approved', 'paused', 'rejected'].includes(String(override.approvalStatus)) &&
-        (override.approvalStatus !== 'approved' || String(override.verificationEvidence || '').trim())
+        (override.approvalStatus !== 'approved' || String(override.verificationEvidence || '').trim().length >= 8)
         ? override.approvalStatus : 'unverified',
       verificationEvidence: String(override.verificationEvidence || '').slice(0, 300),
       verifiedAt: String(override.verifiedAt || ''),
@@ -316,6 +316,20 @@ export async function resolveOutboundClick(
     console.warn(`[AffiliateEngine] Rejecting unknown program slug "${cleanSlug}". Redirecting to safe internal fallback /tools.`);
     return { clickId: '', redirectUrl: '/tools', isAffiliate: false, toolSlug: cleanSlug,
       toolName: cleanSlug, network: 'custom', trackingParam: 'subid' };
+  }
+
+  // A valid tracking URL is not evidence of network approval.
+  // Never redirect buyers to an unapproved affiliate URL, including from ENV.
+  const evidence = String(storedTool?.verificationEvidence || '').trim();
+  const networkApproved = storedTool?.approvalStatus === 'approved' && evidence.length >= 8;
+  if (!networkApproved) {
+    const official = prog?.standardUrl || '/tools';
+    return {
+      clickId: '', redirectUrl: official, isAffiliate: false,
+      toolSlug: cleanSlug, toolName: prog?.name || storedTool?.name || cleanSlug,
+      network: prog?.network || storedTool?.network || 'custom',
+      trackingParam: prog?.trackingParam || storedTool?.trackingParam || 'subid'
+    };
   }
 
   // Fallback to legacy environment variable if defined

@@ -12,5 +12,5 @@ function load():Promise<Record<string,Info>> {
 export function usePartnerAvailability(slug:string){
   const [current,setCurrent]=useState<Info|null>(cache?.[slug]??null);
   useEffect(()=>{let mounted=true;setCurrent(cache?.[slug]??null);load().then(info=>{if(mounted)setCurrent(info[slug]??{active:false,approvalVerified:false});});return()=>{mounted=false;};},[slug]);
-  return {active:current?.active===true,approvalVerified:current?.approvalVerified===true};
+  return {active:current?.active===true && current?.approvalVerified===true,approvalVerified:current?.approvalVerified===true};
 }

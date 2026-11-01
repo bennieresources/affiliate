@@ -228,7 +228,7 @@ async function runTestSuite() {
       public: {
         tools: {
           printify: {
-            affiliateUrl: 'https://printify.sjv.io/c/8888888/99999/0000' // Different valid affiliate URL
+            affiliateUrl: 'https://printify.sjv.io/c/8888888/99999/0000', approvalStatus: 'approved', verificationEvidence: 'merchant partner approval verified 2026-11-01', // Approved override
           }
         }
       }
@@ -254,7 +254,7 @@ async function runTestSuite() {
       public: {
         tools: {
           printify: {
-            affiliateUrl: 'https://printify.com' // Naked homepage (invalid)
+            affiliateUrl: 'https://printify.com', approvalStatus: 'approved', verificationEvidence: 'merchant partner approval verified 2026-11-01', // Invalid affiliate URL, approved fallback may use ENV
           }
         }
       }
@@ -280,7 +280,7 @@ async function runTestSuite() {
       public: {
         tools: {
           printify: {
-            affiliateUrl: 'https://printify.sjv.io/c/12345/YOUR_AFFILIATE_ID' // Placeholder (invalid)
+            affiliateUrl: 'https://printify.sjv.io/c/12345/YOUR_AFFILIATE_ID', approvalStatus: 'approved', verificationEvidence: 'merchant partner approval verified 2026-11-01', // Invalid affiliate URL, approved fallback may use ENV
           }
         }
       }
@@ -313,6 +313,14 @@ async function runTestSuite() {
   assert(resNeitherValid.redirectUrl === '/tools', 'Neither valid: redirects safely to /tools');
   assert(resNeitherValid.clickId === '', 'Neither valid: clickId is empty');
 
+  // Valid tracking URLs without documented merchant approval are NOT referral sales.
+  const unverified = new MockFirestore({admin_settings:{public:{tools:{printify:{
+    affiliateUrl: 'https://printify.sjv.io/c/8888888/99999/0000'
+  }}}}});
+  const notApproved = await resolveOutboundClick('printify', {}, {}, unverified, mockFieldValue);
+  assert(notApproved.isAffiliate === false, 'Unverified merchant is not tracked as affiliate');
+  assert(notApproved.redirectUrl === 'https://printify.com', 'Unverified merchant falls back to official link');
+
   // Restore env
   process.env = originalEnv;
 
@@ -330,7 +338,9 @@ async function runTestSuite() {
   // --- SECTION 5: End-to-End Tracking, Idempotent Conversions, and Reversals ---
   console.log('\n[SECTION 5: End-to-End Tracking, Idempotent Conversions, and Reversals]');
 
-  const e2eDb = new MockFirestore();
+  const e2eDb = new MockFirestore({admin_settings:{public:{tools:{printify:{
+    approvalStatus:'approved',verificationEvidence:'merchant approval verified for production ref test'
+  }}}}});
   process.env.AFFILIATE_PRINTIFY = 'https://printify.sjv.io/c/4928192/12345/6789';
 
   // 5a. Lead signup

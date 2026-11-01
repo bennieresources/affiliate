@@ -388,7 +388,7 @@ export async function startServer() {
       const partners = await getAffiliateProgramRuntimeStatus(db);
       return res.json({ programs: partners.map(p => ({
         slug: p.slug,
-        active: p.isConfigured && p.approvalStatus !== 'paused' && p.approvalStatus !== 'rejected',
+        active: p.isConfigured && p.approvalStatus === 'approved',
         approvalVerified: p.approvalStatus === 'approved'
       })) });
     } catch { return res.status(503).json({programs:[],error:'Partner status unavailable'}); }
