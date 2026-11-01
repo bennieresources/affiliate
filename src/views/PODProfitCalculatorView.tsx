@@ -2,6 +2,7 @@ import React,{useMemo,useState} from 'react';
 import{ArrowRight,Download,RotateCcw,Info,Calculator}from'lucide-react';
 import{SeoHead}from'../components/common/SeoHead';
 import{calculate,example,type PodInputs}from'../lib/podProfitMath';
+import{trackingService}from'../services/trackingService';
 const fields:{key:keyof PodInputs;label:string;hint:string}[]=[
 {key:'price',label:'Product selling price',hint:'Customer payment excluding shipping'},
 {key:'buyerShipping',label:'Shipping paid by customer',hint:'Counts as revenue, not as your cost'},
@@ -24,6 +25,7 @@ export const PODProfitCalculatorView:React.FC<{onNavigate:(path:string)=>void}>=
  const result=useMemo(()=>calculate(values),[values]);
  const update=(key:keyof PodInputs,v:string)=>setValues(s=>({...s,[key]:Math.max(0,Math.min(1e6,Number(v)||0))}));
  const download=()=>{
+   trackingService.trackConversion('calculator_completed',{calculator_id:'pod-profit',action:'csv_export',currency});
   const data=[['Input or result','Value','Unit'],['Currency',currency,''],...fields.map(f=>[f.label,String(values[f.key]),f.key.endsWith('Pct')||f.key==='offsitePct'?'%':currency]),
     ['Order revenue',String(result.revenue),currency],['Percentage fees',String(result.percentageFees),currency],['Total modeled costs',String(result.costs),currency],
     ['Estimated contribution',String(result.contribution),currency],['Contribution margin',String(result.margin),'%'],
