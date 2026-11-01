@@ -9,18 +9,27 @@ type Receipt = {paid:boolean; productId:string; sessionId:string; files:string[]
 const displayPrice = (cents:number) => '$' + (cents/100).toFixed(0);
 
 export const DigitalProductsView: React.FC<Navigation> = ({onNavigate}) => (
- <div className="bg-[#f7f4ed] min-h-screen pb-16">
+ <div className="commerce-refresh bg-[#f7f4ed] min-h-screen pb-16">
   <SeoHead title="POD Seller Workbooks — Compare $29–$79 Digital Products | Bennie Tay" description="Choose one editable print-on-demand workbook for pricing, Pinterest conversions, launch QA, or complete operations. One-time USD prices; secure delivery after verified payment." canonicalPath="/products"/>
-  <section className="bg-[#101d35] text-white px-5 py-14 sm:py-20"><div className="max-w-6xl mx-auto">
+  <section className="bg-[#101d35] text-white px-5 py-14 sm:py-20"><div className="max-w-6xl mx-auto commerce-hero-split">
+    <div>
    <p className="text-xs uppercase font-bold tracking-widest text-sky-300">Digital workbooks • One-time purchase • No subscription</p>
    <h1 className="text-4xl sm:text-6xl font-black mt-5 max-w-4xl leading-tight">Pick one workbook. <span className="text-sky-300">Finish one job.</span></h1>
    <p className="text-lg text-slate-300 max-w-2xl mt-5">Editable sheets with example data and working formulas. Choose the focused pack for the problem you have now—no need to buy the full suite.</p>
    <a href="#compare-workbooks" className="inline-flex mt-7 rounded-xl px-6 py-3 bg-sky-300 text-slate-950 font-bold items-center gap-2">Choose your workbook <ArrowRight size={17}/></a>
+    </div>
+    <figure className="commerce-hero-art">
+      <img src="/visuals/pod-operating-kit.svg" width="1120" height="800" fetchPriority="high"
+        alt="Preview illustration of the 24-tab POD operating workbook, with pricing, supplier and launch worksheets" />
+      <figcaption className="text-xs mt-3 text-slate-300">A look inside the complete editable workbook. Example values are illustrative.</figcaption>
+    </figure>
   </div></section>
   <section id="compare-workbooks" className="max-w-6xl mx-auto px-5 py-14 scroll-mt-24">
    <h2 className="text-3xl font-black text-slate-900">What are you trying to solve?</h2>
    <div className="grid md:grid-cols-2 gap-5 mt-7">
-   {DIGITAL_PRODUCTS.map(product=><article key={product.id} className="rounded-2xl bg-white border border-slate-200 p-7 flex flex-col hover:border-indigo-400 transition-colors">
+   {DIGITAL_PRODUCTS.map(product=><article key={product.id} className="commerce-card bg-white border border-slate-200 p-6 flex flex-col hover:border-indigo-400 transition-colors">
+     <img src={'/visuals/' + product.slug + '.svg'} loading="lazy" width="1120" height="800"
+       alt={'Illustrated preview of '+ product.name +' editable workbook structure'} className="commerce-visual commerce-visual--wide mb-5"/>
      <div className="flex flex-wrap gap-3 justify-between items-center"><span className="font-black text-3xl text-slate-900">{displayPrice(product.priceCents)} <span className="text-sm font-normal text-slate-500">USD once</span></span><span className="text-xs uppercase tracking-wide text-indigo-700 font-bold">{product.sheets} editable worksheets</span></div>
      <h3 className="text-2xl font-black text-slate-900 mt-5">{product.name}</h3>
      <p className="text-sm text-slate-600 mt-3">{product.tagline}</p>
@@ -28,7 +37,9 @@ export const DigitalProductsView: React.FC<Navigation> = ({onNavigate}) => (
      <ul className="mt-6 space-y-3 flex-1">{product.bullets.slice(0,3).map(item=><li key={item} className="flex items-start gap-2 text-sm text-slate-700"><CheckCircle2 size={17} className="text-emerald-700 shrink-0"/>{item}</li>)}</ul>
      <a href={'/products/'+product.slug} className="mt-7 bg-indigo-700 hover:bg-indigo-600 text-white rounded-xl px-5 py-3.5 font-bold inline-flex justify-center items-center gap-2">View this workbook & price <ArrowRight size={17}/></a>
    </article>)}
-   <article className="rounded-2xl bg-slate-900 text-white border border-slate-800 p-7 flex flex-col">
+   <article className="commerce-dark border border-slate-800 p-6 flex flex-col">
+     <img src="/visuals/pod-operating-kit.svg" loading="lazy" width="1120" height="800"
+       alt="Illustrated complete POD operating workbook with sample worksheets" className="commerce-visual commerce-visual--wide mb-5"/>
      <div className="flex justify-between items-center"><span className="font-black text-3xl">$79 <span className="text-sm font-normal text-slate-300">USD once</span></span><span className="text-xs uppercase text-sky-300 font-bold tracking-wide">Full operating system</span></div>
      <h3 className="text-2xl font-black mt-5">POD Launch & Profit Operating Kit</h3>
      <p className="text-sm text-slate-300 mt-3">A broader 24-sheet workbook, four guides, and coordinated pricing, supplier, creative and launch workflows.</p>
@@ -95,7 +106,7 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
  const zip=product.id+'.zip',workbook=product.id+'.xlsx';
  const href=(name:string)=>'/api/revenue/download?session_id='+encodeURIComponent(receipt?.sessionId||'')+'&file='+encodeURIComponent(name);
  return (
- <div className="bg-slate-50 min-h-screen pb-20">
+ <div className="commerce-refresh bg-slate-50 min-h-screen pb-20">
   <SeoHead title={product.name+' | Editable POD Seller Workbook | Bennie Tay'} description={product.description} canonicalPath={'/products/'+product.slug}/>
   <section className="bg-[#101d35] text-white px-5 py-16">
    <div className="max-w-6xl mx-auto">
@@ -105,9 +116,14 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
       <h1 className="text-4xl lg:text-5xl font-black mt-4 leading-tight">{product.name}</h1>
       <p className="text-sky-200 mt-5 text-xl font-semibold">{product.tagline}</p>
       <p className="text-slate-300 mt-5 leading-relaxed">{product.description}</p>
+      <figure className="mt-7 commerce-hero-art">
+        <img src={'/visuals/' + product.slug + '.svg'} width="1120" height="800" fetchPriority="high"
+          alt={'Illustrative preview of the '+product.sheets+'-sheet '+product.name+' workbook'} />
+        <figcaption className="text-slate-300 text-xs mt-3">Editable Excel workbook, individual CSV sheets and guide. Demo values are examples.</figcaption>
+      </figure>
       <ul className="grid sm:grid-cols-2 gap-4 mt-8">{product.bullets.map(item=><li key={item} className="flex gap-2 text-sm text-slate-200"><CheckCircle2 className="text-emerald-300 shrink-0" size={17}/>{item}</li>)}</ul>
      </div>
-     <div id="product-checkout" className="bg-white text-slate-900 rounded-3xl p-7 shadow-2xl scroll-mt-28">
+     <div id="product-checkout" className="commerce-card bg-white text-slate-900 rounded-3xl p-7 shadow-2xl scroll-mt-28 lg:sticky lg:top-24">
       <p className="text-xs uppercase tracking-widest font-bold text-slate-600">Complete editable ZIP + workbook</p>
       <p className="text-5xl font-black mt-3">{displayPrice(product.priceCents)} <span className="text-sm text-slate-500 font-normal">USD one-time</span></p>
       <p className="text-sm text-slate-600 mt-3">Includes {product.sheets} workbook sheets, individual CSVs and a detailed HTML operating manual. Illustrative numbers are clearly marked.</p>
@@ -134,6 +150,17 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
      </div>
     </div>
    </div>
+  </section>
+  <section className="max-w-6xl mx-auto px-5 pt-10">
+    <div className="grid md:grid-cols-3 gap-3">
+      {[
+        ['01', 'Inspect the contents', 'Review the previews and included sheets before paying.'],
+        ['02', 'Pay once with Stripe', 'Secure checkout is only offered when the payment backend reports ready.'],
+        ['03', 'Download verified files', 'A completed paid session unlocks the ZIP and Excel workbook.'],
+      ].map(step=><div key={step[0]} className="commerce-stage">
+        <span className="commerce-stage-number">{step[0]}</span><div><strong>{step[1]}</strong><p>{step[2]}</p></div>
+      </div>)}
+    </div>
   </section>
   <section className="max-w-6xl mx-auto px-5 py-14">
    <div className="grid lg:grid-cols-[1.3fr_.7fr] gap-8">

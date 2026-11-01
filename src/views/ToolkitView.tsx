@@ -79,7 +79,7 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
   };
 
   return (
-    <div className="bg-slate-50 min-h-[70vh] pb-20">
+    <div className="commerce-refresh bg-slate-50 min-h-[70vh] pb-20">
       <SeoHead title="POD Launch & Profit Operating Kit — 24-Tab Excel Workbook & 4 Playbooks | Bennie Tay Resources"
         description="Get a 24-tab Excel workbook, 24 editable POD templates and 4 actionable playbooks for pricing, supplier research, listing SEO, Pinterest and launch operations. $79 USD one-time."
         canonicalPath="/toolkit" />
@@ -89,6 +89,11 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
             <p className="text-amber-300 uppercase tracking-[.22em] text-xs font-bold">THE PRACTICAL SELLER WORKSPACE</p>
             <h1 className="text-4xl md:text-6xl font-black tracking-tight leading-tight">Stop guessing your POD margins.<br/><span className="text-sky-300">Get a launch system you can use today.</span></h1>
             <p className="text-slate-300 text-lg max-w-xl">Instead of starting with a blank spreadsheet, get an organised 24-tab business workbook, worked examples and four practical guides plus 50 ready-to-customize Pinterest and AI workflow assets—covering research, pricing, listings, traffic and customer support.</p>
+            <figure className="commerce-hero-art">
+              <img src="/visuals/pod-operating-kit.svg" width="1120" height="800" fetchPriority="high"
+                alt="Illustrated preview of the 24-tab POD Launch & Profit operating workbook" />
+              <figcaption className="text-slate-300 text-xs mt-3">Illustrative view of the included editable Excel workbook and worksheet tabs.</figcaption>
+            </figure>
             <div className="flex flex-wrap gap-4 text-sm">
               <span className="inline-flex gap-2 items-center"><CheckCircle2 size={17} className="text-emerald-300"/> 24 editable sheets + 1 Excel workbook</span>
               <span className="inline-flex gap-2 items-center"><CheckCircle2 size={17} className="text-emerald-300"/> 4 practical guides + 30 Pin drafts</span>
@@ -96,7 +101,7 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
               <span className="inline-flex gap-2 items-center"><CheckCircle2 size={17} className="text-emerald-300"/> One-time purchase</span>
             </div>
           </div>
-          <div id="kit-checkout" className="rounded-3xl border border-slate-600 bg-white/10 p-7 shadow-2xl scroll-mt-28">
+          <div id="kit-checkout" className="commerce-checkout rounded-3xl border border-slate-600 bg-white/10 p-7 shadow-2xl scroll-mt-28 lg:sticky lg:top-24">
             <p className="text-xs tracking-widest text-slate-300 font-bold">COMPLETE SELF-SERVICE BUSINESS KIT</p>
             <div className="flex items-baseline gap-2 mt-3"><span className="text-6xl font-black">$79</span><span className="text-slate-300">USD / once</span></div>
             <p className="text-slate-200 mt-3 text-sm">All 24 worksheets, the multi-tab Excel file, four guides, and a single ZIP download. One purchase, no recurring fee. No earnings guarantee.</p>
@@ -138,6 +143,13 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
               </div>
             )}
           </div>
+        </div>
+      </section>
+      <section className="max-w-6xl mx-auto px-5 pt-12">
+        <div className="commerce-gallery">
+          <div className="commerce-gallery-tile"><FileSpreadsheet size={24} className="text-indigo-700"/><strong>24 Excel worksheets</strong><span>Pricing, suppliers, listings, marketing and operations in one editable file.</span></div>
+          <div className="commerce-gallery-tile"><Download size={24} className="text-indigo-700"/><strong>Individual CSVs and ZIP</strong><span>Use the complete archive or import the sheets you need.</span></div>
+          <div className="commerce-gallery-tile"><ShieldCheck size={24} className="text-indigo-700"/><strong>Four practical playbooks</strong><span>Real checklists and workflows. No promised income outcomes.</span></div>
         </div>
       </section>
       <section className="max-w-6xl mx-auto px-5 py-16">
