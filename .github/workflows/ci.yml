@@ -36,3 +36,4 @@ jobs:
       - run: node scripts/test-growth-release.js
       - run: node scripts/test-digital-products-pages.js
       - run: node scripts/test-pod-calculator-pages.js
+      - run: node scripts/test-funnel-static.js

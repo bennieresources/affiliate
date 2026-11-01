@@ -107,7 +107,7 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
       <p className="text-slate-300 mt-5 leading-relaxed">{product.description}</p>
       <ul className="grid sm:grid-cols-2 gap-4 mt-8">{product.bullets.map(item=><li key={item} className="flex gap-2 text-sm text-slate-200"><CheckCircle2 className="text-emerald-300 shrink-0" size={17}/>{item}</li>)}</ul>
      </div>
-     <div className="bg-white text-slate-900 rounded-3xl p-7 shadow-2xl">
+     <div id="product-checkout" className="bg-white text-slate-900 rounded-3xl p-7 shadow-2xl scroll-mt-28">
       <p className="text-xs uppercase tracking-widest font-bold text-slate-600">Complete editable ZIP + workbook</p>
       <p className="text-5xl font-black mt-3">{displayPrice(product.priceCents)} <span className="text-sm text-slate-500 font-normal">USD one-time</span></p>
       <p className="text-sm text-slate-600 mt-3">Includes {product.sheets} workbook sheets, individual CSVs and a detailed HTML operating manual. Illustrative numbers are clearly marked.</p>
