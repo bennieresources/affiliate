@@ -41,33 +41,57 @@
     "api/traffic-autopilot/settings.ts": {
       "maxDuration": 120,
       "includeFiles": "{dist/**,server.ts,server/**,src/**}"
-    },
-    "api/revenue/[...path].ts": {
-      "maxDuration": 120,
-      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
-    },
-    "api/revenue/stripe-webhook.ts": {
-      "maxDuration": 120,
-      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
-    },
-    "api/download/[assetId].ts": {
-      "maxDuration": 120,
-      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
-    },
-    "api/public/[...path].ts": {
-      "maxDuration": 120,
-      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
-    },
-    "api/admin/[...path].ts": {
-      "maxDuration": 120,
-      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
-    },
-    "api/lead-delivery/[...path].ts": {
-      "maxDuration": 120,
-      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
     }
   },
   "rewrites": [
+    {
+      "source": "/api/revenue/status",
+      "destination": "/api/route?forward=revenue/status"
+    },
+    {
+      "source": "/api/revenue/sample",
+      "destination": "/api/route?forward=revenue/sample"
+    },
+    {
+      "source": "/api/revenue/checkout",
+      "destination": "/api/route?forward=revenue/checkout"
+    },
+    {
+      "source": "/api/revenue/stripe-webhook",
+      "destination": "/api/route?forward=revenue/stripe-webhook"
+    },
+    {
+      "source": "/api/revenue/receipt",
+      "destination": "/api/route?forward=revenue/receipt"
+    },
+    {
+      "source": "/api/revenue/download",
+      "destination": "/api/route?forward=revenue/download"
+    },
+    {
+      "source": "/api/revenue/weekly",
+      "destination": "/api/route?forward=revenue/weekly"
+    },
+    {
+      "source": "/api/public/partner-status",
+      "destination": "/api/route?forward=public/partner-status"
+    },
+    {
+      "source": "/api/admin/verify",
+      "destination": "/api/route?forward=admin/verify"
+    },
+    {
+      "source": "/api/lead-delivery/status",
+      "destination": "/api/route?forward=lead-delivery/status"
+    },
+    {
+      "source": "/api/lead-delivery/retry",
+      "destination": "/api/route?forward=lead-delivery/retry"
+    },
+    {
+      "source": "/api/download/:assetId",
+      "destination": "/api/route?forward=download/:assetId"
+    },
     {
       "source": "/indexnow-key.txt",
       "destination": "/api/indexnow-key"
@@ -102,7 +126,7 @@
     },
     {
       "source": "/download/:assetId",
-      "destination": "/api/download/:assetId"
+      "destination": "/api/route?forward=download/:assetId"
     },
     {
       "source": "/unsubscribe",
