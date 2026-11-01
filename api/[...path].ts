@@ -20,6 +20,9 @@ const forwardedApiPaths = new Set([
   'admin/verify',
   'lead-delivery/status',
   'lead-delivery/retry',
+  'leads',
+  'service-applications',
+  'contact',
 ]);
 
 function restoreForwardedRoute(req: any) {

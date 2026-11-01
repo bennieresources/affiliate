@@ -45,6 +45,18 @@
   },
   "rewrites": [
     {
+      "source": "/api/contact",
+      "destination": "/api/route?forward=contact"
+    },
+    {
+      "source": "/api/service-applications",
+      "destination": "/api/route?forward=service-applications"
+    },
+    {
+      "source": "/api/leads",
+      "destination": "/api/route?forward=leads"
+    },
+    {
       "source": "/api/revenue/status",
       "destination": "/api/route?forward=revenue/status"
     },

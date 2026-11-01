@@ -7,7 +7,7 @@ const backend = fs.readFileSync('server.ts','utf8');
 const routes = [
   'revenue/status','revenue/sample','revenue/checkout','revenue/stripe-webhook',
   'revenue/receipt','revenue/download','revenue/weekly','public/partner-status',
-  'admin/verify','lead-delivery/status','lead-delivery/retry'
+  'admin/verify','lead-delivery/status','lead-delivery/retry','leads','service-applications','contact'
 ];
 for (const path of routes) {
   assert.ok(vercel.rewrites.some((rule: any) =>
