@@ -104,7 +104,8 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-4 top-3.5" />
               <input
-                type="text"
+                type="search"
+                aria-label="Search recommended tools"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search tools by name, category, or workflow..."
@@ -116,6 +117,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
               {categories.map((cat) => (
                 <button
                   key={cat.id}
+                  aria-pressed={selectedCategory === cat.id}
                   onClick={() => setSelectedCategory(cat.id)}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                     selectedCategory === cat.id
@@ -155,6 +157,14 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
 
       {/* Directory Grid */}
       <section className="tools-directory-listing py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        <p role="status" aria-live="polite" className="text-xs text-slate-600">{filteredPrograms.length} tool{filteredPrograms.length === 1 ? '' : 's'} match your filters.</p>
+        {filteredPrograms.length === 0 && (
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 text-center space-y-3">
+            <h3 className="font-bold text-lg text-slate-900">No matching tools yet</h3>
+            <p className="text-sm text-slate-600">Try a different keyword or view all tool categories.</p>
+            <button type="button" className="text-indigo-700 underline font-semibold" onClick={() => {setSearchQuery('');setSelectedCategory('all');}}>Clear search and filters</button>
+          </div>
+        )}
         <div className="tools-program-list">
           {filteredPrograms.map((prog, index) => {
 
