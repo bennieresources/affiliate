@@ -11,13 +11,8 @@ import { ProgramFeatures } from '../components/program/ProgramFeatures';
 import { ProgramUseCases } from '../components/program/ProgramUseCases';
 import { ProgramRecommendation } from '../components/program/ProgramRecommendation';
 import { ProgramComparison } from '../components/program/ProgramComparison';
-import { RelatedPrograms } from '../components/program/RelatedPrograms';
-import { RelatedArticles } from '../components/program/RelatedArticles';
 import { ProgramFAQ } from '../components/program/ProgramFAQ';
 import { StickyProgramCTA } from '../components/program/StickyProgramCTA';
-import { LeadMagnetCTA } from '../components/common/LeadMagnetCTA';
-import { ServiceCTA } from '../components/common/ServiceCTA';
-import { adminDataService } from '../services/adminDataService';
 import { getEffectiveToolUrl } from '../config/affiliateConfig';
 import { usePartnerAvailability } from '../hooks/usePartnerAvailability';
 import { ArrowRight, Sparkles } from 'lucide-react';
@@ -32,8 +27,7 @@ export const ProgramLandingPageView: React.FC<ProgramLandingPageViewProps> = ({
   onNavigate,
 }) => {
   useEffect(() => {
-    // Record page view for internal analytics
-    adminDataService.recordPageView(`/${program.slug}`);
+    // The app-level pageview tracker records each route once.
     window.scrollTo(0, 0);
   }, [program.slug]);
 
