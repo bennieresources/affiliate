@@ -16,7 +16,7 @@ import { generateDecisionReport } from './server/decisionEngine.ts';
 import { FREE_POD_KITS, FREE_POD_NURTURE_SEQUENCES, getFreePodKitArchive, isFreePodKit } from './server/freePodKits.ts';
 import { enqueueLeadKitDelivery, processLeadKitDelivery, processLeadKitQueue, getLeadDeliveryHealth, nextLeadStepInterval } from './server/leadDeliveryQueue.ts';
 import {
-  checkoutReady, createToolkitCheckout, retrieveToolkitPayment, recordToolkitOrder,
+  checkoutReady, checkoutOperational, createToolkitCheckout, retrieveToolkitPayment, recordToolkitOrder,
   verifyStripeSignature, processStripeRevenueEvent, TOOLKIT_COMPLETE_FILES,
   TOOLKIT_ARCHIVE_NAME, TOOLKIT_WORKBOOK_NAME, TOOLKIT_DOWNLOAD_FILE_NAMES,
   createToolkitWorkbook, createCompleteToolkitArchive, TOOLKIT_PUBLIC_PREVIEW_CSV,
@@ -395,13 +395,13 @@ export async function startServer() {
   });
 
   // The digital product is never downloadable from a public static directory.
-  app.get('/api/revenue/status', (req, res) => {
+  app.get('/api/revenue/status', async (req, res) => {
     res.set('Cache-Control', 'no-store');
     const id = req.query.productId === undefined ? REVENUE_PRODUCT.id : String(req.query.productId || '');
     const product = id === REVENUE_PRODUCT.id ? REVENUE_PRODUCT : getDigitalProduct(id);
     if (!product) return res.status(400).json({ error: 'Unsupported product.' });
     return res.json({
-      checkoutReady: checkoutReady(db), productId: product.id,
+      checkoutReady: await checkoutOperational(db), productId: product.id,
       productName: product.name, priceUsd: product.priceCents / 100,
     });
   });
@@ -415,7 +415,7 @@ export async function startServer() {
     return res.type('text/csv').send(TOOLKIT_PUBLIC_PREVIEW_CSV);
   });
   app.post('/api/revenue/checkout', requireDb, async (req, res) => {
-    if (!checkoutReady(db)) return res.status(503).json({ error: 'Secure checkout is not configured yet.' });
+    if (!(await checkoutOperational(db))) return res.status(503).json({ error: 'Secure checkout is not yet ready. Payment webhooks must be verified before purchases are accepted.' });
     if (req.body?.productId !== REVENUE_PRODUCT.id && !getDigitalProduct(String(req.body?.productId || ''))) return res.status(400).json({ error: 'Unsupported product.' });
     try {
       const outcome = await createToolkitCheckout(req.body || {});
