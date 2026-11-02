@@ -63,11 +63,11 @@ import { getAllPrograms } from '../services/programService';
 import { Mail, Users, Compass } from 'lucide-react';
 
 const ProgramReferralStatus: React.FC<{slug:string}> = ({slug}) => {
-  const {active,approvalVerified} = usePartnerAvailability(slug);
+  const {active,configured,paused,loading} = usePartnerAvailability(slug);
   return <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${active
     ? 'bg-emerald-950 text-emerald-300 border-emerald-800'
     : 'bg-amber-950 text-amber-300 border-amber-800'}`}>
-    {active ? 'Approved referral active' : approvalVerified ? 'Approval recorded; check tracking URL' : 'Unverified — official destination only'}
+    {loading ? 'Checking link…' : active ? 'Tracking link configured' : paused ? 'Partner link paused' : configured ? 'Configured (inactive)' : 'Add partner URL'}
   </span>;
 };
 
@@ -725,11 +725,6 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
   // TOOL ACTIONS
   // -------------------------------------------------------------
   const handleSaveTool = async (tool: ToolConfig) => {
-    if (tool.approvalStatus === 'approved' &&
-      (!tool.affiliateUrl?.trim() || (tool.verificationEvidence || '').trim().length < 8)) {
-      showToast('Approved referrals require an actual tracking URL and merchant approval reference.', 'error');
-      return;
-    }
     const updated: ToolConfig = {
       ...tool,
       verificationEvidence: (tool.verificationEvidence || '').trim().slice(0, 300),
@@ -740,7 +735,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
       setTools(adminDataService.getTools());
       setIsToolModalOpen(false);
       setEditingTool(null);
-      showToast(`Saved "${tool.name}". Approval remains subject to merchant/network verification.`);
+      showToast(`Saved "${tool.name}". Your configured referral URL works without approval review.`);
     } catch {
       showToast('Unable to save affiliate status; check permissions and retry.', 'error');
     }
@@ -758,7 +753,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
     const updated = { ...tool, isAffiliate: !tool.isAffiliate };
     adminDataService.updateTool(updated);
     setTools(adminDataService.getTools());
-    showToast(`Updated "${tool.name}" link mode; tracked referrals require merchant approval.`);
+    showToast(`Updated "${tool.name}" link mode. Configured URLs route through first-party tracking.`);
   };
 
   const handleImportAffiliates = async () => {
@@ -1961,7 +1956,6 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
               <div className="grid grid-cols-1 gap-4">
                 {filteredToolsList.map((tool) => {
                   const effectiveUrl = `https://resources.bennietay.com/go/${tool.slug}?pos=admin_shared`;
-                  const referralApproved = tool.isAffiliate && tool.approvalStatus === 'approved' && Boolean(tool.affiliateUrl) && (tool.verificationEvidence || '').trim().length >= 8;
                   const utmFullUrl = `${effectiveUrl}&utm_source=${encodeURIComponent(utmSource)}&utm_medium=${encodeURIComponent(utmMedium)}&utm_campaign=${encodeURIComponent(utmCampaign)}`;
                   const clicksCount = analyticsSummary.clicksByTool[tool.name] || 0;
 
@@ -1982,11 +1976,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                               {tool.badge}
                             </span>
                           )}
-                          <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${referralApproved
-                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                            : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'}`}>
-                            {referralApproved ? 'Approval recorded' : 'Unverified referral'}
-                          </span>
+                          <ProgramReferralStatus slug={tool.slug}/>
                           <span className="text-[10px] font-mono font-bold text-slate-400 px-2 py-0.5 rounded bg-slate-950 border border-slate-800">
                             {clicksCount} Clicks
                           </span>
@@ -1998,7 +1988,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
 
                         <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400 font-mono">
                           <span className="truncate max-w-xs text-slate-300">
-                            URL: {effectiveUrl} (approval checked by server)
+                            URL: {effectiveUrl} (uses configured HTTPS partner destination)
                           </span>
                         </div>
                       </div>
@@ -3774,25 +3764,19 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                 />
               </div>
 
-              <div className="sm:col-span-2 space-y-3 rounded-xl border border-amber-900 bg-amber-950/20 p-4">
-                <p className="text-xs font-bold text-amber-200">Merchant approval — needed before earning tracked commissions</p>
-                <label className="text-xs text-slate-300 font-semibold block">Approval status
-                  <select value={editingTool.approvalStatus || 'unverified'}
-                    onChange={e => setEditingTool({...editingTool,approvalStatus:e.target.value as ToolConfig['approvalStatus']})}
+              <div className="sm:col-span-2 space-y-3 rounded-xl border border-emerald-900 bg-emerald-950/20 p-4">
+                <p className="text-xs font-bold text-emerald-200">Partner link controls</p>
+                <label className="text-xs text-slate-300 font-semibold block">Link state
+                  <select value={editingTool.approvalStatus === 'paused' ? 'paused' : 'enabled'}
+                    onChange={e => setEditingTool({...editingTool,approvalStatus:
+                      e.target.value === 'paused' ? 'paused' : 'unverified'})}
                     className="block mt-2 w-full p-3 rounded-xl bg-slate-950 border border-slate-700 text-white">
-                    <option value="unverified">Unverified — direct merchant destination</option>
-                    <option value="approved">Approved by merchant/network</option>
-                    <option value="paused">Paused</option>
-                    <option value="rejected">Rejected</option>
+                    <option value="enabled">Enabled — use configured affiliate URL</option>
+                    <option value="paused">Paused — disable partner redirect</option>
                   </select>
                 </label>
-                <label className="text-xs text-slate-300 font-semibold block">Written approval reference
-                  <textarea value={editingTool.verificationEvidence || ''} rows={2} maxLength={300}
-                    onChange={e => setEditingTool({...editingTool,verificationEvidence:e.target.value})}
-                    placeholder="Approval email date, partner ID or agreement reference"
-                    className="block mt-2 w-full p-3 rounded-xl bg-slate-950 border border-slate-700 text-white"/>
-                </label>
-                <p className="text-xs text-slate-400">Only attest real merchant approval. A URL alone does not prove commission eligibility. Unverified programs send buyers to the official provider without tracking.</p>
+                <p className="text-xs text-slate-300">Approvals are handled outside this website. Save the actual HTTPS affiliate URL above and the system routes to it without checking any approval certificate or reference.</p>
+                <p className="text-xs text-slate-400">Clicks are tracked. Only the merchant can confirm eligible sales and commissions.</p>
               </div>
 
               <div className="sm:col-span-2">
