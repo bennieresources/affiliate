@@ -337,6 +337,17 @@ async function runTestSuite() {
   assert(trackedLink.searchParams.get('subId1') === directTracked.clickId, 'Sub ID inserted before fragment with no duplication');
   assert(trackedLink.hash === '#benefits', 'Configured merchant fragment stays intact');
 
+  const withSubId = new MockFirestore({admin_settings:{public:{tools:{printify:{
+    affiliateUrl:'https://printify.sjv.io/c/778899/88?subId1=owner_campaign&ref=partner',
+    approvalStatus:'unverified'
+  }}}}});
+  const originalSubId = await resolveOutboundClick('printify',{}, {},withSubId,mockFieldValue);
+  const originalLink = new URL(originalSubId.redirectUrl);
+  assert(originalLink.searchParams.get('subId1') === 'owner_campaign',
+    'Existing affiliate tracking sub ID is preserved instead of overwritten');
+  assert(originalLink.searchParams.get('ref') === 'partner',
+    'Owner referral parameters are preserved');
+  
   const pausedDb = new MockFirestore({admin_settings:{public:{tools:{printify:{
     affiliateUrl:'https://printify.sjv.io/c/778899/88',approvalStatus:'paused'
   }}}}});

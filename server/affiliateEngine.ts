@@ -337,7 +337,11 @@ export async function resolveOutboundClick(
   // fragment (manual string concatenation can append sub IDs after #).
   const finalDestination = new URL(destinationUrl);
   if (/^[a-z][a-z0-9_]{0,48}$/i.test(trackingParam)) {
-    finalDestination.searchParams.set(trackingParam, clickId);
+    // Respect owner-provided tracking identifiers. Replacing an existing
+    // network sub-ID could invalidate campaign attribution.
+    if (!finalDestination.searchParams.has(trackingParam)) {
+      finalDestination.searchParams.set(trackingParam, clickId);
+    }
   } else {
     trackingParam = '';
   }
