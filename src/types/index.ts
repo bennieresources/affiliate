@@ -129,6 +129,8 @@ export interface ToolConfig {
   bestFor: string;
   standardUrl: string;
   affiliateUrl?: string;
+  /** Manual pause is independent of any external network approval. */
+  paused?: boolean;
   approvalStatus?: 'unverified' | 'approved' | 'paused' | 'rejected';
   verificationEvidence?: string;
   verifiedAt?: string;
