@@ -13,6 +13,7 @@ interface StickyProgramCTAProps {
 
 export const StickyProgramCTA: React.FC<StickyProgramCTAProps> = ({ program }) => {
   const experiment = useAffiliateExperiment('sticky-bottom-bar');
+  const { active: hasAffiliate } = usePartnerAvailability(program.slug);
   const [isVisible, setIsVisible] = useState(false);
   const [isDismissed, setIsDismissed] = useState(false);
   const [isLeadFormVisible, setIsLeadFormVisible] = useState(false);
@@ -42,8 +43,8 @@ export const StickyProgramCTA: React.FC<StickyProgramCTAProps> = ({ program }) =
 
   if (isDismissed) return null;
 
-  const { active: hasAffiliate } = usePartnerAvailability(program.slug);
-  const outboundUrl = hasAffiliate ? getEffectiveToolUrl(program.slug, { placement: 'sticky-bottom-bar' }) : program.standardUrl;
+
+  const outboundUrl = getEffectiveToolUrl(program.slug, { placement: 'sticky-bottom-bar' });
 
   const handleCtaClick = () => {
     experiment.trackCtaClick();
@@ -75,7 +76,7 @@ export const StickyProgramCTA: React.FC<StickyProgramCTAProps> = ({ program }) =
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="font-bold text-sm text-white truncate">{program.name}</span>
-                  <span className="text-[10px] text-slate-400 bg-slate-800 px-1.5 py-0.5 rounded font-mono shrink-0">Free Tier</span>
+                  <span className="text-[10px] text-slate-400 bg-slate-800 px-1.5 py-0.5 rounded font-mono shrink-0">Merchant review</span>
                 </div>
                 <p className="text-[11px] text-slate-300 truncate max-w-[200px] sm:max-w-xs">
                   {program.tagline}
@@ -87,11 +88,11 @@ export const StickyProgramCTA: React.FC<StickyProgramCTAProps> = ({ program }) =
               <a
                 href={outboundUrl}
                 target="_blank"
-                rel={hasAffiliate ? "sponsored nofollow noopener noreferrer" : "noopener noreferrer"}
+                rel="sponsored nofollow noopener noreferrer"
                 onClick={handleCtaClick}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-slate-900 bg-white hover:bg-slate-100 transition-colors shadow-sm cursor-pointer whitespace-nowrap"
               >
-                <span>{hasAffiliate ? (experiment.content.buttonText || 'Get Started') : 'Official website'}</span>
+                <span>{hasAffiliate ? (experiment.content.buttonText || 'Get Started') : 'Visit website'}</span>
                 {hasAffiliate ? <ArrowRight className="w-3.5 h-3.5" /> : <ExternalLink className="w-3.5 h-3.5" />}
               </a>
 

@@ -12,6 +12,16 @@ declare global {
 
 class TrackingService {
   private linkAttributionInitialized = false;
+  /**
+   * Stripe return URLs contain a session_id that grants access to downloads.
+   * No third-party tracking scripts may load on those sensitive URLs.
+   */
+  private isPrivateDeliveryPage(): boolean {
+    if (typeof window === 'undefined') return false;
+    const query = new URLSearchParams(window.location.search);
+    return query.has('session_id') || query.has('grant');
+  }
+
 
   private initAffiliateLinkAttribution(): void {
     if (this.linkAttributionInitialized || typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -46,6 +56,7 @@ class TrackingService {
   public initAnalytics(): void {
     if (typeof window === 'undefined') return;
     this.initAffiliateLinkAttribution();
+    if (this.isPrivateDeliveryPage()) return;
     const consent = localStorage.getItem('cookie-consent');
     if (consent !== 'accepted') return; // Do not load if not accepted
 
@@ -84,10 +95,50 @@ class TrackingService {
   }
 
   /**
+   * Consent-aware conversion events. Do not include names, email addresses,
+   * download tokens or other personal data in analytics payloads.
+   * Checkout starts are not sales. Purchases fire only after a verified receipt.
+   */
+  public trackConversion(
+    eventName: 'lead_submitted' | 'free_resource_download' | 'begin_checkout' | 'purchase' | 'service_enquiry_submitted' | 'calculator_completed',
+    params: Record<string, string | number | boolean> = {},
+    dedupeKey?: string
+  ): void {
+    if (typeof window === 'undefined') return;
+    const consent = localStorage.getItem('cookie-consent');
+    if (consent !== 'accepted' || typeof window.gtag !== 'function') return;
+    if (this.isPrivateDeliveryPage()) return;
+    const permitted = Object.fromEntries(
+      Object.entries(params).filter(([key, value]) =>
+        /^[a-z][a-z0-9_]*$/i.test(key) &&
+        !/(email|name|address|phone|token|secret|session_id|transaction_id)/i.test(key) &&
+        ['string', 'number', 'boolean'].includes(typeof value)
+      )
+    );
+    if (dedupeKey) {
+      try {
+        // Do not persist a Stripe session ID verbatim in browser storage.
+        let fingerprint = 2166136261;
+        for (const char of dedupeKey) fingerprint = Math.imul(fingerprint ^ char.charCodeAt(0), 16777619);
+        const key = 'bt_converted_' + eventName + '_' + (fingerprint >>> 0).toString(36);
+        if (sessionStorage.getItem(key)) return;
+        this.sendToGA4(eventName, permitted);
+        sessionStorage.setItem(key, '1');
+        return;
+      } catch {
+        // Storage may be unavailable; do not block tracking.
+      }
+    }
+    this.sendToGA4(eventName, permitted);
+  }
+
+
+  /**
    * Track Page Views
    */
   public trackPageView(pagePath: string): void {
     try {
+      if (this.isPrivateDeliveryPage()) return;
       if (!pagePath || pagePath.toLowerCase().startsWith('/admin')) return;
       const consent = typeof window !== 'undefined' ? localStorage.getItem('cookie-consent') : null;
       if (typeof window !== 'undefined' && typeof window.gtag === 'function' && consent === 'accepted') {

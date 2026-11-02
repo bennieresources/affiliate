@@ -25,7 +25,7 @@ interface ProgramHeroProps {
 export const ProgramHero: React.FC<ProgramHeroProps> = ({ program, onNavigate }) => {
   const experiment = useAffiliateExperiment('program-hero-primary-cta');
   const { active: hasAffiliate } = usePartnerAvailability(program.slug);
-  const outboundUrl = hasAffiliate ? getEffectiveToolUrl(program.slug, { placement: 'program-hero-primary-cta' }) : program.standardUrl;
+  const outboundUrl = getEffectiveToolUrl(program.slug, { placement: 'program-hero-primary-cta' });
 
   const handleAffiliateClick = () => {
     experiment.trackCtaClick();
@@ -38,14 +38,6 @@ export const ProgramHero: React.FC<ProgramHeroProps> = ({ program, onNavigate })
     });
   };
 
-  const handleSecondaryClick = () => {
-    trackingService.trackProgramToArticle({
-      articleSlug: program.secondaryCtaPath.replace(/^\//, ''),
-      programSlug: program.slug,
-      ctaPosition: 'program-hero-secondary-cta',
-    });
-    onNavigate(program.secondaryCtaPath);
-  };
 
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-white via-slate-50/50 to-white border-b border-slate-200/80 pt-8 pb-12 sm:pt-12 sm:pb-16">
@@ -57,7 +49,7 @@ export const ProgramHero: React.FC<ProgramHeroProps> = ({ program, onNavigate })
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           
           {/* Left Column: Headline, Description & CTAs */}
-          <div className="lg:col-span-7 space-y-6">
+          <div className="lg:col-span-6 space-y-6">
             
             {/* Badges & Breadcrumb Pill */}
             <div className="flex flex-wrap items-center gap-2.5">
@@ -104,29 +96,17 @@ export const ProgramHero: React.FC<ProgramHeroProps> = ({ program, onNavigate })
                 id={`program-hero-cta-${program.slug}`}
                 href={outboundUrl}
                 target="_blank"
-                rel={hasAffiliate ? "sponsored nofollow noopener noreferrer" : "noopener noreferrer"}
+                rel="sponsored nofollow noopener noreferrer"
                 onClick={handleAffiliateClick}
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 className="inline-flex items-center justify-center gap-2.5 px-6 sm:px-7 py-3.5 rounded-2xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 active:bg-slate-950 transition-all shadow-md hover:shadow-indigo-500/10 cursor-pointer group"
               >
-                <span>{hasAffiliate ? (experiment.content.buttonText || program.primaryCtaText) : 'Visit official website directly'}</span>
+                <span>{hasAffiliate ? (experiment.content.buttonText || program.primaryCtaText) : `Visit ${program.name} official site`}</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
               </motion.a>
 
-              {program.secondaryCtaText && program.secondaryCtaPath && (
-                <motion.button
-                  id={`program-hero-secondary-${program.slug}`}
-                  onClick={handleSecondaryClick}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className="inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3.5 rounded-2xl text-sm font-bold text-indigo-900 bg-indigo-50 hover:bg-indigo-100/80 active:bg-indigo-200 transition-all border border-indigo-100 cursor-pointer"
-                >
-                  <BookOpen className="w-4 h-4 text-indigo-600" />
-                  <span>{program.secondaryCtaText}</span>
-                </motion.button>
-              )}
-            </div>
+           </div>
 
             {/* Pricing & Free Tier Indicator */}
             <div className="flex items-center gap-2 text-xs text-slate-500 pt-1">
@@ -136,70 +116,33 @@ export const ProgramHero: React.FC<ProgramHeroProps> = ({ program, onNavigate })
 
           </div>
 
-          {/* Right Column: Visual Product Card / Live Preview Mockup */}
-          <div className="lg:col-span-5">
-            <motion.div 
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.1 }}
-              className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xl relative overflow-hidden"
-            >
-              <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white font-black text-lg flex items-center justify-center shadow-sm">
-                    {program.name.charAt(0)}
-                  </div>
+          {/* One visual decision framework and the same single provider action. */}
+          <div className="lg:col-span-6">
+            <figure className="commerce-card bg-white p-4 sm:p-5">
+              <img src={'/visuals/provider-' + program.slug + '.svg'}
+                alt={program.name + ' workflow: key decisions to review before visiting the official provider'}
+                width="840" height="520" fetchPriority="high"
+                className="commerce-visual commerce-visual--wide"/>
+              <figcaption className="commerce-illustration-caption mt-3">
+                Illustrative decision framework, not a screenshot or independent performance test.
+              </figcaption>
+              <div className="border-t border-slate-200 pt-5 mt-4">
+                <div className="flex items-start gap-3">
+                  <div className="rounded-xl bg-indigo-50 p-3 shrink-0"><ShieldCheck size={22} className="text-indigo-700"/></div>
                   <div>
-                    <h3 className="font-extrabold text-slate-900 text-base">{program.name}</h3>
-                    <span className="text-xs text-slate-500 font-medium">{program.category}</span>
+                    <p className="text-xs uppercase tracking-wider font-bold text-indigo-800">Who it may suit</p>
+                    <p className="text-sm text-slate-700 leading-relaxed mt-1">{program.bestFor}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-1 text-amber-500">
-                  <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
-                  <span className="text-xs font-bold text-slate-700">Recommended</span>
-                </div>
-              </div>
-
-              {/* Tagline & Best For */}
-              <div className="py-4 space-y-3">
-                <p className="text-xs sm:text-sm text-slate-600 italic">
-                  "{program.tagline}"
-                </p>
-                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 text-xs text-slate-700 space-y-1">
-                  <span className="font-bold text-slate-900 block">Best Suited For:</span>
-                  <p className="leading-relaxed text-slate-600">{program.bestFor}</p>
-                </div>
-              </div>
-
-              {/* Key Highlights Grid */}
-              <div className="space-y-2 pt-1 border-t border-slate-100">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block pt-2">Key Highlights</span>
-                {program.features.slice(0, 3).map((feat, idx) => (
-                  <div key={idx} className="flex items-start justify-between text-xs py-1">
-                    <span className="text-slate-700 font-medium">{feat.title}</span>
-                    {feat.highlight && (
-                      <span className="font-mono text-[11px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">
-                        {feat.highlight}
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              {/* Direct Outbound Action Inside Mockup */}
-              <div className="pt-5 mt-2 border-t border-slate-100">
-                <a
-                  href={outboundUrl}
-                  target="_blank"
-                  rel={hasAffiliate ? "sponsored nofollow noopener noreferrer" : "noopener noreferrer"}
-                  onClick={handleAffiliateClick}
-                  className="w-full py-2.5 px-4 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <span>{hasAffiliate ? 'Visit via referral' : 'Visit official website directly'}</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
+                <a href={outboundUrl} target="_blank"
+                   rel="sponsored nofollow noopener noreferrer"
+                   onClick={handleAffiliateClick}
+                   className="commerce-primary w-full px-6 py-3.5 mt-5">
+                  {hasAffiliate ? 'Visit ' + program.name + ' partner link' : 'View ' + program.name + ' official site'}
+                  <ExternalLink size={17} />
                 </a>
               </div>
-            </motion.div>
+            </figure>
           </div>
 
         </div>

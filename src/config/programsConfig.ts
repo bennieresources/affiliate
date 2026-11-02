@@ -39,15 +39,15 @@ export const programsRegistry: Record<string, ProgramConfig> = {
         description: 'Access premium desk mats, heavy-blend hoodies, Bella+Canvas tees, ceramic mugs, canvas wall art, and phone cases.',
         problem: 'Single-source printers have narrow product lines and frequent out-of-stock colors.',
         benefit: 'Massive multi-category catalog across apparel, home accessories, and desk gear.',
-        outcome: 'Expand from t-shirts into high-margin $38 desk mats and decor.',
+        outcome: 'Compare whether additional categories like desk mats and decor suit your buyer and target contribution margin.',
         icon: 'Layers'
       },
       {
-        title: 'Decentralized 100+ Global Print Provider Network',
+        title: 'Choose among independent print providers',
         description: 'Choose providers based on price, production speed, quality ratings, and proximity to your buyers.',
         problem: 'Single-factory fulfillment breaks when one machine fails or holiday backlogs occur.',
-        benefit: 'Seamless auto-routing switches orders to backup facilities instantly.',
-        outcome: 'Faster shipping times and lower domestic carrier rates worldwide.',
+        benefit: 'Review backup provider options and verify whether a switch requires a manual action.',
+        outcome: 'Potentially improve delivery costs by selecting an appropriate provider near your buyers; verify quotes.',
         icon: 'Globe'
       },
       {
@@ -55,7 +55,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
         description: 'Publish designs straight to your store with auto-generated mockups, descriptions, and synchronized tracking numbers.',
         problem: 'Manually uploading orders and copy-pasting customer tracking is time-consuming.',
         benefit: 'Fully automated API pipeline handles order receipt and fulfillment dispatch.',
-        outcome: 'Hands-off fulfillment so you can focus 100% on design and marketing.',
+        outcome: 'Reduce manual order processing where supported, while monitoring orders and customer service.',
         icon: 'Zap'
       }
     ],
@@ -89,7 +89,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       {
         step: 1,
         title: 'Select a Base Product',
-        description: 'Browse the catalog of 1000+ products. Compare base costs, shipping rates, and provider ratings.',
+        description: 'Browse the current catalog. Compare real base costs, shipping rates and provider policies.',
         detail: 'Popular starting items: Extended Desk Mats (31.5" x 15.5"), Gildan 18000 Sweatshirts, or 11oz Ceramic Mugs.'
       },
       {
@@ -115,19 +115,19 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       {
         title: 'Provider Comparison Matrix',
         description: 'View production speeds, customer ratings, location, and exact cost per item before publishing.',
-        highlight: '100+ Facilities',
+        highlight: 'Multiple providers',
         icon: 'CheckCircle2'
       },
       {
         title: 'Free Mockup Generator',
         description: 'Generate high-res flat and 3D product previews on models and realistic background surfaces.',
-        highlight: 'Instant Rendering',
+        highlight: 'Check preview quality',
         icon: 'Image'
       },
       {
         title: 'Order Auto-Routing',
-        description: 'Automatically redirect orders to backup facilities if a color/size goes out of stock.',
-        highlight: 'Zero Downtime',
+        description: 'Compare alternatives and confirm whether a provider change must be approved manually.',
+        highlight: 'Check availability',
         icon: 'RefreshCw'
       },
       {
@@ -141,13 +141,13 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       {
         title: 'Launching an Etsy Custom Desk Mat Collection',
         scenario: 'A creator designs 10 minimalist and gaming workspace desk mats in Canva and lists them on Etsy.',
-        outcome: 'Base cost is ~$14.50, sells for $38.00, generating ~$14.80 clean profit per unit with zero inventory.',
+        outcome: 'Hypothetical pricing scenario: calculate actual supplier cost, delivery, seller fees, tax, advertising and refund reserve before forecasting contribution.',
         icon: 'Layout'
       },
       {
         title: 'Scaling Seasonal Apparel Drops',
         scenario: 'An Etsy seller publishes holiday graphic sweatshirts without pre-purchasing 500 blank garments.',
-        outcome: 'Fulfills 350 orders smoothly in December via multiple backup print providers without stockouts.',
+        outcome: 'Hypothetical holiday scenario: verify sample quality, provider stock, lead times and backup fulfilment before committing to peak-season sales.',
         icon: 'Calendar'
       },
       {
@@ -161,7 +161,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       whyRecommended: 'Printify offers the strongest balance of base product pricing, catalog depth, and provider redundancy in the print-on-demand ecosystem. Because you can choose between competing print facilities, you are not locked into one factory’s pricing or stock levels.',
       whoShouldUse: [
         'Beginners starting print-on-demand with minimal initial budget',
-        'Etsy sellers wanting high-margin items like desk mats, home decor, and apparel',
+        'Etsy sellers comparing the contribution economics of desk mats, home decor and apparel',
         'Store owners who want automated fulfillment and tracking sync'
       ],
       whoMayNotNeed: [
@@ -173,7 +173,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     comparison: {
       competitorName: 'Traditional Single-Warehouse POD (e.g. Printful)',
       ourStrengths: [
-        '15% to 30% lower base prices across common apparel and accessories',
+        'Ability to compare competing provider prices for the same type of product',
         'Redundant print facilities prevent single-point-of-failure stockouts',
         'Wider variety of niche products and home decor options'
       ],
@@ -181,7 +181,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
         'Single-source consistent packaging branding options',
         'In-house embroidery and custom inside garment tags'
       ],
-      summary: 'For maximum profit margins and product flexibility on Etsy, Printify’s decentralized network is typically the most cost-effective choice.'
+      summary: 'Compare Printify provider quotes against alternatives after shipping, fees, samples and quality—there is no universally cheapest option.'
     },
     relatedPrograms: [],
     crossSellExplanation: 'Combine Printify (fulfillment) with Canva (artwork creation), Placeit (photorealistic lifestyle mockups), Etsy (buyer search traffic), and eRank (keyword research).',
@@ -218,7 +218,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     },
     finalCta: {
       title: 'Ready to Launch Your First Print-on-Demand Product?',
-      description: 'Create your free Printify account, connect your store, and start publishing high-margin products today.',
+      description: 'Review Printify’s current free plan, compare real base costs and samples, and connect a supported store when ready.',
       buttonText: 'Start With Printify For Free'
     }
   },
@@ -240,7 +240,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     standardUrl: 'https://www.shopify.com',
     affiliateUrl: '/go/shopify',
     isAffiliate: true,
-    pricingSummary: 'Free trial available. Introductory plans start at $1/mo for promotional periods, then standard Basic tier ($39/mo) with full store infrastructure.',
+    pricingSummary: 'Plan prices and promotional trials vary by country and date; check Shopify’s official pricing before starting.',
     badge: 'Leading Independent Ecommerce Platform',
     headline: 'Build Your Own Ecommerce Store and Start Selling Online',
     heroSubhead: 'Own your customer list, build repeat-purchase email funnels, and scale a direct-to-consumer print-on-demand brand without marketplace competition or fees.',
@@ -337,7 +337,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       {
         title: 'Shop Pay Accelerated Checkout',
         description: 'Industry-leading 1-click checkout that stores addresses and credit cards securely.',
-        highlight: 'Highest Conversion',
+        highlight: 'Built-in checkout',
         icon: 'Zap'
       },
       {
@@ -363,24 +363,24 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       {
         title: 'Scaling an Etsy Desk Mat Brand to an Independent Store',
         scenario: 'An Etsy seller with $5,000/mo in sales launches their own Shopify store to avoid marketplace fees.',
-        outcome: 'Builds an 8,000-subscriber email list and increases gross profit margins by 12%.',
+        outcome: 'Illustrative scenario: capture consented subscribers and measure true acquisition cost and contribution; no growth outcome is guaranteed.',
         icon: 'Layout'
       },
       {
         title: 'Creator Merch Storefront for YouTube / TikTok',
         scenario: 'A creator with 50k followers launches a dedicated merchandise line on their custom domain.',
-        outcome: 'Integrates YouTube Shopping shelf directly with Shopify and Printify for instant viewer purchases.',
+        outcome: 'Hypothetical integration workflow: check eligibility and platform availability for YouTube Shopping and Shopify before launch.',
         icon: 'Video'
       },
       {
         title: 'Running Targeted Paid Ad Campaigns (Meta & TikTok)',
         scenario: 'Testing direct Facebook and TikTok video ads to dedicated high-converting product landing pages.',
-        outcome: 'Scales ad spend profitably with full pixel tracking and retargeting flows.',
+        outcome: 'Illustrative scenario: test acquisition costs and repeat-purchase economics before increasing ad spend.',
         icon: 'TrendingUp'
       }
     ],
     recommendation: {
-      whyRecommended: 'Shopify is the gold standard for independent ecommerce. When you are ready to stop being dependent on marketplace algorithms and start building a real brand with repeat customer value, Shopify is unmatched in speed, checkout conversion, and app ecosystem support.',
+      whyRecommended: 'Shopify is one established option for independent ecommerce. When you are ready to stop being dependent on marketplace algorithms and start building a real brand with repeat customer value, Shopify is unmatched in speed, checkout conversion, and app ecosystem support.',
       whoShouldUse: [
         'Established Etsy sellers wanting to build an independent brand and own customer emails',
         'Creators and businesses running paid advertising or driving external social traffic',
@@ -390,7 +390,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
         'Total beginners with zero audience and zero ad budget who are better off validating designs on Etsy first',
         'Content bloggers who only sell digital PDF downloads and need a simple digital checkout'
       ],
-      workflowFit: 'Shopify acts as your sovereign flagship store. It integrates directly with Printify for automated backend manufacturing while giving you 100% control over frontend marketing and customer data.'
+      workflowFit: 'Shopify can serve as an independent storefront. It integrates directly with Printify for automated backend manufacturing while giving you configuration flexibility subject to platform terms and privacy obligations.'
     },
     relatedPrograms: ['printify'],
     crossSellExplanation: 'Shopify (storefront) + Printify (fulfillment) + Canva (branding & banners) + Placeit (lifestyle mockups).',
@@ -415,7 +415,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     ],
     seo: {
       title: 'Shopify for Print on Demand: The Complete Store Guide (2026) | Bennie Tay',
-      metaDescription: 'Learn how to build a profitable Shopify print-on-demand store: Printify integration, theme setup, customer email capture, and scaling beyond Etsy.',
+      metaDescription: 'Compare Shopify for a print-on-demand storefront: fulfilment integration, themes, consented customer marketing and costs beyond Etsy.',
       h1: 'Build Your Own Ecommerce Store and Start Selling Online',
       keywords: ['Shopify print on demand', 'Shopify review', 'Shopify for beginners', 'Shopify and Printify', 'how to start a Shopify store']
     },
@@ -438,26 +438,26 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     standardUrl: 'https://www.leadpages.com',
     affiliateUrl: '/go/leadpages',
     isAffiliate: true,
-    pricingSummary: '14-day free trial available. Standard plan starts around $37/mo for unlimited traffic and leads.',
+    pricingSummary: 'Trial availability, features, traffic limits and monthly plan prices can change; verify the current official offer.',
     headline: 'Capture More Leads and Build High-Converting Landing Pages',
     heroSubhead: 'Turn website visitors into email subscribers and paying customers with optimized conversion templates and integrated payment checkouts.',
-    primaryCtaText: 'Start Free Leadpages Trial',
+    primaryCtaText: 'Check Leadpages plans and trial',
     secondaryCtaText: 'Read Website Stack Guide',
     secondaryCtaPath: '/website-tools/essential-stack',
     benefits: [
       {
-        title: 'Built-in High-Converting Conversion Engine',
+        title: 'Landing page templates and testing',
         description: 'Over 250+ mobile-responsive templates engineered specifically for maximum email opt-in rates.',
         problem: 'Generic WordPress page builders load slowly and suffer from low conversion rates.',
         benefit: 'Cloud-hosted, fast-loading standalone landing pages with native lead magnet delivery.',
-        outcome: 'Increase lead capture opt-in rates from 2% to 15%+.',
+        outcome: 'Test whether clearer content and targeted offers improve signups; results vary by traffic quality and offer.',
         icon: 'TrendingUp'
       },
       {
-        title: 'Instant Digital File Fulfillment',
+        title: 'Resource delivery options',
         description: 'Automatically email lead magnets (PDFs, spreadsheets, cheat sheets) immediately upon form submission.',
         problem: 'Setting up external email automation sequences for simple PDF downloads can be complex.',
-        benefit: 'Native built-in asset delivery engine sends download links instantly.',
+        benefit: 'Check the supported integrations and plan requirements for email and file delivery before relying on automation.',
         outcome: 'Immediate value delivery that builds subscriber trust.',
         icon: 'Zap'
       }
@@ -481,7 +481,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
         step: 1,
         title: 'Choose a Conversion-Optimized Template',
         description: 'Select from tested lead capture, webinar, or sales page layouts.',
-        detail: 'Filter by highest historical conversion rate across industry niches.'
+        detail: 'Choose a template that matches the buyer journey; validate performance using your own conversion data.'
       },
       {
         step: 2,
@@ -493,7 +493,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
         step: 3,
         title: 'Publish on Custom Domain & Drive Traffic',
         description: 'Publish live in 1 click on your custom domain or WordPress plugin.',
-        detail: 'Run A/B split tests on headlines and button text automatically.'
+        detail: 'Review the plan’s available split-testing features, then compare performance with adequate traffic.'
       }
     ],
     features: [
@@ -514,7 +514,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       {
         title: 'Delivering POD Launch Worksheets',
         scenario: 'Driving Pinterest and SEO traffic to a high-converting PDF opt-in squeeze page.',
-        outcome: 'Generates 500+ qualified leads/mo with a 24% page conversion rate.',
+        outcome: 'Hypothetical use case: measure lead quality, verified form submissions and sales opportunities; no lead-volume guarantee.',
         icon: 'Layout'
       }
     ],
@@ -545,7 +545,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     },
     finalCta: {
       title: 'Ready to Accelerate Your Lead Generation?',
-      description: 'Start your free 14-day Leadpages trial and build your first conversion funnel today.',
+      description: 'Check current Leadpages trial eligibility and plans, then test a focused landing-page offer.',
       buttonText: 'Start Free Leadpages Trial'
     }
   },
@@ -658,7 +658,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     faqs: [
       {
         question: 'How does Printful compare to Printify on price?',
-        answer: 'Printful generally has slightly higher base product prices because they own and operate their own centralized factories and offer custom inside labels. Printify uses a decentralized network of competing providers, which yields 15-30% lower base costs for standard printed items.'
+        answer: 'Printful and Printify have different fulfilment and branding models. Obtain current quotes, sample orders, shipping estimates and policy details before deciding. Printify may offer broader provider choice, which yields 15-30% lower base costs for standard printed items.'
       }
     ],
     seo: {
@@ -920,5 +920,80 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       description: 'Search available domain names on Namecheap and secure your custom brand name with free privacy protection.',
       buttonText: 'Search Domains on Namecheap'
     }
+  }
+};
+
+
+/**
+ * SaleHoo: supplier-research referral verified from the account onboarding.
+ * The personalized destination is configured privately via AFFILIATE_SALEHOO,
+ * not embedded in the public source. Never promise buyer profits.
+ */
+programsRegistry.salehoo = {
+  ...programsRegistry.printify,
+  slug: 'salehoo',
+  name: 'SaleHoo',
+  category: 'Ecommerce',
+  categorySlug: 'ecommerce',
+  network: 'custom',
+  trackingParam: 'subid',
+  standardUrl: 'https://www.salehoo.com',
+  affiliateUrl: '/go/salehoo',
+  tagline: 'Research suppliers and evaluate dropshipping options before committing.',
+  description: 'SaleHoo provides tools and directories for researching wholesale suppliers and dropshipping workflows. Evaluate supplier fit, membership costs and fulfillment responsibilities before choosing.',
+  bestFor: 'New ecommerce sellers comparing sourcing options and investigating vetted supplier directories.',
+  pricingSummary: 'Paid services and membership options vary. Check SaleHoo for current prices, renewals and product eligibility.',
+  badge: 'Supplier research',
+  headline: 'Find a supplier before you build the store',
+  heroSubhead: 'Compare supplier reliability, product margins, shipping coverage and support using SaleHoo as one research option. Verify actual terms and suppliers before paying.',
+  primaryCtaText: 'Explore SaleHoo supplier tools',
+  secondaryCtaText: 'Compare ecommerce tools',
+  secondaryCtaPath: '/tools',
+  benefits: [
+    {title:'Research supplier options',description:'Explore available supplier information relevant to your target products and regions.',icon:'Search'},
+    {title:'Validate unit economics',description:'Check sourcing cost, shipping, fees, returns and pricing before committing.',icon:'Calculator'},
+    {title:'Review fulfilment fit',description:'Compare stock arrangements, delivery regions and merchant service policies.',icon:'PackageCheck'}
+  ],
+  audience: [
+    {title:'Dropshipping beginners',description:'People researching suppliers before launching a store.',tag:'Getting started'},
+    {title:'Small ecommerce sellers',description:'Store owners reviewing alternate sourcing options.',tag:'Supplier research'}
+  ],
+  workflowSteps: [
+    {step:1,title:'Define buyer and product',description:'Choose one customer problem and product category; establish actual demand evidence.'},
+    {step:2,title:'Compare supplier terms',description:'Check cost, shipping origin, delivery time, returns, sample quality and membership conditions.'},
+    {step:3,title:'Decide whether to proceed',description:'Visit SaleHoo, verify its current terms and assess the supplier shortlist for your market.'}
+  ],
+  features: [
+    {title:'Supplier discovery',description:'Explore supplier and product research options; availability and access depend on the plan.'},
+    {title:'Ecommerce workflow research',description:'Evaluate whether dropshipping or wholesale sourcing fits your operating model.'}
+  ],
+  useCases: [
+    {title:'Source a first product',scenario:'Research a supplier shortlist for a clearly defined buyer niche.',outcome:'Make a documented, evidence-based go/no-go decision.'}
+  ],
+  recommendation: {
+    whyRecommended:'An option for shoppers who need supplier research rather than a print-on-demand manufacturer or ecommerce store builder.',
+    whoShouldUse:['People comparing wholesale and dropshipping suppliers','Sellers researching sourcing before opening a store'],
+    whoMayNotNeed:['Sellers who already have verified suppliers','Creators who only need POD production from existing providers'],
+    workflowFit:'Supplier discovery comes before listing, advertising and final pricing decisions.'
+  },
+  relatedPrograms:['printify','shopify'],
+  crossSellExplanation:'SaleHoo focuses on researching suppliers; Printify is a print-on-demand fulfillment service and Shopify is a storefront. Choose based on the business model.',
+  relatedArticles:['print-on-demand','ecommerce/etsy-pricing-strategy'],
+  leadMagnet:undefined,
+  faqs:[
+    {question:'Is SaleHoo the same as Printify?',answer:'No. SaleHoo focuses on supplier and ecommerce research; Printify helps sellers fulfill print-on-demand products.'},
+    {question:'Does SaleHoo guarantee profitable suppliers?',answer:'No. Validate product demand, supplier quality, actual landed costs, shipping times and merchant policies independently.'},
+    {question:'Does this site earn a commission?',answer:'We may earn a commission through our SaleHoo partner link if you make a qualifying purchase. Merchant terms determine eligibility.'}
+  ],
+  seo:{
+    title:'SaleHoo Review: Supplier Directory vs Dropshipping Tools (2026)',
+    metaDescription:'Assess SaleHoo supplier research tools, costs, suitability and alternatives before starting a dropshipping or wholesale ecommerce business.',
+    h1:'SaleHoo Supplier Research: Is It Right for Your Store?',
+    keywords:['SaleHoo review','SaleHoo supplier directory','SaleHoo dropshipping suppliers','SaleHoo vs Printify']
+  },
+  finalCta:{
+    title:'Compare suppliers with SaleHoo',
+    description:'Review current pricing, supplier access and merchant terms directly before purchasing. This page may earn a commission from qualifying referrals.',
+    buttonText:'Explore SaleHoo'
   }
 };

@@ -14,6 +14,13 @@ const baseHtml = fs.readFileSync(indexHtmlPath, 'utf8');
 const pages = [
   // 1. Program Pages
   {
+    path: 'salehoo',
+    title: 'SaleHoo Review: Supplier Research & Dropshipping Options (2026)',
+    description: 'Compare SaleHoo supplier discovery, membership value, sourcing risks, alternatives and practical due-diligence steps for ecommerce sellers.',
+    ogImage: 'https://resources.bennietay.com/og-image.png',
+    canonical: 'https://resources.bennietay.com/salehoo'
+  },
+  {
     path: 'printify',
     title: 'Printify Review, Pricing & Etsy Setup Guide (2026) | Bennie Tay Resources',
     description: 'A practical, transparent breakdown of Printify: provider network reliability, Etsy integration, product base pricing, realistic profit margins, and honest testing verdict.',
@@ -60,7 +67,7 @@ const pages = [
   {
     path: 'tools',
     title: 'Curated Tools & Software Directory | Bennie Tay Resources',
-    description: 'Tested tools, platforms, and services for print on demand, ecommerce, lead generation, and website infrastructure.',
+    description: 'Choose a print-on-demand supplier, ecommerce store or creator platform from independent comparisons and verify terms before visiting each merchant.',
     ogImage: 'https://resources.bennietay.com/og-image.png',
     canonical: 'https://resources.bennietay.com/tools'
   },
@@ -189,7 +196,7 @@ pages.push(
 
 
 pages.push(
- { path:'products',title:'POD & Etsy Digital Workbooks and Seller Tools | Bennie Tay',description:'Compare editable seller workbooks: free POD starters, Etsy pricing $29, Pinterest system $39, launch QA $49 and complete operating kit $79.',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/products' },
+ { path:'products',title:'POD & Etsy Digital Workbooks and Seller Tools | Bennie Tay',description:'Compare one-time editable POD seller workbooks: $29 pricing, $39 Pinterest planning, $49 launch QA and $79 full operating system.',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/products' },
  { path:'products/etsy-pod-pricing',title:'Etsy & POD Pricing Decision Pack — $29 | Bennie Tay',description:'Seven editable financial decision sheets for marketplace fees, contribution, discount scenarios, ad break-even, supplier shipping and fee evidence.',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/products/etsy-pod-pricing' },
  { path:'products/pod-pinterest-system',title:'POD Pinterest Content & Conversion System — $39 | Bennie Tay',description:'24 distinct buyer-intent Pin briefs, 30-day content calendar, creative QA, landing checks and attribution formulas in a seven-sheet workbook.',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/products/pod-pinterest-system' },
  { path:'products/pod-launch-qa',title:'First Product POD Launch & QA System — $49 | Bennie Tay',description:'Thirty-five evidence-led launch checks, supplier sample scorecard, SKU readiness, artwork rights and customer support plans in an eight-sheet workbook.',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/products/pod-launch-qa' }
@@ -213,19 +220,19 @@ const STATIC_PAGES = {
       ['Keep control over your data','Change the inputs directly in the web browser and download a CSV showing your assumptions and results. No email form, Firestore database, subscription or payment account is needed for this calculator. When the data changes, rerun the model and inspect actual customer costs.'],
       ['Use the right resource for the next decision','The $29 editable pricing pack offers seven related decision sheets, including price discounts, advertising break-even, product prioritization, supplier geography and a fee-source register. The free interactive calculator remains usable even if the paid checkout has not been configured.']
     ],
-    links:[['Open the live calculator','/pod-profit-calculator'],['Compare pricing workbook $29','/products/etsy-pod-pricing'],['Browse digital products','/products'],['Free downloadable mini-kits','/free-pod-resources']]
+    links:[['Use the free live calculator','/pod-profit-calculator'],['Get the $29 pricing workbook','/products/etsy-pod-pricing']]
   },
 
  'products': {
   heading:'Print-on-demand and Etsy business workbooks for practical sellers',
-  intro:'Compare usable free starter kits and three task-specific paid products, from $29 to $49, before committing to the $79 complete operating kit. Each paid pack contains a genuine Excel workbook, individual editable CSV sheets and a multi-step manual. The products are not courses or guaranteed-income systems.',
+  intro:'Choose one digital product for a specific task: Etsy pricing ($29), Pinterest conversion planning ($39), first-product launch QA ($49), or the complete operating kit ($79). Each pack contains editable workbook files and an operating guide; no subscription or income guarantee.',
   sections:[
    ['Choose a specific business problem','The Etsy and POD Pricing Decision Pack is designed for realistic contribution, marketplace fee assumptions, discounts and advertising limits. The Pinterest Content and Conversion System helps plan original Pin briefs, avoid misleading visuals, match destination promises and measure paid orders. The First Product Launch and Quality Assurance System helps document buyer evidence, sample quality, intellectual property rights and listing operations.'],
    ['Understand what the $79 kit adds','The complete operating kit has a broader twenty-four-sheet workbook covering research, pricing, operations, Pinterest and more. Buyers do not need to purchase individual packs to benefit from the free resources and should select the offer that most directly solves their problem.'],
    ['Secure payment and direct delivery','Payments are accepted only when the Stripe integration and server-side verification are configured. After a verified purchase the server releases the selected product files. A payment for one product does not grant access to another pack.'],
    ['Earnings and policy limits','All examples use illustrative values, not actual commercial results. Marketplace fees and local payment processing can differ by region. Verify current official policies, production quotes and taxes before relying on a calculation.']
   ],
-  links:[['Free POD starters','/free-pod-resources'],['Pricing pack $29','/products/etsy-pod-pricing'],['Pinterest system $39','/products/pod-pinterest-system'],['Launch QA $49','/products/pod-launch-qa'],['Complete kit $79','/toolkit']]
+  links:[['Buy pricing pack $29','/products/etsy-pod-pricing'],['Buy Pinterest pack $39','/products/pod-pinterest-system'],['Buy launch QA pack $49','/products/pod-launch-qa'],['Buy complete kit $79','/toolkit']]
  },
  'products/etsy-pod-pricing':{
   heading:'Etsy and POD Pricing Decision Pack: editable contribution and fee models',
@@ -235,7 +242,7 @@ const STATIC_PAGES = {
    ['Check the price under pressure','Compare discount scenarios, advertising acquisition budgets and different delivery regions. Record actual evidence from official Etsy policy and your own supplier quotes.'],
    ['Prioritize one product','Use the evidence scorecard to document buyer interest, differentiation, supplier confidence and artwork readiness. Do not mistake a hypothetical score for proven consumer demand.']
   ],
-  links:[['All products','/products'],['Free profit calculator','/free-pod-resources'],['Complete $79 operating kit','/toolkit']]
+  links:[['Get the $29 pricing pack','/products/etsy-pod-pricing#product-checkout'],['Compare workbook formats','/products']]
  },
  'products/pod-pinterest-system':{
   heading:'POD Pinterest Content and Conversion System: creative planning and real results',
@@ -245,7 +252,7 @@ const STATIC_PAGES = {
    ['Match Pins with destination pages','Give each content idea a relevant destination and verify the landing page matches the claim, works on mobile and has a clear next step.'],
    ['Measure beyond impressions','Use the editable performance tracker for impressions, outbound clicks, orders, gross revenue and actual costs, including refund exposure. Small samples should not be presented as guaranteed performance.']
   ],
-  links:[['Browse the catalog','/products'],['Free Pinterest mini-kit','/free-pod-resources'],['POD launch guide','/print-on-demand']]
+  links:[['Get the $39 Pinterest pack','/products/pod-pinterest-system#product-checkout'],['Compare workbook formats','/products']]
  },
  'products/pod-launch-qa':{
   heading:'First Product POD Launch and Quality Assurance: thirty-five readiness checks',
@@ -256,11 +263,11 @@ const STATIC_PAGES = {
    ['Verify fulfillment and customer service','Review returns and damaged-item handling, order confirmation, shipment tracking and test order flow. Use thirty-five status- and owner-based quality checks before announcing a launch.'],
    ['Review the first thirty days','Record verified traffic, paid orders, refunds, variable costs and product contribution. Use the decision board to improve, pause or scale one product at a time.']
   ],
-  links:[['All products','/products'],['Free launch mini-kit','/free-pod-resources'],['Complete $79 kit','/toolkit']]
+  links:[['Get the $49 launch QA pack','/products/pod-launch-qa#product-checkout'],['Compare workbook formats','/products']]
  },
   '': {
-    heading: 'Free print-on-demand profit calculators and practical launch guides',
-    intro: 'Build your print-on-demand business with decisions you can document. Check manufacturing, shipping, marketplace charges and advertising before treating revenue as profit. Start with a real editable free calculator, then choose a provider and launch your product carefully.',
+    heading: 'POD seller workbooks and independent software comparisons',
+    intro: 'Choose between two practical journeys: buy an editable workbook for your immediate seller task or compare print-on-demand providers and ecommerce software. Each journey has its own next step; there are no compulsory subscriptions or earnings promises.',
     sections: [
       ['Price for contribution, not just revenue','Selling price minus production, seller-paid shipping, transaction charges, ads and a refund allowance is the amount available to support your operations. A low supplier price alone does not guarantee a profitable order. Work from real quotations and the current fee schedules for your marketplace.'],
       ['Compare fulfilment with evidence','Printify and Printful have different product options, print networks and delivery capabilities. Compare supplier geography, variations, available stock, print samples, shipment costs and defect replacement terms before choosing a provider.'],
@@ -268,7 +275,7 @@ const STATIC_PAGES = {
       ['Promote without mistaking engagement for sales','Prepare useful Pinterest content around buyer problems and use a tracking worksheet to distinguish impressions, visits, subscriptions and completed purchases. An effective Pin is not necessarily a profitable marketing channel.'],
       ['Only pay for tools when necessary','You can learn with free resources first. The $79 operating kit provides a wider set of editable business workbooks, whereas software tools solve specific needs such as fulfilment, website infrastructure and lead capture. They are optional.']
     ],
-    links: [['Get the free profit calculator','/free-pod-resources'],['Explore complete $79 kit','/toolkit'],['Read the POD guide','/print-on-demand'],['Compare tools','/tools'],['Request implementation review','/services']]
+    links: [['Compare and buy workbooks','/products'],['Compare software and suppliers','/tools'],['Use free profit calculator','/pod-profit-calculator']]
   },
   'free-pod-resources': {
     heading: 'Free POD profit calculator, seven-day launch plan and Pinterest starter',
@@ -279,7 +286,7 @@ const STATIC_PAGES = {
       ['Pinterest Traffic Starter','Use twelve content concepts and a seven-day publishing calendar to create helpful Pins. Measure actual site visits and conversions. Advertising or social impressions are not counted as paid orders.'],
       ['Control consent and delivery','Choose the kit in the interactive form, enter your email and download the private archive. Promotional follow-up is optional and should never be required for obtaining the resource.']
     ],
-    links: [['Choose a free mini-kit','/free-pod-resources'],['Read the product guide','/print-on-demand'],['Compare with the $79 kit','/toolkit']]
+    links: [['Choose a free mini-kit','/free-pod-resources'],['Upgrade pricing to $29 workbook','/products/etsy-pod-pricing'],['Upgrade Pinterest to $39 workbook','/products/pod-pinterest-system'],['Upgrade launch QA to $49 workbook','/products/pod-launch-qa']]
   },
   'toolkit': {
     heading: 'POD Launch and Profit Operating Kit: 24-sheet editable Excel system',
@@ -291,7 +298,7 @@ const STATIC_PAGES = {
       ['Try a smaller kit without paying','The free profit starter, launch plan and Pinterest starter are complete downloadable mini-kits. A free sample pricing sheet also previews part of the paid work. Choose the $79 version only when you need the combined resource library.'],
       ['Understand payment and delivery','Purchasing is only possible if the secure checkout and database verification services are functioning. Upon a verified payment, the paid archive is delivered through receipt-protected download routes.']
     ],
-    links: [['Free POD mini-kits','/free-pod-resources'],['Download sample pricing sheet','/api/revenue/sample'],['Explore implementation help','/services']]
+    links: [['Get complete $79 kit','/toolkit#kit-checkout'],['Download sample pricing sheet','/api/revenue/sample']]
   },
   'print-on-demand': {
     heading: 'Print on demand: product selection, fulfilment and realistic pricing',
@@ -302,7 +309,7 @@ const STATIC_PAGES = {
       ['Use contribution instead of headline margin','Calculate price minus fulfilment, fees, shipping, ads and refunds. Revenue, markups and net profit are different metrics, and margin varies substantially by item and channel.'],
       ['Launch with feedback loops','Start with a supplier scorecard, listing quality checks and a small content calendar. Review traffic quality, checkout performance, refunds and the amount left per order before scaling any channel.']
     ],
-    links: [['Download free profit template','/free-pod-resources'],['Read Printify guide','/printify'],['Get editable toolkit','/toolkit']]
+    links: [['Compare Printify','/printify'],['Compare Printful','/printful'],['Compare suppliers','/tools']]
   },
   'services': {
     heading: 'Implementation services for store launches, landing pages and SEO',
@@ -316,27 +323,56 @@ const STATIC_PAGES = {
     links: [['Request a project review','/services'],['Compare free resources','/free-pod-resources']]
   },
   'tools': {
-    heading: 'Compare practical tools for print on demand, storefronts and websites',
-    intro: 'Choose software for the exact task you are trying to complete, rather than buying an entire stack. Compare provider restrictions and ongoing costs before subscribing. Some recommendations use affiliate tracking only when the configured merchant link is available.',
+    heading: 'Compare supplier research, print on demand, storefront and website tools',
+    intro: 'Compare software for your actual need, then visit the relevant provider. Some provider links earn us a commission on qualifying purchases; unconfigured programs use official merchant destinations. Always verify current merchant terms.',
     sections: [
       ['Fulfilment and products','Compare Printify and Printful using regional shipping, product variants, actual total cost and supplier quality evidence.'],
       ['Sales channels','Shopify can support an independent storefront and customer relationship, while marketplace selling has different discovery, fees and operational requirements.'],
       ['Lead capture and infrastructure','Leadpages, hosting and domain tools can serve different use cases. Avoid overlapping purchases when a simpler setup would solve the problem.']
     ],
-    links: [['Printify review','/printify'],['Shopify review','/shopify'],['Free templates','/free-pod-resources']]
+    links: [['SaleHoo supplier research review','/salehoo'],['Printify review','/printify'],['Printful review','/printful'],['Shopify review','/shopify'],['Hosting and domain reviews','/website-tools']]
   }
 };
 const escapeHtml = text => String(text).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function renderStaticLanding(page) {
-  const data=STATIC_PAGES[page.path] || {
+  const merchantNames = {salehoo:'SaleHoo',printify:'Printify',printful:'Printful',shopify:'Shopify',leadpages:'Leadpages',bluehost:'Bluehost',namecheap:'Namecheap'};
+  const merchantName = merchantNames[page.path];
+  const data = STATIC_PAGES[page.path] || (merchantName ? {
+    heading: merchantName + ' review, fit and official provider visit',
+    intro: page.description,
+    sections: [
+      ['Who it is suitable for','Read the full provider review to compare features, operational limits, current pricing and alternative suppliers. A configured partner link uses the provided merchant destination. Earnings and eligibility are determined by the merchant.'],
+      ['Decide before buying','Verify the current merchant terms, samples, total cost and return rules. Screenshots, prices and example results should not replace your own due diligence.']
+    ],
+    links: [['Visit '+merchantName+' via validated provider route','/go/'+page.path],['Compare alternatives','/tools']]
+  } : {
     heading: page.title.split(' | ')[0], intro: page.description,
     sections: [['What to check before choosing a tool','Start with your business goal, the intended customer and the actual cost of operating this product or service. Compare pricing, limits, compliance obligations and support using current provider information.'],['Make an informed decision','Use the tutorial and alternatives to evaluate whether the platform solves a specific business problem. Profitability and performance depend on the merchant, product and traffic source.']],
-    links: [['Free POD templates','/free-pod-resources'],['Practical guides','/guides'],['Tool comparisons','/tools']]
-  };
+    links: [['Compare merchant tools','/tools'],['Explore guides','/guides']]
+  });
   const sections=data.sections.map(([h,p])=>'<section><h2>'+escapeHtml(h)+'</h2><p>'+escapeHtml(p)+'</p></section>').join('');
   const links=data.links.map(([text,url])=>'<a href="'+escapeHtml(url)+'">'+escapeHtml(text)+'</a>').join(' ');
-  const picture=page.path===''?'<img src="/images/editorial/field-guide-hero.jpg" alt="Print-on-demand seller comparing product and pricing options" width="760" height="460">':'';
-  return '<div data-static-page="true"><header><a href="/">Bennie Tay Resources</a> · <a href="/free-pod-resources">Free templates</a> · <a href="/toolkit">Operating kit</a> · <a href="/tools">Tools</a></header><main><article><p class="eyebrow">PRACTICAL SELLER RESOURCES</p><h1>'+escapeHtml(data.heading)+'</h1><p class="intro">'+escapeHtml(data.intro)+'</p>'+picture+sections+'<h2>Choose your next step</h2><p class="links">'+links+'</p><p class="disclaimer">Some linked programs have affiliate relationships. Educational material cannot guarantee earnings or sales. Check current provider terms and use actual supplier costs.</p></article></main></div>';
+  const visualMap={
+    '':['pod-operating-kit','Illustrated complete POD operating workbook and pricing worksheet'],
+    'products':['pod-operating-kit','Visual overview of the complete POD workbook collection'],
+    'products/etsy-pod-pricing':['etsy-pod-pricing','Illustration of editable Etsy and POD pricing worksheets'],
+    'products/pod-pinterest-system':['pod-pinterest-system','Illustration of the Pinterest content planning workbook'],
+    'products/pod-launch-qa':['pod-launch-qa','Illustration of a POD quality and launch checklist workbook'],
+    'toolkit':['pod-operating-kit','Illustration of the 24-tab POD operating workbook'],
+    'free-pod-resources':['free-profit','Illustration of the free POD profit starter resource'],
+    'pod-profit-calculator':['calculator','Illustration of the in-browser POD contribution calculator'],
+    'tools':['provider-printify','Provider comparison decision framework'],
+    'salehoo':['provider-salehoo','SaleHoo supplier research decision framework'],
+    'printify':['provider-printify','Printify provider decision workflow'],
+    'printful':['provider-printful','Printful fulfilment decision workflow'],
+    'shopify':['provider-shopify','Shopify store decision workflow'],
+    'leadpages':['provider-leadpages','Leadpages landing page decision workflow'],
+    'bluehost':['provider-bluehost','Bluehost hosting decision workflow'],
+    'namecheap':['provider-namecheap','Namecheap domain decision workflow']
+  };
+  const visual=visualMap[page.path];
+  const picture=visual?'<figure><img src="/visuals/'+visual[0]+'.svg" alt="'+escapeHtml(visual[1])+'" width="1120" height="800" loading="lazy"><figcaption>Illustrative product or workflow preview; check contents and provider terms.</figcaption></figure>':'';
+  return '<div data-static-page="true"><header><a href="/">Bennie Tay Resources</a> · <a href="/products">Buy workbooks</a> · <a href="/tools">Compare software</a> · <a href="/pod-profit-calculator">Free calculator</a></header><main><article><p class="eyebrow">PRACTICAL SELLER RESOURCES</p><h1>'+escapeHtml(data.heading)+'</h1><p class="intro">'+escapeHtml(data.intro)+'</p>'+picture+sections+'<h2>Choose your next step</h2><p class="links">'+links+'</p><p class="disclaimer">Some linked programs have affiliate relationships. Educational material cannot guarantee earnings or sales. Check current provider terms and use actual supplier costs.</p></article></main></div>';
 }
 const staticStyle='<style>[data-static-page]{font:16px/1.7 system-ui,sans-serif;color:#17253c;background:#fafbf9;min-height:100vh}[data-static-page] header{padding:20px max(20px,calc((100vw - 920px)/2));background:#fff;border-bottom:1px solid #e1e6ed}[data-static-page] a{color:#24558d}[data-static-page] main{max-width:920px;margin:auto;padding:40px 22px}[data-static-page] h1{font-size:clamp(32px,5vw,52px);line-height:1.15;margin:12px 0 20px}[data-static-page] h2{font-size:24px;line-height:1.3;margin:30px 0 10px}[data-static-page] img{max-width:100%;height:auto;border-radius:15px;margin:20px 0}[data-static-page] .eyebrow{font-size:12px;font-weight:800;letter-spacing:.14em;color:#36649a}[data-static-page] .intro{font-size:20px}[data-static-page] .links{display:flex;gap:12px;flex-wrap:wrap}[data-static-page] .links a{background:#e8eff8;border-radius:8px;padding:9px 13px;font-weight:700}[data-static-page] .disclaimer{margin-top:30px;border-top:1px solid #dce3ea;padding-top:18px;font-size:13px;color:#657183}</style>';
 
@@ -418,7 +454,7 @@ for (const page of pages) {
   console.log(`✓ Prerendered route: /${page.path} -> dist/${page.path}/index.html`);
 }
 
-const home = { path:'', title:'POD Pricing Tools & Free Templates | Bennie Tay', description:'Free print-on-demand profit calculators, product launch worksheets, tutorials and a complete seller operating kit.', ogImage:'https://resources.bennietay.com/og-image.png', canonical:'https://resources.bennietay.com/' };
+const home = { path:'', title:'POD Seller Workbooks & Software Reviews | Bennie Tay Resources', description:'Choose one path: buy an editable POD seller workbook or compare print-on-demand and ecommerce software. Free margin calculator available.', ogImage:'https://resources.bennietay.com/og-image.png', canonical:'https://resources.bennietay.com/' };
 fs.writeFileSync(indexHtmlPath, injectMetadata(baseHtml, home), 'utf8');
 console.log('Pre-rendered semantic homepage HTML.');
 console.log(`Successfully generated ${generatedCount} prerendered route HTML files with custom SEO & OG metadata.`);

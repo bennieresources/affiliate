@@ -2,6 +2,7 @@ import React,{useMemo,useState} from 'react';
 import{ArrowRight,Download,RotateCcw,Info,Calculator}from'lucide-react';
 import{SeoHead}from'../components/common/SeoHead';
 import{calculate,example,type PodInputs}from'../lib/podProfitMath';
+import{trackingService}from'../services/trackingService';
 const fields:{key:keyof PodInputs;label:string;hint:string}[]=[
 {key:'price',label:'Product selling price',hint:'Customer payment excluding shipping'},
 {key:'buyerShipping',label:'Shipping paid by customer',hint:'Counts as revenue, not as your cost'},
@@ -21,9 +22,11 @@ const csvCell=(v:string)=>'"'+String(v).replace(/"/g,'""')+'"';
 export const PODProfitCalculatorView:React.FC<{onNavigate:(path:string)=>void}>=({onNavigate})=>{
  const [values,setValues]=useState<PodInputs>({...example});
  const [currency,setCurrency]=useState<'USD'|'MYR'|'GBP'|'EUR'>('USD');
+ const [hasEdited,setHasEdited]=useState(false);
  const result=useMemo(()=>calculate(values),[values]);
- const update=(key:keyof PodInputs,v:string)=>setValues(s=>({...s,[key]:Math.max(0,Math.min(1e6,Number(v)||0))}));
+ const update=(key:keyof PodInputs,v:string)=>{setHasEdited(true);setValues(s=>({...s,[key]:Math.max(0,Math.min(1e6,Number(v)||0))}));};
  const download=()=>{
+   trackingService.trackConversion('calculator_completed',{calculator_id:'pod-profit',action:'csv_export',currency});
   const data=[['Input or result','Value','Unit'],['Currency',currency,''],...fields.map(f=>[f.label,String(values[f.key]),f.key.endsWith('Pct')||f.key==='offsitePct'?'%':currency]),
     ['Order revenue',String(result.revenue),currency],['Percentage fees',String(result.percentageFees),currency],['Total modeled costs',String(result.costs),currency],
     ['Estimated contribution',String(result.contribution),currency],['Contribution margin',String(result.margin),'%'],
@@ -40,7 +43,7 @@ export const PODProfitCalculatorView:React.FC<{onNavigate:(path:string)=>void}>=
   <div className="flex justify-between items-center gap-3 flex-wrap"><div><h2 className="text-2xl font-black text-slate-900">Your order economics</h2><p className="text-sm text-slate-500 mt-1">All amounts must be in one currency.</p></div><select aria-label="Calculation currency" className="border border-slate-300 rounded-lg p-2 font-bold text-slate-900" value={currency} onChange={e=>setCurrency(e.target.value as typeof currency)}><option>USD</option><option>MYR</option><option>GBP</option><option>EUR</option></select></div>
   <p className="text-sm text-amber-900 bg-amber-50 rounded-lg p-4 mt-6">All default fees and costs are hypothetical editable examples. Etsy processing, offsite advertising, fees on shipping and taxes vary. Use verified current quotes and your local rules.</p>
   <div className="grid sm:grid-cols-2 gap-5 mt-7">{fields.map(f=><label className="block" key={f.key}><span className="font-semibold text-sm text-slate-900">{f.label}</span><span className="block text-xs text-slate-500 my-1">{f.hint}</span><input className="mt-2 w-full rounded-lg border border-slate-300 px-4 py-3 text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-400" aria-label={f.label} type="number" inputMode="decimal" min="0" max={f.key.endsWith('Pct')||f.key==='offsitePct'?'100':'1000000'} step="0.01" value={values[f.key]} onChange={e=>update(f.key,e.target.value)}/></label>)}</div>
-  <div className="flex flex-wrap gap-3 mt-7"><button type="button" onClick={download} className="flex gap-2 items-center rounded-xl bg-indigo-700 text-white font-bold px-5 py-3"><Download size={17}/>Export CSV</button><button type="button" onClick={()=>{setValues({...example});setCurrency('USD');}} className="flex gap-2 items-center border border-slate-300 text-slate-800 rounded-xl px-5 py-3 font-semibold"><RotateCcw size={16}/>Reset examples</button></div>
+  <div className="flex flex-wrap gap-3 mt-7"><button type="button" onClick={download} className="flex gap-2 items-center rounded-xl bg-indigo-700 text-white font-bold px-5 py-3"><Download size={17}/>Export CSV</button><button type="button" onClick={()=>{setValues({...example});setCurrency('USD');setHasEdited(false);}} className="flex gap-2 items-center border border-slate-300 text-slate-800 rounded-xl px-5 py-3 font-semibold"><RotateCcw size={16}/>Reset examples</button></div>
  </div>
  <aside className="space-y-5 lg:sticky lg:top-24">
   <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8" aria-live="polite">
@@ -50,7 +53,7 @@ export const PODProfitCalculatorView:React.FC<{onNavigate:(path:string)=>void}>=
    <dl className="border-t mt-5 pt-5 space-y-3 text-sm">{[['Customer payment',result.revenue],['Variable percentage fees',result.percentageFees],['Other order costs',result.fixedCosts],['All modeled costs',result.costs],['Maximum ads before break-even',result.breakEvenAds]].map(([label,value])=><div className="flex justify-between gap-2" key={String(label)}><dt className="text-slate-600">{label}</dt><dd className="font-bold">{currency} {currencyAmount(Number(value))}</dd></div>)}<div className="flex justify-between gap-2"><dt className="text-slate-600">Break-even product price</dt><dd className="font-bold">{result.breakEvenPrice===null?'Not attainable':currency+' '+currencyAmount(result.breakEvenPrice)}</dd></div></dl>
    <p className="mt-5 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl flex gap-2"><Info size={16} className="shrink-0"/>Not financial, tax or accounting advice. Overheads, sales taxes, VAT, duties, exchange rates and your time are excluded.</p>
   </div>
-  <div className="bg-slate-900 text-white rounded-2xl p-6"><p className="text-xs font-bold text-sky-300 uppercase">Need more?</p><h2 className="text-2xl font-black mt-3">Compare several products and prices.</h2><p className="text-sm text-slate-300 mt-3">The $29 pricing workbook adds discount scenarios, supplier comparisons and a seven-sheet evidence-based system. This live tool remains free.</p><button className="mt-5 flex gap-2 items-center bg-sky-300 text-slate-950 font-bold text-sm px-5 py-3 rounded-lg" onClick={()=>onNavigate('/products/etsy-pod-pricing')}>Explore $29 pricing pack <ArrowRight size={16}/></button><button onClick={()=>onNavigate('/free-pod-resources')} className="block text-sky-200 text-sm underline mt-5">See the free downloadable mini-kits</button></div>
+  <div className="bg-slate-900 text-white rounded-2xl p-6"><p className="text-xs font-bold text-sky-300 uppercase">{hasEdited?'You have tested an order':'Next step: price with confidence'}</p><h2 className="text-2xl font-black mt-3">Turn one calculation into repeatable pricing decisions.</h2><p className="text-sm text-slate-300 mt-3">The $29 Etsy & POD Pricing Decision Pack adds seven editable financial sheets for product comparisons, discounts, fee evidence and break-even planning. This calculator stays free.</p><button className="mt-5 flex gap-2 items-center bg-sky-300 text-slate-950 font-bold text-sm px-5 py-3 rounded-lg" onClick={()=>onNavigate('/products/etsy-pod-pricing')}>See $29 pricing workbook <ArrowRight size={16}/></button><p className="text-xs text-slate-400 mt-4">One-time digital purchase. No subscription or income guarantee.</p></div>
  </aside>
  </section>
  <section className="max-w-6xl mx-auto px-5 mt-10 grid md:grid-cols-2 gap-5">

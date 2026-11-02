@@ -46,7 +46,7 @@ export function trackAffiliateClick(
   }
 
   // 1. Google Analytics 4 integration (if gtag exists)
-  if (typeof window !== 'undefined' && (window as unknown as { gtag?: Function }).gtag) {
+  if (typeof window !== 'undefined' && window.localStorage.getItem('cookie-consent') === 'accepted' && (window as unknown as { gtag?: Function }).gtag) {
     try {
       (window as unknown as { gtag: Function }).gtag('event', 'affiliate_click', {
         tool_name: tool.name,

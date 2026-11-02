@@ -21,6 +21,11 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: node --import tsx scripts/test-production-fixes.ts
+      - run: node --import tsx scripts/test-revenue-conversion-ui.ts
+      - run: node --import tsx scripts/test-monetization-routes.ts
+      - run: node --import tsx scripts/test-focused-funnels.ts
+      - run: node --import tsx scripts/test-visual-merchandising.ts
+      - run: node --import tsx scripts/test-funnel-focus.ts
       - run: node --import tsx scripts/test-organic-engine.ts
       - run: npm run test:affiliate-os
       - run: node --import tsx scripts/test-monetization-integrity.ts
@@ -33,3 +38,4 @@ jobs:
       - run: node scripts/test-growth-release.js
       - run: node scripts/test-digital-products-pages.js
       - run: node scripts/test-pod-calculator-pages.js
+      - run: node scripts/test-funnel-static.js

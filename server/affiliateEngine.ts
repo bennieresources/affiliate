@@ -86,100 +86,45 @@ export function validateProductionSecret(
  * Validates whether a configured affiliate URL is a genuine tracking link
  * and not a placeholder, test domain, or raw naked merchant homepage.
  */
+/**
+ * Accept the owner's configured merchant or affiliate destination as-is.
+ * Link approval is handled outside the website; validation here is only for
+ * safe HTTPS destinations, not a second merchant-approval process.
+ *
+ * We intentionally allow a valid merchant root URL (a business owner may
+ * supply a direct link), but that alone does not prove commission tracking.
+ */
 export function validateProductionAffiliateUrl(
   url: string | undefined | null,
   slug: string
 ): { valid: boolean; reason?: string } {
-  if (!url || url.trim() === '') {
-    return { valid: false, reason: 'URL is missing or empty' };
-  }
-
-  const trimmed = url.trim();
-
+  const trimmed = String(url || '').trim();
+  if (!trimmed) return { valid: false, reason: 'URL is missing or empty' };
   let parsedUrl: URL;
-  try {
-    parsedUrl = new URL(trimmed);
-  } catch {
-    return { valid: false, reason: `Invalid URL format: "${trimmed}"` };
+  try { parsedUrl = new URL(trimmed); }
+  catch { return { valid: false, reason: 'URL is not an absolute HTTPS link' }; }
+  if (parsedUrl.protocol !== 'https:') return { valid: false, reason: 'HTTPS is required' };
+  if (parsedUrl.username || parsedUrl.password) return { valid: false, reason: 'URL must not contain embedded credentials' };
+  const hostname = parsedUrl.hostname.toLowerCase().replace(/\.$/, '');
+  if (
+    !hostname.includes('.') || hostname === 'resources.bennietay.com' ||
+    hostname.endsWith('.vercel.app') || hostname === 'localhost' ||
+    hostname.endsWith('.localhost') || hostname.endsWith('.local') ||
+    hostname.endsWith('.internal') ||
+    /^(?:127|10|192\.168|169\.254|0)\./.test(hostname) ||
+    /^172\.(?:1[6-9]|2[0-9]|3[01])\./.test(hostname) ||
+    /^(?:\d{1,3}\.){3}\d{1,3}$/.test(hostname) ||
+    ['example.com', 'test.com', 'mysite.com', 'yoursite.com',
+     'domain.com', 'mywebsite.com', 'placeholder.com'].some(
+       domain => hostname === domain || hostname.endsWith('.' + domain)
+     )
+  ) return { valid: false, reason: 'Unsafe or placeholder destination hostname' };
+  // Reject only recognisable instruction-style placeholders, not ordinary
+  // legitimate path/query words such as "testing", "sample" or "todo".
+  const pathAndQuery = parsedUrl.pathname + parsedUrl.search;
+  if (/(?:^|[\/=?:&])(?:YOUR_[A-Z0-9_]+|MY_TAG|REPLACE_ME|CHANGEME|INSERT_[A-Z0-9_]+|DUMMY_ID)(?=$|[\/#&])/i.test(pathAndQuery)) {
+    return { valid: false, reason: 'Replace the placeholder with your actual merchant link' };
   }
-
-  if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
-    return { valid: false, reason: `Protocol must be http: or https:, got: "${parsedUrl.protocol}"` };
-  }
-
-  const hostname = parsedUrl.hostname.toLowerCase();
-  const fullHref = parsedUrl.href.toLowerCase();
-
-  // 1. Blocked dummy / test hosts
-  const blockedHosts = [
-    'localhost',
-    '127.0.0.1',
-    'example.com',
-    'www.example.com',
-    'test.com',
-    'www.test.com',
-    'mysite.com',
-    'www.mysite.com',
-    'yoursite.com',
-    'www.yoursite.com',
-    'domain.com',
-    'mywebsite.com'
-  ];
-
-  if (blockedHosts.includes(hostname)) {
-    return { valid: false, reason: `Forbidden test/placeholder hostname: "${hostname}"` };
-  }
-
-  // 2. Reject obvious placeholder tokens anywhere in the URL
-  const placeholderPatterns = [
-    'replace_me',
-    'replaceme',
-    'your_',
-    'my_',
-    'insert_',
-    'changeme',
-    'todo',
-    'sample',
-    'dummy',
-    'test',
-    'placeholder',
-    'example'
-  ];
-
-  for (const pattern of placeholderPatterns) {
-    if (fullHref.includes(pattern)) {
-      return { valid: false, reason: `Contains forbidden placeholder pattern: "${pattern}"` };
-    }
-  }
-
-  // 3. Reject ordinary/naked merchant homepages without tracking parameters
-  const nakedMerchantDomains: Record<string, string[]> = {
-    printify: ['printify.com', 'www.printify.com'],
-    shopify: ['shopify.com', 'www.shopify.com'],
-    leadpages: ['leadpages.com', 'www.leadpages.com'],
-    printful: ['printful.com', 'www.printful.com'],
-    bluehost: ['bluehost.com', 'www.bluehost.com'],
-    namecheap: ['namecheap.com', 'www.namecheap.com'],
-  };
-
-  const allMerchantHosts = Object.values(nakedMerchantDomains).flat();
-  const isMerchantHost = allMerchantHosts.includes(hostname);
-  const isNakedRoot = (parsedUrl.pathname === '/' || parsedUrl.pathname === '') && !parsedUrl.search;
-
-  if (isMerchantHost && isNakedRoot) {
-    return {
-      valid: false,
-      reason: `Raw merchant homepage URL without tracking/affiliate parameters is forbidden in production: "${trimmed}"`
-    };
-  }
-
-  if (isNakedRoot) {
-    return {
-      valid: false,
-      reason: `Naked root URL without tracking/affiliate parameters is forbidden in production: "${trimmed}"`
-    };
-  }
-
   return { valid: true };
 }
 
@@ -189,11 +134,9 @@ export interface AffiliateProgramRuntimeStatus {
   category: string;
   isAffiliate: boolean;
   isConfigured: boolean;
+  isPaused: boolean;
   affiliateUrl: string | null;
   configSource: 'firestore' | 'environment' | 'none';
-  approvalStatus: 'unverified' | 'approved' | 'paused' | 'rejected';
-  verificationEvidence?: string;
-  verifiedAt?: string;
   network: string;
   trackingParam: string;
   commissionRate?: number;
@@ -245,14 +188,10 @@ export async function getAffiliateProgramRuntimeStatus(db: any): Promise<Affilia
       category: String(merged.categorySlug || merged.category || 'creator-tools'),
       isAffiliate: true,
       isConfigured: !!affiliateUrl,
+      isPaused: override.paused === true || override.enabled === false ||
+        (override.paused === undefined && override.approvalStatus === 'paused'),
       affiliateUrl,
       configSource,
-      // Owner-attested approval is separate from the presence of a redirect URL.
-      approvalStatus: ['approved', 'paused', 'rejected'].includes(String(override.approvalStatus)) &&
-        (override.approvalStatus !== 'approved' || String(override.verificationEvidence || '').trim())
-        ? override.approvalStatus : 'unverified',
-      verificationEvidence: String(override.verificationEvidence || '').slice(0, 300),
-      verifiedAt: String(override.verifiedAt || ''),
       network: String(merged.network || 'custom'),
       trackingParam: String(merged.trackingParam || 'subid'),
       commissionRate: Number.isFinite(Number(merged.commissionRate)) ? Number(merged.commissionRate) : undefined,
@@ -289,8 +228,10 @@ export async function resolveOutboundClick(
     if (snapshot) {
       const toolOverride = snapshot.tools[cleanSlug];
       storedTool = toolOverride || null;
-      // Explicit owner rejection/pausing must stop redirects and revenue leakage.
-      if (toolOverride?.approvalStatus === 'paused' || toolOverride?.approvalStatus === 'rejected') {
+      // Keep only explicit owner pause/disable. Historic approval states
+      // must not override a working, already-approved affiliate URL.
+      if (toolOverride?.paused === true || toolOverride?.enabled === false ||
+          (toolOverride?.paused === undefined && toolOverride?.approvalStatus === 'paused')) {
         return { clickId: '', redirectUrl: '/tools', isAffiliate: false, toolSlug: cleanSlug,
           toolName: prog?.name || toolOverride?.name || cleanSlug,
           network: prog?.network || 'custom', trackingParam: prog?.trackingParam || 'subid' };
@@ -318,6 +259,9 @@ export async function resolveOutboundClick(
       toolName: cleanSlug, network: 'custom', trackingParam: 'subid' };
   }
 
+  // The owner handles network approval. Link readiness depends on a valid
+  // configured destination, not stored approval certificates or evidence.
+
   // Fallback to legacy environment variable if defined
   if (!destinationUrl) {
     const envVarKey = `AFFILIATE_${cleanSlug.toUpperCase()}`;
@@ -330,20 +274,24 @@ export async function resolveOutboundClick(
     }
   }
 
-  // 3. If neither settings nor config is valid, fail safely and redirect internally to /tools
+  // Missing tracking credentials must never look like a commissionable click.
+  // A known merchant may still be visited through its official public site.
   if (!destinationUrl) {
+    const officialCandidate = String(prog?.standardUrl || storedTool?.standardUrl || '').trim();
+    const officialUrl = validateProductionAffiliateUrl(officialCandidate, cleanSlug).valid
+      ? officialCandidate : '/tools';
     console.warn(
-      `[AffiliateEngine] Missing or unconfigured affiliate destination URL for program "${cleanSlug}". ` +
-      `Configure it under Admin Settings (/admin). Redirecting to safe internal fallback /tools.`
+      `[AffiliateEngine] No configured referral URL for "${cleanSlug}". ` +
+      `Using ${officialUrl === '/tools' ? 'safe internal fallback' : 'untracked official merchant fallback'}.`
     );
     return {
       clickId: '',
-      redirectUrl: '/tools',
+      redirectUrl: officialUrl,
       isAffiliate: false,
       toolSlug: cleanSlug,
       toolName: prog?.name || storedTool?.name || cleanSlug,
       network: prog?.network || storedTool?.network || 'custom',
-      trackingParam: prog?.trackingParam || storedTool?.trackingParam || 'subid'
+      trackingParam: ''
     };
   }
 
@@ -371,8 +319,8 @@ export async function resolveOutboundClick(
   const trafficSource = (query.utm_source || query.traffic_source || '').toString().slice(0, 120);
 
   // Determine network and network-specific tracking parameter
-  let network = prog?.network || storedTool?.network || 'custom';
-  let trackingParam = prog?.trackingParam || storedTool?.trackingParam || 'subid';
+  let network = storedTool?.network || prog?.network || 'custom';
+  let trackingParam = storedTool?.trackingParam || prog?.trackingParam || 'subid';
 
   if (network === 'impact') {
     trackingParam = 'subId1';
@@ -382,9 +330,23 @@ export async function resolveOutboundClick(
     trackingParam = 'sid';
   }
 
-  // Build the network-attributed final destination URL
-  const separator = destinationUrl.includes('?') ? '&' : '?';
-  const finalDestinationUrl = `${destinationUrl}${separator}${trackingParam}=${encodeURIComponent(clickId)}`;
+  // SaleHoo's personalized /by:slug path already supplies the merchant referral identity.
+  // Do not invent a sub-ID query parameter when network support is unverified.
+  if (cleanSlug === 'salehoo') trackingParam = '';
+
+  // Use the URL parser to preserve the original path, query parameters and
+  // fragment (manual string concatenation can append sub IDs after #).
+  const finalDestination = new URL(destinationUrl);
+  if (/^[a-z][a-z0-9_]{0,48}$/i.test(trackingParam)) {
+    // Respect owner-provided tracking identifiers. Replacing an existing
+    // network sub-ID could invalidate campaign attribution.
+    if (!finalDestination.searchParams.has(trackingParam)) {
+      finalDestination.searchParams.set(trackingParam, clickId);
+    }
+  } else {
+    trackingParam = '';
+  }
+  const finalDestinationUrl = finalDestination.toString();
 
   // Record click event to Firestore
   try {

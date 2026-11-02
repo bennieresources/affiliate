@@ -26,20 +26,19 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [
-    { label: 'Start here', path: '/' },
-    { label: 'Print on demand', path: '/print-on-demand' },
-    { label: 'Tool reviews', path: '/tools' },
+    { label: 'Digital workbooks', path: '/products' },
+    { label: 'Compare software', path: '/tools' },
+    { label: 'Free profit calculator', path: '/pod-profit-calculator' },
     { label: 'Guides', path: '/guides' },
-    { label: 'Free calculator', path: '/pod-profit-calculator' },
-    { label: 'Products', path: '/products' },
-    { label: 'About', path: '/about' },
   ];
-
   const handleNav = (path: string) => {
     onNavigate(path);
     setMobileMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
+
+  const isAffiliateLane = currentPath === '/tools' || /^\/(salehoo|printify|printful|shopify|leadpages|bluehost|namecheap)(\/|$)/.test(currentPath);
+  const primaryAction = isAffiliateLane ? {label:'Compare software',path:'/tools'} : {label:'Browse workbooks',path:'/products'};
 
   const isActive = (path: string) => {
     if (path === '/') return currentPath === '/';
@@ -96,6 +95,9 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
 
           {/* Right Actions: Search + Admin Quick Link + Mobile Menu Button */}
           <div className="flex items-center gap-2 sm:gap-2.5">
+            <a href={primaryAction.path} className="hidden md:inline-flex rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white text-sm font-bold px-4 py-2.5 items-center gap-2 whitespace-nowrap">
+              {primaryAction.label}<ShoppingBag size={16}/>
+            </a>
             <button
               id="header-search-btn"
               onClick={onOpenSearch}
@@ -123,6 +125,8 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
               id="mobile-menu-toggle"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label={mobileMenuOpen ? 'Close navigation' : 'Open navigation'}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-site-navigation"
               className="lg:hidden p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -139,7 +143,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="lg:hidden border-t border-slate-200 bg-white/95 backdrop-blur-xl shadow-xl overflow-hidden"
+            id="mobile-site-navigation" className="lg:hidden border-t border-slate-200 bg-white/95 backdrop-blur-xl shadow-xl overflow-hidden"
           >
             <div className="px-4 pt-3 pb-6 space-y-1">
               {navLinks.map((link) => {

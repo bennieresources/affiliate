@@ -28,14 +28,16 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
   const settings = adminDataService.getSettings();
   const siteName = settings.siteName || siteConfig.name;
   const siteDesc = settings.siteDescription || siteConfig.tagline;
-  const baseUrl = settings.siteUrl || siteConfig.canonicalBaseUrl;
+  const baseUrl = (settings.siteUrl || siteConfig.canonicalBaseUrl).replace(/\/+$/, '');
 
   const fullTitle = title 
     ? (title.includes(siteName) ? title : `${title} | ${siteName}`)
     : `${siteName} - ${siteDesc}`;
   
   const fullDescription = description || siteDesc;
-  const canonicalUrl = `${baseUrl}${canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`}`;
+  // Never index URL query parameters or fragments as separate pages.
+  const cleanPath = (canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`).split(/[?#]/)[0];
+  const canonicalUrl = `${baseUrl}${cleanPath || '/'}`;
 
   useEffect(() => {
     // 1. Update Document Title
@@ -60,19 +62,13 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     }
 
     
-    if (noindex) {
-      setMetaTag('name', 'robots', 'noindex,nofollow');
-    } else {
-      let element = document.querySelector('meta[name="robots"]');
-      if (element) {
-        element.setAttribute('content', 'index,follow');
-      }
-    }
+    setMetaTag('name', 'robots', noindex ? 'noindex,nofollow' : 'index,follow');
 
     // 3. Open Graph
-    setMetaTag('property', 'og:title', settings.ogTitle || fullTitle);
-    if (settings.ogImage) setMetaTag('property', 'og:image', settings.ogImage);
-    setMetaTag('property', 'og:description', settings.ogDescription || fullDescription);
+    setMetaTag('property', 'og:title', canonicalPath === '/' ? (settings.ogTitle || fullTitle) : fullTitle);
+    const socialImage = settings.ogImage || `${baseUrl}/og-image-default.png`;
+    setMetaTag('property', 'og:image', socialImage);
+    setMetaTag('property', 'og:description', canonicalPath === '/' ? (settings.ogDescription || fullDescription) : fullDescription);
     setMetaTag('property', 'og:type', ogType);
     setMetaTag('property', 'og:url', canonicalUrl);
     setMetaTag('property', 'og:site_name', siteName);
@@ -81,6 +77,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     setMetaTag('name', 'twitter:card', 'summary_large_image');
     setMetaTag('name', 'twitter:title', fullTitle);
     setMetaTag('name', 'twitter:description', fullDescription);
+    setMetaTag('name', 'twitter:image', socialImage);
 
     // 5. Canonical Link
     let linkCanonical = document.querySelector('link[rel="canonical"]') as HTMLLinkElement;
@@ -155,7 +152,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     return () => {
       // cleanup schema on unmount if needed
     };
-  }, [fullTitle, fullDescription, canonicalUrl, ogType, publishedTime, modifiedTime, authorName, schemaJson]);
+  }, [fullTitle, fullDescription, canonicalUrl, canonicalPath, baseUrl, siteName, siteDesc, settings.googleSearchConsoleCode, settings.ogTitle, settings.ogImage, settings.ogDescription, ogType, publishedTime, modifiedTime, authorName, schemaJson, noindex]);
 
   return null;
 };

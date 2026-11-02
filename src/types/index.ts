@@ -66,6 +66,12 @@ export interface ProgramConfig {
   bestFor: string;
   standardUrl: string;
   affiliateUrl?: string;
+  /** Whether the owner intentionally paused outbound referrals. */
+  paused?: boolean;
+  /** Legacy metadata retained only for reading existing records; not a verification gate. */
+  approvalStatus?: 'unverified' | 'approved' | 'paused' | 'rejected';
+  verificationEvidence?: string;
+  verifiedAt?: string;
   isAffiliate: boolean;
   network?: NetworkType;
   trackingParam?: TrackingParamType;
@@ -123,6 +129,11 @@ export interface ToolConfig {
   bestFor: string;
   standardUrl: string;
   affiliateUrl?: string;
+  /** Manual pause is independent of any external network approval. */
+  paused?: boolean;
+  approvalStatus?: 'unverified' | 'approved' | 'paused' | 'rejected';
+  verificationEvidence?: string;
+  verifiedAt?: string;
   isAffiliate: boolean;
   network?: NetworkType;
   trackingParam?: TrackingParamType;

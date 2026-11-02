@@ -174,7 +174,7 @@ export default function App() {
     if (normalized !== currentPath) {
       window.history.pushState({}, '', normalized);
       setCurrentPath(normalized);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
   };
 
@@ -302,6 +302,8 @@ export default function App() {
   return (
     <div className={`min-h-screen flex flex-col relative ${isAdminRoute ? 'site-admin bg-slate-900 text-slate-100' : 'site-public'}`}>
       
+      {!isAdminRoute && <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[110] focus:rounded-lg focus:bg-white focus:px-5 focus:py-3 focus:text-slate-950 focus:shadow-lg">Skip to main content</a>}
+
       {/* Top Navigation (hidden in full admin mode for clean console aesthetic) */}
       {!isAdminRoute && (
         <Header
@@ -312,7 +314,7 @@ export default function App() {
       )}
 
       {/* Main Animated Content Area */}
-      <main className="flex-1 w-full relative">
+      <main id="main-content" tabIndex={-1} className="flex-1 w-full relative">
         <AnimatePresence mode="wait">
           <motion.div
             key={currentPath}

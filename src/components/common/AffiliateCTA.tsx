@@ -5,6 +5,8 @@ import { getProgramConfig } from '../../services/programService';
 import { ProgramConfig } from '../../types';
 import { trackingService } from '../../services/trackingService';
 import { useAffiliateExperiment } from '../../hooks/useAffiliateExperiment';
+import { usePartnerAvailability } from '../../hooks/usePartnerAvailability';
+import { getEffectiveToolUrl } from '../../config/affiliateConfig';
 
 interface AffiliateCTAProps {
   toolSlug: string;
@@ -28,23 +30,27 @@ export const AffiliateCTA: React.FC<AffiliateCTAProps> = ({
   showDisclosure = true,
 }) => {
   const experiment = useAffiliateExperiment(trackingPlacement);
+  const { active: hasAffiliate } = usePartnerAvailability(toolSlug);
   const tool = getProgramConfig(toolSlug);
 
   if (!tool) {
     return null;
   }
-  const destinationUrl = `/${tool.slug}`;
-  const buttonText = customButtonText || experiment.content.buttonText || tool.primaryCtaText;
+  // The backend uses a validated owner-supplied URL. Partner approval is managed outside the site.
+  const destinationUrl = getEffectiveToolUrl(toolSlug, { placement: trackingPlacement });
+  const buttonText = hasAffiliate ? (customButtonText || experiment.content.buttonText || tool.primaryCtaText) : `Visit ${tool.name} website`;
   const title = customTitle || `Start with ${tool.name}`;
   const description = customDescription || tool.tagline;
   const features = highlightFeatures || tool.features.map(f => f.title).slice(0, 3);
 
   const handleClick = () => {
     experiment.trackCtaClick();
-    trackingService.trackArticleToProgram({
-      articleSlug: typeof window !== 'undefined' ? window.location.pathname.replace(/^\/+/, '') : 'unknown',
-      programSlug: toolSlug,
-      ctaPosition: trackingPlacement
+    trackingService.trackAffiliateClick({
+      toolSlug,
+      toolName: tool.name,
+      ctaPosition: trackingPlacement,
+      targetUrl: destinationUrl,
+      isAffiliate: hasAffiliate,
     });
   };
 
@@ -56,7 +62,7 @@ export const AffiliateCTA: React.FC<AffiliateCTAProps> = ({
         id={`cta-btn-${toolSlug}-${trackingPlacement}`}
         href={destinationUrl}
         target="_blank"
-        rel={tool.isAffiliate ? 'nofollow sponsored noopener noreferrer' : 'noopener noreferrer'}
+        rel="nofollow sponsored noopener noreferrer"
         onClick={handleClick}
         className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl text-xs sm:text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 active:bg-slate-950 transition-all shadow-md"
       >
@@ -79,7 +85,7 @@ export const AffiliateCTA: React.FC<AffiliateCTAProps> = ({
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 border border-indigo-100 px-2.5 py-0.5 rounded-full">
-                Recommended Tool
+                Provider recommendation
               </span>
               {tool.badge && (
                 <span className="text-xs font-semibold text-slate-500">
@@ -96,7 +102,7 @@ export const AffiliateCTA: React.FC<AffiliateCTAProps> = ({
             whileTap={{ scale: 0.98 }}
             href={destinationUrl}
             target="_blank"
-            rel={tool.isAffiliate ? 'nofollow sponsored noopener noreferrer' : 'noopener noreferrer'}
+            rel="nofollow sponsored noopener noreferrer"
             onClick={handleClick}
             className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl text-xs sm:text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 active:bg-slate-950 transition-all shadow-md whitespace-nowrap"
           >
@@ -105,7 +111,7 @@ export const AffiliateCTA: React.FC<AffiliateCTAProps> = ({
           </motion.a>
         </div>
 
-        {showDisclosure && tool.isAffiliate && (
+        {showDisclosure && hasAffiliate && (
           <p className="mt-4 pt-3 border-t border-slate-200/70 text-[11px] text-slate-400 font-medium flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-slate-400" />
             <span>Referral link: At no extra cost to you, we may receive a commission if you sign up.</span>
@@ -160,7 +166,7 @@ export const AffiliateCTA: React.FC<AffiliateCTAProps> = ({
             whileTap={{ scale: 0.98 }}
             href={destinationUrl}
             target="_blank"
-            rel={tool.isAffiliate ? 'nofollow sponsored noopener noreferrer' : 'noopener noreferrer'}
+            rel="nofollow sponsored noopener noreferrer"
             onClick={handleClick}
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-2xl text-sm sm:text-base font-bold text-slate-950 bg-indigo-400 hover:bg-indigo-300 active:bg-indigo-500 transition-all shadow-md"
           >
@@ -173,7 +179,7 @@ export const AffiliateCTA: React.FC<AffiliateCTAProps> = ({
           </span>
         </div>
 
-        {showDisclosure && tool.isAffiliate && (
+        {showDisclosure && hasAffiliate && (
           <div className="pt-4 border-t border-slate-800/80 mt-4">
             <p className="text-[11px] text-slate-400 flex items-center gap-1.5 font-medium">
               <ShieldCheck className="w-3.5 h-3.5 text-slate-500" />

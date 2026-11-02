@@ -11,13 +11,8 @@ import { ProgramFeatures } from '../components/program/ProgramFeatures';
 import { ProgramUseCases } from '../components/program/ProgramUseCases';
 import { ProgramRecommendation } from '../components/program/ProgramRecommendation';
 import { ProgramComparison } from '../components/program/ProgramComparison';
-import { RelatedPrograms } from '../components/program/RelatedPrograms';
-import { RelatedArticles } from '../components/program/RelatedArticles';
 import { ProgramFAQ } from '../components/program/ProgramFAQ';
 import { StickyProgramCTA } from '../components/program/StickyProgramCTA';
-import { LeadMagnetCTA } from '../components/common/LeadMagnetCTA';
-import { ServiceCTA } from '../components/common/ServiceCTA';
-import { adminDataService } from '../services/adminDataService';
 import { getEffectiveToolUrl } from '../config/affiliateConfig';
 import { usePartnerAvailability } from '../hooks/usePartnerAvailability';
 import { ArrowRight, Sparkles } from 'lucide-react';
@@ -32,16 +27,15 @@ export const ProgramLandingPageView: React.FC<ProgramLandingPageViewProps> = ({
   onNavigate,
 }) => {
   useEffect(() => {
-    // Record page view for internal analytics
-    adminDataService.recordPageView(`/${program.slug}`);
+    // The app-level pageview tracker records each route once.
     window.scrollTo(0, 0);
   }, [program.slug]);
 
   const { active: hasAffiliate } = usePartnerAvailability(program.slug);
-  const outboundUrl = hasAffiliate ? getEffectiveToolUrl(program.slug, { placement: 'program-final-cta' }) : program.standardUrl;
+  const outboundUrl = getEffectiveToolUrl(program.slug, { placement: 'program-final-cta' });
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="commerce-refresh min-h-screen bg-white">
       {/* 1. Dynamic SEO Head & Structured Data */}
       <SeoHead
         title={program.seo.title}
@@ -55,6 +49,18 @@ export const ProgramLandingPageView: React.FC<ProgramLandingPageViewProps> = ({
 
       {/* 3. Hero Section with Benefit-Led Headlines and CTAs */}
       <ProgramHero program={program} onNavigate={onNavigate} />
+      <section className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pt-9 pb-3" aria-label="Provider decision steps">
+        <div className="grid md:grid-cols-3 gap-3">
+          {[
+            ['01','Understand the fit','Check whether the provider serves your exact selling workflow.'],
+            ['02','Verify the economics','Review current fees, product samples and relevant conditions.'],
+            ['03','Visit the provider','Visit the configured partner link after checking the current merchant terms.'],
+          ].map(step => <div key={step[0]} className="commerce-stage">
+            <span className="commerce-stage-number">{step[0]}</span>
+            <div><strong>{step[1]}</strong><p>{step[2]}</p></div>
+          </div>)}
+        </div>
+      </section>
 
       {/* 4. Core Benefits Matrix (Problem -> Solution -> Business Outcome) */}
       <ProgramBenefits program={program} />
@@ -77,33 +83,8 @@ export const ProgramLandingPageView: React.FC<ProgramLandingPageViewProps> = ({
       {/* 10. Competitor / Structural Comparison */}
       <ProgramComparison program={program} />
 
-      {/* 11. Lead Magnet Opt-In: POD Launch & Profit Checklist */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-        <LeadMagnetCTA
-          resourceId={program.categorySlug === 'ecommerce' ? 'ecommerce-profit-calculator-sheet' : program.categorySlug === 'website-tools' ? 'website-stack-blueprint' : program.categorySlug === 'creator-tools' ? 'affiliate-conversion-toolkit' : 'pod-launch-checklist'}
-          resourceTitle={program.leadMagnet?.title || `Free Print-on-Demand & ${program.name} Launch Checklist`}
-          resourceSubtitle={program.leadMagnet?.subtitle || `The exact tactical checklist to streamline your workflow with ${program.name} and eliminate costly beginner mistakes.`}
-        />
-      </div>
-
-      {/* 12. Related Programs / Tool Stack Pairing */}
-      <RelatedPrograms program={program} onNavigate={onNavigate} />
-
-      {/* 13. Related Tutorials & In-Depth Articles */}
-      <RelatedArticles program={program} onNavigate={onNavigate} />
-
-      {/* 14. Context-Aware Done-For-You Service Cross-Sell */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-        <ServiceCTA
-          context={
-            program.categorySlug === 'print-on-demand' ? 'pod' :
-            program.categorySlug === 'ecommerce' ? 'ecommerce' :
-            program.categorySlug === 'creator-tools' ? 'design' : 'general'
-          }
-          placement={`program-${program.slug}-footer`}
-        />
-      </div>
-
+      {/* The provider decision is the only commercial goal on this page.
+          Avoid unrelated workbooks, email capture, and agency service offers. */}
       {/* 15. Frequently Asked Questions */}
       <ProgramFAQ program={program} />
 
@@ -129,7 +110,7 @@ export const ProgramLandingPageView: React.FC<ProgramLandingPageViewProps> = ({
             <a
               href={outboundUrl}
               target="_blank"
-              rel={hasAffiliate ? "sponsored nofollow noopener noreferrer" : "noopener noreferrer"}
+              rel="sponsored nofollow noopener noreferrer"
               onClick={() => {
                 trackingService.trackAffiliateClick({
                   toolName: program.name,
@@ -152,7 +133,7 @@ export const ProgramLandingPageView: React.FC<ProgramLandingPageViewProps> = ({
         </div>
       </section>
 
-      {/* 17. Sticky Floating Outbound Bar on Scroll */}
+      {/* Persistent provider CTA: same destination, same conversion goal */}
       <StickyProgramCTA program={program} />
     </div>
   );

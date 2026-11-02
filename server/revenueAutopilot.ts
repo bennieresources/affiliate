@@ -26,6 +26,53 @@ export function checkoutReady(db: any): boolean {
   return Boolean(db && process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET);
 }
 
+/**
+ * A configured key is not proof that paid orders can be processed.
+ * Fail closed until the SAME Stripe account has an enabled signed webhook
+ * for this exact domain. A short cache limits provider API calls.
+ */
+let checkedWebhookAt = 0;
+let checkedWebhookValid = false;
+let webhookCheckInFlight: Promise<boolean> | null = null;
+export async function checkoutOperational(db: any): Promise<boolean> {
+  if (!checkoutReady(db)) return false;
+  if (process.env.NODE_ENV === 'production' && process.env.STRIPE_LIVE_PAYMENTS_ENABLED !== 'true') return false;
+  if (Date.now() - checkedWebhookAt < 30_000) return checkedWebhookValid;
+  if (!webhookCheckInFlight) {
+    webhookCheckInFlight = (async () => {
+      try {
+        const response = await fetch('https://api.stripe.com/v1/webhook_endpoints?limit=100', {
+          headers: { Authorization: 'Bearer ' + process.env.STRIPE_SECRET_KEY },
+          signal: AbortSignal.timeout(6_000),
+        });
+        if (!response.ok) return false;
+        const payload = await response.json();
+        const required = [
+          'checkout.session.completed',
+          'checkout.session.async_payment_succeeded',
+          'charge.refunded',
+          'charge.dispute.created',
+        ];
+        return Array.isArray(payload?.data) && payload.data.some((endpoint: any) =>
+          endpoint?.url === REVENUE_ORIGIN + '/api/revenue/stripe-webhook' &&
+          endpoint.status === 'enabled' &&
+          Array.isArray(endpoint.enabled_events) &&
+          required.every((event: string) =>
+            endpoint.enabled_events.includes(event) || endpoint.enabled_events.includes('*'))
+        );
+      } catch {
+        return false;
+      }
+    })().then((ready) => {
+      checkedWebhookValid = ready;
+      checkedWebhookAt = Date.now();
+      return ready;
+    }).finally(() => { webhookCheckInFlight = null; });
+  }
+  return webhookCheckInFlight;
+}
+
+
 export function safeAcquisitionFields(data: Record<string, any>) {
   const clean = (value: unknown) => String(value || '').trim().replace(/[^a-zA-Z0-9_./ -]/g, '').slice(0, 100);
   const page = clean(data.page).startsWith('/') && !clean(data.page).startsWith('//') ? clean(data.page) : '/toolkit';

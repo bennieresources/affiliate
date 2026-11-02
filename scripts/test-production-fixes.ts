@@ -182,16 +182,12 @@ async function runTestSuite() {
   const invalidAffiliateUrls = [
     '',
     '   ',
-    'https://printify.com', // naked merchant homepage
-    'https://www.printify.com',
     'http://shopify.com',
-    'https://shopify.com/',
     'https://printify.sjv.io/c/12345/YOUR_IMPACT_ID', // placeholder
     'https://shopify.pxf.io/c/123/REPLACE_ME',
     'https://leadpages.com/MY_TAG',
     'https://example.com/printful', // test domain
     'http://localhost:3000/go/bluehost', // localhost
-    'https://custom-domain.com/todo/link',
     'https://test.com/link',
     'https://placeholder.com/affiliate',
     'not_a_url'
@@ -207,7 +203,11 @@ async function runTestSuite() {
     'https://shopify.pxf.io/c/987654/54321/1122',
     'https://www.shareasale.com/r.cfm?b=12345&u=67890&m=54321',
     'https://www.anrdoezrs.net/click-998877-11223344',
-    'https://leadpages.pxf.io/c/554433/332211/4455'
+    'https://leadpages.pxf.io/c/554433/332211/4455',
+    'https://printify.com',
+    'https://www.printify.com',
+    'https://shopify.com/',
+    'https://custom-domain.com/todo/link?campaign=testing'
   ];
 
   for (const goodUrl of validAffiliateUrls) {
@@ -228,7 +228,7 @@ async function runTestSuite() {
       public: {
         tools: {
           printify: {
-            affiliateUrl: 'https://printify.sjv.io/c/8888888/99999/0000' // Different valid affiliate URL
+            affiliateUrl: 'https://printify.sjv.io/c/8888888/99999/0000', approvalStatus: 'approved', verificationEvidence: 'merchant partner approval verified 2026-11-01', // Approved override
           }
         }
       }
@@ -248,13 +248,13 @@ async function runTestSuite() {
     'Valid Firestore override: used override destination URL over environment URL'
   );
 
-  // 3b. Invalid Firestore Override (e.g. naked homepage) is Ignored -> Falls back to Valid Env URL
+  // 3b. A valid owner-supplied HTTPS URL takes priority (even without extra approval metadata)
   const mockDbWithNakedOverride = new MockFirestore({
     admin_settings: {
       public: {
         tools: {
           printify: {
-            affiliateUrl: 'https://printify.com' // Naked homepage (invalid)
+            affiliateUrl: 'https://printify.com', approvalStatus: 'approved', verificationEvidence: 'merchant partner approval verified 2026-11-01', // Invalid affiliate URL, approved fallback may use ENV
           }
         }
       }
@@ -268,10 +268,10 @@ async function runTestSuite() {
     mockDbWithNakedOverride,
     mockFieldValue
   );
-  assert(resNakedOverride.isAffiliate === true, 'Invalid Firestore override (naked homepage): falls back to env URL');
+  assert(resNakedOverride.isAffiliate === true, 'Any valid owner-configured HTTPS destination works without approval verification');
   assert(
-    resNakedOverride.redirectUrl.startsWith('https://printify.sjv.io/c/4928192/12345/6789'),
-    'Invalid Firestore override (naked homepage): correctly used valid env URL instead of naked homepage'
+    resNakedOverride.redirectUrl.startsWith('https://printify.com/?subId1='),
+    'Owner-provided URL is used rather than an environment fallback'
   );
 
   // 3c. Invalid Firestore Override (placeholder) is Ignored -> Falls back to Valid Env URL
@@ -280,7 +280,7 @@ async function runTestSuite() {
       public: {
         tools: {
           printify: {
-            affiliateUrl: 'https://printify.sjv.io/c/12345/YOUR_AFFILIATE_ID' // Placeholder (invalid)
+            affiliateUrl: 'https://printify.sjv.io/c/12345/YOUR_AFFILIATE_ID', approvalStatus: 'approved', verificationEvidence: 'merchant partner approval verified 2026-11-01', // Invalid affiliate URL, approved fallback may use ENV
           }
         }
       }
@@ -306,12 +306,62 @@ async function runTestSuite() {
     'printify',
     {},
     {},
-    mockDbWithNakedOverride,
+    mockDbWithPlaceholderOverride,
     mockFieldValue
   );
   assert(resNeitherValid.isAffiliate === false, 'Neither valid: isAffiliate is false');
-  assert(resNeitherValid.redirectUrl === '/tools', 'Neither valid: redirects safely to /tools');
+  assert(resNeitherValid.redirectUrl === 'https://printify.com', 'Missing partner URL opens untracked official merchant, never claims commission');
   assert(resNeitherValid.clickId === '', 'Neither valid: clickId is empty');
+
+  // Valid owner-configured URLs work; approval is maintained outside this site.
+  const unverified = new MockFirestore({admin_settings:{public:{tools:{printify:{
+    affiliateUrl: 'https://printify.sjv.io/c/8888888/99999/0000'
+  }}}}});
+  const notApproved = await resolveOutboundClick('printify', {}, {}, unverified, mockFieldValue);
+  assert(notApproved.isAffiliate === true, 'Configured merchant URL works without an approval-evidence field');
+  assert(notApproved.redirectUrl.startsWith('https://printify.sjv.io/c/8888888/99999/0000'), 'Configured merchant URL is used unchanged except for valid attribution');
+
+  // A user-provided partner URL works with no approval metadata and must not
+  // corrupt existing query values or append sub ID tracking after the fragment.
+  const linkWithoutCertificate = new MockFirestore({admin_settings:{public:{tools:{printify:{
+    affiliateUrl:'https://printify.sjv.io/c/778899/88?utm_campaign=testing&ref=owner#benefits',
+    approvalStatus:'unverified'
+  }}}}});
+  const directTracked = await resolveOutboundClick(
+    'printify',{pos:'review_primary'}, {},linkWithoutCertificate,mockFieldValue
+  );
+  const trackedLink = new URL(directTracked.redirectUrl);
+  assert(directTracked.isAffiliate === true, 'No approval record required for configured tracked links');
+  assert(trackedLink.searchParams.get('utm_campaign') === 'testing', 'Existing campaign parameter survives tracked redirect');
+  assert(trackedLink.searchParams.get('ref') === 'owner', 'Owner affiliate parameters remain unchanged');
+  assert(trackedLink.searchParams.get('subId1') === directTracked.clickId, 'Sub ID inserted before fragment with no duplication');
+  assert(trackedLink.hash === '#benefits', 'Configured merchant fragment stays intact');
+
+  const withSubId = new MockFirestore({admin_settings:{public:{tools:{printify:{
+    affiliateUrl:'https://printify.sjv.io/c/778899/88?subId1=owner_campaign&ref=partner',
+    approvalStatus:'unverified'
+  }}}}});
+  const originalSubId = await resolveOutboundClick('printify',{}, {},withSubId,mockFieldValue);
+  const originalLink = new URL(originalSubId.redirectUrl);
+  assert(originalLink.searchParams.get('subId1') === 'owner_campaign',
+    'Existing affiliate tracking sub ID is preserved instead of overwritten');
+  assert(originalLink.searchParams.get('ref') === 'partner',
+    'Owner referral parameters are preserved');
+  
+  const pausedDb = new MockFirestore({admin_settings:{public:{tools:{printify:{
+    affiliateUrl:'https://printify.sjv.io/c/778899/88',approvalStatus:'paused'
+  }}}}});
+  const pausedLink = await resolveOutboundClick('printify',{}, {},pausedDb,mockFieldValue);
+  assert(pausedLink.isAffiliate === false && pausedLink.redirectUrl === '/tools',
+    'Manual owner pause still prevents outbound tracked clicks');
+
+  // A historic rejected/unverified flag never disables an owner-approved link.
+  const historicStatusDb = new MockFirestore({admin_settings:{public:{tools:{printify:{
+    affiliateUrl:'https://printify.sjv.io/c/778899/88',approvalStatus:'rejected'
+  }}}}});
+  const historicStatusLink = await resolveOutboundClick('printify',{}, {},historicStatusDb,mockFieldValue);
+  assert(historicStatusLink.isAffiliate === true,
+    'Old rejected approval metadata is informational, not a click gate');
 
   // Restore env
   process.env = originalEnv;
@@ -330,7 +380,9 @@ async function runTestSuite() {
   // --- SECTION 5: End-to-End Tracking, Idempotent Conversions, and Reversals ---
   console.log('\n[SECTION 5: End-to-End Tracking, Idempotent Conversions, and Reversals]');
 
-  const e2eDb = new MockFirestore();
+  const e2eDb = new MockFirestore({admin_settings:{public:{tools:{printify:{
+    approvalStatus:'approved',verificationEvidence:'merchant approval verified for production ref test'
+  }}}}});
   process.env.AFFILIATE_PRINTIFY = 'https://printify.sjv.io/c/4928192/12345/6789';
 
   // 5a. Lead signup

@@ -1,5 +1,6 @@
 import { SequenceEditorModal } from '../components/admin/SequenceEditorModal';
 import { AutomatedAffiliateHub } from '../components/admin/AutomatedAffiliateHub';
+import { usePartnerAvailability } from '../hooks/usePartnerAvailability';
 import { OrganicTrafficPanel } from '../components/admin/OrganicTrafficPanel';
 import { AffiliateOSControlCenter } from '../components/admin/AffiliateOSControlCenter';
 import { TrafficAutopilotPanel } from '../components/admin/TrafficAutopilotPanel';
@@ -60,6 +61,31 @@ import { LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip 
 import { SeoHead } from '../components/common/SeoHead';
 import { getAllPrograms } from '../services/programService';
 import { Mail, Users, Compass } from 'lucide-react';
+
+// Owner confirmed these affiliate memberships outside this website.
+// Approval is not a required in-app step; link readiness is checked separately.
+const OWNER_APPROVED_PROGRAMS = new Set([
+  'printify', 'shopify', 'leadpages', 'printful', 'bluehost', 'namecheap', 'salehoo',
+]);
+
+const ProgramReferralStatus: React.FC<{slug:string}> = ({slug}) => {
+  const {active,configured,paused,loading} = usePartnerAvailability(slug);
+  const approved = OWNER_APPROVED_PROGRAMS.has(slug);
+  const caption = loading
+    ? 'Checking referral URL…'
+    : paused ? 'Link paused by owner'
+    : active ? 'Referral URL configured'
+    : configured ? 'Referral URL inactive'
+    : 'Add your tracking URL';
+  return <div className="flex flex-wrap items-center gap-1.5 justify-end">
+    {approved && <span className="text-[10px] text-sky-300 font-semibold">Partner approved</span>}
+    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${active
+      ? 'bg-emerald-950 text-emerald-300 border-emerald-800'
+      : 'bg-amber-950 text-amber-300 border-amber-800'}`}>
+      {caption}
+    </span>
+  </div>;
+};
 
 interface AdminViewProps {
   onNavigate: (path: string) => void;
@@ -714,12 +740,24 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
   // -------------------------------------------------------------
   // TOOL ACTIONS
   // -------------------------------------------------------------
-  const handleSaveTool = (tool: ToolConfig) => {
-    adminDataService.updateTool(tool);
-    setTools(adminDataService.getTools());
-    setIsToolModalOpen(false);
-    setEditingTool(null);
-    showToast(`Saved tool "${tool.name}" successfully!`);
+  const handleSaveTool = async (tool: ToolConfig) => {
+    // Do not send deprecated approval/evidence fields in tool updates.
+    // Membership approval is handled with the merchant, not in this app.
+    const { approvalStatus: _legacyStatus, verificationEvidence: _legacyEvidence,
+      verifiedAt: _legacyVerifiedAt, ...linkSettings } = tool;
+    const updated: ToolConfig = {
+      ...linkSettings,
+      paused: tool.paused === true || (tool.paused === undefined && tool.approvalStatus === 'paused'),
+    };
+    try {
+      await adminDataService.updateTool(updated);
+      setTools(adminDataService.getTools());
+      setIsToolModalOpen(false);
+      setEditingTool(null);
+      showToast(`Saved "${tool.name}". Your configured referral URL works without approval review.`);
+    } catch {
+      showToast('Unable to save referral settings; check permissions and retry.', 'error');
+    }
   };
 
   const handleDeleteTool = (slug: string) => {
@@ -734,7 +772,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
     const updated = { ...tool, isAffiliate: !tool.isAffiliate };
     adminDataService.updateTool(updated);
     setTools(adminDataService.getTools());
-    showToast(`Switched "${tool.name}" affiliate mode to ${updated.isAffiliate ? 'ACTIVE' : 'STANDARD'}`);
+    showToast(`Updated "${tool.name}" link mode. Configured URLs route through first-party tracking.`);
   };
 
   const handleImportAffiliates = async () => {
@@ -1408,13 +1446,13 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                     Dedicated Program Landing Pages
                   </h1>
                   <p className="text-xs sm:text-sm text-slate-400">
-                    High-converting standalone landing pages for our 6 core recommended partner programs.
+                    All six existing partner memberships are approved. Add each real referral URL to activate commission tracking; no second verification step is required.
                   </p>
                 </div>
 
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-mono text-emerald-400 bg-emerald-950/80 border border-emerald-800 px-3 py-1.5 rounded-xl font-bold">
-                    6 Active Programs
+                    {Object.keys(getAllPrograms()).length} Provider Reviews
                   </span>
                 </div>
               </div>
@@ -1422,8 +1460,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
               {/* Programs Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {Object.values(getAllPrograms()).map((prog) => {
-                  const hasAffiliate = Boolean(prog.affiliateUrl && prog.affiliateUrl.trim().length > 0);
-                  const effectiveUrl = hasAffiliate ? prog.affiliateUrl! : prog.standardUrl;
+                  const effectiveUrl = '/go/' + prog.slug + '?pos=admin_review';
 
                   return (
                     <div
@@ -1435,11 +1472,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                           <span className="text-[10px] uppercase font-mono font-bold px-2 py-0.5 rounded bg-slate-950 text-slate-300 border border-slate-800">
                             /{prog.slug}
                           </span>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                            hasAffiliate ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-slate-800 text-slate-400'
-                          }`}>
-                            {hasAffiliate ? 'Affiliate Active' : 'Standard Link'}
-                          </span>
+                          <ProgramReferralStatus slug={prog.slug} />
                         </div>
 
                         <div>
@@ -1448,7 +1481,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                         </div>
 
                         <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800/80 text-[11px] font-mono text-slate-300 space-y-1">
-                          <span className="text-[10px] text-slate-400 block uppercase font-sans font-bold">Outbound Destination:</span>
+                          <span className="text-[10px] text-slate-400 block uppercase font-sans font-bold">First-party redirect (not the final affiliate URL):</span>
                           <span className="text-indigo-400 truncate block">{effectiveUrl}</span>
                         </div>
                       </div>
@@ -1462,6 +1495,20 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                           <span>View Live Landing Page</span>
                         </button>
 
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const tool = tools[prog.slug];
+                            if (!tool) { setActiveTab('affiliates'); return; }
+                            const rawUrl = String(tool.affiliateUrl || '');
+                            setEditingTool({ ...tool,
+                              affiliateUrl: rawUrl.startsWith('/go/') || rawUrl.startsWith('/r/') ? '' : rawUrl });
+                            setIsToolModalOpen(true);
+                          }}
+                          className="w-full py-2 px-3 rounded-lg border border-sky-800 text-sky-200 hover:bg-sky-950 font-bold text-xs"
+                        >
+                          Configure / edit real affiliate URL
+                        </button>
                         <div className="flex items-center gap-2">
                           <button
                             onClick={() => handleCopy(`https://resources.bennietay.com/${prog.slug}`, `/${prog.slug}`)}
@@ -1941,8 +1988,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
               {/* Tools Data Grid */}
               <div className="grid grid-cols-1 gap-4">
                 {filteredToolsList.map((tool) => {
-                  const effectiveUrl = tool.isAffiliate && tool.affiliateUrl ? tool.affiliateUrl : tool.standardUrl;
-                  const utmFullUrl = `${effectiveUrl}${effectiveUrl.includes('?') ? '&' : '?'}utm_source=${encodeURIComponent(utmSource)}&utm_medium=${encodeURIComponent(utmMedium)}&utm_campaign=${encodeURIComponent(utmCampaign)}`;
+                  const effectiveUrl = `https://resources.bennietay.com/go/${tool.slug}?pos=admin_shared`;
+                  const utmFullUrl = `${effectiveUrl}&utm_source=${encodeURIComponent(utmSource)}&utm_medium=${encodeURIComponent(utmMedium)}&utm_campaign=${encodeURIComponent(utmCampaign)}`;
                   const clicksCount = analyticsSummary.clicksByTool[tool.name] || 0;
 
                   return (
@@ -1962,13 +2009,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                               {tool.badge}
                             </span>
                           )}
-                          <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${
-                            tool.isAffiliate 
-                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                              : 'bg-slate-800 text-slate-400'
-                          }`}>
-                            {tool.isAffiliate ? 'Affiliate Active' : 'Standard Link'}
-                          </span>
+                          <ProgramReferralStatus slug={tool.slug}/>
                           <span className="text-[10px] font-mono font-bold text-slate-400 px-2 py-0.5 rounded bg-slate-950 border border-slate-800">
                             {clicksCount} Clicks
                           </span>
@@ -1980,7 +2021,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
 
                         <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400 font-mono">
                           <span className="truncate max-w-xs text-slate-300">
-                            URL: {tool.affiliateUrl || tool.standardUrl}
+                            URL: {effectiveUrl} (uses configured HTTPS partner destination)
                           </span>
                         </div>
                       </div>
@@ -2001,7 +2042,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
 
                         <button
                           onClick={() => handleCopy(utmFullUrl, `${tool.name} UTM Link`)}
-                          title="Copy Full UTM Tracking Link"
+                          title="Copy validated first-party merchant referral link"
                           className="p-2 rounded-xl bg-slate-950 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 transition-colors cursor-pointer"
                         >
                           {copiedLink === utmFullUrl ? (
@@ -3754,6 +3795,20 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                   placeholder="https://printify.grsm.io/bennietay"
                   className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-emerald-300 font-mono"
                 />
+              </div>
+
+              <div className="sm:col-span-2 space-y-3 rounded-xl border border-emerald-900 bg-emerald-950/20 p-4">
+                <p className="text-xs font-bold text-emerald-200">Partner link controls</p>
+                <label className="text-xs text-slate-300 font-semibold block">Link state
+                  <select value={editingTool.paused === true || (editingTool.paused === undefined && editingTool.approvalStatus === 'paused') ? 'paused' : 'enabled'}
+                    onChange={e => setEditingTool({...editingTool,paused: e.target.value === 'paused', approvalStatus: undefined, verificationEvidence: undefined, verifiedAt: undefined})}
+                    className="block mt-2 w-full p-3 rounded-xl bg-slate-950 border border-slate-700 text-white">
+                    <option value="enabled">Enabled — use configured affiliate URL</option>
+                    <option value="paused">Paused — disable partner redirect</option>
+                  </select>
+                </label>
+                <p className="text-xs text-slate-300">Your six partner memberships are confirmed. Paste your actual personalized HTTPS tracking link above. The system checks link safety, not approval paperwork. An official homepage URL will not necessarily earn a commission.</p>
+                <p className="text-xs text-slate-400">Clicks are tracked. Only the merchant can confirm eligible sales and commissions.</p>
               </div>
 
               <div className="sm:col-span-2">

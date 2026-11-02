@@ -16,7 +16,7 @@ import { generateDecisionReport } from './server/decisionEngine.ts';
 import { FREE_POD_KITS, FREE_POD_NURTURE_SEQUENCES, getFreePodKitArchive, isFreePodKit } from './server/freePodKits.ts';
 import { enqueueLeadKitDelivery, processLeadKitDelivery, processLeadKitQueue, getLeadDeliveryHealth, nextLeadStepInterval } from './server/leadDeliveryQueue.ts';
 import {
-  checkoutReady, createToolkitCheckout, retrieveToolkitPayment, recordToolkitOrder,
+  checkoutReady, checkoutOperational, createToolkitCheckout, retrieveToolkitPayment, recordToolkitOrder,
   verifyStripeSignature, processStripeRevenueEvent, TOOLKIT_COMPLETE_FILES,
   TOOLKIT_ARCHIVE_NAME, TOOLKIT_WORKBOOK_NAME, TOOLKIT_DOWNLOAD_FILE_NAMES,
   createToolkitWorkbook, createCompleteToolkitArchive, TOOLKIT_PUBLIC_PREVIEW_CSV,
@@ -381,27 +381,28 @@ export async function startServer() {
     next();
   };
 
-  // Only non-sensitive merchant readiness is visible. Never expose affiliate URLs or approvals.
+  // Publish only URL readiness and manual pause state; owner manages partner approval externally.
   app.get('/api/public/partner-status', async (_req, res) => {
     res.set('Cache-Control', 'public, max-age=60');
     try {
       const partners = await getAffiliateProgramRuntimeStatus(db);
       return res.json({ programs: partners.map(p => ({
         slug: p.slug,
-        active: p.isConfigured && p.approvalStatus !== 'paused' && p.approvalStatus !== 'rejected',
-        approvalVerified: p.approvalStatus === 'approved'
+        active: p.isConfigured && !p.isPaused,
+        configured: p.isConfigured,
+        paused: p.isPaused
       })) });
     } catch { return res.status(503).json({programs:[],error:'Partner status unavailable'}); }
   });
 
   // The digital product is never downloadable from a public static directory.
-  app.get('/api/revenue/status', (req, res) => {
+  app.get('/api/revenue/status', async (req, res) => {
     res.set('Cache-Control', 'no-store');
     const id = req.query.productId === undefined ? REVENUE_PRODUCT.id : String(req.query.productId || '');
     const product = id === REVENUE_PRODUCT.id ? REVENUE_PRODUCT : getDigitalProduct(id);
     if (!product) return res.status(400).json({ error: 'Unsupported product.' });
     return res.json({
-      checkoutReady: checkoutReady(db), productId: product.id,
+      checkoutReady: await checkoutOperational(db), productId: product.id,
       productName: product.name, priceUsd: product.priceCents / 100,
     });
   });
@@ -415,7 +416,7 @@ export async function startServer() {
     return res.type('text/csv').send(TOOLKIT_PUBLIC_PREVIEW_CSV);
   });
   app.post('/api/revenue/checkout', requireDb, async (req, res) => {
-    if (!checkoutReady(db)) return res.status(503).json({ error: 'Secure checkout is not configured yet.' });
+    if (!(await checkoutOperational(db))) return res.status(503).json({ error: 'Secure checkout is not yet ready. Payment webhooks must be verified before purchases are accepted.' });
     if (req.body?.productId !== REVENUE_PRODUCT.id && !getDigitalProduct(String(req.body?.productId || ''))) return res.status(400).json({ error: 'Unsupported product.' });
     try {
       const outcome = await createToolkitCheckout(req.body || {});
@@ -1563,42 +1564,6 @@ export async function startServer() {
     }
   });
 
-  app.patch('/api/affiliate-os/merchants/:slug/approval', requireDb, requireAdmin, async (req: any, res: any) => {
-    const slug = String(req.params.slug || '').toLowerCase().trim();
-    const approvalStatus = String(req.body?.approvalStatus || '').toLowerCase().trim();
-    const evidence = String(req.body?.verificationEvidence || '').trim().slice(0, 300);
-    if (!/^[a-z0-9_-]{2,60}$/.test(slug) ||
-        !['approved', 'unverified', 'paused', 'rejected'].includes(approvalStatus)) {
-      return res.status(400).json({ error: 'Invalid merchant or approval status.' });
-    }
-    if (approvalStatus === 'approved' && evidence.length < 8) {
-      return res.status(400).json({ error: 'Approval requires a non-secret reference to your partner-network acceptance.' });
-    }
-    try {
-      const ref = db.collection('admin_settings').doc('public');
-      await db.runTransaction(async (transaction: any) => {
-        const snap = await transaction.get(ref);
-        const current = snap.exists ? snap.data() || {} : {};
-        if (!Object.prototype.hasOwnProperty.call(programsRegistry, slug) &&
-            !Object.prototype.hasOwnProperty.call(current.tools || {}, slug)) {
-          throw new Error('Unknown merchant.');
-        }
-        const tools = { ...(current.tools || {}) };
-        tools[slug] = {
-          ...(tools[slug] || {}),
-          approvalStatus,
-          verificationEvidence: approvalStatus === 'approved' ? evidence : '',
-          verifiedAt: approvalStatus === 'approved' ? new Date().toISOString() : null,
-        };
-        transaction.set(ref, { tools }, { merge: true });
-      });
-      invalidateAffiliateSettingsCache(db);
-      res.json({ success: true, slug, approvalStatus });
-    } catch (error: any) {
-      res.status(error?.message === 'Unknown merchant.' ? 404 : 500).json({ error: error?.message || 'Approval update failed' });
-    }
-  });
-
   app.get('/api/affiliate-os/overview', requireDb, requireAdmin, async (req: any, res: any) => {
     res.set('Cache-Control', 'private, no-store');
     try {
@@ -1962,9 +1927,32 @@ export async function startServer() {
     await serverDataStore.saveAdminSettings(db, { settings: req.body });
     res.json({ success: true });
   });
-  app.post('/api/tools', requireAdmin, async (req, res) => {
-    await serverDataStore.saveAdminSettings(db, { tools: req.body });
-    res.json({ success: true });
+  app.post('/api/tools', requireDb, requireAdmin, async (req, res) => {
+    try {
+      const tools = req.body;
+      if (!tools || typeof tools !== 'object' || Array.isArray(tools) || Object.keys(tools).length > 300) {
+        return res.status(400).json({ error: 'Invalid affiliate tool registry.' });
+      }
+      for (const [slug, tool] of Object.entries(tools) as Array<[string, any]>) {
+        if (!/^[a-z0-9-]{1,80}$/.test(slug) || !tool || typeof tool !== 'object') {
+          return res.status(400).json({ error: 'Invalid affiliate tool identifier.' });
+        }
+        // Partner approval is outside this app. Validate any supplied external
+        // destination independently of historic approval/evidence flags.
+        if (tool.affiliateUrl && !validateProductionAffiliateUrl(String(tool.affiliateUrl), slug).valid) {
+          return res.status(400).json({ error: 'The configured affiliate destination must be a safe HTTPS URL.' });
+        }
+      }
+      // A failed Firestore write must fail the admin action, not report a false
+      // approval that exists only in this instance's local fallback store.
+      await db.collection('admin_settings').doc('public').set({ tools }, { merge: true });
+      await serverDataStore.saveAdminSettings(null, { tools });
+      invalidateAffiliateSettingsCache(db);
+      return res.json({ success: true, savedToDatabase: true });
+    } catch (error) {
+      console.error('[Affiliate Admin] Failed to persist referral links:', error);
+      return res.status(503).json({ error: 'Could not save referral link settings. Please retry.' });
+    }
   });
   app.post('/api/affiliate-import', requireAdmin, async (req, res) => {
     try {
@@ -2003,8 +1991,11 @@ export async function startServer() {
         imported.push(slug);
       }
 
-      await serverDataStore.saveAdminSettings(db, { tools, settings: { affiliateUrls } });
-      res.json({ success: true, imported, rejected, total: Object.keys(tools).length });
+      if (!db) return res.status(503).json({ error: 'Database unavailable; imports cannot be activated.' });
+      await db.collection('admin_settings').doc('public').set({ tools, settings: { affiliateUrls } }, { merge: true });
+      await serverDataStore.saveAdminSettings(null, { tools, settings: { affiliateUrls } });
+      invalidateAffiliateSettingsCache(db);
+      return res.json({ success: true, imported, rejected, total: Object.keys(tools).length, savedToDatabase: true });
     } catch (e: any) {
       res.status(500).json({ error: e?.message || 'Affiliate import failed.' });
     }

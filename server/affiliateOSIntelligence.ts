@@ -332,12 +332,13 @@ export async function createAutonomousExpansionCandidates(
 ) {
   const mode = control.features.autonomousExpansion || 'off';
   if (!isEnabled(mode, 'assist')) return { planned: 0, created: 0 };
-  // Autonomous expansion requires independently configured, owner-attested approval.
-  const approved = new Set((await getAffiliateProgramRuntimeStatus(db))
-    .filter((item) => item.isConfigured && item.approvalStatus === 'approved' && item.verificationEvidence)
+  // Expand only configured, unpaused partners with real conversion evidence.
+  // Merchant membership was confirmed externally; no duplicated approval form.
+  const referralReady = new Set((await getAffiliateProgramRuntimeStatus(db))
+    .filter((item) => item.isConfigured && !item.isPaused)
     .map((item) => item.slug));
   const winners = merchantEconomics.filter((item) =>
-    approved.has(item.program) && item.conversions >= 5 && item.revenue > 0
+    referralReady.has(item.program) && item.conversions >= 5 && item.revenue > 0
   ).slice(0, 5);
   const rows: any[] = [];
   for (const winner of winners) {

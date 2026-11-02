@@ -97,7 +97,7 @@ const appSource = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8
 assert.match(appSource, /path === '\/free-pod-resources'/, 'Free resource page must be routable');
 const rewriteConfig = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
 assert.ok(rewriteConfig.rewrites.some((r: any) =>
-  r.source === '/download/:assetId' && r.destination === '/api/download/:assetId'),
+  r.source === '/download/:assetId' && r.destination === '/api/route?forward=download/:assetId'),
   'Vercel must send free asset URLs to the authenticated Express download handler');
 assert.match(server, /app\.get\(\['\/download\/:assetId', '\/api\/download\/:assetId'\]/);
 assert.match(server, /res\.type\('application\/zip'\)\.send\(kit\)/);
