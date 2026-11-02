@@ -922,3 +922,78 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     }
   }
 };
+
+
+/**
+ * SaleHoo: supplier-research referral verified from the account onboarding.
+ * The personalized destination is configured privately via AFFILIATE_SALEHOO,
+ * not embedded in the public source. Never promise buyer profits.
+ */
+programsRegistry.salehoo = {
+  ...programsRegistry.printify,
+  slug: 'salehoo',
+  name: 'SaleHoo',
+  category: 'Ecommerce',
+  categorySlug: 'ecommerce',
+  network: 'custom',
+  trackingParam: 'subid',
+  standardUrl: 'https://www.salehoo.com',
+  affiliateUrl: '/go/salehoo',
+  tagline: 'Research suppliers and evaluate dropshipping options before committing.',
+  description: 'SaleHoo provides tools and directories for researching wholesale suppliers and dropshipping workflows. Evaluate supplier fit, membership costs and fulfillment responsibilities before choosing.',
+  bestFor: 'New ecommerce sellers comparing sourcing options and investigating vetted supplier directories.',
+  pricingSummary: 'Paid services and membership options vary. Check SaleHoo for current prices, renewals and product eligibility.',
+  badge: 'Supplier research',
+  headline: 'Find a supplier before you build the store',
+  heroSubhead: 'Compare supplier reliability, product margins, shipping coverage and support using SaleHoo as one research option. Verify actual terms and suppliers before paying.',
+  primaryCtaText: 'Explore SaleHoo supplier tools',
+  secondaryCtaText: 'Compare ecommerce tools',
+  secondaryCtaPath: '/tools',
+  benefits: [
+    {title:'Research supplier options',description:'Explore available supplier information relevant to your target products and regions.',icon:'Search'},
+    {title:'Validate unit economics',description:'Check sourcing cost, shipping, fees, returns and pricing before committing.',icon:'Calculator'},
+    {title:'Review fulfilment fit',description:'Compare stock arrangements, delivery regions and merchant service policies.',icon:'PackageCheck'}
+  ],
+  audience: [
+    {title:'Dropshipping beginners',description:'People researching suppliers before launching a store.',tag:'Getting started'},
+    {title:'Small ecommerce sellers',description:'Store owners reviewing alternate sourcing options.',tag:'Supplier research'}
+  ],
+  workflowSteps: [
+    {step:1,title:'Define buyer and product',description:'Choose one customer problem and product category; establish actual demand evidence.'},
+    {step:2,title:'Compare supplier terms',description:'Check cost, shipping origin, delivery time, returns, sample quality and membership conditions.'},
+    {step:3,title:'Decide whether to proceed',description:'Visit SaleHoo, verify its current terms and assess the supplier shortlist for your market.'}
+  ],
+  features: [
+    {title:'Supplier discovery',description:'Explore supplier and product research options; availability and access depend on the plan.'},
+    {title:'Ecommerce workflow research',description:'Evaluate whether dropshipping or wholesale sourcing fits your operating model.'}
+  ],
+  useCases: [
+    {title:'Source a first product',scenario:'Research a supplier shortlist for a clearly defined buyer niche.',outcome:'Make a documented, evidence-based go/no-go decision.'}
+  ],
+  recommendation: {
+    whyRecommended:'An option for shoppers who need supplier research rather than a print-on-demand manufacturer or ecommerce store builder.',
+    whoShouldUse:['People comparing wholesale and dropshipping suppliers','Sellers researching sourcing before opening a store'],
+    whoMayNotNeed:['Sellers who already have verified suppliers','Creators who only need POD production from existing providers'],
+    workflowFit:'Supplier discovery comes before listing, advertising and final pricing decisions.'
+  },
+  relatedPrograms:['printify','shopify'],
+  crossSellExplanation:'SaleHoo focuses on researching suppliers; Printify is a print-on-demand fulfillment service and Shopify is a storefront. Choose based on the business model.',
+  relatedArticles:['print-on-demand','ecommerce/etsy-pricing-strategy'],
+  leadMagnet:undefined,
+  faqs:[
+    {question:'Is SaleHoo the same as Printify?',answer:'No. SaleHoo focuses on supplier and ecommerce research; Printify helps sellers fulfill print-on-demand products.'},
+    {question:'Does SaleHoo guarantee profitable suppliers?',answer:'No. Validate product demand, supplier quality, actual landed costs, shipping times and merchant policies independently.'},
+    {question:'Does this site earn a commission?',answer:'We may earn a commission through our SaleHoo partner link if you make a qualifying purchase. Merchant terms determine eligibility.'}
+  ],
+  seo:{
+    title:'SaleHoo Review: Supplier Directory vs Dropshipping Tools (2026)',
+    metaDescription:'Assess SaleHoo supplier research tools, costs, suitability and alternatives before starting a dropshipping or wholesale ecommerce business.',
+    h1:'SaleHoo Supplier Research: Is It Right for Your Store?',
+    keywords:['SaleHoo review','SaleHoo supplier directory','SaleHoo dropshipping suppliers','SaleHoo vs Printify']
+  },
+  finalCta:{
+    title:'Compare suppliers with SaleHoo',
+    description:'Review current pricing, supplier access and merchant terms directly before purchasing. This page may earn a commission from qualifying referrals.',
+    buttonText:'Explore SaleHoo'
+  }
+};
