@@ -4,6 +4,7 @@ import { SeoHead } from '../components/common/SeoHead';
 import { DIGITAL_PRODUCTS } from '../data/digitalProducts';
 
 const featuredProviders = [
+  { slug: 'salehoo', name: 'SaleHoo', job: 'Research product suppliers', detail: 'Compare supplier discovery tools and sourcing requirements before choosing a business model.' },
   { slug: 'printify', name: 'Printify', job: 'Make and fulfil products', detail: 'Provider choice, production costs, samples and Etsy workflows.' },
   { slug: 'printful', name: 'Printful', job: 'Compare fulfilment options', detail: 'Branding, product quality, shipping and sample decisions.' },
   { slug: 'shopify', name: 'Shopify', job: 'Build an independent store', detail: 'Plans, storefront requirements, payment and fulfilment fit.' },
@@ -26,15 +27,15 @@ export const HomeView: React.FC<{onNavigate:(path:string)=>void}> = () => (
             Make the next seller decision <span className="text-sky-300">with more confidence.</span>
           </h1>
           <p className="text-lg text-slate-300 max-w-xl mt-6 leading-relaxed">
-            Need pricing sheets you can use immediately? Explore editable workbooks.
-            Choosing a supplier or store platform? Compare the options first.
+            Researching suppliers or platforms? Compare SaleHoo, Printify and ecommerce providers first.
+            Looking for editable pricing sheets? Browse the workbooks as a separate option.
           </p>
           <div className="flex flex-wrap gap-3 mt-8">
-            <a href="/products" className="commerce-primary px-6 py-3.5">
-              Explore digital workbooks <ArrowRight size={18}/>
+            <a href="/tools" className="commerce-primary px-6 py-3.5">
+              Compare suppliers & software <ArrowRight size={18}/>
             </a>
-            <a href="/tools" className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl border border-slate-500 text-white font-bold hover:bg-white/10">
-              Compare providers <ArrowUpRight size={18}/>
+            <a href="/products" className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl border border-slate-500 text-white font-bold hover:bg-white/10">
+              Explore workbooks <ArrowUpRight size={18}/>
             </a>
           </div>
           <div className="grid grid-cols-2 gap-4 mt-9 max-w-lg border-t border-slate-600 pt-6">
