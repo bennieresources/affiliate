@@ -333,6 +333,10 @@ export async function resolveOutboundClick(
     trackingParam = 'sid';
   }
 
+  // SaleHoo's personalized /by:slug path already supplies the merchant referral identity.
+  // Do not invent a sub-ID query parameter when network support is unverified.
+  if (cleanSlug === 'salehoo') trackingParam = '';
+
   // Use the URL parser to preserve the original path, query parameters and
   // fragment (manual string concatenation can append sub IDs after #).
   const finalDestination = new URL(destinationUrl);
