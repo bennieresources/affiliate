@@ -45,4 +45,21 @@ const serverAffiliate = readFileSync(new URL('../server/affiliateEngine.ts', imp
 assert.match(serverAffiliate, /approvalStatus === 'paused'/);
 assert.doesNotMatch(serverAffiliate, /approvalStatus === 'rejected'/, 'Historical rejected state must not deactivate an already approved and configured referral URL');
 
+// Owner-approved memberships do not require an additional app approval workflow.
+const admin = readFileSync(new URL('../src/views/AdminView.tsx', import.meta.url), 'utf8');
+const adminData = readFileSync(new URL('../src/services/adminDataService.ts', import.meta.url), 'utf8');
+const affiliateOverview = readFileSync(new URL('../server/affiliateOS.ts', import.meta.url), 'utf8');
+assert.doesNotMatch(server, /app\\.patch\\(['"]\\/api\\/affiliate-os\\/merchants\\/:slug\\/approval/);
+assert.match(admin, /Partner approved/);
+assert.match(admin, /Add your tracking URL/);
+assert.match(admin, /Configure \\/ edit real affiliate URL/);
+assert.doesNotMatch(admin, /Unverified[^\\n]*official destination only/i);
+assert.doesNotMatch(admin, /approvalStatus:\s*['"]unverified['"]/);
+assert.match(adminData, /internalPlaceholder/);
+assert.match(adminData, /affiliateUrl: undefined/);
+assert.match(adminData, /saveTools\\(tools:/);
+assert.doesNotMatch(affiliateOverview, /verificationEvidence:\s*program\\.verificationEvidence/);
+assert.doesNotMatch(affiliateOverview, /approvalStatus:\s*program\\.approvalStatus/);
+assert.match(affiliateOverview, /referralStatus:/);
+
 console.log('Monetization ledger, conversion integrity, configured partner URL and experiment regression tests passed.');
