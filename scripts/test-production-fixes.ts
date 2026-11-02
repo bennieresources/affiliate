@@ -310,7 +310,7 @@ async function runTestSuite() {
     mockFieldValue
   );
   assert(resNeitherValid.isAffiliate === false, 'Neither valid: isAffiliate is false');
-  assert(resNeitherValid.redirectUrl === '/tools', 'Neither valid: redirects safely to /tools');
+  assert(resNeitherValid.redirectUrl === 'https://printify.com', 'Missing partner URL opens untracked official merchant, never claims commission');
   assert(resNeitherValid.clickId === '', 'Neither valid: clickId is empty');
 
   // Valid owner-configured URLs work; approval is maintained outside this site.
