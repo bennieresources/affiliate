@@ -1495,6 +1495,20 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                           <span>View Live Landing Page</span>
                         </button>
 
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const tool = tools[prog.slug];
+                            if (!tool) { setActiveTab('affiliates'); return; }
+                            const rawUrl = String(tool.affiliateUrl || '');
+                            setEditingTool({ ...tool,
+                              affiliateUrl: rawUrl.startsWith('/go/') || rawUrl.startsWith('/r/') ? '' : rawUrl });
+                            setIsToolModalOpen(true);
+                          }}
+                          className="w-full py-2 px-3 rounded-lg border border-sky-800 text-sky-200 hover:bg-sky-950 font-bold text-xs"
+                        >
+                          Configure / edit real affiliate URL
+                        </button>
                         <div className="flex items-center gap-2">
                           <button
                             onClick={() => handleCopy(`https://resources.bennietay.com/${prog.slug}`, `/${prog.slug}`)}
