@@ -334,7 +334,7 @@ function renderStaticLanding(page) {
     heading: merchantName + ' review, fit and official provider visit',
     intro: page.description,
     sections: [
-      ['Who it is suitable for','Read the full provider review to compare features, operational limits, current pricing and alternative suppliers. An affiliate link is available only after owner-verified approval; otherwise the redirect goes to the official provider.'],
+      ['Who it is suitable for','Read the full provider review to compare features, operational limits, current pricing and alternative suppliers. A configured partner link uses the provided merchant destination. Earnings and eligibility are determined by the merchant.'],
       ['Decide before buying','Verify the current merchant terms, samples, total cost and return rules. Screenshots, prices and example results should not replace your own due diligence.']
     ],
     links: [['Visit '+merchantName+' via validated provider route','/go/'+page.path],['Compare alternatives','/tools']]
