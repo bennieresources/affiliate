@@ -41,7 +41,7 @@ export const HomeView: React.FC<{onNavigate:(path:string)=>void}> = () => (
             <div className="flex items-start gap-2"><FileSpreadsheet size={19} className="text-sky-300 shrink-0"/>
               <span className="text-slate-200 text-sm font-semibold">Editable products from $29 USD, one-time</span></div>
             <div className="flex items-start gap-2"><ShieldCheck size={19} className="text-sky-300 shrink-0"/>
-              <span className="text-slate-200 text-sm font-semibold">Provider links verified for affiliate status</span></div>
+              <span className="text-slate-200 text-sm font-semibold">Configured partner links use first-party tracking</span></div>
           </div>
         </div>
         <figure className="commerce-hero-art">
@@ -139,7 +139,7 @@ export const HomeView: React.FC<{onNavigate:(path:string)=>void}> = () => (
           </a>
         ))}
       </div>
-      <p className="text-slate-600 text-xs mt-6">Some approved provider referrals may earn us a commission; affiliate eligibility is verified independently of clicks.</p>
+      <p className="text-slate-600 text-xs mt-6">Some links are affiliate links and may earn us a commission. Merchants determine when a referral qualifies; clicks alone are not sales.</p>
     </section>
 
     <section className="bg-[#101d35] text-white px-5 py-12 sm:py-16">
