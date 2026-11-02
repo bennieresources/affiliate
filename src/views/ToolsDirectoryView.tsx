@@ -20,6 +20,7 @@ import { usePartnerAvailability } from '../hooks/usePartnerAvailability';
 import { getEffectiveToolUrl } from '../config/affiliateConfig';
 
 const launchStack = [
+  ['salehoo', 'SaleHoo', 'Research wholesalers and dropshipping suppliers before paying for inventory.'],
   ['printify', 'Printify', 'Create and fulfil products without holding inventory.'],
   ['printful', 'Printful', 'Compare premium fulfilment and branded apparel.'],
   ['shopify', 'Shopify', 'Own the storefront and customer relationship.'],
@@ -67,7 +68,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
   const categories = [
     { id: 'all', label: 'All Tools' },
     { id: 'print-on-demand', label: 'Print on Demand' },
-    { id: 'ecommerce', label: 'Marketplace & Storefront' },
+    { id: 'ecommerce', label: 'Suppliers & Storefront' },
     { id: 'creator-tools', label: 'Design & Visuals' },
   ];
 
@@ -160,9 +161,9 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
 
       <section className="tools-stack-section py-10 sm:py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="rounded-3xl bg-slate-900 p-7 sm:p-9 text-white">
-          <span className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-300">Six providers, six specific jobs</span>
+          <span className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-300">Find the right supplier or platform</span>
           <h2 className="mt-3 text-2xl sm:text-3xl font-black tracking-tight">Choose a provider that fits your task.</h2>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300">These recommendations are organised by launch task. Use one or two that solve today’s bottleneck, then return to your numbers before expanding the stack.</p>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300">These recommendations are organised by sourcing and launch task. Use one or two that solve today’s bottleneck, then return to your numbers before expanding the stack.</p>
           <div className="tools-stack-list mt-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {orderedLaunchStack.map(([slug, name, description]) => (
               <a key={slug} href={'/' + slug} className="tools-stack-row rounded-2xl border border-slate-700 bg-slate-800/70 p-4 hover:bg-slate-800 hover:border-indigo-400 transition-colors">
