@@ -182,16 +182,12 @@ async function runTestSuite() {
   const invalidAffiliateUrls = [
     '',
     '   ',
-    'https://printify.com', // naked merchant homepage
-    'https://www.printify.com',
     'http://shopify.com',
-    'https://shopify.com/',
     'https://printify.sjv.io/c/12345/YOUR_IMPACT_ID', // placeholder
     'https://shopify.pxf.io/c/123/REPLACE_ME',
     'https://leadpages.com/MY_TAG',
     'https://example.com/printful', // test domain
     'http://localhost:3000/go/bluehost', // localhost
-    'https://custom-domain.com/todo/link',
     'https://test.com/link',
     'https://placeholder.com/affiliate',
     'not_a_url'
@@ -207,7 +203,11 @@ async function runTestSuite() {
     'https://shopify.pxf.io/c/987654/54321/1122',
     'https://www.shareasale.com/r.cfm?b=12345&u=67890&m=54321',
     'https://www.anrdoezrs.net/click-998877-11223344',
-    'https://leadpages.pxf.io/c/554433/332211/4455'
+    'https://leadpages.pxf.io/c/554433/332211/4455',
+    'https://printify.com',
+    'https://www.printify.com',
+    'https://shopify.com/',
+    'https://custom-domain.com/todo/link?campaign=testing'
   ];
 
   for (const goodUrl of validAffiliateUrls) {
@@ -248,7 +248,7 @@ async function runTestSuite() {
     'Valid Firestore override: used override destination URL over environment URL'
   );
 
-  // 3b. Invalid Firestore Override (e.g. naked homepage) is Ignored -> Falls back to Valid Env URL
+  // 3b. A valid owner-supplied HTTPS URL takes priority (even without extra approval metadata)
   const mockDbWithNakedOverride = new MockFirestore({
     admin_settings: {
       public: {
@@ -268,10 +268,10 @@ async function runTestSuite() {
     mockDbWithNakedOverride,
     mockFieldValue
   );
-  assert(resNakedOverride.isAffiliate === true, 'Invalid Firestore override (naked homepage): falls back to env URL');
+  assert(resNakedOverride.isAffiliate === true, 'Any valid owner-configured HTTPS destination works without approval verification');
   assert(
-    resNakedOverride.redirectUrl.startsWith('https://printify.sjv.io/c/4928192/12345/6789'),
-    'Invalid Firestore override (naked homepage): correctly used valid env URL instead of naked homepage'
+    resNakedOverride.redirectUrl.startsWith('https://printify.com/?subId1='),
+    'Owner-provided URL is used rather than an environment fallback'
   );
 
   // 3c. Invalid Firestore Override (placeholder) is Ignored -> Falls back to Valid Env URL
@@ -306,20 +306,20 @@ async function runTestSuite() {
     'printify',
     {},
     {},
-    mockDbWithNakedOverride,
+    mockDbWithPlaceholderOverride,
     mockFieldValue
   );
   assert(resNeitherValid.isAffiliate === false, 'Neither valid: isAffiliate is false');
   assert(resNeitherValid.redirectUrl === '/tools', 'Neither valid: redirects safely to /tools');
   assert(resNeitherValid.clickId === '', 'Neither valid: clickId is empty');
 
-  // Valid tracking URLs without documented merchant approval are NOT referral sales.
+  // Valid owner-configured URLs work; approval is maintained outside this site.
   const unverified = new MockFirestore({admin_settings:{public:{tools:{printify:{
     affiliateUrl: 'https://printify.sjv.io/c/8888888/99999/0000'
   }}}}});
   const notApproved = await resolveOutboundClick('printify', {}, {}, unverified, mockFieldValue);
-  assert(notApproved.isAffiliate === false, 'Unverified merchant is not tracked as affiliate');
-  assert(notApproved.redirectUrl === 'https://printify.com', 'Unverified merchant falls back to official link');
+  assert(notApproved.isAffiliate === true, 'Configured merchant URL works without an approval-evidence field');
+  assert(notApproved.redirectUrl.startsWith('https://printify.sjv.io/c/8888888/99999/0000'), 'Configured merchant URL is used unchanged except for valid attribution');
 
   // Restore env
   process.env = originalEnv;
