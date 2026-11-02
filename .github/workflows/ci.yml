@@ -24,6 +24,7 @@ jobs:
       - run: node --import tsx scripts/test-revenue-conversion-ui.ts
       - run: node --import tsx scripts/test-monetization-routes.ts
       - run: node --import tsx scripts/test-focused-funnels.ts
+      - run: node --import tsx scripts/test-visual-merchandising.ts
       - run: node --import tsx scripts/test-funnel-focus.ts
       - run: node --import tsx scripts/test-organic-engine.ts
       - run: npm run test:affiliate-os

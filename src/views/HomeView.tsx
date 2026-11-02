@@ -148,7 +148,7 @@ export const HomeView: React.FC<{onNavigate:(path:string)=>void}> = () => (
           <p className="commerce-eyebrow text-sky-300">FREE BEFORE YOU PURCHASE</p>
           <h2 className="text-3xl sm:text-4xl mt-3">Test a single product's margin.</h2>
           <p className="text-slate-300 mt-4 max-w-lg">Use our browser-based POD profit calculator. Edit the costs, review estimated contribution and export a CSV. No email or payment needed.</p>
-          <a href="/pod-profit-calculator" className="commerce-primary mt-6 px-6 py-3.5">Open free calculator <Calculator size={18}/></a>
+          <a href="/pod-profit-calculator" className="commerce-primary mt-6 px-6 py-3.5">Use free calculator <Calculator size={18}/></a>
           <p className="text-slate-300 text-xs mt-4">Illustrative examples, not earnings projections or financial advice.</p>
         </div>
         <figure className="commerce-hero-art">
