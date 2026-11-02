@@ -428,9 +428,8 @@ export async function getAffiliateOSOverview(db: any) {
         network: program.network,
         isConfigured: program.isConfigured,
         configSource: program.configSource,
-        approvalStatus: program.approvalStatus || 'unverified',
-        verificationEvidence: program.verificationEvidence || '',
-        verifiedAt: program.verifiedAt || null,
+        isPaused: program.isPaused,
+        referralStatus: program.isPaused ? 'paused' : program.isConfigured ? 'configured' : 'missing_url',
         readyToPromote: program.isConfigured && !program.isPaused,
       }));
     }, [] as any[], 6000),
