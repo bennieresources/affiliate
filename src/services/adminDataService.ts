@@ -13,7 +13,9 @@ const defaultToolsMap: Record<string, ToolConfig> = Object.values(programsRegist
     description: p.description,
     bestFor: p.bestFor,
     standardUrl: p.standardUrl,
-    affiliateUrl: p.affiliateUrl,
+    // /go/slug is an internal redirect, NOT the partner tracking destination.
+    // Real URLs arrive only from saved admin settings.
+    affiliateUrl: undefined,
     isAffiliate: p.isAffiliate,
     ctaText: p.primaryCtaText,
     trackingPrefix: p.slug,
@@ -350,9 +352,28 @@ class AdminDataService {
     if (!response.ok) throw new Error('The server rejected these settings. Please retry.');
   }
   public async saveTools(tools: Record<string, ToolConfig>): Promise<void> {
-    const response = await fetch('/api/tools', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify(tools) });
-    if (!response.ok) throw new Error('The server rejected the affiliate tools. Check admin authentication and retry.');
-    this.state.tools = tools;
+    // Do not let legacy internal /go/slug defaults corrupt a bulk save.
+    // Missing URLs are valid, while external destinations must pass server validation.
+    const cleanTools = Object.fromEntries(Object.entries(tools).map(([slug, tool]) => {
+      const value = String(tool.affiliateUrl || '').trim();
+      const internalPlaceholder = value === '/go/' + slug || value === '/r/' + slug;
+      const { approvalStatus: _approval, verificationEvidence: _evidence, verifiedAt: _verifiedAt,
+        ...editable } = tool;
+      return [slug, {
+        ...editable,
+        affiliateUrl: internalPlaceholder ? undefined : value || undefined,
+        paused: tool.paused === true || (tool.paused === undefined && tool.approvalStatus === 'paused'),
+      }];
+    })) as Record<string, ToolConfig>;
+    const response = await fetch('/api/tools', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
+      body: JSON.stringify(cleanTools)
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => null);
+      throw new Error(data?.error || 'The server rejected the referral settings. Check the URLs and retry.');
+    }
+    this.state.tools = cleanTools;
   }
   public async saveGuides(guides: GuideArticle[]): Promise<void> {
     const response = await fetch('/api/guides', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify(guides) });
