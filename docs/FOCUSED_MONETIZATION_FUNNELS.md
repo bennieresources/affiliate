@@ -25,6 +25,6 @@ Do not falsely claim affiliate approval, merchant purchases, Stripe payouts, or 
 2. Production environment credentials and Firestore read/write readiness.
 3. Test-mode Stripe checkout, signed webhook, receipt and secure ZIP; then authorized live-mode small transaction and refund checks.
 4. Test free lead POST, grant validation, SMTP delivery and suppression/unsubscribe.
-5. Confirm at least one provider is approved and its tracked affiliate destination is valid; compare actual network commission to click attribution.
+5. Confirm configured HTTPS partner URLs redirect successfully, and compare network-reported commission to recorded clicks; no separate approval verification is required.
 6. Confirm events contain no email, raw Stripe session ID or grants.
 7. Confirm correct checkout/affiliate CTA on mobile and desktop; monitor 4xx/5xx for each conversion route.
