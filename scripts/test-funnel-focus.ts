@@ -31,9 +31,9 @@ assert.doesNotMatch(tools, /<ServiceCTA|<LeadMagnetsSection|<PartnerOpportunitie
 assert.doesNotMatch(provider, /<LeadMagnetCTA|<ServiceCTA|<RelatedPrograms/,'Merchant page focuses on provider action');
 assert.match(merchant, /getEffectiveToolUrl\(toolSlug/,'Editorial merchant CTA targets first-party tracked redirect');
 assert.match(article, /pricingArticle &&/,'Pricing guide has its own product CTA');
-assert.match(affiliate, /networkApproved/,'Referral redirect requires documented merchant approval');
-assert.match(affiliate, /redirectUrl: official, isAffiliate: false/,'Unapproved merchants go to untracked official URL');
-assert.match(backend, /active: p.isConfigured && p.approvalStatus === 'approved'/,'Public readiness does not claim unapproved merchants');
+assert.doesNotMatch(affiliate, /networkApproved/,'Configured referrals do not require approval evidence');
+assert.match(affiliate, /if \(!destinationUrl\)/,'Missing links still safely fall back without inventing destinations');
+assert.match(backend, /active: p.isConfigured && !p.isPaused/,'Readiness follows valid URL and owner pause');
 assert.match(revenue, /export async function checkoutOperational\(db: any\)/,'Checkout uses verified readiness');
 assert.match(revenue, /checkout\.session\.completed/,'Checkout readiness verifies payment webhook');
 assert.match(backend, /await checkoutOperational\(db\)/,'Checkout readiness checked server-side');
