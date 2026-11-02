@@ -138,7 +138,7 @@ export const ProgramHero: React.FC<ProgramHeroProps> = ({ program, onNavigate })
                    rel="sponsored nofollow noopener noreferrer"
                    onClick={handleAffiliateClick}
                    className="commerce-primary w-full px-6 py-3.5 mt-5">
-                  {hasAffiliate ? 'Visit ' + program.name + ' via approved referral' : 'View ' + program.name + ' official site'}
+                  {hasAffiliate ? 'Visit ' + program.name + ' partner link' : 'View ' + program.name + ' official site'}
                   <ExternalLink size={17} />
                 </a>
               </div>
