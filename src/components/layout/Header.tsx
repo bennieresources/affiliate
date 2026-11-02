@@ -37,7 +37,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
     window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
 
-  const isAffiliateLane = currentPath === '/tools' || /^\/(printify|printful|shopify|leadpages|bluehost|namecheap)(\/|$)/.test(currentPath);
+  const isAffiliateLane = currentPath === '/tools' || /^\/(salehoo|printify|printful|shopify|leadpages|bluehost|namecheap)(\/|$)/.test(currentPath);
   const primaryAction = isAffiliateLane ? {label:'Compare software',path:'/tools'} : {label:'Browse workbooks',path:'/products'};
 
   const isActive = (path: string) => {
