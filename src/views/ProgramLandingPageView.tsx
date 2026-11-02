@@ -54,7 +54,7 @@ export const ProgramLandingPageView: React.FC<ProgramLandingPageViewProps> = ({
           {[
             ['01','Understand the fit','Check whether the provider serves your exact selling workflow.'],
             ['02','Verify the economics','Review current fees, product samples and relevant conditions.'],
-            ['03','Visit the provider','Use the official destination or an approved referral when available.'],
+            ['03','Visit the provider','Visit the configured partner link after checking the current merchant terms.'],
           ].map(step => <div key={step[0]} className="commerce-stage">
             <span className="commerce-stage-number">{step[0]}</span>
             <div><strong>{step[1]}</strong><p>{step[2]}</p></div>
