@@ -62,13 +62,29 @@ import { SeoHead } from '../components/common/SeoHead';
 import { getAllPrograms } from '../services/programService';
 import { Mail, Users, Compass } from 'lucide-react';
 
+// Owner confirmed these affiliate memberships outside this website.
+// Approval is not a required in-app step; link readiness is checked separately.
+const OWNER_APPROVED_PROGRAMS = new Set([
+  'printify', 'shopify', 'leadpages', 'printful', 'bluehost', 'namecheap', 'salehoo',
+]);
+
 const ProgramReferralStatus: React.FC<{slug:string}> = ({slug}) => {
   const {active,configured,paused,loading} = usePartnerAvailability(slug);
-  return <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${active
-    ? 'bg-emerald-950 text-emerald-300 border-emerald-800'
-    : 'bg-amber-950 text-amber-300 border-amber-800'}`}>
-    {loading ? 'Checking link…' : active ? 'Tracking link configured' : paused ? 'Partner link paused' : configured ? 'Configured (inactive)' : 'Add partner URL'}
-  </span>;
+  const approved = OWNER_APPROVED_PROGRAMS.has(slug);
+  const caption = loading
+    ? 'Checking referral URL…'
+    : paused ? 'Link paused by owner'
+    : active ? 'Referral URL configured'
+    : configured ? 'Referral URL inactive'
+    : 'Add your tracking URL';
+  return <div className="flex flex-wrap items-center gap-1.5 justify-end">
+    {approved && <span className="text-[10px] text-sky-300 font-semibold">Partner approved</span>}
+    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${active
+      ? 'bg-emerald-950 text-emerald-300 border-emerald-800'
+      : 'bg-amber-950 text-amber-300 border-amber-800'}`}>
+      {caption}
+    </span>
+  </div>;
 };
 
 interface AdminViewProps {
@@ -725,10 +741,13 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
   // TOOL ACTIONS
   // -------------------------------------------------------------
   const handleSaveTool = async (tool: ToolConfig) => {
+    // Do not send deprecated approval/evidence fields in tool updates.
+    // Membership approval is handled with the merchant, not in this app.
+    const { approvalStatus: _legacyStatus, verificationEvidence: _legacyEvidence,
+      verifiedAt: _legacyVerifiedAt, ...linkSettings } = tool;
     const updated: ToolConfig = {
-      ...tool,
-      verificationEvidence: (tool.verificationEvidence || '').trim().slice(0, 300),
-      verifiedAt: tool.approvalStatus === 'approved' ? new Date().toISOString() : (tool.verifiedAt || ''),
+      ...linkSettings,
+      paused: tool.paused === true || (tool.paused === undefined && tool.approvalStatus === 'paused'),
     };
     try {
       await adminDataService.updateTool(updated);
@@ -737,7 +756,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
       setEditingTool(null);
       showToast(`Saved "${tool.name}". Your configured referral URL works without approval review.`);
     } catch {
-      showToast('Unable to save affiliate status; check permissions and retry.', 'error');
+      showToast('Unable to save referral settings; check permissions and retry.', 'error');
     }
   };
 
@@ -1427,13 +1446,13 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                     Dedicated Program Landing Pages
                   </h1>
                   <p className="text-xs sm:text-sm text-slate-400">
-                    Provider review pages. Affiliate tracking is enabled only with approved merchant agreements.
+                    All six existing partner memberships are approved. Add each real referral URL to activate commission tracking; no second verification step is required.
                   </p>
                 </div>
 
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-mono text-emerald-400 bg-emerald-950/80 border border-emerald-800 px-3 py-1.5 rounded-xl font-bold">
-                    6 Provider Reviews
+                    {Object.keys(getAllPrograms()).length} Provider Reviews
                   </span>
                 </div>
               </div>
@@ -1462,7 +1481,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                         </div>
 
                         <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800/80 text-[11px] font-mono text-slate-300 space-y-1">
-                          <span className="text-[10px] text-slate-400 block uppercase font-sans font-bold">Outbound Destination:</span>
+                          <span className="text-[10px] text-slate-400 block uppercase font-sans font-bold">First-party redirect (not the final affiliate URL):</span>
                           <span className="text-indigo-400 truncate block">{effectiveUrl}</span>
                         </div>
                       </div>
@@ -3767,15 +3786,14 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
               <div className="sm:col-span-2 space-y-3 rounded-xl border border-emerald-900 bg-emerald-950/20 p-4">
                 <p className="text-xs font-bold text-emerald-200">Partner link controls</p>
                 <label className="text-xs text-slate-300 font-semibold block">Link state
-                  <select value={editingTool.approvalStatus === 'paused' ? 'paused' : 'enabled'}
-                    onChange={e => setEditingTool({...editingTool,approvalStatus:
-                      e.target.value === 'paused' ? 'paused' : 'unverified'})}
+                  <select value={editingTool.paused === true || (editingTool.paused === undefined && editingTool.approvalStatus === 'paused') ? 'paused' : 'enabled'}
+                    onChange={e => setEditingTool({...editingTool,paused: e.target.value === 'paused', approvalStatus: undefined, verificationEvidence: undefined, verifiedAt: undefined})}
                     className="block mt-2 w-full p-3 rounded-xl bg-slate-950 border border-slate-700 text-white">
                     <option value="enabled">Enabled — use configured affiliate URL</option>
                     <option value="paused">Paused — disable partner redirect</option>
                   </select>
                 </label>
-                <p className="text-xs text-slate-300">Approvals are handled outside this website. Save the actual HTTPS affiliate URL above and the system routes to it without checking any approval certificate or reference.</p>
+                <p className="text-xs text-slate-300">Your six partner memberships are confirmed. Paste your actual personalized HTTPS tracking link above. The system checks link safety, not approval paperwork. An official homepage URL will not necessarily earn a commission.</p>
                 <p className="text-xs text-slate-400">Clicks are tracked. Only the merchant can confirm eligible sales and commissions.</p>
               </div>
 
