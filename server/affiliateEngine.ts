@@ -137,9 +137,6 @@ export interface AffiliateProgramRuntimeStatus {
   isPaused: boolean;
   affiliateUrl: string | null;
   configSource: 'firestore' | 'environment' | 'none';
-  approvalStatus: 'unverified' | 'approved' | 'paused' | 'rejected';
-  verificationEvidence?: string;
-  verifiedAt?: string;
   network: string;
   trackingParam: string;
   commissionRate?: number;
@@ -191,15 +188,10 @@ export async function getAffiliateProgramRuntimeStatus(db: any): Promise<Affilia
       category: String(merged.categorySlug || merged.category || 'creator-tools'),
       isAffiliate: true,
       isConfigured: !!affiliateUrl,
-      isPaused: override.paused === true || override.enabled === false || override.approvalStatus === 'paused',
+      isPaused: override.paused === true || override.enabled === false ||
+        (override.paused === undefined && override.approvalStatus === 'paused'),
       affiliateUrl,
       configSource,
-      // Historical partner approval metadata is informational only.
-      // A valid owner-provided URL works without a separate evidence field.
-      approvalStatus: ['approved', 'paused', 'rejected'].includes(String(override.approvalStatus))
-        ? override.approvalStatus : 'unverified',
-      verificationEvidence: String(override.verificationEvidence || '').slice(0, 300),
-      verifiedAt: String(override.verifiedAt || ''),
       network: String(merged.network || 'custom'),
       trackingParam: String(merged.trackingParam || 'subid'),
       commissionRate: Number.isFinite(Number(merged.commissionRate)) ? Number(merged.commissionRate) : undefined,
@@ -238,7 +230,8 @@ export async function resolveOutboundClick(
       storedTool = toolOverride || null;
       // Keep only explicit owner pause/disable. Historic approval states
       // must not override a working, already-approved affiliate URL.
-      if (toolOverride?.approvalStatus === 'paused' || toolOverride?.paused === true || toolOverride?.enabled === false) {
+      if (toolOverride?.paused === true || toolOverride?.enabled === false ||
+          (toolOverride?.paused === undefined && toolOverride?.approvalStatus === 'paused')) {
         return { clickId: '', redirectUrl: '/tools', isAffiliate: false, toolSlug: cleanSlug,
           toolName: prog?.name || toolOverride?.name || cleanSlug,
           network: prog?.network || 'custom', trackingParam: prog?.trackingParam || 'subid' };
