@@ -321,6 +321,37 @@ async function runTestSuite() {
   assert(notApproved.isAffiliate === true, 'Configured merchant URL works without an approval-evidence field');
   assert(notApproved.redirectUrl.startsWith('https://printify.sjv.io/c/8888888/99999/0000'), 'Configured merchant URL is used unchanged except for valid attribution');
 
+  // A user-provided partner URL works with no approval metadata and must not
+  // corrupt existing query values or append sub ID tracking after the fragment.
+  const linkWithoutCertificate = new MockFirestore({admin_settings:{public:{tools:{printify:{
+    affiliateUrl:'https://printify.sjv.io/c/778899/88?utm_campaign=testing&ref=owner#benefits',
+    approvalStatus:'unverified'
+  }}}}});
+  const directTracked = await resolveOutboundClick(
+    'printify',{pos:'review_primary'}, {},linkWithoutCertificate,mockFieldValue
+  );
+  const trackedLink = new URL(directTracked.redirectUrl);
+  assert(directTracked.isAffiliate === true, 'No approval record required for configured tracked links');
+  assert(trackedLink.searchParams.get('utm_campaign') === 'testing', 'Existing campaign parameter survives tracked redirect');
+  assert(trackedLink.searchParams.get('ref') === 'owner', 'Owner affiliate parameters remain unchanged');
+  assert(trackedLink.searchParams.get('subId1') === directTracked.clickId, 'Sub ID inserted before fragment with no duplication');
+  assert(trackedLink.hash === '#benefits', 'Configured merchant fragment stays intact');
+
+  const pausedDb = new MockFirestore({admin_settings:{public:{tools:{printify:{
+    affiliateUrl:'https://printify.sjv.io/c/778899/88',approvalStatus:'paused'
+  }}}}});
+  const pausedLink = await resolveOutboundClick('printify',{}, {},pausedDb,mockFieldValue);
+  assert(pausedLink.isAffiliate === false && pausedLink.redirectUrl === '/tools',
+    'Manual owner pause still prevents outbound tracked clicks');
+
+  // A historic rejected/unverified flag never disables an owner-approved link.
+  const historicStatusDb = new MockFirestore({admin_settings:{public:{tools:{printify:{
+    affiliateUrl:'https://printify.sjv.io/c/778899/88',approvalStatus:'rejected'
+  }}}}});
+  const historicStatusLink = await resolveOutboundClick('printify',{}, {},historicStatusDb,mockFieldValue);
+  assert(historicStatusLink.isAffiliate === true,
+    'Old rejected approval metadata is informational, not a click gate');
+
   // Restore env
   process.env = originalEnv;
 
