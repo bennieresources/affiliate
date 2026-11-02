@@ -1564,39 +1564,6 @@ export async function startServer() {
     }
   });
 
-  app.patch('/api/affiliate-os/merchants/:slug/approval', requireDb, requireAdmin, async (req: any, res: any) => {
-    const slug = String(req.params.slug || '').toLowerCase().trim();
-    const approvalStatus = String(req.body?.approvalStatus || '').toLowerCase().trim();
-    const evidence = String(req.body?.verificationEvidence || '').trim().slice(0, 300);
-    if (!/^[a-z0-9_-]{2,60}$/.test(slug) ||
-        !['approved', 'unverified', 'paused', 'rejected'].includes(approvalStatus)) {
-      return res.status(400).json({ error: 'Invalid merchant or approval status.' });
-    }
-    try {
-      const ref = db.collection('admin_settings').doc('public');
-      await db.runTransaction(async (transaction: any) => {
-        const snap = await transaction.get(ref);
-        const current = snap.exists ? snap.data() || {} : {};
-        if (!Object.prototype.hasOwnProperty.call(programsRegistry, slug) &&
-            !Object.prototype.hasOwnProperty.call(current.tools || {}, slug)) {
-          throw new Error('Unknown merchant.');
-        }
-        const tools = { ...(current.tools || {}) };
-        tools[slug] = {
-          ...(tools[slug] || {}),
-          approvalStatus,
-          verificationEvidence: approvalStatus === 'approved' ? evidence : '',
-          verifiedAt: approvalStatus === 'approved' ? new Date().toISOString() : null,
-        };
-        transaction.set(ref, { tools }, { merge: true });
-      });
-      invalidateAffiliateSettingsCache(db);
-      res.json({ success: true, slug, approvalStatus });
-    } catch (error: any) {
-      res.status(error?.message === 'Unknown merchant.' ? 404 : 500).json({ error: error?.message || 'Approval update failed' });
-    }
-  });
-
   app.get('/api/affiliate-os/overview', requireDb, requireAdmin, async (req: any, res: any) => {
     res.set('Cache-Control', 'private, no-store');
     try {
@@ -1983,8 +1950,8 @@ export async function startServer() {
       invalidateAffiliateSettingsCache(db);
       return res.json({ success: true, savedToDatabase: true });
     } catch (error) {
-      console.error('[Affiliate Admin] Failed to persist approved links:', error);
-      return res.status(503).json({ error: 'Could not save verified merchant settings. Please retry.' });
+      console.error('[Affiliate Admin] Failed to persist referral links:', error);
+      return res.status(503).json({ error: 'Could not save referral link settings. Please retry.' });
     }
   });
   app.post('/api/affiliate-import', requireAdmin, async (req, res) => {
