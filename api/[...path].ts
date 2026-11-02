@@ -29,14 +29,16 @@ function restoreForwardedRoute(req: any) {
   const path = req.query?.forward;
   if (typeof path !== 'string') return;
   const normalized = path.replace(/^\/?api\//, '').replace(/^\//, '');
-  if (!forwardedApiPaths.has(normalized) && !/^download\/[a-z0-9-]{1,100}$/i.test(normalized)) {
+  if (!forwardedApiPaths.has(normalized) &&
+      !/^download\/[a-z0-9-]{1,100}$/i.test(normalized) &&
+      !/^(?:go|r)\/[a-z0-9-]{1,80}$/i.test(normalized)) {
     throw new Error('Unsupported forwarded API route.');
   }
   const original = typeof req.url === 'string' ? req.url : '/api/route';
   const query = new URL(original, 'https://resources.bennietay.com').searchParams;
   query.delete('forward');
   const rest = query.toString();
-  req.url = '/api/' + normalized + (rest ? '?' + rest : '');
+  req.url = (/^(?:go|r)\//.test(normalized) ? '/' : '/api/') + normalized + (rest ? '?' + rest : '');
 }
 
 

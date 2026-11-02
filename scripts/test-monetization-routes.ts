@@ -20,6 +20,17 @@ for (const source of ['/api/download/:assetId','/download/:assetId']) {
 }
 assert.ok(handler.includes('bodyParser: false'), 'Webhook forwarding must preserve raw request body');
 assert.ok(handler.includes('restoreForwardedRoute(req);'), 'Existing API handler must restore forwarded route');
+for(const prefix of ['', '/api']) for(const key of ['go','r']) {
+  assert.ok(vercel.rewrites.some((r: any) =>
+    r.source === prefix + '/' + key + '/:slug' &&
+    r.destination === '/api/route?forward=' + key + '/:slug'
+  ), 'Affiliate redirects must reach existing Express function: ' + prefix + '/' + key);
+}
+assert.ok(handler.includes("! /NOT_MATCHED/") === false, 'Do not add fake route gating');
+assert.ok(handler.includes("('/^(?:go|r)'") === false, 'No malformed affiliate forwarding regex');
+assert.ok(handler.includes("! /^(?:go|r)") === false, 'Affiliate forwarding must be intentional');
+assert.ok(handler.includes("'/api/'") && handler.includes("'/'"), 'Affiliate forwarding uses a non-API Express route');
+
 assert.ok(handler.includes('forwardedApiPaths.has(normalized)'), 'Only allowlisted routes may be forwarded');
 assert.ok(backend.includes('verifyStripeSignature(req.body, signature, secret)'), 'Webhooks verify Stripe signatures');
 assert.ok(backend.includes("app.post('/api/revenue/checkout'"), 'Checkout validated server-side');

@@ -45,6 +45,14 @@
   },
   "rewrites": [
     {
+      "source": "/api/r/:slug",
+      "destination": "/api/route?forward=r/:slug"
+    },
+    {
+      "source": "/api/go/:slug",
+      "destination": "/api/route?forward=go/:slug"
+    },
+    {
       "source": "/api/contact",
       "destination": "/api/route?forward=contact"
     },
@@ -130,11 +138,11 @@
     },
     {
       "source": "/go/:slug",
-      "destination": "/api/go/:slug"
+      "destination": "/api/route?forward=go/:slug"
     },
     {
       "source": "/r/:slug",
-      "destination": "/api/r/:slug"
+      "destination": "/api/route?forward=r/:slug"
     },
     {
       "source": "/download/:assetId",
