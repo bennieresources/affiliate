@@ -30,15 +30,15 @@ export const AffiliateCTA: React.FC<AffiliateCTAProps> = ({
   showDisclosure = true,
 }) => {
   const experiment = useAffiliateExperiment(trackingPlacement);
-  const { active: approvedAffiliate } = usePartnerAvailability(toolSlug);
+  const { active: hasAffiliate } = usePartnerAvailability(toolSlug);
   const tool = getProgramConfig(toolSlug);
 
   if (!tool) {
     return null;
   }
-  // The backend checks approval on each click; avoid losing valid attribution while status loads.
+  // The backend uses a validated owner-supplied URL. Partner approval is managed outside the site.
   const destinationUrl = getEffectiveToolUrl(toolSlug, { placement: trackingPlacement });
-  const buttonText = approvedAffiliate ? (customButtonText || experiment.content.buttonText || tool.primaryCtaText) : `Visit ${tool.name} website`;
+  const buttonText = hasAffiliate ? (customButtonText || experiment.content.buttonText || tool.primaryCtaText) : `Visit ${tool.name} website`;
   const title = customTitle || `Start with ${tool.name}`;
   const description = customDescription || tool.tagline;
   const features = highlightFeatures || tool.features.map(f => f.title).slice(0, 3);
@@ -50,7 +50,7 @@ export const AffiliateCTA: React.FC<AffiliateCTAProps> = ({
       toolName: tool.name,
       ctaPosition: trackingPlacement,
       targetUrl: destinationUrl,
-      isAffiliate: approvedAffiliate,
+      isAffiliate: hasAffiliate,
     });
   };
 
@@ -111,7 +111,7 @@ export const AffiliateCTA: React.FC<AffiliateCTAProps> = ({
           </motion.a>
         </div>
 
-        {showDisclosure && approvedAffiliate && (
+        {showDisclosure && hasAffiliate && (
           <p className="mt-4 pt-3 border-t border-slate-200/70 text-[11px] text-slate-400 font-medium flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-slate-400" />
             <span>Referral link: At no extra cost to you, we may receive a commission if you sign up.</span>
@@ -179,7 +179,7 @@ export const AffiliateCTA: React.FC<AffiliateCTAProps> = ({
           </span>
         </div>
 
-        {showDisclosure && approvedAffiliate && (
+        {showDisclosure && hasAffiliate && (
           <div className="pt-4 border-t border-slate-800/80 mt-4">
             <p className="text-[11px] text-slate-400 flex items-center gap-1.5 font-medium">
               <ShieldCheck className="w-3.5 h-3.5 text-slate-500" />
