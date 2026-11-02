@@ -45,21 +45,21 @@ const serverAffiliate = readFileSync(new URL('../server/affiliateEngine.ts', imp
 assert.match(serverAffiliate, /approvalStatus === 'paused'/);
 assert.doesNotMatch(serverAffiliate, /approvalStatus === 'rejected'/, 'Historical rejected state must not deactivate an already approved and configured referral URL');
 
-// Owner-approved memberships do not require an additional app approval workflow.
+// Owner-approved memberships do not require a second in-app approval workflow.
 const admin = readFileSync(new URL('../src/views/AdminView.tsx', import.meta.url), 'utf8');
 const adminData = readFileSync(new URL('../src/services/adminDataService.ts', import.meta.url), 'utf8');
 const affiliateOverview = readFileSync(new URL('../server/affiliateOS.ts', import.meta.url), 'utf8');
-assert.doesNotMatch(server, /app\\.patch\\(['"]\\/api\\/affiliate-os\\/merchants\\/:slug\\/approval/);
-assert.match(admin, /Partner approved/);
-assert.match(admin, /Add your tracking URL/);
-assert.match(admin, /Configure \\/ edit real affiliate URL/);
-assert.doesNotMatch(admin, /Unverified[^\\n]*official destination only/i);
-assert.doesNotMatch(admin, /approvalStatus:\s*['"]unverified['"]/);
-assert.match(adminData, /internalPlaceholder/);
-assert.match(adminData, /affiliateUrl: undefined/);
-assert.match(adminData, /saveTools\\(tools:/);
-assert.doesNotMatch(affiliateOverview, /verificationEvidence:\s*program\\.verificationEvidence/);
-assert.doesNotMatch(affiliateOverview, /approvalStatus:\s*program\\.approvalStatus/);
-assert.match(affiliateOverview, /referralStatus:/);
+assert.ok(!server.includes("app.patch('/api/affiliate-os/merchants/:slug/approval'"));
+assert.ok(admin.includes('Partner approved'));
+assert.ok(admin.includes('Add your tracking URL'));
+assert.ok(admin.includes('Configure / edit real affiliate URL'));
+assert.ok(!admin.includes('Unverified — official destination only'));
+assert.ok(!admin.includes("approvalStatus: 'unverified'"));
+assert.ok(adminData.includes('internalPlaceholder'));
+assert.ok(adminData.includes('affiliateUrl: undefined'));
+assert.ok(adminData.includes('saveTools(tools:'));
+assert.ok(!affiliateOverview.includes('verificationEvidence: program.verificationEvidence'));
+assert.ok(!affiliateOverview.includes('approvalStatus: program.approvalStatus'));
+assert.ok(affiliateOverview.includes('referralStatus:'));
 
 console.log('Monetization ledger, conversion integrity, configured partner URL and experiment regression tests passed.');
