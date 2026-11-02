@@ -35,7 +35,7 @@ export const ProgramLandingPageView: React.FC<ProgramLandingPageViewProps> = ({
   const outboundUrl = getEffectiveToolUrl(program.slug, { placement: 'program-final-cta' });
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="commerce-refresh min-h-screen bg-white">
       {/* 1. Dynamic SEO Head & Structured Data */}
       <SeoHead
         title={program.seo.title}
@@ -49,6 +49,18 @@ export const ProgramLandingPageView: React.FC<ProgramLandingPageViewProps> = ({
 
       {/* 3. Hero Section with Benefit-Led Headlines and CTAs */}
       <ProgramHero program={program} onNavigate={onNavigate} />
+      <section className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pt-9 pb-3" aria-label="Provider decision steps">
+        <div className="grid md:grid-cols-3 gap-3">
+          {[
+            ['01','Understand the fit','Check whether the provider serves your exact selling workflow.'],
+            ['02','Verify the economics','Review current fees, product samples and relevant conditions.'],
+            ['03','Visit the provider','Use the official destination or an approved referral when available.'],
+          ].map(step => <div key={step[0]} className="commerce-stage">
+            <span className="commerce-stage-number">{step[0]}</span>
+            <div><strong>{step[1]}</strong><p>{step[2]}</p></div>
+          </div>)}
+        </div>
+      </section>
 
       {/* 4. Core Benefits Matrix (Problem -> Solution -> Business Outcome) */}
       <ProgramBenefits program={program} />

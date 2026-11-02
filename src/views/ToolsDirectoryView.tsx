@@ -91,7 +91,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
   };
 
   return (
-    <div className="tools-directory-view min-h-screen">
+    <div className="commerce-refresh tools-directory-view min-h-screen">
       <SeoHead
         title="Recommended Creator & Ecommerce Tools Stack (2026) | Bennie Tay"
         description="Compare POD production, ecommerce storefronts and creator software, then visit the right official provider through verified affiliate links when available."
@@ -102,7 +102,8 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
 
       {/* Directory Hero */}
       <section className="tools-directory-hero py-12 sm:py-16 bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 text-center max-w-3xl">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 commerce-hero-split">
+          <div className="space-y-5">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">
             <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
             <span>Software & supplier decisions</span>
@@ -147,6 +148,13 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
               ))}
             </div>
           </div>
+          </div>
+          <figure className="commerce-card bg-white p-4 lg:p-5">
+            <img src="/visuals/provider-printify.svg" width="840" height="520" fetchPriority="high"
+              alt="Illustrative tool-selection workflow: choose a product, compare provider quotes and test fulfilment"
+              className="commerce-visual commerce-visual--wide"/>
+            <figcaption className="commerce-illustration-caption mt-3">Provider decisions, illustrated. Read individual reviews for suitability and merchant terms.</figcaption>
+          </figure>
         </div>
       </section>
 
@@ -158,6 +166,8 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
           <div className="tools-stack-list mt-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {orderedLaunchStack.map(([slug, name, description]) => (
               <a key={slug} href={'/' + slug} className="tools-stack-row rounded-2xl border border-slate-700 bg-slate-800/70 p-4 hover:bg-slate-800 hover:border-indigo-400 transition-colors">
+                <img src={'/visuals/provider-' + slug + '.svg'} loading="lazy" width="840" height="520"
+                  alt={name+' workflow illustration'} className="commerce-visual commerce-visual--wide mb-1" />
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="font-bold text-white">{name}</h3>
                   <ArrowRight className="w-4 h-4 text-indigo-300" />
@@ -195,6 +205,8 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
                 className="tools-program-row group"
               >
                 <div className="tools-program-summary">
+                  <img src={'/visuals/provider-' + prog.slug + '.svg'} loading="lazy" width="840" height="520"
+                    alt={prog.name+' decision workflow'} className="commerce-visual commerce-visual--wide mb-4"/>
                   <span className="tools-program-category">{prog.category}{prog.badge ? ` · ${prog.badge}` : ''}</span>
                   <h3>{prog.name}</h3>
                   <p className="tools-program-tagline">{prog.tagline}</p>
