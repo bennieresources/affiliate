@@ -274,20 +274,24 @@ export async function resolveOutboundClick(
     }
   }
 
-  // 3. If neither settings nor config is valid, fail safely and redirect internally to /tools
+  // Missing tracking credentials must never look like a commissionable click.
+  // A known merchant may still be visited through its official public site.
   if (!destinationUrl) {
+    const officialCandidate = String(prog?.standardUrl || storedTool?.standardUrl || '').trim();
+    const officialUrl = validateProductionAffiliateUrl(officialCandidate, cleanSlug).valid
+      ? officialCandidate : '/tools';
     console.warn(
-      `[AffiliateEngine] Missing or unconfigured affiliate destination URL for program "${cleanSlug}". ` +
-      `Configure it under Admin Settings (/admin). Redirecting to safe internal fallback /tools.`
+      `[AffiliateEngine] No configured referral URL for "${cleanSlug}". ` +
+      `Using ${officialUrl === '/tools' ? 'safe internal fallback' : 'untracked official merchant fallback'}.`
     );
     return {
       clickId: '',
-      redirectUrl: '/tools',
+      redirectUrl: officialUrl,
       isAffiliate: false,
       toolSlug: cleanSlug,
       toolName: prog?.name || storedTool?.name || cleanSlug,
       network: prog?.network || storedTool?.network || 'custom',
-      trackingParam: prog?.trackingParam || storedTool?.trackingParam || 'subid'
+      trackingParam: ''
     };
   }
 
