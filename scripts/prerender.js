@@ -14,6 +14,13 @@ const baseHtml = fs.readFileSync(indexHtmlPath, 'utf8');
 const pages = [
   // 1. Program Pages
   {
+    path: 'salehoo',
+    title: 'SaleHoo Review: Supplier Research & Dropshipping Options (2026)',
+    description: 'Compare SaleHoo supplier discovery, membership value, sourcing risks, alternatives and practical due-diligence steps for ecommerce sellers.',
+    ogImage: 'https://resources.bennietay.com/og-image.png',
+    canonical: 'https://resources.bennietay.com/salehoo'
+  },
+  {
     path: 'printify',
     title: 'Printify Review, Pricing & Etsy Setup Guide (2026) | Bennie Tay Resources',
     description: 'A practical, transparent breakdown of Printify: provider network reliability, Etsy integration, product base pricing, realistic profit margins, and honest testing verdict.',
@@ -316,19 +323,19 @@ const STATIC_PAGES = {
     links: [['Request a project review','/services'],['Compare free resources','/free-pod-resources']]
   },
   'tools': {
-    heading: 'Compare practical tools for print on demand, storefronts and websites',
-    intro: 'Compare software for your actual need, then visit the relevant provider. Approved affiliate relationships can earn us a commission without additional cost to the buyer; unapproved referral links fall back to direct official merchant destinations.',
+    heading: 'Compare supplier research, print on demand, storefront and website tools',
+    intro: 'Compare software for your actual need, then visit the relevant provider. Some provider links earn us a commission on qualifying purchases; unconfigured programs use official merchant destinations. Always verify current merchant terms.',
     sections: [
       ['Fulfilment and products','Compare Printify and Printful using regional shipping, product variants, actual total cost and supplier quality evidence.'],
       ['Sales channels','Shopify can support an independent storefront and customer relationship, while marketplace selling has different discovery, fees and operational requirements.'],
       ['Lead capture and infrastructure','Leadpages, hosting and domain tools can serve different use cases. Avoid overlapping purchases when a simpler setup would solve the problem.']
     ],
-    links: [['Printify review','/printify'],['Printful review','/printful'],['Shopify review','/shopify'],['Hosting and domain reviews','/website-tools']]
+    links: [['SaleHoo supplier research review','/salehoo'],['Printify review','/printify'],['Printful review','/printful'],['Shopify review','/shopify'],['Hosting and domain reviews','/website-tools']]
   }
 };
 const escapeHtml = text => String(text).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function renderStaticLanding(page) {
-  const merchantNames = {printify:'Printify',printful:'Printful',shopify:'Shopify',leadpages:'Leadpages',bluehost:'Bluehost',namecheap:'Namecheap'};
+  const merchantNames = {salehoo:'SaleHoo',printify:'Printify',printful:'Printful',shopify:'Shopify',leadpages:'Leadpages',bluehost:'Bluehost',namecheap:'Namecheap'};
   const merchantName = merchantNames[page.path];
   const data = STATIC_PAGES[page.path] || (merchantName ? {
     heading: merchantName + ' review, fit and official provider visit',
@@ -355,6 +362,7 @@ function renderStaticLanding(page) {
     'free-pod-resources':['free-profit','Illustration of the free POD profit starter resource'],
     'pod-profit-calculator':['calculator','Illustration of the in-browser POD contribution calculator'],
     'tools':['provider-printify','Provider comparison decision framework'],
+    'salehoo':['provider-salehoo','SaleHoo supplier research decision framework'],
     'printify':['provider-printify','Printify provider decision workflow'],
     'printful':['provider-printful','Printful fulfilment decision workflow'],
     'shopify':['provider-shopify','Shopify store decision workflow'],
