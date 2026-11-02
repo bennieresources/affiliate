@@ -66,6 +66,9 @@ export interface ProgramConfig {
   bestFor: string;
   standardUrl: string;
   affiliateUrl?: string;
+  /** Whether the owner intentionally paused outbound referrals. */
+  paused?: boolean;
+  /** Legacy metadata retained only for reading existing records; not a verification gate. */
   approvalStatus?: 'unverified' | 'approved' | 'paused' | 'rejected';
   verificationEvidence?: string;
   verifiedAt?: string;
