@@ -29,19 +29,19 @@ const launchStack = [
 ] as const;
 
 /**
- * A merchant action is only commission-tracked when its approval is verified.
- * Otherwise the buyer sees the official link, not a misleading referral.
+ * A merchant action uses the owner-configured tracked destination.
+ * The merchant confirms earnings separately from click tracking.
  */
 const MerchantOutboundLink: React.FC<{program:ProgramConfig}> = ({program}) => {
-  const {active: approved} = usePartnerAvailability(program.slug);
+  const {active: hasAffiliate} = usePartnerAvailability(program.slug);
   const destination = getEffectiveToolUrl(program.slug,{placement:'tools-directory-card'});
   return <a href={destination} target="_blank"
     rel="sponsored nofollow noopener noreferrer"
     onClick={() => trackingService.trackAffiliateClick({
       toolSlug: program.slug,toolName: program.name,ctaPosition:'tools-directory-card',
-      targetUrl:destination,isAffiliate:approved,
+      targetUrl:destination,isAffiliate:hasAffiliate,
     })}>
-    {approved ? 'Visit '+program.name+' via referral' : 'Visit '+program.name+' official site'}
+    {hasAffiliate ? 'Visit '+program.name+' partner link' : 'Visit '+program.name+' website'}
     <ExternalLink className="w-3.5 h-3.5"/>
   </a>;
 };
@@ -94,7 +94,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
     <div className="commerce-refresh tools-directory-view min-h-screen">
       <SeoHead
         title="Recommended Creator & Ecommerce Tools Stack (2026) | Bennie Tay"
-        description="Compare POD production, ecommerce storefronts and creator software, then visit the right official provider through verified affiliate links when available."
+        description="Compare POD production, ecommerce storefronts and creator software, then visit the right official provider through configured partner links when available."
         canonicalPath="/tools"
       />
 
@@ -180,7 +180,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
       </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-        <p className="text-sm text-slate-600">Choose a software category, review its fit, then visit the provider. When an affiliate agreement is verified, outbound links use the approved tracked destination; otherwise they go to the official site.</p>
+        <p className="text-sm text-slate-600">Choose a software category, review its fit, then visit the provider. When an affiliate URL is configured, outbound buttons use that tracked destination; otherwise they go to the official site.</p>
       </div>
 
       {/* Directory Grid */}
