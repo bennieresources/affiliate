@@ -381,15 +381,16 @@ export async function startServer() {
     next();
   };
 
-  // Only non-sensitive merchant readiness is visible. Never expose affiliate URLs or approvals.
+  // Publish only URL readiness and manual pause state; owner manages partner approval externally.
   app.get('/api/public/partner-status', async (_req, res) => {
     res.set('Cache-Control', 'public, max-age=60');
     try {
       const partners = await getAffiliateProgramRuntimeStatus(db);
       return res.json({ programs: partners.map(p => ({
         slug: p.slug,
-        active: p.isConfigured && p.approvalStatus === 'approved',
-        approvalVerified: p.approvalStatus === 'approved'
+        active: p.isConfigured && !p.isPaused,
+        configured: p.isConfigured,
+        paused: p.isPaused
       })) });
     } catch { return res.status(503).json({programs:[],error:'Partner status unavailable'}); }
   });
@@ -1571,9 +1572,6 @@ export async function startServer() {
         !['approved', 'unverified', 'paused', 'rejected'].includes(approvalStatus)) {
       return res.status(400).json({ error: 'Invalid merchant or approval status.' });
     }
-    if (approvalStatus === 'approved' && evidence.length < 8) {
-      return res.status(400).json({ error: 'Approval requires a non-secret reference to your partner-network acceptance.' });
-    }
     try {
       const ref = db.collection('admin_settings').doc('public');
       await db.runTransaction(async (transaction: any) => {
@@ -1972,11 +1970,10 @@ export async function startServer() {
         if (!/^[a-z0-9-]{1,80}$/.test(slug) || !tool || typeof tool !== 'object') {
           return res.status(400).json({ error: 'Invalid affiliate tool identifier.' });
         }
-        if (tool.approvalStatus === 'approved') {
-          const evidence = String(tool.verificationEvidence || '').trim();
-          if (evidence.length < 8 || !validateProductionAffiliateUrl(String(tool.affiliateUrl || ''), slug).valid) {
-            return res.status(400).json({ error: 'Approval requires a valid merchant tracking URL and written partner reference.' });
-          }
+        // Partner approval is outside this app. Validate any supplied external
+        // destination independently of historic approval/evidence flags.
+        if (tool.affiliateUrl && !validateProductionAffiliateUrl(String(tool.affiliateUrl), slug).valid) {
+          return res.status(400).json({ error: 'The configured affiliate destination must be a safe HTTPS URL.' });
         }
       }
       // A failed Firestore write must fail the admin action, not report a false
