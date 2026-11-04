@@ -254,8 +254,10 @@ export async function getAffiliateProgramRuntimeStatus(db: any): Promise<Affilia
       approvalEvidence: approval.evidence,
       isEligible: !!affiliateUrl,
       approvalReason: affiliateUrl ? null : 'affiliate_destination_unconfigured',
-      network: slug === 'printful' ? 'custom' : (slug === 'printify' || slug === 'leadpages') ? 'partnerstack' : String(merged.network || 'custom'),
-      trackingParam: String(merged.trackingParam || 'subid'),
+      network: ['bluehost', 'namecheap', 'shopify'].includes(slug) ? 'impact'
+        : (slug === 'printful' ? 'custom' : (slug === 'printify' || slug === 'leadpages') ? 'partnerstack' : String(merged.network || 'custom')),
+      trackingParam: ['printful', 'printify', 'leadpages'].includes(slug) ? ''
+        : ['bluehost', 'namecheap', 'shopify'].includes(slug) ? 'subId1' : String(merged.trackingParam || 'subid'),
       commissionRate: Number.isFinite(Number(merged.commissionRate)) ? Number(merged.commissionRate) : undefined,
       commissionAmount: Number.isFinite(Number(merged.commissionAmount)) ? Number(merged.commissionAmount) : undefined,
       bestFor: merged.bestFor ? String(merged.bestFor) : undefined,
@@ -380,6 +382,10 @@ export async function resolveOutboundClick(
   if (cleanSlug === 'printful') {
     network = 'custom';
     trackingParam = '';
+  }
+  if (['bluehost', 'namecheap', 'shopify'].includes(cleanSlug)) {
+    network = 'impact';
+    trackingParam = 'subId1';
   }
 
   if (network === 'impact') {

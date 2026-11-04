@@ -668,8 +668,8 @@ export const programsRegistry: Record<string, ProgramConfig> = {
   },
   bluehost: {
     slug: 'bluehost',
-    network: 'cj',
-    trackingParam: 'sid',
+    network: 'impact',
+    trackingParam: 'subId1',
     name: 'Bluehost',
     category: 'Website Tools',
     categorySlug: 'website-tools',
@@ -791,8 +791,8 @@ export const programsRegistry: Record<string, ProgramConfig> = {
   },
   namecheap: {
     slug: 'namecheap',
-    network: 'cj',
-    trackingParam: 'sid',
+    network: 'impact',
+    trackingParam: 'subId1',
     name: 'Namecheap',
     category: 'Website Tools',
     categorySlug: 'website-tools',

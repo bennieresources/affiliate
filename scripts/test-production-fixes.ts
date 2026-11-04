@@ -330,6 +330,18 @@ async function runTestSuite() {
   assert(printfulRes.redirectUrl === process.env.AFFILIATE_PRINTFUL, 'Printful referral URL is preserved without Impact sub-ID parameters');
   assert(printfulRes.network === 'custom', 'Printful direct affiliate program is not mislabeled as Impact');
 
+  process.env.AFFILIATE_BLUEHOST = 'https://bluehost.sjv.io/LPb7BY';
+  const bluehostRes = await resolveOutboundClick('bluehost', {}, {}, new MockNeonStore(), mockFieldValue);
+  assert(bluehostRes.network === 'impact', 'Bluehost tracking domain is classified as Impact');
+  assert(new URL(bluehostRes.redirectUrl).searchParams.has('subId1'), 'Bluehost uses Impact Sub ID tracking');
+  assert(!new URL(bluehostRes.redirectUrl).searchParams.has('sid'), 'Bluehost does not receive the CJ sid parameter');
+
+  process.env.AFFILIATE_NAMECHEAP = 'https://namecheap.pxf.io/DV90Pd';
+  const namecheapRes = await resolveOutboundClick('namecheap', {}, {}, new MockNeonStore(), mockFieldValue);
+  assert(namecheapRes.network === 'impact', 'Namecheap tracking domain is classified as Impact');
+  assert(new URL(namecheapRes.redirectUrl).searchParams.has('subId1'), 'Namecheap uses Impact Sub ID tracking');
+  assert(!new URL(namecheapRes.redirectUrl).searchParams.has('sid'), 'Namecheap does not receive the CJ sid parameter');
+
   // Restore env
   process.env = originalEnv;
 
