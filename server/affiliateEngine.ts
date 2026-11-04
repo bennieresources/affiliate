@@ -1,7 +1,9 @@
 import crypto from 'crypto';
 import { programsRegistry } from '../src/config/programsConfig.ts';
+import { clickBankOfferCardsBySlug } from '../src/config/clickbankOffersPublic.ts';
 import { serverDataStore } from './dataStore.ts';
 import { merchantApprovalState } from './merchantEligibility.ts';
+import { clickbankOfferDestinations } from './clickbankOfferDestinations.ts';
 
 type AffiliateSettingsSnapshot = {
   expiresAt: number;
@@ -191,7 +193,7 @@ export interface AffiliateProgramRuntimeStatus {
   isAffiliate: boolean;
   isConfigured: boolean;
   affiliateUrl: string | null;
-  configSource: 'neon' | 'environment' | 'none';
+  configSource: 'neon' | 'environment' | 'marketplace' | 'none';
   approvalStatus: 'not_applied' | 'applied' | 'pending' | 'approved' | 'rejected' | 'suspended' | 'expired' | 'unknown';
   approvalEvidence?: ReturnType<typeof merchantApprovalState>['evidence'];
   isEligible: boolean;
@@ -208,13 +210,13 @@ export async function getAffiliateProgramRuntimeStatus(db: any): Promise<Affilia
   const snapshot = db ? await getAffiliateSettingsSnapshot(db) : null;
   const customTools = snapshot?.tools || {};
   const affiliateUrls = snapshot?.affiliateUrls || {};
-  const slugs = new Set([...Object.keys(programsRegistry), ...Object.keys(customTools)]);
+  const slugs = new Set([...Object.keys(programsRegistry), ...Object.keys(clickBankOfferCardsBySlug), ...Object.keys(customTools)]);
   const result: AffiliateProgramRuntimeStatus[] = [];
 
   for (const rawSlug of slugs) {
     const slug = String(rawSlug || '').toLowerCase().trim();
     if (!slug) continue;
-    const builtIn: any = programsRegistry[slug];
+    const builtIn: any = programsRegistry[slug] || clickBankOfferCardsBySlug[slug];
     const override: any = customTools[slug] || {};
     const merged: any = { ...(builtIn || {}), ...override };
     if (merged.isAffiliate === false) continue;
@@ -238,6 +240,14 @@ export async function getAffiliateProgramRuntimeStatus(db: any): Promise<Affilia
       if (validateProductionAffiliateUrl(envCandidate, slug).valid) {
         affiliateUrl = envCandidate;
         configSource = 'environment';
+      }
+    }
+
+    if (!affiliateUrl) {
+      const marketplaceCandidate = clickbankOfferDestinations[slug];
+      if (validateProductionAffiliateUrl(marketplaceCandidate, slug).valid) {
+        affiliateUrl = marketplaceCandidate;
+        configSource = 'marketplace';
       }
     }
 
@@ -281,7 +291,7 @@ export async function resolveOutboundClick(
   FieldValue: any
 ): Promise<OutboundClickResult> {
   const cleanSlug = (slug || '').toLowerCase().trim();
-  const prog = programsRegistry[cleanSlug];
+  const prog: any = programsRegistry[cleanSlug] || clickBankOfferCardsBySlug[cleanSlug];
   let storedTool: any = null;
 
   // Resolve built-in and admin-created partner tools from the same server-side store.
@@ -324,6 +334,15 @@ export async function resolveOutboundClick(
       if (envValidation.valid) {
         destinationUrl = rawEnvUrl;
       }
+    }
+  }
+
+  // ClickBank HopLinks already contain the affiliate identity and offer routing;
+  // preserve them exactly so its encrypted attribution token remains intact.
+  if (!destinationUrl) {
+    const marketplaceCandidate = clickbankOfferDestinations[cleanSlug];
+    if (validateProductionAffiliateUrl(marketplaceCandidate, cleanSlug).valid) {
+      destinationUrl = marketplaceCandidate;
     }
   }
 
@@ -386,6 +405,10 @@ export async function resolveOutboundClick(
   if (['bluehost', 'namecheap', 'shopify'].includes(cleanSlug)) {
     network = 'impact';
     trackingParam = 'subId1';
+  }
+  if (clickbankOfferDestinations[cleanSlug]) {
+    network = 'clickbank';
+    trackingParam = '';
   }
 
   if (network === 'impact') {

@@ -16,6 +16,7 @@ import { affiliateOSPublicService } from '../services/affiliateOSPublicService';
 import { PartnerOpportunities } from '../components/common/PartnerOpportunities';
 import { usePartnerAvailability } from '../hooks/usePartnerAvailability';
 import { getEffectiveToolUrl } from '../config/affiliateConfig';
+import { clickBankOfferCards } from '../config/clickbankOffersPublic';
 
 const ProgramSiteLink: React.FC<{ program: ProgramConfig }> = ({ program }) => {
   const { active } = usePartnerAvailability(program.slug);
@@ -195,6 +196,40 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
             );
           })}
         </div>
+
+        <section aria-labelledby="clickbank-offers-heading" className="space-y-5">
+          <div className="max-w-3xl">
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-600">Additional marketplace offers</p>
+            <h2 id="clickbank-offers-heading" className="mt-2 text-2xl sm:text-3xl font-semibold text-slate-950">ClickBank offers to evaluate</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-700">These listings may suit specific seller and creator needs. Marketplace results are not a guarantee of quality, earnings, or recurring commission; check the current sales page, pricing, refund terms, and fit before recommending an offer.</p>
+          </div>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {clickBankOfferCards.map((offer) => (
+              <article key={offer.slug} className="rounded-xl border border-slate-200 bg-white p-5">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <h3 className="text-base font-semibold text-slate-950">{offer.name}</h3>
+                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">{offer.category}</span>
+                </div>
+                <p className="mt-2 text-sm leading-6 text-slate-700">{offer.description}</p>
+                <p className="mt-2 text-sm leading-6 text-slate-700"><strong>Fit:</strong> {offer.bestFor}</p>
+                {offer.marketplaceStats && (
+                  <p className="mt-3 text-xs leading-5 text-slate-600">
+                    ClickBank snapshot (Nov 4, 2026): avg. per conversion {offer.marketplaceStats.avgPerConversion}; CVR {offer.marketplaceStats.conversionRate}; EPC {offer.marketplaceStats.epc}; gravity {offer.marketplaceStats.gravity}.
+                  </p>
+                )}
+                {offer.listingNote && <p className="mt-2 text-xs leading-5 text-slate-600">{offer.listingNote}</p>}
+                <a
+                  href={`/go/${offer.slug}?pos=clickbank-directory&src=%2Ftools`}
+                  target="_blank"
+                  rel="sponsored nofollow noopener noreferrer"
+                  className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 focus:outline-hidden focus:ring-2 focus:ring-slate-500 focus:ring-offset-2"
+                >
+                  View offer details <ExternalLink className="ml-2 h-4 w-4" />
+                </a>
+              </article>
+            ))}
+          </div>
+        </section>
 
         <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-4" aria-labelledby="choosing-software">
           <h2 id="choosing-software" className="text-2xl font-black text-slate-900">Before you subscribe</h2>
