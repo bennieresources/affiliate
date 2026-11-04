@@ -40,15 +40,16 @@ export function trackAffiliateClick(
     clickEventsHistory.pop();
   }
 
-  // Persist to Admin Data Service for real-time admin telemetry
-  try {
-    adminDataService.recordClick(eventData);
-  } catch (e) {
-    console.error('Failed to log click to admin data service', e);
+  let consent: string | null = null;
+  try { consent = typeof window !== 'undefined' ? localStorage.getItem('cookie-consent') : null; } catch {}
+  // The /go redirect is authoritative for affiliate attribution; optional
+  // browser telemetry is collected only after the visitor accepts analytics.
+  if (consent === 'accepted') {
+    try { adminDataService.recordClick(eventData); } catch (e) { console.error('Failed to log click to admin data service', e); }
   }
 
   // 1. Google Analytics 4 integration (if gtag exists)
-  if (typeof window !== 'undefined' && (window as unknown as { gtag?: Function }).gtag) {
+  if (consent === 'accepted' && typeof window !== 'undefined' && (window as unknown as { gtag?: Function }).gtag) {
     try {
       (window as unknown as { gtag: Function }).gtag('event', eventData.isAffiliate ? 'affiliate_click' : 'outbound_click', {
         tool_name: tool.name,
@@ -65,7 +66,7 @@ export function trackAffiliateClick(
   }
 
   // 2. Custom window event for component observers/analytics tester
-  if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined' && consent === 'accepted') {
     const customEvent = new CustomEvent(eventData.isAffiliate ? 'affiliate_click_recorded' : 'outbound_click_recorded', {
       detail: eventData,
     });

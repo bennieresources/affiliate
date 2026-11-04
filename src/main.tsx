@@ -3,6 +3,7 @@ import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import './public-contrast.css';
+import './resources-redesign.css';
 import { adminDataService } from './services/adminDataService';
 import { affiliateOSPublicService } from './services/affiliateOSPublicService';
 

@@ -9,16 +9,31 @@ import { ServiceCTA } from '../components/common/ServiceCTA';
 import { 
   Search, 
   ArrowRight, 
-  ExternalLink, 
-  Star, 
-  CheckCircle2, 
-  Sparkles, 
-  Layers,
-  Filter
+  ExternalLink
 } from 'lucide-react';
 import { trackingService } from '../services/trackingService';
 import { affiliateOSPublicService } from '../services/affiliateOSPublicService';
 import { PartnerOpportunities } from '../components/common/PartnerOpportunities';
+import { usePartnerAvailability } from '../hooks/usePartnerAvailability';
+import { getEffectiveToolUrl } from '../config/affiliateConfig';
+
+const ProgramSiteLink: React.FC<{ program: ProgramConfig }> = ({ program }) => {
+  const { active } = usePartnerAvailability(program.slug);
+  const href = active
+    ? getEffectiveToolUrl(program.slug, { placement: 'tools-directory' })
+    : program.standardUrl;
+
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel={active ? 'sponsored nofollow noopener noreferrer' : 'noopener noreferrer'}
+    >
+      {active ? `Visit ${program.name} via referral` : `Official ${program.name} site`}
+      <ExternalLink className="w-3.5 h-3.5" />
+    </a>
+  );
+};
 
 const launchStack = [
   ['printify', 'Printify', 'Create and fulfil products without holding inventory.'],
@@ -85,17 +100,12 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
       {/* Directory Hero */}
       <section className="tools-directory-hero py-12 sm:py-16 bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 text-center max-w-3xl">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">
-            <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-            <span>Curated Software Architecture</span>
-          </div>
-
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
-            Recommended Tools & Software Stack
+            Recommended Tools
           </h1>
 
           <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-            Start with the job to be done: research demand, protect your margins, create the product, publish the offer, capture interest, and improve from measured clicks.
+            Compare tools for product research, fulfilment, storefronts, lead capture, hosting and SEO.
           </p>
 
           {/* Search & Filter Controls */}
@@ -131,18 +141,17 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
       </section>
 
       <section className="tools-stack-section py-10 sm:py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="rounded-3xl bg-slate-900 p-7 sm:p-9 text-white">
-          <span className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-300">Start with the 6-tool stack</span>
-          <h2 className="mt-3 text-2xl sm:text-3xl font-black tracking-tight">Choose the next action, not another subscription.</h2>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300">These recommendations are organised by launch task. Use one or two that solve today’s bottleneck, then return to your numbers before expanding the stack.</p>
+        <div className="tools-stack-panel">
+          <h2 className="text-2xl sm:text-3xl">Tools by launch task</h2>
+          <p>Compare these options against the task you need to complete.</p>
           <div className="tools-stack-list mt-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {orderedLaunchStack.map(([slug, name, description]) => (
-              <a key={slug} href={'/' + slug} className="tools-stack-row rounded-2xl border border-slate-700 bg-slate-800/70 p-4 hover:bg-slate-800 hover:border-indigo-400 transition-colors">
+              <a key={slug} href={'/' + slug} className="tools-stack-row">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-bold text-white">{name}</h3>
-                  <ArrowRight className="w-4 h-4 text-indigo-300" />
+                  <h3>{name}</h3>
+                  <ArrowRight className="w-4 h-4" />
                 </div>
-                <p className="mt-2 text-xs leading-relaxed text-slate-400">{description}</p>
+                <p>{description}</p>
               </a>
             ))}
           </div>
@@ -180,9 +189,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
                   >
                     <span>Read the guide</span><ArrowRight className="w-3.5 h-3.5" />
                   </button>
-                  <a href={prog.standardUrl} target="_blank" rel="noopener noreferrer">
-                    Official {prog.name} site<ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+                  <ProgramSiteLink program={prog} />
                 </div>
               </motion.div>
             );
@@ -190,7 +197,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
         </div>
 
         <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-4" aria-labelledby="choosing-software">
-          <h2 id="choosing-software" className="text-2xl font-black text-slate-900">Choose the workflow before the subscription</h2>
+          <h2 id="choosing-software" className="text-2xl font-black text-slate-900">Before you subscribe</h2>
           <p className="text-sm text-slate-700 leading-relaxed">Before paying for software, identify the actual blocker. Test current product cost and marketplace fees with the <a href="/pod-profit-calculator" className="text-indigo-700 underline">free profit calculator</a>, and verify each supplier's real delivery costs and policies.</p>
           <p className="text-sm text-slate-700 leading-relaxed">Compare current official prices, renewal conditions, geographic availability, cancellation policies, integration limits and data-export options. A listing or official-site link does not establish an approved affiliate relationship. Recommendations are not revenue guarantees.</p>
           <p className="text-sm text-slate-700 leading-relaxed">For your next step, <a href="/free-pod-resources" className="text-indigo-700 underline">download the free POD starter kit</a>, or <a href="/toolkit" className="text-indigo-700 underline">compare the integrated 24-sheet workbook</a>.</p>

@@ -1,37 +1,30 @@
-# Design QA — The Field Guide
+# Design QA — Resources by Bennie Tay
 
-## References and implementation
+## Direction and implementation
 
-- Selected concept: `/Users/hanhautay/.codex/generated_images/01a0484a-e04a-7921-9368-c5577bec63d3/exec-2a659aaa-2cd8-437e-a646-746f67728c1c.png`
-- Brand reference: Bennie Tay editorial identity as represented in the selected concept and the previously inspected BennieTay.com reference.
-- Local implementation: `http://localhost:3000/`
-- Image assets: `public/images/editorial/field-guide-hero.jpg`, `public/images/editorial/field-guide-worktable.jpg`
-- Browser evidence: rendered captures inspected in the Codex in-app browser during this task at desktop (~1264 × 720) and narrow/mobile (~386 × 716). The in-app browser exposes captures in-session but not as a local screenshot file.
+- Selected direction: design 1, revised to reduce tagline-like copy and keep one clear homepage headline.
+- Brand system: warm paper backgrounds, dark ink, restrained violet actions, editorial serif headings, and clean sans-serif interface text.
+- Local preview: http://127.0.0.1:3000/
+- Main implementation: `src/resources-redesign.css`, `src/views/HomeView.tsx`, `src/components/layout/Footer.tsx`, and page-specific styles in the calculator, comparison, digital product, and free-kit views.
+- No production deployment was made.
 
-## Visual review
+## Visual and funnel review
 
-- Typography: high-contrast serif display and readable serif editorial copy, paired with a restrained sans-serif for controls and metadata. The desktop headline has the intended three-line break; at the narrow viewport the copy wraps naturally.
-- Color and contrast: warm paper, dark ink, and restrained terracotta accent; body and disclosure copy remain legible. Removed inherited indigo emphasis from public navigation and actions.
-- Layout and rhythm: replaced the homepage bento/card layout with a split editorial lead, numbered pathways, ruled partner list, featured guide, and a simpler resource/service continuation. Tool directory and guide archive now use comparison/list rows rather than repeated rounded cards.
-- Imagery: two locally served, compressed editorial images; hero image loads eagerly and the lower image lazily. The hero image is 307 KB and the worktable image is 322 KB.
-- Copy and trust: removed homepage promotional/exit-intent popups, retained dismissible cookie choice and affiliate disclosures, and removed absolute zero-risk/customer-ownership claims from prominent program comparison copy.
+- Homepage mobile view: one primary action to the free calculator and one secondary action to free starter kits, with concise supporting explanation and disclosure. Hero image and navigation render without horizontal overflow.
+- Free-kit mobile view: hero and kit selector are readable. Fixed an inherited contrast override that had rendered near-white hero copy on a light background. Signup distinguishes required delivery email from optional promotional consent; no form submission or personal data was used during review.
+- Calculator mobile view: hero headline, kicker, and the order economics form are readable. Fixed a pale-on-paper kicker and restored the dark background on the pricing upgrade panel so its light text and link stay legible.
+- Product catalog mobile view: changed the primary catalog action to white-on-violet and checked the hero heading and supporting copy against the warm background.
+- Shared contrast: removed blanket gradient suppression that had stripped backgrounds from dark public CTA panels; dark surfaces now retain their intended fills. Fixed the light-background bottom CTA copy and selector numbers on the free-kit page.
+- Tagline treatment: removed repeated promotional straplines from the free-kit route and kept the homepage focused on a single primary headline.
+- Visual evidence was inspected live in both the Codex in-app browser (about 600 px wide) and Chrome desktop viewport (about 1900 × 1080); the browser does not provide a local screenshot artifact. The desktop free-kit route shows the selector above the three kit choices without collision or overflow.
 
-## Functional checks
+## Functional and build checks
 
-- Search modal opens and dismisses with Escape.
-- Homepage “Browse the tools” navigates to `/tools`.
-- Homepage pathway routes resolve to `/creator-tools`, `/ecommerce`, and `/guides`.
-- The eight configured homepage partner links resolve through the site's `/go/{slug}` tracking routes; destinations were inspected without following external affiliate redirects.
-- Tool directory category/search controls remain available; directory and guide-library views render on mobile.
-- Admin route remains isolated from public theme changes; no authentication or data flow was altered.
-
-## Build and status
-
-- `npm run lint`: passed.
-- `npm run build`: passed; 31 route HTML files prerendered. Existing admin bundle-size warning remains (admin chunk ~677 KB, over Vite's 500 KB advisory threshold).
-- Affiliate OS registry test: passed via `node --import tsx scripts/test-affiliate-os.ts`. The package-script `tsx` launcher itself could not create its temporary IPC socket under the sandbox (`EPERM`); running the same test file through the installed TSX loader passed.
-- No actionable P0–P2 visual or interaction defects observed in the reviewed public surfaces.
+- `npm run lint` — passed.
+- `git diff --check` — passed.
+- `npm run build` — passed, including 128 production regression assertions, organic engine, affiliate registry and monetization integrity, lead delivery, tracking consent, calculator, free-kit and digital product checks, Vite production output, 39 prerendered routes, SEO release checks, 42 sitemap URL crawl, 35 internal link targets, HTTP route checks, and server bundling.
+- The first sandboxed HTTP smoke-test bind was denied by the local sandbox. Re-running the build with permission to bind a temporary local server completed successfully.
 
 ## Result
 
-**Passed for the selected editorial direction.** The implementation is responsive and the sampled public pages follow the same paper/ink/terracotta system. External affiliate checkout/redirect destinations were not opened as part of visual QA.
+**Passed for the selected direction and reviewed desktop/mobile funnel routes.** The local preview remains available; deployment is intentionally deferred until the user’s requested local fixes and review are complete.

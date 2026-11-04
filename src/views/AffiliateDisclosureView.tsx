@@ -35,7 +35,7 @@ export const AffiliateDisclosureView: React.FC<AffiliateDisclosureViewProps> = (
         </h1>
 
         <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
-          Last Updated: February 2026
+          Last Updated: 4 November 2026
         </p>
       </header>
 
@@ -52,6 +52,7 @@ export const AffiliateDisclosureView: React.FC<AffiliateDisclosureViewProps> = (
           <p>
             A disclosed affiliate link may include a tracking parameter or cookie so the provider can attribute a qualifying action to this website. Availability and attribution depend on the provider's current program and terms.
           </p>
+          <p>For an active tracked link, our server records the outbound click and generates a referral ID for the partner. Google Analytics events are sent only after analytics consent. A click is not a conversion or commission, and no earnings are inferred from click counts.</p>
           <p>
             A click does not guarantee a commission. The provider determines whether an action qualifies and reports any resulting commission. We do not claim personal testing or purchases unless a guide explicitly describes that work.
           </p>

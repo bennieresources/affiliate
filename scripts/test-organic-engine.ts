@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { google } from 'googleapis';
-import { installOrganicPack, organicPublishingEnabled, publishDueArticles, saveOrganicArticle, publishedArticles, validateArticle, renderBody, renderOrganicPage, renderOrganicFeed } from '../server/organicEngine.ts';
+import { installOrganicPack, organicPublishingEnabled, publishDueArticles, saveOrganicArticle, publishedArticles, recoveredSeedArticle, validateArticle, renderBody, renderOrganicPage, renderOrganicFeed } from '../server/organicEngine.ts';
 import { organicSeeds } from '../server/organicSeeds.ts';
 import { getLiveSearchConsoleData } from '../server/trafficEngine.ts';
 import { builtGuideRoutes } from '../server/seoRoutes.ts';
@@ -39,6 +39,16 @@ assert.equal(organicPublishingEnabled(undefined),true,'first install activates t
 assert.equal(organicPublishingEnabled({}),false,'existing settings without an enabled flag fail closed');
 assert.equal(organicPublishingEnabled({enabled:true}),true,'active publishing stays active');
 assert.equal(organicPublishingEnabled({enabled:false}),false,'an operator pause survives content sync');
+for (const slug of ['etsy-pod-listing-launch-checklist','pod-first-thirty-days-review']) {
+  const recovered = recoveredSeedArticle(slug)!;
+  assert.equal(recovered.status,'published',`${slug} recovery is explicitly public`);
+  assert.ok(recovered.body.split(/\s+/).length >= 300,`${slug} contains substantive content`);
+  assert.ok(recovered.sources.length > 0,`${slug} includes source references`);
+  const page = renderOrganicPage([],recovered);
+  assert.ok(page.includes(`https://resources.bennietay.com/learn/${slug}`),`${slug} uses its canonical URL`);
+  assert.ok(!page.includes('utm_source=internal'),`${slug} related links preserve acquisition attribution`);
+}
+assert.equal(recoveredSeedArticle('not-a-recovered-article'),undefined,'recovery does not expose the wider scheduled queue');
 
 const store = new Store();const db:any=store;const now=new Date('2026-09-01T04:00:00.000Z');
 assert.deepEqual(builtGuideRoutes([{slug:'published'},{slug:'unbuilt'},{slug:'../invalid'}],s=>s==='published'),['/published'],'Sitemap excludes unavailable legacy routes');

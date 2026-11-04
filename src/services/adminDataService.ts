@@ -3,6 +3,7 @@ import { ToolConfig, GuideArticle, CaseStudyData, ClickTrackingEvent, CategoryId
 export type { SiteSettings };
 
 import { programsRegistry } from '../config/programsConfig';
+import { getAdminAuthorizationHeaders } from './adminSession';
 
 const defaultToolsMap: Record<string, ToolConfig> = Object.values(programsRegistry).reduce((acc, p) => {
   acc[p.slug] = {
@@ -25,10 +26,7 @@ const defaultToolsMap: Record<string, ToolConfig> = Object.values(programsRegist
 }, {} as Record<string, ToolConfig>);
 
 export const getAuthHeaders = async (): Promise<Record<string, string>> => {
-  const { auth } = await import('./firebaseAuth');
-  if (!auth.currentUser) return {};
-  const token = await auth.currentUser.getIdToken();
-  return { 'Authorization': `Bearer ${token}` };
+  return getAdminAuthorizationHeaders();
 };
 
 export const defaultLeadMagnets: LeadMagnetItem[] = [
@@ -277,6 +275,7 @@ class AdminDataService {
   public async recordPageView(path: string) {
     try {
       if (!path || path.toLowerCase().startsWith('/admin')) return;
+      if (typeof window === 'undefined' || localStorage.getItem('cookie-consent') !== 'accepted') return;
       const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
       const utmSource = urlParams.get('utm_source') || '';
       const utmMedium = urlParams.get('utm_medium') || '';

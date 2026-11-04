@@ -197,6 +197,15 @@ export async function publishedArticles(db: NeonStore) {
   return snapshot.docs.map(d => d.data() as OrganicArticle).filter(a => a.publishedAt).sort((a,b) => b.publishedAt!.localeCompare(a.publishedAt!));
 }
 
+const recoveredSeedSlugs = new Set(['etsy-pod-listing-launch-checklist', 'pod-first-thirty-days-review']);
+export function recoveredSeedArticle(slug: unknown): OrganicArticle | undefined {
+  if (typeof slug !== 'string' || !recoveredSeedSlugs.has(slug)) return undefined;
+  const seed = organicSeeds.find(article => article.slug === slug);
+  if (!seed) return undefined;
+  const recoveredAt = '2026-11-04T00:00:00.000Z';
+  return { ...seed, status: 'published', publishAt: recoveredAt, publishedAt: recoveredAt, updatedAt: recoveredAt, revision: 1 };
+}
+
 export function renderBody(body: string) {
   const html: string[] = [];
   let paragraph: string[] = [];
@@ -212,7 +221,7 @@ export function renderBody(body: string) {
   flushParagraph();flushList();
   return html.join('\n');
 }
-const articleLink = (a: OrganicArticle) => `<li><a href="/learn/${escape(a.slug)}?utm_source=internal&utm_medium=related_content&utm_campaign=traffic_autopilot_v2">${escape(a.title)}</a><p>${escape(a.description)}</p></li>`;
+const articleLink = (a: OrganicArticle) => `<li><a href="/learn/${escape(a.slug)}">${escape(a.title)}</a><p>${escape(a.description)}</p></li>`;
 const relatedTokens = (value: string) => new Set(value.toLowerCase().split(/[^a-z0-9]+/).filter(token => token.length >= 4 && !['with','from','that','this','your','best','guide','review'].includes(token)));
 const relatedArticles = (article: OrganicArticle, articles: OrganicArticle[]) => {
   const sourceTokens = relatedTokens(String(article.keyword || article.title || ''));
@@ -237,8 +246,8 @@ export function renderOrganicPage(articles: OrganicArticle[], article?: OrganicA
   const body = article ? `<p class="eyebrow">LAUNCH PLAYBOOK · BENNIE TAY RESOURCES</p><h1>${escape(title)}</h1><p class="intro">${escape(description)}</p><p class="meta">By Bennie Tay Resources editorial · Published ${escape(article.publishedAt?.slice(0,10))} · Updated ${escape(article.updatedAt.slice(0,10))}</p>
     <aside>Some linked resources contain affiliate links. We may earn a commission if you buy through them, at no extra cost to you. These worksheets are educational; they do not imply firsthand product testing. <a href="/affiliate-disclosure">Full disclosure</a>.</aside>
     <article>${renderBody(article.body)}</article><h2>Sources and further reading</h2><ul>${article.sources.map(s => `<li><a href="${escape(s.url)}" rel="noopener noreferrer">${escape(s.label)}</a></li>`).join('')}</ul>
-    <section class="cta"><h2>Turn the worksheet into a next step</h2><p>Compare the resource, review current terms, and check whether it fits your needs before signing up.</p><a href="/go/${escape(article.program)}?pos=organic_playbook&amp;utm_medium=internal&amp;utm_content=${escape(article.slug)}">Explore ${escape(article.program)} →</a></section>
-    <section class="cta"><h2>Prefer done-for-you execution?</h2><p>Get a fixed-scope website, landing-page, ecommerce, or SEO implementation sprint from Bennie Tay.</p><a href="/services?utm_source=organic_playbook&amp;utm_medium=internal&amp;utm_content=${escape(article.slug)}">Work with Bennie →</a></section>
+    <section class="cta"><h2>Turn the worksheet into a next step</h2><p>Compare the resource, review current terms, and check whether it fits your needs before signing up.</p><a href="/go/${escape(article.program)}?pos=organic_playbook&amp;src=${escape(article.slug)}">Explore ${escape(article.program)} →</a></section>
+    <section class="cta"><h2>Prefer done-for-you execution?</h2><p>Get a fixed-scope website, landing-page, ecommerce, or SEO implementation sprint from Bennie Tay.</p><a href="/services">Work with Bennie →</a></section>
     <h2>Continue your launch plan</h2><ul class="cards">${relatedArticles(article, articles).map(articleLink).join('')}</ul>`
     : `<p class="eyebrow">THE PRACTICAL LAUNCH LIBRARY</p><h1>${escape(title)}</h1><p class="intro">Research demand. Make the numbers work. Choose the right tool for the job. Launch with fewer surprises.</p><p>Original decision worksheets for creators and small businesses building an online business. Use the library to choose a focused next action, then measure what happens.</p><ul class="cards">${articles.map(articleLink).join('')}</ul>${!articles.length ? '<p>The first playbooks are being prepared. Visit our <a href="/tools">recommended tools</a> in the meantime.</p>' : ''}`;
   const schema = article ? {'@context':'https://schema.org','@type':'Article',headline:title,description,datePublished:article.publishedAt,dateModified:article.updatedAt,mainEntityOfPage:url,author:{'@type':'Organization',name:'Bennie Tay Resources',url:ORGANIC_ORIGIN}} : {'@context':'https://schema.org','@type':'CollectionPage',name:title,url,description};

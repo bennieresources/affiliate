@@ -35,25 +35,25 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       },
       {
         title: 'A broad range of customizable products',
-        description: 'Access premium desk mats, heavy-blend hoodies, Bella+Canvas tees, ceramic mugs, canvas wall art, and phone cases.',
-        problem: 'Single-source printers have narrow product lines and frequent out-of-stock colors.',
-        benefit: 'Massive multi-category catalog across apparel, home accessories, and desk gear.',
-        outcome: 'Expand from t-shirts into high-margin $38 desk mats and decor.',
+        description: 'Browse available apparel, drinkware, home decor, accessories, and other categories; exact products and variants change.',
+        problem: 'A seller may need to compare different product types and variants across providers.',
+        benefit: 'Compare products and provider options in the current catalog.',
+        outcome: 'Evaluate additional categories using current quotes, sample quality, buyer demand, and contribution assumptions.',
         icon: 'Layers'
       },
       {
         title: 'Print Provider Network',
-        description: 'Choose providers based on price, production speed, quality ratings, and proximity to your buyers.',
-        problem: 'Single-factory fulfillment breaks when one machine fails or holiday backlogs occur.',
+        description: 'Compare the current product quote, production estimate, provider details, and destination availability.',
+        problem: 'Costs, fulfillment estimates, and availability can differ across products and locations.',
         benefit: 'Order routing options and provider availability vary; review the current fulfillment settings before relying on automatic routing.',
-        outcome: 'Faster shipping times and lower domestic carrier rates worldwide.',
+        outcome: 'Compare production and delivery estimates for the exact product, provider, destination, and shipping method.',
         icon: 'Globe'
       },
       {
         title: 'Store integrations for Etsy and Shopify',
-        description: 'Publish designs straight to your store with auto-generated mockups, descriptions, and synchronized tracking numbers.',
-        problem: 'Manually uploading orders and copy-pasting customer tracking is time-consuming.',
-        benefit: 'Fully automated API pipeline handles order receipt and fulfillment dispatch.',
+        description: 'Selected store integrations support product publishing and order updates; review which fields sync and confirm listings and tracking in your store.',
+        problem: 'Manual product and order handling can add work.',
+        benefit: 'An integration may reduce some manual steps, depending on your settings and order workflow.',
         outcome: 'Order syncing can reduce manual work, but sellers remain responsible for listings, customer service, and store operations.',
         icon: 'Zap'
       }
@@ -67,7 +67,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       },
       {
         title: 'Ecommerce Beginners',
-        description: 'Entrepreneurs testing ecommerce ideas with minimal startup capital and zero warehouse overhead.',
+        description: 'Entrepreneurs testing ideas without pre-buying finished goods, while budgeting for samples, listings, marketing, and order cash flow.',
         tag: 'New Builders',
         icon: 'Sparkles'
       },
@@ -89,44 +89,44 @@ export const programsRegistry: Record<string, ProgramConfig> = {
         step: 1,
         title: 'Select a Base Product',
         description: 'Browse the product catalogue and compare current base costs, shipping rates, and provider details before selecting an item.',
-        detail: 'Popular starting items: Extended Desk Mats (31.5" x 15.5"), Gildan 18000 Sweatshirts, or 11oz Ceramic Mugs.'
+        detail: 'Compare product dimensions, available variants, provider, delivered cost, and current production estimate.'
       },
       {
         step: 2,
         title: 'Upload Your Design & Preview',
-        description: 'Drag and drop your high-resolution 300 DPI PNG file into the browser mockup generator.',
+        description: 'Prepare artwork using the selected product template and file requirements, then review the provider preview and resolution guidance.',
         detail: 'Adjust scale, bleed margins, and alignment with real-time 3D interactive previews.'
       },
       {
         step: 3,
         title: 'Connect & Publish to Your Store',
-        description: 'Link your Etsy or Shopify store via secure API and publish the listing in 1 click.',
-        detail: 'Set retail pricing, profit margins, and auto-sync tags and variant selections.'
+        description: 'Connect a supported selling channel, review its authorization and sync settings, and confirm the listing after publishing.',
+        detail: 'Review available synchronized fields and confirm variants, pricing, shipping settings, and listing content in the selling channel.'
       },
       {
         step: 4,
-        title: 'Automated Fulfillment & Shipping',
-        description: 'When a customer places an order, Printify prints, packages, and ships directly to their doorstep.',
-        detail: 'Tracking numbers are pushed back to Etsy/Shopify automatically to mark orders completed.'
+        title: 'Fulfillment & Shipping',
+        description: 'After an order is submitted under your integration settings, the selected provider produces and ships the product. Availability and timing vary.',
+        detail: 'Check fulfillment and tracking status in the provider and selling-channel dashboards.'
       }
     ],
     features: [
       {
         title: 'Provider Comparison Matrix',
-        description: 'View production speeds, customer ratings, location, and exact cost per item before publishing.',
-        highlight: '100+ Facilities',
+        description: 'Compare current product quotes, provider details, production estimates, and availability before publishing.',
+        highlight: 'Compare Options',
         icon: 'CheckCircle2'
       },
       {
         title: 'Free Mockup Generator',
-        description: 'Generate high-res flat and 3D product previews on models and realistic background surfaces.',
-        highlight: 'Instant Rendering',
+        description: 'Review available product previews and presentation options in the current catalog.',
+        highlight: 'Preview Options',
         icon: 'Image'
       },
       {
         title: 'Order Auto-Routing',
-        description: 'Automatically redirect orders to backup facilities if a color/size goes out of stock.',
-        highlight: 'Routing Options',
+        description: 'Routing behavior depends on product, provider, stock, and account settings; review current options before relying on automatic routing.',
+        highlight: 'Check Settings',
         icon: 'RefreshCw'
       },
       {
@@ -160,7 +160,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       whyRecommended: 'Printify provides a multi-provider fulfillment option. Compare the current product range, provider availability, production and shipping estimates, and total cost against your needs before choosing it.',
       whoShouldUse: [
         'Beginners starting print-on-demand with minimal initial budget',
-        'Etsy sellers wanting high-margin items like desk mats, home decor, and apparel',
+        'Etsy sellers comparing product categories, provider availability, and order economics',
         'Store owners who want automated fulfillment and tracking sync'
       ],
       whoMayNotNeed: [
@@ -198,15 +198,15 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       },
       {
         question: 'How do I receive payments when an item sells on Etsy?',
-        answer: 'When a buyer purchases on Etsy, Etsy deposits the full retail amount into your bank account via Etsy Payments. Printify then charges your linked credit card or balance for the wholesale base cost + shipping. The difference is your net profit.'
+        answer: 'Etsy processes the buyer payment and applies its fees before payout. Printify separately charges your selected payment method for fulfillment. The remaining amount is not necessarily net profit: account for marketplace fees, ads, refunds, taxes, and other costs.'
       },
       {
         question: 'What happens if an order arrives damaged or defective?',
-        answer: 'Printify provides a merchant protection policy. If a customer receives a misprinted or broken item, you can submit a photo via the Printify merchant dashboard to receive an immediate free replacement or refund.'
+        answer: 'Resolution depends on the current Printify merchant policy, the issue, evidence, and claim timing. Review the current policy and contact support; replacement or refund is not automatic in every case.'
       },
       {
         question: 'Does Printify ship products in branded packaging with their logo?',
-        answer: 'No. All packages are shipped in generic, unbranded white-label mailers with your shop name listed as the return address on the shipping label.'
+        answer: 'Packaging and branding options depend on the chosen print provider and product. Check the current provider details and branding options before promising a particular unboxing experience.'
       }
     ],
     seo: {
@@ -217,7 +217,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     },
     finalCta: {
       title: 'Ready to Launch Your First Print-on-Demand Product?',
-      description: 'Create your free Printify account, connect your store, and start publishing high-margin products today.',
+      description: 'Review the current catalog and account terms, then compare product costs with your own selling assumptions.',
       buttonText: 'Start With Printify For Free'
     }
   },
@@ -553,32 +553,32 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     name: 'Printful',
     category: 'Print on Demand',
     categorySlug: 'print-on-demand',
-    description: 'Printful provides all-in-one in-house manufacturing, precision embroidery, custom packaging inserts, and global fulfillment centers.',
-    bestFor: 'Brands prioritizing premium garment embroidery, custom inside labels, and unified single-source manufacturing quality.',
+    description: 'Printful offers print-on-demand products, storefront integrations, and fulfillment through its facilities and selected partners. Product availability, customization, and fulfillment locations vary.',
+    bestFor: 'Sellers comparing a centralized fulfillment workflow, product options, branding eligibility, and current delivered costs.',
     standardUrl: 'https://www.printful.com',
     affiliateUrl: '/go/printful',
     isAffiliate: true,
     pricingSummary: 'Check Printful’s current account plans, product costs, customization options, and shipping rates directly with the provider.',
-    headline: 'Build a Premium Print-on-Demand Brand with Custom Embroidery',
-    heroSubhead: 'Create high-end embroidered hats, hoodies, and lifestyle products with custom inside neck labels and branded packaging inserts.',
+    headline: 'Compare Printful Products, Fulfillment and Branding Options',
+    heroSubhead: 'Review product-specific customization, fulfillment estimates, branding eligibility, and total costs before adding items to your store.',
     primaryCtaText: 'Start Creating With Printful',
     secondaryCtaText: 'Read POD Comparison Guide',
     secondaryCtaPath: '/print-on-demand/printify-tutorial',
     benefits: [
       {
-        title: 'In-House Precision Embroidery',
-        description: 'Direct thread digitizing and high-density 3D puff embroidery on hats, beanies, and premium jackets.',
-        problem: 'Decentralized printers often struggle with complex multi-color thread digitizing.',
-        benefit: 'In-house commercial embroidery facilities ensure exact stitch density and durability.',
+        title: 'Product-specific customization',
+        description: 'Available print and embroidery methods depend on the product. Check the product listing for supported placements, artwork requirements, and current production estimates.',
+        problem: 'Decoration methods and available placements differ across products and fulfillment routes.',
+        benefit: 'Compare the exact product configuration before publishing a listing.',
         outcome: 'Set retail prices using current production and shipping quotes, marketplace fees, taxes, and the buyer’s expectations for the product.',
         icon: 'Sparkles'
       },
       {
-        title: 'Custom Inside Neck Labels & Branded Packaging',
-        description: 'Tear away manufacturer tags and print your custom brand logo inside garment collars.',
+        title: 'Eligible branding options',
+        description: 'Inside labels and pack-ins are available only for supported products, facilities, and account setups; some options require approval or inventory.',
         problem: 'Generic apparel tags reveal third-party blanks to retail customers.',
-        benefit: 'Complete white-label branding with custom pack-ins, stickers, and inside collar prints.',
-        outcome: 'Establish a true standalone luxury brand identity.',
+        benefit: 'Check eligibility, setup steps, and costs for each branding option before making customer-facing promises.',
+        outcome: 'Choose branding that fits your product and fulfillment workflow.',
         icon: 'ShieldCheck'
       }
     ],
@@ -606,27 +606,27 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       {
         step: 2,
         title: 'Upload Vector Artwork & Digitize',
-        description: 'Upload 300 DPI vector files. Printful auto-generates realistic stitch visualizations.',
+        description: 'Follow the artwork format, dimensions, and resolution shown for the selected product and decoration method.',
         detail: 'Configure thread colors and inside neck label graphics.'
       },
       {
         step: 3,
         title: 'Sync to Shopify or Etsy',
         description: 'Publish products with synchronized inventory, mockups, and automatic fulfillment routing.',
-        detail: 'Orders ship worldwide from Printful’s company-owned fulfillment centers.'
+        detail: 'Fulfillment location and delivery estimate depend on product availability, destination, and shipping method.'
       }
     ],
     features: [
       {
-        title: 'Company-Owned Global Warehouses',
-        description: 'Consistent quality control across US, Canada, Mexico, UK, and European fulfillment hubs.',
-        highlight: 'In-House Control',
+        title: 'Fulfillment locations and partners',
+        description: 'Printful uses its facilities and partners for selected products. Check current product routing and availability for your destination.',
+        highlight: 'Check Availability',
         icon: 'Globe'
       },
       {
-        title: 'Custom Pack-Ins & Inside Labels',
-        description: 'Add branded flyer inserts, stickers, and custom collar tags to every customer package.',
-        highlight: 'Full White-Label',
+        title: 'Product-specific branding',
+        description: 'Pack-ins, inside labels, and other branding features have eligibility and setup requirements and are not available for every product or facility.',
+        highlight: 'Eligibility Varies',
         icon: 'PackageCheck'
       }
     ],
@@ -639,13 +639,13 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       }
     ],
     recommendation: {
-      whyRecommended: 'Printful is the top choice for sellers where custom inside labeling, consistent in-house embroidery, and unified worldwide quality control outweigh raw base cost savings.',
+      whyRecommended: 'Compare Printful when its product selection, integrations, eligible branding options, and current total quote fit your requirements.',
       whoShouldUse: [
-        'Sellers focusing on high-end embroidered hats and hoodies',
-        'Brands demanding custom neck labels and personalized pack-in flyers'
+        'Sellers whose chosen products support the customization they need',
+        'Merchants who have confirmed the relevant branding option, facility, and setup requirements'
       ],
       whoMayNotNeed: [
-        'Budget-sensitive Etsy beginners where maximizing margin on desk mats and printed tees is the #1 priority (Printify offers lower base prices)'
+        'Sellers who have not yet compared current production, shipping, and marketplace costs for their target products'
       ],
       workflowFit: 'Serves as the premium apparel and embroidery partner in your multi-vendor print-on-demand portfolio.'
     },
@@ -659,13 +659,13 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     ],
     seo: {
       title: 'Printful Review: Premium POD & Embroidery (2026) | Bennie Tay',
-      metaDescription: 'Detailed review of Printful print on demand: in-house embroidery quality, custom neck labels, international fulfillment, and Shopify integration.',
-      h1: 'Build a Premium Print-on-Demand Brand with Printful',
+      metaDescription: 'Review Printful product options, fulfillment estimates, integrations, branding eligibility, and current costs for your print-on-demand workflow.',
+      h1: 'Compare Printful Products, Fulfillment and Branding Options',
       keywords: ['Printful review', 'Printful embroidery', 'Printful vs Printify', 'print on demand custom labels']
     },
     finalCta: {
       title: 'Ready to Launch Your Premium POD Line?',
-      description: 'Create your free Printful account and test custom embroidery and apparel today.',
+      description: 'Review current product options, account terms, and fulfillment estimates with Printful.',
       buttonText: 'Start Creating With Printful'
     }
   },

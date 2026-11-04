@@ -94,8 +94,8 @@ const pages = [
   },
   {
     path: 'case-studies',
-    title: 'Real-World Case Studies & Experiments | Bennie Tay Resources',
-    description: 'Transparent documentation of real business experiments, desk mat product launches, Etsy listing tests, and unit economics.',
+    title: 'POD Case Studies & Build Logs | Bennie Tay Resources',
+    description: 'Owner-documented product hypotheses, cost assumptions, and evidence still needed for print-on-demand seller decisions.',
     ogImage: 'https://resources.bennietay.com/og-image.png',
     canonical: 'https://resources.bennietay.com/case-studies'
   },
@@ -111,14 +111,14 @@ const pages = [
   {
     path: 'print-on-demand/printify-review',
     title: 'Printify Review: Is It Worth Using for Print on Demand? (2026)',
-    description: 'An honest, practical review of Printify: product catalogue, print network reliability, Etsy integration, pricing structure, and alternatives.',
+    description: 'A source-based review of Printify’s provider model, current product and plan information, integrations, limitations, and comparison criteria.',
     ogImage: 'https://resources.bennietay.com/og-printify.png',
     canonical: 'https://resources.bennietay.com/print-on-demand/printify-review'
   },
   {
     path: 'case-studies/printify-desk-mat',
     title: 'Case Study: Creating a Print-on-Demand Desk Mat | Bennie Tay Resources',
-    description: 'A transparent breakdown of product selection, Canva artwork, Printify provider vetting, Etsy listing setup, and real testing lessons.',
+    description: 'An owner-documented launch hypothesis with product selection, artwork checks, provider quote requirements, Etsy listing steps, and evidence still needed.',
     ogImage: 'https://resources.bennietay.com/og-printify.png',
     canonical: 'https://resources.bennietay.com/case-studies/printify-desk-mat'
   },
@@ -179,9 +179,9 @@ pages.push(
   { path: 'website-tools', title: 'Website Tools, Hosting & Domains | Bennie Tay Resources', description: 'Practical guides to hosting, domains, landing pages, email capture, and the infrastructure behind a manageable online business.', ogImage: 'https://resources.bennietay.com/og-image.png', canonical: 'https://resources.bennietay.com/website-tools' },
   { path: 'contact', title: 'Contact Bennie Tay Resources | Partnerships & Collaborations', description: 'Contact Bennie Tay for website, ecommerce, SEO, affiliate, and online business collaborations.', ogImage: 'https://resources.bennietay.com/og-image.png', canonical: 'https://resources.bennietay.com/contact' },
   { path: 'print-on-demand/printify-tutorial', title: 'Printify Tutorial for Beginners: Step-by-Step Workflow (2026)', description: 'Step-by-step beginner tutorial for Printify: account setup, picking providers, uploading artwork, generating mockups, and pricing.', ogImage: 'https://resources.bennietay.com/og-printify.png', canonical: 'https://resources.bennietay.com/print-on-demand/printify-tutorial' },
-  { path: 'print-on-demand/etsy-printify', title: 'How to Connect & Use Printify With Etsy (Step-by-Step Guide)', description: 'Learn how to connect Printify to Etsy, publish listings, set up production partner disclosures, automate order routing, and handle customer service.', ogImage: 'https://resources.bennietay.com/og-printify.png', canonical: 'https://resources.bennietay.com/print-on-demand/etsy-printify' },
-  { path: 'print-on-demand/canva-to-printify', title: 'Canva to Printify: Artwork Export and Product Workflow', description: 'A practical Canva to Printify workflow for creating, exporting, checking, and publishing print-on-demand artwork.', ogImage: 'https://resources.bennietay.com/og-printify.png', canonical: 'https://resources.bennietay.com/print-on-demand/canva-to-printify' },
-  { path: 'print-on-demand/best-products', title: 'Best Print-on-Demand Products for New Sellers (2026)', description: 'A practical framework for choosing print-on-demand products using demand, fulfilment risk, differentiation, and margin checks.', ogImage: 'https://resources.bennietay.com/og-printify.png', canonical: 'https://resources.bennietay.com/print-on-demand/best-products' },
+  { path: 'print-on-demand/etsy-printify', title: 'How to Connect Printify and Etsy: Integration & Order Checks', description: 'Review the Printify and Etsy integration, configure production partner disclosures, verify listing sync, and check order settings.', ogImage: 'https://resources.bennietay.com/og-printify.png', canonical: 'https://resources.bennietay.com/print-on-demand/etsy-printify' },
+  { path: 'print-on-demand/canva-to-printify', title: 'Prepare Artwork for Printify Products: Dimensions & Export', description: 'Check product dimensions, provider templates, resolution guidance, transparent exports, and artwork placement before publishing.', ogImage: 'https://resources.bennietay.com/og-printify.png', canonical: 'https://resources.bennietay.com/print-on-demand/canva-to-printify' },
+  { path: 'print-on-demand/best-products', title: 'How to Evaluate Print-on-Demand Products', description: 'Compare product candidates by current quotes, fulfillment, artwork fit, sample quality, buyer research, and order contribution.', ogImage: 'https://resources.bennietay.com/og-printify.png', canonical: 'https://resources.bennietay.com/print-on-demand/best-products' },
   { path: 'ecommerce/etsy-pricing-strategy', title: 'Etsy Pricing Strategy: Fees, Margins, and Break-Even Math', description: 'Calculate Etsy listing fees, transaction costs, fulfilment costs, discounts, and a sustainable contribution margin before publishing.', ogImage: 'https://resources.bennietay.com/og-image.png', canonical: 'https://resources.bennietay.com/ecommerce/etsy-pricing-strategy' },
   { path: 'creator-tools/best-design-tools-pod', title: 'Best Design Tools for Print-on-Demand Sellers', description: 'Compare practical design and mockup workflows for creating print-ready products without adding unnecessary software costs.', ogImage: 'https://resources.bennietay.com/og-image.png', canonical: 'https://resources.bennietay.com/creator-tools/best-design-tools-pod' },
   { path: 'website-tools/essential-stack', title: 'Essential Website Stack for a Manageable Online Business', description: 'A practical stack for domains, hosting, email capture, analytics, content, and affiliate attribution.', ogImage: 'https://resources.bennietay.com/og-image.png', canonical: 'https://resources.bennietay.com/website-tools/essential-stack' }
@@ -202,7 +202,32 @@ pages.push({
   ogImage:'https://resources.bennietay.com/og-image.png',
   canonical:'https://resources.bennietay.com/pod-profit-calculator'
 });
+pages.push({
+  path:'printify-vs-printful',
+  title:'Printify vs Printful: Compare POD Costs, Fulfillment & Branding',
+  description:'Compare Printify and Printful by provider model, plans, production estimates, branding eligibility, and the total quote for your product and destination.',
+  ogImage:'https://resources.bennietay.com/og-printify.png',
+  canonical:'https://resources.bennietay.com/printify-vs-printful'
+});
 const STATIC_PAGES = {
+  'case-studies': {
+    heading:'Case studies and build logs',
+    intro:'Owner-documented product hypotheses, cost assumptions, and evidence still needed for print-on-demand seller decisions. Planning assumptions are not reported sales, traffic, or sample results.',
+    sections:[['TheNamedNest desk mat build log','Review the product hypothesis, provider quote requirements, artwork checks, and measurements still needed before the offer can be assessed.']],
+    links:[['Read the desk mat build log','/case-studies/printify-desk-mat'],['Compare provider options','/printify-vs-printful'],['Model order contribution','/pod-profit-calculator']]
+  },
+  'printify-vs-printful': {
+    heading:'Printify vs Printful: compare the order you plan to sell',
+    intro:'There is no universal lowest-cost or best-quality provider. Compare the same product, variant, print placement, destination, and shipping speed, then include platform fees and branding requirements.',
+    sections:[
+      ['Fulfillment models','Printify connects sellers with third-party print providers. Printful fulfills through its own facilities and selected partners. Product routing and availability vary for both services.'],
+      ['Plans and costs','Both services offer a free plan and optional paid plans. Compare current plan terms with the exact product and shipping quote; do not assume a subscription saves money for every seller.'],
+      ['Production and delivery','Production estimates differ by product and provider and are not the same as delivery estimates. Add shipping time and check the current estimate for the destination.'],
+      ['Branding eligibility','Printify options vary by provider and product. Printful pack-ins and inside labels have eligibility and setup requirements; confirm current terms before promising branded packaging.'],
+      ['A practical comparison','Choose an exact product and variant, compare current production and delivery quotes to the same destination, check sample and branding costs, then use the editable profit calculator to model selling fees and other assumptions.']
+    ],
+    links:[['Printify guide','/printify'],['Printful guide','/printful'],['POD profit calculator','/pod-profit-calculator'],['Affiliate disclosure','/affiliate-disclosure']]
+  },
   'pod-profit-calculator': {
     heading:'Free print-on-demand profit calculator: realistic contribution, fees and break-even',
     intro:'Model a print-on-demand order using real selling prices, buyer-paid shipping, production costs, seller delivery charges, marketplace transaction fees, payment processing, advertising and expected refund losses. This free interactive calculator runs in your browser without signup or payment, even when the website database is temporarily offline.',

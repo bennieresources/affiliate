@@ -195,7 +195,7 @@ export interface SearchResult {
 }
 
 export interface ClickTrackingEvent {
-  eventType?: 'affiliate_click' | 'outbound_click' | 'service_click' | 'lead_submit' | 'lead_download' | 'article_to_program_click' | 'program_to_program_click' | 'program_to_article_click' | 'cloaked_redirect';
+  eventType?: 'affiliate_click' | 'outbound_click' | 'service_click' | 'lead_submit' | 'lead_download' | 'article_to_program_click' | 'program_to_program_click' | 'program_to_article_click' | 'cloaked_redirect' | 'calculator_start' | 'calculator_complete' | 'article_engagement' | 'digital_product_view' | 'begin_checkout' | 'purchase';
   clickId?: string;
   subid?: string;
   toolSlug: string;

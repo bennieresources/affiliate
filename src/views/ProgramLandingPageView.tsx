@@ -17,7 +17,6 @@ import { ProgramFAQ } from '../components/program/ProgramFAQ';
 import { StickyProgramCTA } from '../components/program/StickyProgramCTA';
 import { LeadMagnetCTA } from '../components/common/LeadMagnetCTA';
 import { ServiceCTA } from '../components/common/ServiceCTA';
-import { adminDataService } from '../services/adminDataService';
 import { getEffectiveToolUrl } from '../config/affiliateConfig';
 import { usePartnerAvailability } from '../hooks/usePartnerAvailability';
 import { ArrowRight, Sparkles } from 'lucide-react';
@@ -32,8 +31,6 @@ export const ProgramLandingPageView: React.FC<ProgramLandingPageViewProps> = ({
   onNavigate,
 }) => {
   useEffect(() => {
-    // Record page view for internal analytics
-    adminDataService.recordPageView(`/${program.slug}`);
     window.scrollTo(0, 0);
   }, [program.slug]);
 
@@ -47,7 +44,16 @@ export const ProgramLandingPageView: React.FC<ProgramLandingPageViewProps> = ({
         title={program.seo.title}
         description={program.seo.metaDescription}
         canonicalPath={`/${program.slug}`}
+        ogImage={`https://resources.bennietay.com/og-${program.slug}.png`}
         ogType="website"
+        schemaJson={program.faqs.length ? {
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          mainEntity: program.faqs.map(faq => ({
+            '@type': 'Question', name: faq.question,
+            acceptedAnswer: { '@type': 'Answer', text: faq.answer }
+          }))
+        } : undefined}
       />
 
       {/* 2. Top FTC Affiliate & Editorial Disclosure Notice */}

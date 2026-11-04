@@ -27,7 +27,7 @@ import {
 import { getLiveSearchConsoleData, generateContentBrief, generatePinterestPins } from './server/trafficEngine.ts';
 import { serverDataStore } from './server/dataStore.ts';
 import { builtGuideRoutes } from './server/seoRoutes.ts';
-import { installOrganicPack, saveOrganicArticle, runOrganicEngine, organicOverview, organicSettings, publishedArticles, renderOrganicPage, renderOrganicFeed, validSlug } from './server/organicEngine.ts';
+import { installOrganicPack, saveOrganicArticle, runOrganicEngine, organicOverview, organicSettings, publishedArticles, recoveredSeedArticle, renderOrganicPage, renderOrganicFeed, validSlug } from './server/organicEngine.ts';
 import { evaluateAffiliateOS, getAffiliateOSOverview, getAffiliateOSPublicConfig, runAffiliateOSCycle, updateAffiliateOSFeatureMode, updateAffiliateOSKillSwitch } from './server/affiliateOS.ts';
 import { generateAIDraftForQueueItem, recordAICitationObservation, updateAffiliateOSWorkItem } from './server/affiliateOSIntelligence.ts';
 import { getTrafficAutopilotOverview, runTrafficAutopilot, updateTrafficAutopilotConfig } from './server/trafficAutopilot.ts';
@@ -1974,6 +1974,11 @@ export async function startServer() {
     }
   });
 
+  app.post('/api/privacy/revoke-analytics', (_req, res) => {
+    res.clearCookie('bt_session', { httpOnly: true, sameSite: 'lax', secure: isProd, path: '/' });
+    res.set('Cache-Control', 'no-store').json({ success: true });
+  });
+
   // Admin Only Routes
   // Authentication must not require fetching the full admin data dashboard.
   app.get('/api/admin/verify', requireDb, requireAdmin, (_req, res) => {
@@ -2821,10 +2826,20 @@ export async function startServer() {
 
   const publicOrganic = (kind:'hub'|'article'|'feed') => async (req:express.Request,res:express.Response) => {
     try {
-      if (!db) throw new Error('Database unavailable');
-      const articles = await publishedArticles(db);
       const slug = req.params.slug || req.query.slug;
-      const article = kind === 'article' && validSlug(slug) ? articles.find(a => a.slug === slug) : undefined;
+      const recoveredArticle = kind === 'article' ? recoveredSeedArticle(slug) : undefined;
+      if (!db && kind === 'article' && !recoveredArticle) throw new Error('Database unavailable');
+      const recoveredHubArticles = ['etsy-pod-listing-launch-checklist', 'pod-first-thirty-days-review']
+        .flatMap(slug => { const article = recoveredSeedArticle(slug); return article ? [article] : []; });
+      const articles = db
+        ? await publishedArticles(db).catch(() => recoveredHubArticles)
+        : recoveredHubArticles;
+      let article = kind === 'article' && validSlug(slug) ? articles.find(a => a.slug === slug) : undefined;
+      // These two previously public URLs had complete, source-backed content in
+      // the repository but depended on the scheduled CMS queue to become live.
+      // Serve only these explicitly recovered articles until the CMS publishes
+      // its own record; do not expose the wider editorial queue early.
+      if (kind === 'article' && !article) article = recoveredArticle;
       if (kind === 'article' && !article) { res.set('X-Robots-Tag','noindex').status(404).type('html').send('<h1>Playbook not found</h1><a href="/learn">Browse published playbooks</a>'); return; }
       res.set('Cache-Control','public, max-age=0, s-maxage=60, stale-while-revalidate=60');
       res.type(kind === 'feed' ? 'application/rss+xml' : 'html').send(kind === 'feed' ? renderOrganicFeed(articles) : renderOrganicPage(articles,article));
@@ -2839,11 +2854,16 @@ export async function startServer() {
     try {
     // Keep core pages discoverable during transient Neon outages.
     const organicArticles = db ? await publishedArticles(db).catch(() => []) : [];
+    const recoveredSlugs = ['etsy-pod-listing-launch-checklist', 'pod-first-thirty-days-review'];
+    const recoveredArticles = recoveredSlugs
+      .filter(slug => !organicArticles.some(article => article.slug === slug))
+      .map(slug => recoveredSeedArticle(slug)!)
+      .filter(Boolean);
     const staticRoutes = [
-      '/', '/learn', '/guides', '/tools', '/programs', '/services', '/toolkit', '/free-pod-resources', '/pod-profit-calculator', '/products',
+      '/', '/learn', '/guides', '/tools', '/programs', '/services', '/toolkit', '/free-pod-resources', '/pod-profit-calculator', '/printify-vs-printful', '/products',
       ...DIGITAL_PRODUCTS.map(product => '/products/' + product.slug),
       '/print-on-demand', '/ecommerce',
-      '/creator-tools', '/website-tools', '/about', '/contact', 
+      '/creator-tools', '/website-tools', '/case-studies', '/about', '/contact',
       '/affiliate-disclosure', '/privacy', '/terms', '/cookie-policy'
     ];
     
@@ -2865,7 +2885,7 @@ export async function startServer() {
     res.send(`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls}
-${organicArticles.map(a => `<url><loc>https://resources.bennietay.com/learn/${escapeHtml(a.slug)}</loc><lastmod>${escapeHtml(a.updatedAt)}</lastmod></url>`).join('\n')}
+${[...organicArticles, ...recoveredArticles.map(a => ({...a, updatedAt: '2026-11-04'}))].map(a => `<url><loc>https://resources.bennietay.com/learn/${escapeHtml(a.slug)}</loc><lastmod>${escapeHtml(a.updatedAt)}</lastmod></url>`).join('\n')}
 </urlset>`);
     } catch { res.set({'Retry-After':'60','Cache-Control':'no-store'}).status(503).send('Sitemap temporarily unavailable'); }
   });

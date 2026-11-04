@@ -7,6 +7,9 @@ export const SitemapView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
   const links = [
     { name: 'Home', path: '/' },
     { name: 'Print on Demand Hub', path: '/print-on-demand' },
+    { name: 'Printify vs Printful Comparison', path: '/printify-vs-printful' },
+    { name: 'POD Profit Calculator', path: '/pod-profit-calculator' },
+    { name: 'Case Studies & Build Logs', path: '/case-studies' },
     { name: 'All Tools Directory', path: '/tools' },
     { name: 'Ecommerce Tools', path: '/ecommerce' },
     { name: 'Creator Tools', path: '/creator-tools' },

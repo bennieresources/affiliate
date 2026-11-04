@@ -6,22 +6,29 @@ export const CookieConsent: React.FC<{ onNavigate: (path: string) => void }> = (
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
-    const consent = localStorage.getItem('cookie-consent');
+    let consent: string | null = null;
+    try { consent = localStorage.getItem('cookie-consent'); } catch {}
     if (!consent) {
       setIsVisible(true);
     }
+    const openPreferences = () => setIsVisible(true);
+    window.addEventListener('cookie-preferences-open', openPreferences);
+    return () => window.removeEventListener('cookie-preferences-open', openPreferences);
   }, []);
 
   const acceptCookies = () => {
-    localStorage.setItem('cookie-consent', 'accepted');
+    try { localStorage.setItem('cookie-consent', 'accepted'); } catch {}
     setIsVisible(false);
     
     trackingService.initAnalytics();
+    window.dispatchEvent(new Event('analytics-consent-granted'));
+    trackingService.trackPageView(window.location.pathname || '/');
   };
 
   const declineCookies = () => {
-    localStorage.setItem('cookie-consent', 'declined');
+    try { localStorage.setItem('cookie-consent', 'declined'); } catch {}
     setIsVisible(false);
+    trackingService.revokeOptionalAnalytics();
   };
 
   return (
@@ -36,8 +43,7 @@ export const CookieConsent: React.FC<{ onNavigate: (path: string) => void }> = (
           <div className="max-w-4xl mx-auto bg-slate-900 text-white rounded-2xl shadow-2xl p-5 md:p-6 pointer-events-auto flex flex-col md:flex-row items-center justify-between gap-4 border border-slate-700">
             <div className="text-sm text-slate-300 flex-1">
               <p>
-                We use cookies to measure analytics (Google & Pinterest) and track affiliate referrals. 
-                By clicking "Accept", you consent to our use of these tools. 
+                Optional analytics measure site use. Affiliate partners may also use their own tracking. The calculator works if you decline.
                 Read our{' '}
                 <button onClick={() => onNavigate('/cookie-policy')} className="text-white underline hover:text-indigo-300">
                   Cookie Policy
@@ -60,7 +66,7 @@ export const CookieConsent: React.FC<{ onNavigate: (path: string) => void }> = (
                 onClick={acceptCookies}
                 className="flex-1 md:flex-none px-6 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold rounded-xl transition-colors whitespace-nowrap"
               >
-                Accept All
+                Accept Analytics
               </button>
             </div>
           </div>

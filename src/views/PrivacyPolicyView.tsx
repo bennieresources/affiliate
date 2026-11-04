@@ -17,7 +17,7 @@ export const PrivacyPolicyView: React.FC<{ onNavigate: (path: string) => void }>
         <h1 className="text-4xl md:text-5xl font-black text-slate-900 mb-6 font-display tracking-tight">
           Privacy Policy
         </h1>
-        <p className="text-lg text-slate-600">Last updated: {new Date().toLocaleDateString()}</p>
+        <p className="text-lg text-slate-600">Last updated: 4 November 2026</p>
       </div>
 
       <div className="prose prose-slate prose-lg max-w-none prose-headings:font-display prose-headings:font-bold prose-a:text-indigo-600">
@@ -48,17 +48,22 @@ export const PrivacyPolicyView: React.FC<{ onNavigate: (path: string) => void }>
           <li>Where we need to comply with a legal obligation.</li>
         </ul>
 
-        <h2>4. Data Security</h2>
+        <h2>4. Analytics and referral measurements</h2>
+        <p>Google Analytics and Pinterest analytics load only after you accept analytics. Accepted page views and events can include the page, device category, selected tool or resource, and checkout value when relevant. Calculator input amounts and contact details are not sent to these analytics tools.</p>
+        <p>When you follow an active affiliate link, our server creates a referral identifier and records the selected partner, page and CTA placement. A technical click record may also include your browser user agent and a one-way hashed IP address for abuse and attribution checks. The affiliate network receives the referral identifier; it decides whether a later action qualifies for a commission. You can decline or revoke optional analytics; this does not prevent the basic redirect needed to visit a partner.</p>
+        <p>When you request a resource or buy a digital product, the information needed to deliver it or verify payment is processed separately from analytics events. Contact details are not included in GA4 or click-event properties.</p>
+
+        <h2>5. Data Security</h2>
         <p>
           We have put in place appropriate security measures to prevent your personal data from being accidentally lost, used, or accessed in an unauthorized way, altered, or disclosed.
         </p>
 
-        <h2>5. Your Legal Rights</h2>
+        <h2>6. Your Legal Rights</h2>
         <p>
           Under certain circumstances, you have rights under data protection laws in relation to your personal data, including the right to request access, correction, erasure, restriction, transfer, to object to processing, to portability of data and (where the lawful ground of processing is consent) to withdraw consent.
         </p>
 
-        <h2>6. Contact Us</h2>
+        <h2>7. Contact Us</h2>
         <p>
           If you have any questions about this privacy policy or our privacy practices, please contact us at: <a href="mailto:support@bennietay.com">support@bennietay.com</a>
         </p>

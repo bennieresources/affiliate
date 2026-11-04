@@ -32,11 +32,11 @@ export const AboutView: React.FC<AboutViewProps> = ({ onNavigate }) => {
         </div>
 
         <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-tight">
-          Practical Tools & Real Experiments for Building Online
+          Practical Tools & Documented Workflows for Building Online
         </h1>
 
         <p className="text-lg sm:text-xl text-slate-600 leading-relaxed">
-          I document what actually works in print on demand, ecommerce, creator tools, and digital workflows—focusing on practical testing rather than marketing hype.
+          I publish practical guides on print on demand, ecommerce, creator tools, and digital workflows. Pages distinguish source-based research from firsthand tests where those have been performed.
         </p>
       </header>
 
@@ -52,10 +52,10 @@ export const AboutView: React.FC<AboutViewProps> = ({ onNavigate }) => {
             Hello, I’m <strong>Bennie Tay</strong>. I am a digital builder, web specialist, and online business experimenter.
           </p>
           <p>
-            I run this resource platform to share tested workflows for creating physical products without holding inventory, optimizing ecommerce stores, and using modern software to launch online assets efficiently.
+            I run this resource platform to explain workflows for creating physical products without holding finished inventory, evaluating ecommerce tools, and planning online projects. A guide should identify when its information is based on provider documentation rather than a product test.
           </p>
           <p>
-            I do not claim to be the world's self-proclaimed "guru", nor do I make exaggerated income promises. Instead, I focus on the unglamorous, foundational work: calculating real profit margins, testing print provider print quality, understanding Etsy SEO mechanics, and configuring modern web infrastructure.
+            I do not make income promises. The site focuses on practical decisions such as modeling order contribution, checking current provider terms, planning a seller workflow, and configuring web infrastructure. Product quality and current market performance require direct evidence and can vary.
           </p>
         </section>
 
@@ -65,7 +65,7 @@ export const AboutView: React.FC<AboutViewProps> = ({ onNavigate }) => {
             Why I Built This Site
           </h2>
           <p>
-            The internet is flooded with generic software comparison blogs that list 50 random tools with shallow AI-spun descriptions and misleading "Make $10k/day passively" claims. Most of these sites have never uploaded an actual design file, ordered a physical sample, or handled a customer inquiry.
+            Software and marketplace terms change, and a feature list alone cannot show whether a tool suits a particular seller. The guides aim to make assumptions and source limits clear so readers can verify details that affect their own business.
           </p>
           <p>
             I created <strong>resources.bennietay.com</strong> to provide:
@@ -73,19 +73,19 @@ export const AboutView: React.FC<AboutViewProps> = ({ onNavigate }) => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-4">
             <div className="p-5 bg-white border border-slate-200 rounded-xl shadow-2xs">
               <h4 className="font-bold text-slate-900 text-base mb-1">🔍 Real Workflows & Tutorials</h4>
-              <p className="text-xs text-slate-600">Step-by-step guides showing the exact canvas sizing, DPI settings, export rules, and API connections required to succeed.</p>
+              <p className="text-xs text-slate-600">Step-by-step guides explain product templates, artwork considerations, export checks, and integration workflows that can vary by provider.</p>
             </div>
             <div className="p-5 bg-white border border-slate-200 rounded-xl shadow-2xs">
               <h4 className="font-bold text-slate-900 text-base mb-1">📊 Honest Cost Math</h4>
-              <p className="text-xs text-slate-600">Formulas and interactive calculators that account for transaction fees, payment processing, shipping rates, and taxes.</p>
+              <p className="text-xs text-slate-600">Editable formulas help model costs such as fulfillment, shipping, fees, and advertising. Tax treatment and exchange rates are not calculated automatically.</p>
             </div>
             <div className="p-5 bg-white border border-slate-200 rounded-xl shadow-2xs">
               <h4 className="font-bold text-slate-900 text-base mb-1">🧪 Documented Case Studies</h4>
-              <p className="text-xs text-slate-600">Real experiment logs like our Desk Mat product launch, showing both what succeeded and what required revision.</p>
+              <p className="text-xs text-slate-600">Build logs identify hypotheses, assumptions, and evidence still needed; they do not present planned work as a completed test or sale.</p>
             </div>
             <div className="p-5 bg-white border border-slate-200 rounded-xl shadow-2xs">
               <h4 className="font-bold text-slate-900 text-base mb-1">🛡️ Commercial Transparency</h4>
-              <p className="text-xs text-slate-600">Clear disclosures on affiliate links with zero hidden agendas. If a tool has limitations, we state them openly.</p>
+              <p className="text-xs text-slate-600">Affiliate relationships are disclosed where active. Recommendations should be evaluated alongside current provider terms and each guide’s evidence limits.</p>
             </div>
           </div>
         </section>

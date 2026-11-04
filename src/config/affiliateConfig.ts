@@ -107,7 +107,9 @@ export function getProgramOutboundUrl(
  * Track an outbound tool or affiliate link click
  */
 export function trackAffiliateClick(event: Omit<ClickTrackingEvent, 'timestamp'>): void {
+  if (typeof window === 'undefined') return;
   try {
+    if (localStorage.getItem('cookie-consent') !== 'accepted') return;
     adminDataService.recordClick({ timestamp: new Date().toISOString(), ...event } as any);
     
     // Log to console in dev mode

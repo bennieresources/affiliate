@@ -46,7 +46,8 @@ class TrackingService {
   public initAnalytics(): void {
     if (typeof window === 'undefined') return;
     this.initAffiliateLinkAttribution();
-    const consent = localStorage.getItem('cookie-consent');
+    let consent: string | null = null;
+    try { consent = localStorage.getItem('cookie-consent'); } catch { return; }
     if (consent !== 'accepted') return; // Do not load if not accepted
 
     // Consolidate analytics config
@@ -62,8 +63,11 @@ class TrackingService {
       window.dataLayer = window.dataLayer || [];
       window.gtag = function() { window.dataLayer.push(arguments); };
       window.gtag('js', new Date());
-      window.gtag('config', gaId, { page_path: window.location.pathname });
+      window.gtag('config', gaId, { page_path: window.location.pathname, send_page_view: false });
     }
+    if (gaId && window.gtag) window.gtag('consent', 'update', {
+      analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+    });
     // Initialize Pinterest if configured
     const pintagId = settings.pinterestTagId || import.meta.env.VITE_PINTEREST_TAG_ID;
     if (pintagId && !window.pintrk) {
@@ -83,6 +87,21 @@ class TrackingService {
     this.initAnalytics();
   }
 
+  public revokeOptionalAnalytics(): void {
+    if (typeof window === 'undefined') return;
+    try {
+      if (typeof window.gtag === 'function') window.gtag('consent', 'update', {
+        analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+      });
+      document.querySelectorAll('script[src*="s.pinimg.com/ct/core.js"]').forEach(script => script.remove());
+      window.pintrk = undefined;
+      sessionStorage.removeItem('session_id');
+      sessionStorage.removeItem('traffic_source');
+      sessionStorage.removeItem('landing_page');
+      void fetch('/api/privacy/revoke-analytics', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+    } catch {}
+  }
+
   /**
    * Track Page Views
    */
@@ -94,8 +113,10 @@ class TrackingService {
         const settings = adminDataService.getSettings();
         const gaId = settings.ga4MeasurementId || window.GA_MEASUREMENT_ID || import.meta.env.VITE_GA_MEASUREMENT_ID;
         if (gaId) {
-          window.gtag('config', gaId, {
+          window.gtag('event', 'page_view', {
             page_path: pagePath,
+            page_location: window.location.href,
+            page_title: document.title,
           });
         }
       }
@@ -103,6 +124,21 @@ class TrackingService {
     } catch (e) {
       // Non-blocking
     }
+  }
+
+  /** Send a consent-gated GA4 event without storing it as a click record. */
+  public trackMeasurementEvent(eventName: string, properties: Record<string, unknown>): void {
+    if (!eventName || typeof window === 'undefined' || window.location.pathname.toLowerCase().startsWith('/admin')) return;
+    this.sendToGA4(eventName, {
+      ...properties,
+      page_path: window.location.pathname,
+      page_location: window.location.href,
+      device_category: window.innerWidth < 768 ? 'mobile' : 'desktop',
+    });
+  }
+
+  public hasAnalyticsConsent(): boolean {
+    try { return typeof window !== 'undefined' && localStorage.getItem('cookie-consent') === 'accepted'; } catch { return false; }
   }
 
   /**
@@ -126,8 +162,10 @@ class TrackingService {
     };
 
     try {
-      // 1. Save locally to admin telemetry
-      adminDataService.recordClick(fullEvent);
+      const consent = typeof window !== 'undefined' ? localStorage.getItem('cookie-consent') : null;
+      // The /go redirect remains the source of truth for an affiliate referral.
+      // Optional browser click telemetry follows the visitor's analytics choice.
+      if (consent === 'accepted') adminDataService.recordClick(fullEvent);
       
       // 2. Send to Google Analytics 4 if available
       this.sendToGA4(fullEvent.eventType!, {
@@ -184,6 +222,7 @@ class TrackingService {
 
   public trackClick(params: { targetUrl: string; linkText: string; context?: string; placement?: string }): void {
     try {
+      if (typeof window === 'undefined' || localStorage.getItem('cookie-consent') !== 'accepted') return;
       if (typeof window !== 'undefined' && window.gtag) {
         window.gtag('event', 'click', {
           event_category: 'outbound',
@@ -211,8 +250,8 @@ class TrackingService {
       isAffiliate: false,
       pagePath: pagePath,
       metadata: {
-        emailMasked: params.email.replace(/(.{2})(.*)(?=@)/, (_gp1, h, r) => h + '*'.repeat(r.length)),
-        name: params.name || '',
+        // Never forward contact details into analytics or click telemetry.
+        resourceId: params.resourceId,
       }
     });
   }

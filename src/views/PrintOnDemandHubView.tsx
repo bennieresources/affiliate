@@ -44,7 +44,7 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20">
       <SeoHead
         title="Print on Demand: The Complete Beginner’s Guide (2026)"
-        description="Master print on demand with our comprehensive pillar guide: how fulfillment works, choosing high-margin products, Printify setup, Etsy sync, and pricing formulas."
+        description="Understand print-on-demand fulfillment, compare products and providers, connect selling channels, and model order contribution with editable pricing assumptions."
         canonicalPath="/print-on-demand"
         ogType="article"
         publishedTime={guide?.publishedDate}
@@ -53,7 +53,7 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
 
       <aside className="mt-6 rounded-xl bg-indigo-50 border border-indigo-200 px-5 py-4 flex flex-wrap items-center justify-between gap-4">
         <div><p className="text-xs uppercase tracking-widest text-indigo-700 font-bold">Editable launch system</p><p className="text-sm text-slate-700 mt-1">One $79 kit: a 24-sheet Excel workbook, supplier and pricing models, 30 Pin captions, and four action guides.</p></div>
-        <a href="/toolkit?utm_source=pod_guide&utm_medium=internal&utm_campaign=pod_toolkit" className="px-4 py-2.5 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white text-sm font-bold">Explore paid toolkit →</a>
+        <a href="/toolkit" className="px-4 py-2.5 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white text-sm font-bold">Explore paid toolkit →</a>
       </aside>
       {/* A free, usable mini-kit before the commercial content */}
       <PODLeadMagnetFunnel compact />
@@ -78,7 +78,7 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
         </h1>
 
         <p className="text-lg sm:text-xl text-slate-600 leading-relaxed">
-          A realistic, step-by-step framework for designing, creating, and selling custom physical products with zero upfront inventory using Printify and Etsy.
+          A practical framework for designing and selling custom products that are typically produced after purchase, with sample, listing, marketing, and operating costs planned separately.
         </p>
 
         <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 pt-3 border-y border-slate-200 py-3">
@@ -88,7 +88,7 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
           <span>•</span>
           <span>Last Updated: February 2026</span>
           <span>•</span>
-          <span className="text-emerald-700 font-semibold">Practical Testing & Methodology</span>
+          <span className="text-emerald-700 font-semibold">Source-based research & methodology</span>
         </div>
 
         {/* Affiliate Disclosure callout */}
@@ -107,7 +107,7 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
           >
             <div>
               <span className="text-xs font-bold text-slate-900 group-hover:text-emerald-700 block">Printify Full Review (2026)</span>
-              <span className="text-[11px] text-slate-500">Unbiased pros, cons & print network analysis</span>
+              <span className="text-[11px] text-slate-500">Source-based overview of provider model and comparison checks</span>
             </div>
             <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 shrink-0" />
           </button>
@@ -118,7 +118,7 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
           >
             <div>
               <span className="text-xs font-bold text-slate-900 group-hover:text-emerald-700 block">Printify Beginner Tutorial</span>
-              <span className="text-[11px] text-slate-500">Step-by-step: From blank canvas to published item</span>
+              <span className="text-[11px] text-slate-500">Product setup and publishing checks; interface steps may change</span>
             </div>
             <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 shrink-0" />
           </button>
@@ -129,7 +129,7 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
           >
             <div>
               <span className="text-xs font-bold text-slate-900 group-hover:text-emerald-700 block">How to Connect Printify to Etsy</span>
-              <span className="text-[11px] text-slate-500">API connection, shipping profiles & order routing</span>
+              <span className="text-[11px] text-slate-500">Authorization, production partner disclosure, listings and order sync</span>
             </div>
             <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 shrink-0" />
           </button>
@@ -140,7 +140,7 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
           >
             <div>
               <span className="text-xs font-bold text-slate-900 group-hover:text-emerald-700 block">Canva to Printify Workflow</span>
-              <span className="text-[11px] text-slate-500">300 DPI dimensions & transparent export guide</span>
+              <span className="text-[11px] text-slate-500">Product-specific dimensions and transparent export guidance</span>
             </div>
             <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 shrink-0" />
           </button>
@@ -150,7 +150,7 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
             className="p-3 text-left bg-white border border-slate-200 hover:border-emerald-500 rounded-xl transition-all flex items-center justify-between group shadow-2xs"
           >
             <div>
-              <span className="text-xs font-bold text-slate-900 group-hover:text-emerald-700 block">Best POD Products to Start With</span>
+              <span className="text-xs font-bold text-slate-900 group-hover:text-emerald-700 block">How to Evaluate POD Products</span>
               <span className="text-[11px] text-slate-500">Ranked by margin potential and low return risk</span>
             </div>
             <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 shrink-0" />
@@ -161,7 +161,7 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
             className="p-3 text-left bg-emerald-50/60 border border-emerald-200 hover:border-emerald-500 rounded-xl transition-all flex items-center justify-between group shadow-2xs"
           >
             <div>
-              <span className="text-xs font-bold text-emerald-900 group-hover:text-emerald-700 block">Real Case Study: Desk Mat</span>
+              <span className="text-xs font-bold text-emerald-900 group-hover:text-emerald-700 block">Desk Mat Build Log: Hypothesis & Evidence</span>
               <span className="text-[11px] text-emerald-700">Detailed experiment log & cost breakdown</span>
             </div>
             <ChevronRight className="w-4 h-4 text-emerald-600 shrink-0" />
@@ -189,22 +189,23 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
 
           <div className="my-6 p-6 bg-slate-900 text-white rounded-2xl space-y-4">
             <h4 className="text-base font-bold text-emerald-400">The 4-Step Order Cycle:</h4>
+            <p className="text-xs text-slate-300">Illustrative flow: exact payment, order-sync, and fulfillment steps depend on your selling channel and provider settings.</p>
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 text-xs">
               <div className="p-3 bg-slate-800 rounded-xl border border-slate-700">
                 <span className="font-bold text-slate-400 block mb-1">Step 1</span>
-                <p className="text-white font-medium">Customer orders and pays you $36.00 on Etsy.</p>
+                <p className="text-white font-medium">A customer places an order through your store.</p>
               </div>
               <div className="p-3 bg-slate-800 rounded-xl border border-slate-700">
                 <span className="font-bold text-slate-400 block mb-1">Step 2</span>
-                <p className="text-white font-medium">Order syncs automatically to Printify via API.</p>
+                <p className="text-white font-medium">Order details sync if the integration and order settings allow it.</p>
               </div>
               <div className="p-3 bg-slate-800 rounded-xl border border-slate-700">
                 <span className="font-bold text-slate-400 block mb-1">Step 3</span>
-                <p className="text-white font-medium">Printify charges you base cost ($14.50) + shipping.</p>
+                <p className="text-white font-medium">Your fulfillment provider charges the current product and shipping costs.</p>
               </div>
               <div className="p-3 bg-slate-800 rounded-xl border border-slate-700">
                 <span className="font-bold text-slate-400 block mb-1">Step 4</span>
-                <p className="text-white font-medium">Provider ships direct to customer with your brand label.</p>
+                <p className="text-white font-medium">The provider ships the order; packaging and branding options vary.</p>
               </div>
             </div>
           </div>
@@ -224,12 +225,12 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
             nameB="Bulk Inventory / Wholesale"
             badgeA="No pre-purchased inventory"
             rows={[
-              { feature: 'Upfront Capital Required', itemA: '$0 (Pay only upon sale)', itemB: '$1,000 - $10,000+ upfront', notes: 'No unsold stock risk in POD' },
+              { feature: 'Finished stock', itemA: 'Usually produced after an order; samples and operating cash may still be needed', itemB: 'Stock is purchased before resale; amount depends on the order and supplier', notes: 'POD reduces finished-stock exposure, not all business costs' },
               { feature: 'Storage & Warehousing', itemA: 'None (Handled by provider)', itemB: 'Requires warehouse or home storage' },
-              { feature: 'Product Range Experimentation', itemA: 'Unlimited (Test 50+ items)', itemB: 'Limited to purchased SKUs' },
+              { feature: 'Product range experimentation', itemA: 'Can publish without buying finished inventory; platform and listing limits apply', itemB: 'Range depends on purchased stock and supplier terms' },
               { feature: 'Per-Item Profit Margin', itemA: 'Varies with product, price and costs', itemB: 'Varies with volume and sell-through', notes: 'Model actual unit costs before comparing' },
-              { feature: 'Packaging & Packing Labour', itemA: '100% Automated', itemB: 'Manual daily packing or 3PL' },
-              { feature: 'Defect / Return Risk Handling', itemA: 'Provider reprints defects', itemB: 'Seller absorbs damaged stock' },
+              { feature: 'Packaging & packing labour', itemA: 'Provider fulfills orders; seller still handles store operations and customer service', itemB: 'Seller or logistics partner handles fulfillment' },
+              { feature: 'Defect / return handling', itemA: 'Follow the provider’s current claim policy; resolution depends on case and terms', itemB: 'Seller or supplier handles the issue under their terms' },
             ]}
           />
         </section>
@@ -240,16 +241,16 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
             3. Choosing the Right Products for Beginners
           </h2>
           <p>
-            The biggest mistake new sellers make is starting exclusively with unisex t-shirts. Apparel carries significant sizing return rates (customers ordering wrong sizes), extreme competition, and lower margins for beginners.
+            Product fit depends on the audience, design, listing, fulfillment route, and cost structure. Apparel requires clear sizing and variant information; every category needs its own demand and margin checks.
           </p>
           <p>
-            Instead, high-converting beginner categories often include:
+            These categories can be evaluated as candidates; none has a guaranteed conversion rate or margin:
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
             <div className="p-5 bg-white border border-slate-200 rounded-xl">
               <h4 className="font-bold text-slate-900 mb-1">🎮 Desk Mats & Extended Mousepads</h4>
-              <p className="text-xs text-slate-600">Zero sizing issues, large flat artwork area, high perceived value, and steady $12 - $18 net profit per unit.</p>
+              <p className="text-xs text-slate-600">Large design area and no clothing sizes; verify dimensions, sample quality, current delivered costs, and buyer demand.</p>
               <button 
                 onClick={() => handleSubNav('/case-studies/printify-desk-mat')}
                 className="text-xs font-bold text-emerald-700 mt-2 inline-flex items-center gap-1 hover:underline"
@@ -260,17 +261,17 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
 
             <div className="p-5 bg-white border border-slate-200 rounded-xl">
               <h4 className="font-bold text-slate-900 mb-1">☕ Ceramic Mugs & Drinkware</h4>
-              <p className="text-xs text-slate-600">Strong gift-buying intent year-round on Etsy. Fast production times and low base product entry cost.</p>
+              <p className="text-xs text-slate-600">Gift and everyday-use potential; compare current production estimates, shipping, packaging, and damage policies.</p>
             </div>
 
             <div className="p-5 bg-white border border-slate-200 rounded-xl">
               <h4 className="font-bold text-slate-900 mb-1">🖼️ Framed Posters & Canvas Art</h4>
-              <p className="text-xs text-slate-600">Commands premium retail pricing ($40 - $90+) with high dollar margins, especially in home office decor niches.</p>
+              <p className="text-xs text-slate-600">Compare sizes, materials, frame options, packaging, delivery cost, and the audience’s willingness to pay.</p>
             </div>
 
             <div className="p-5 bg-white border border-slate-200 rounded-xl">
               <h4 className="font-bold text-slate-900 mb-1">👜 Heavyweight Canvas Tote Bags</h4>
-              <p className="text-xs text-slate-600">Lightweight shipping, durable construction, and universal sizing make this a low-risk starter item.</p>
+              <p className="text-xs text-slate-600">Check materials, print area, weight, shipping, and whether the design suits a defined buyer group.</p>
             </div>
           </div>
 
@@ -303,7 +304,7 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
             toolSlug="printify"
             trackingPlacement="pod-pillar-middle"
             variant="inline-box"
-            customTitle="Explore the Printify Catalog (1000+ Items)"
+            customTitle="Explore the current Printify catalog"
             customDescription="Browse base product costs, mockup templates, and provider ratings before you start designing."
           />
         </section>
@@ -311,13 +312,13 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
         {/* Section 5 */}
         <section id="design-creation" className="space-y-4">
           <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-            5. Creating High-Resolution Designs (300 DPI Rule)
+            5. Preparing Artwork for Product Requirements
           </h2>
           <p>
-            Physical printing requires significantly higher resolution than screen displays. The universal rule for print on demand is <strong>300 DPI (Dots Per Inch)</strong> at the exact physical dimensions of the item.
+            Artwork resolution should match the product dimensions and the provider’s current file requirements. A 300 DPI target at the final print size is a useful starting point for many raster designs, but the product template and provider’s effective-resolution check should guide the final export.
           </p>
           <p>
-            For example, a 31.5" × 15.5" desk mat requires a digital canvas of at least <strong>9,450 × 4,650 pixels</strong>. If you upload a low-resolution 1080p image, Printify's system will display a low-DPI warning, and the finished physical print will appear blurry or pixelated.
+            For example, a 31.5" × 15.5" design at 300 pixels per inch corresponds to <strong>9,450 × 4,650 pixels</strong>. That arithmetic does not replace the selected product’s template, bleed and safe-area requirements. Low effective resolution may reduce print sharpness; check the provider preview before publishing.
           </p>
           <p>
             Learn the exact Canva export settings and transparent PNG workflow in our guide on{' '}
@@ -333,14 +334,14 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
             6. Connecting Your Provider to Etsy
           </h2>
           <p>
-            Connecting Printify to Etsy requires an official API authorization. Once connected:
+            Connecting a provider to Etsy requires authorizing the integration and configuring the store. Exact fields, sync behavior, order status, and shipping settings can change; verify each order and listing in both services. A typical workflow may include:
           </p>
           <ol className="list-decimal pl-6 space-y-2 text-sm sm:text-base">
             <li>You design and title the item in Printify.</li>
             <li>You click <strong>"Publish to Etsy"</strong>.</li>
-            <li>Printify creates a draft or live listing on Etsy containing the mockups, item description, and pricing.</li>
-            <li>When a customer purchases, Etsy automatically transmits the buyer’s address to Printify.</li>
-            <li>Printify fulfills the order and automatically posts the USPS/carrier tracking number back into Etsy to mark the order complete.</li>
+            <li>Depending on the integration workflow, the item is published or saved as a draft for review.</li>
+            <li>Order details may sync to the fulfillment service when the integration settings and order status permit.</li>
+            <li>Review fulfillment status and tracking updates in both services; do not assume every order is automatically completed without intervention.</li>
           </ol>
           <p>
             Read our step-by-step walkthrough covering production partner disclosures and shipping profile setups in{' '}
@@ -356,7 +357,7 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
             7. Realistic Pricing & Profit Margin Calculations
           </h2>
           <p>
-            Many beginners fail because they only compare the retail price against the product base cost, forgetting about platform transaction fees, payment processing fees, and shipping expenses.
+            When pricing, include product and shipping costs, marketplace and payment fees, discounts, advertising, refunds, and other applicable expenses. Rates and fee bases vary by account and location.
           </p>
           <p>
             Use our interactive calculator below to test real numbers for your products:
@@ -372,7 +373,7 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
             8. Product Mockups & Visual Presentation
           </h2>
           <p>
-            On Etsy and social platforms, buyers purchase with their eyes. A generic flat digital graphic will rarely convert compared to a photorealistic mockup placed inside a beautifully lit modern workspace or styled room.
+            Product images help shoppers understand scale, detail, and use. Use accurate mockups and product information; do not imply that a styled mockup proves print quality or guarantees higher conversion.
           </p>
           <p>
             Tools like <strong>Placeit</strong> and <strong>Canva</strong> allow you to create lifestyle mockups, zoom-in texture shots showing stitch details, and dimension diagrams.
@@ -385,10 +386,10 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
             9. How Order Fulfillment Works Automatically
           </h2>
           <p>
-            Once your store receives an order, Printify provides an order approval delay (usually 24 hours). This grace period allows customers to request address changes or cancel orders before the print provider starts the irreversible printing process.
+            Order submission and approval settings vary by account and integration. Check the current order approval and cancellation settings; once production starts, edits or cancellations may be limited.
           </p>
           <p>
-            Once pushed to production, production typically takes <strong>2 to 5 business days</strong>, followed by <strong>3 to 5 business days</strong> for domestic standard shipping.
+            Production and delivery estimates vary by provider, product, destination, season, and shipping method. Review the current estimate for the exact quote; production time is separate from carrier transit time.
           </p>
         </section>
 
@@ -402,7 +403,7 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
               <XCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
               <div>
                 <strong className="text-rose-950 block text-sm">1. Using Trademarked or Copyrighted Characters</strong>
-                <span className="text-xs text-rose-900">Never use Disney, anime characters, sports team logos, or brand trademarks. Etsy strictly issues DMCA takedowns and will suspend non-compliant accounts permanently.</span>
+                <span className="text-xs text-rose-900">Use artwork and marks only when you have the rights or required permission. Marketplace policies and intellectual-property law apply; alleged infringement can lead to listing or account action.</span>
               </div>
             </div>
 
@@ -410,15 +411,15 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
               <XCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
               <div>
                 <strong className="text-rose-950 block text-sm">2. Never Ordering a Physical Sample</strong>
-                <span className="text-xs text-rose-900">Always order a sample to check color accuracy (RGB screens look different from CMYK physical ink), fabric feel, and edge-stitching quality.</span>
+                <span className="text-xs text-rose-900">Consider ordering a sample when print quality, materials, packaging, or fit matters to your listing claims; record what you actually observe.</span>
               </div>
             </div>
 
             <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-3">
               <XCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
               <div>
-                <strong className="text-rose-950 block text-sm">3. Low-Resolution 72 DPI File Uploads</strong>
-                <span className="text-xs text-rose-900">Always ensure 300 DPI exports to prevent blurry or pixelated physical prints.</span>
+                <strong className="text-rose-950 block text-sm">3. Artwork that does not meet product requirements</strong>
+                <span className="text-xs text-rose-900">Use the selected provider’s template, dimensions, bleed/safe area, and effective-resolution guidance; requirements vary by product.</span>
               </div>
             </div>
 
@@ -426,7 +427,7 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
               <XCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
               <div>
                 <strong className="text-rose-950 block text-sm">4. Underpricing and Squeezing Net Margins</strong>
-                <span className="text-xs text-rose-900">Ensure at least $10 - $15 net profit per sale so you can comfortably afford marketing, returns, and customer service.</span>
+                <span className="text-xs text-rose-900">Set a contribution target that fits your costs and business goals; include platform fees, fulfillment, advertising, refunds, and support work.</span>
               </div>
             </div>
           </div>
@@ -444,11 +445,11 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
             </div>
             <div className="flex items-center gap-3">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>Step 2: Choose a high-margin starter product (e.g. Desk Mat or Mug)</span>
+              <span>Step 2: Choose a product candidate and compare its current costs and demand evidence</span>
             </div>
             <div className="flex items-center gap-3">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>Step 3: Create a 300 DPI design in Canva and export transparent PNG</span>
+              <span>Step 3: Prepare artwork to the selected product’s current template and file requirements</span>
             </div>
             <div className="flex items-center gap-3">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
@@ -473,7 +474,7 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
           trackingPlacement="pod-pillar-bottom"
           variant="card"
           customTitle="Start Your Print-on-Demand Journey With Printify"
-          customDescription="Sign up for free, browse over 900 customizable products, generate mockups, and connect directly with Etsy."
+          customDescription="Review the current catalog, product availability, account terms, and supported store integrations."
           customButtonText="Get Started on Printify for Free"
         />
       </div>

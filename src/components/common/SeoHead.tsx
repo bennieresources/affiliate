@@ -10,6 +10,7 @@ interface SeoHeadProps {
   publishedTime?: string;
   modifiedTime?: string;
   authorName?: string;
+  ogImage?: string;
   noindex?: boolean;
   schemaJson?: object | object[];
 }
@@ -22,6 +23,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
   publishedTime,
   modifiedTime,
   authorName = siteConfig.author.name,
+  ogImage,
   schemaJson,
   noindex,
 }) => {
@@ -35,7 +37,9 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     : siteName;
   
   const fullDescription = description || siteDesc;
-  const canonicalUrl = `${baseUrl}${canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`}`;
+  const normalizedBaseUrl = baseUrl.replace(/\/+$/, '');
+  const canonicalUrl = new URL(canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`, `${normalizedBaseUrl}/`).toString();
+  const socialImage = ogImage || settings.ogImage || `${normalizedBaseUrl}/og-image.png`;
 
   useEffect(() => {
     // 1. Update Document Title
@@ -70,9 +74,9 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     }
 
     // 3. Open Graph
-    setMetaTag('property', 'og:title', settings.ogTitle || fullTitle);
-    setMetaTag('property', 'og:image', settings.ogImage || `${baseUrl.replace(/\/$/, '')}/og-image.png`);
-    setMetaTag('property', 'og:description', settings.ogDescription || fullDescription);
+    setMetaTag('property', 'og:title', fullTitle);
+    setMetaTag('property', 'og:image', socialImage);
+    setMetaTag('property', 'og:description', fullDescription);
     setMetaTag('property', 'og:type', ogType);
     setMetaTag('property', 'og:url', canonicalUrl);
     setMetaTag('property', 'og:site_name', siteName);
@@ -81,7 +85,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     setMetaTag('name', 'twitter:card', 'summary_large_image');
     setMetaTag('name', 'twitter:title', fullTitle);
     setMetaTag('name', 'twitter:description', fullDescription);
-    setMetaTag('name', 'twitter:image', settings.ogImage || `${baseUrl.replace(/\/$/, '')}/og-image.png`);
+    setMetaTag('name', 'twitter:image', socialImage);
 
     // 5. Canonical Link
     let linkCanonical = document.querySelector('link[rel="canonical"]') as HTMLLinkElement;
@@ -121,6 +125,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
         '@type': 'Article',
         headline: title,
         description: fullDescription,
+        image: socialImage,
         mainEntityOfPage: {
           '@type': 'WebPage',
           '@id': canonicalUrl,
@@ -156,7 +161,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     return () => {
       // cleanup schema on unmount if needed
     };
-  }, [fullTitle, fullDescription, canonicalUrl, ogType, publishedTime, modifiedTime, authorName, schemaJson]);
+  }, [fullTitle, fullDescription, canonicalUrl, ogType, publishedTime, modifiedTime, authorName, schemaJson, socialImage]);
 
   return null;
 };

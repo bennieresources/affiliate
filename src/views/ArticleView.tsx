@@ -1,4 +1,4 @@
-import React from 'react';
+import React,{useEffect,useRef} from 'react';
 import { 
   Clock, 
   ChevronRight, 
@@ -24,6 +24,7 @@ import { InteractiveProfitCalculator } from '../components/common/InteractivePro
 import { FloatingArticleCTA } from '../components/common/FloatingArticleCTA';
 import { getGuideBySlug, getRelatedGuides } from '../data/guidesData';
 import { toolsRegistry } from '../config/affiliateConfig';
+import { trackingService } from '../services/trackingService';
 
 interface ArticleViewProps {
   slug: string;
@@ -32,6 +33,32 @@ interface ArticleViewProps {
 
 export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) => {
   const guide = getGuideBySlug(slug);
+  const engagementTracked = useRef(false);
+  useEffect(() => {
+    if (!guide) return;
+    engagementTracked.current = false;
+    const articleKey = `article-engagement:${guide.slug}`;
+    const onScroll = () => {
+      if (engagementTracked.current) return;
+      const article = document.querySelector('[data-article-content]');
+      if (!article) return;
+      const rect = article.getBoundingClientRect();
+      const total = rect.height - window.innerHeight;
+      const progress = total <= 0 ? 1 : Math.max(0, Math.min(1, -rect.top / total));
+      if (progress < 0.5) return;
+      if (!trackingService.hasAnalyticsConsent()) return;
+      engagementTracked.current = true;
+      try {
+        if (sessionStorage.getItem(articleKey)) return;
+        sessionStorage.setItem(articleKey, '1');
+      } catch {}
+      trackingService.trackMeasurementEvent('article_engagement', { content_id: guide.slug, engagement_type: '50_percent_scroll' });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('analytics-consent-granted', onScroll);
+    onScroll();
+    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('analytics-consent-granted', onScroll); };
+  }, [guide]);
 
   if (!guide) {
     return (
@@ -61,7 +88,7 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
           <section id="overview-what-is-printify" className="space-y-4">
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">What Printify Actually Does</h2>
             <p>
-              Printify is one of the largest print-on-demand networks in the ecommerce industry. Unlike traditional single-warehouse printing services, Printify operates as an aggregator and technology platform that connects online creators with more than 100 print facilities worldwide.
+              Printify is a print-on-demand platform that connects sellers with third-party print providers. Available providers, products, integrations, and routing options vary by item and destination, so check the current catalog for the products you plan to sell.
             </p>
             <p>
               Through Printify, you can create customized t-shirts, hoodies, gaming desk mats, ceramic mugs, tote bags, phone cases, and home decor items. When an order is placed on your integrated store (Etsy, Shopify, TikTok Shop, or WooCommerce), Printify routes the order directly to the print facility you selected, charges you the wholesale base price, and dropships the finished product directly to your customer.
@@ -71,15 +98,15 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
           <section id="print-network-model" className="space-y-4">
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">The Decentralized Print Network Model</h2>
             <p>
-              The defining architectural difference between Printify and its main competitors (like Printful) is its network model. Rather than owning machines in private warehouses, Printify partners with specialized industrial print houses like Monster Digital, SwiftPOD, Sensaria, and Spoke Custom.
+              Printify presents a network of third-party providers. Compare the provider model and current options with other fulfillment services for each specific product rather than assuming a platform-wide cost or quality advantage.
             </p>
             <p>
-              This provides three distinct benefits:
+              The model gives sellers provider choices, with tradeoffs that need to be checked at product level:
             </p>
             <ul className="list-disc pl-6 space-y-2 text-sm sm:text-base">
-              <li><strong>Lower Base Prices:</strong> Print providers compete on Printify for seller volume, driving base item costs down by 15% to 30% compared to single-factory alternatives.</li>
-              <li><strong>Redundancy & Stock Availability:</strong> If your primary US provider runs out of Black L Gildan hoodies in November, you can re-route orders to an alternative partner in seconds.</li>
-              <li><strong>Global Localization:</strong> Fulfill UK and EU orders through European print partners to provide fast domestic shipping and eliminate customs duties for international buyers.</li>
+              <li><strong>Provider choice:</strong> Compare base cost, shipping, print method, production estimates, and provider availability for the exact variant.</li>
+              <li><strong>Different fulfillment options:</strong> Alternative providers may exist for a product, but availability and order routing depend on current settings and stock.</li>
+              <li><strong>Destination-specific fulfillment:</strong> Check available production locations, delivery estimates, duties, and taxes for the buyer’s destination.</li>
             </ul>
           </section>
 
@@ -89,36 +116,15 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
             trackingPlacement="printify-review-mid"
             variant="inline-box"
             customTitle="Check Printify's Live Catalog & Base Costs"
-            customDescription="Sign up for free and browse wholesale prices across 100+ global print facilities."
+            customDescription="Review the current catalog, provider availability, product costs, and shipping estimates before choosing a product."
           />
 
           <section id="catalogue-and-pricing" className="space-y-4">
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">Product Variety & Base Pricing</h2>
             <p>
-              With over 900 customizable items, Printify offers one of the deepest product catalogs available. Base prices for popular items (standard account pricing):
+              Product range and prices change. Use Printify’s current catalog to compare the exact product, variant, print area, provider, shipping destination, and account terms before setting a retail price.
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-4">
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl">
-                <span className="text-xs font-bold text-slate-500 uppercase">Bella+Canvas 3001 T-Shirt</span>
-                <span className="text-xl font-black text-slate-900 block mt-1">$8.85 - $11.20</span>
-                <span className="text-xs text-slate-600">Depending on provider & color</span>
-              </div>
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl">
-                <span className="text-xs font-bold text-slate-500 uppercase">Gaming Desk Mat (31.5" x 15.5")</span>
-                <span className="text-xl font-black text-slate-900 block mt-1">$13.20 - $16.50</span>
-                <span className="text-xs text-slate-600">Stitched edge, rubber backing</span>
-              </div>
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl">
-                <span className="text-xs font-bold text-slate-500 uppercase">11oz Ceramic Accent Mug</span>
-                <span className="text-xl font-black text-slate-900 block mt-1">$4.60 - $5.80</span>
-                <span className="text-xs text-slate-600">Microwave & dishwasher safe</span>
-              </div>
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl">
-                <span className="text-xs font-bold text-slate-500 uppercase">Gildan 18000 Crewneck Sweatshirt</span>
-                <span className="text-xl font-black text-slate-900 block mt-1">$12.50 - $15.80</span>
-                <span className="text-xs text-slate-600">Heavy blend fleece</span>
-              </div>
-            </div>
+            <a className="inline-flex rounded-lg bg-slate-900 px-4 py-3 text-white font-semibold" href="https://printify.com/app/products/">Browse Printify catalog and current prices</a>
           </section>
 
           <section id="printify-premium" className="space-y-4">
@@ -134,10 +140,10 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
           <section id="etsy-integration" className="space-y-4">
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">Etsy & Shopify Integration Experience</h2>
             <p>
-              The direct integration with Etsy is smooth and automated. You can create a product in Printify’s 3D mockup builder, set your retail prices, choose mockup angles, write your tags and description, and click publish. The item immediately appears in your Etsy store dashboard.
+              Printify supports integrations with selected selling channels. Available publishing fields and sync behavior can vary, so review the current integration flow and confirm each listing in your store before advertising it.
             </p>
             <p>
-              When a buyer purchases on Etsy, the order is automatically imported to Printify within 15–30 minutes without requiring manual order entry.
+              Order import and fulfillment timing depend on integration settings, order status, and current platform behavior. Check the order appears correctly in both systems and follow the current provider instructions.
             </p>
           </section>
 
@@ -146,12 +152,11 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
             <ProsAndCons
               title="Printify: Verified Pros & Limitations"
               pros={[
-                'Among the lowest base product costs in the on-demand printing industry',
-                'Massive catalog with 1000+ items across multiple categories',
-                'Multiple competing print providers per SKU with public reliability scores',
-                'Automatic 2-way sync with Etsy, Shopify, TikTok Shop, and WooCommerce',
-                'Printify Premium allows scaling stores to increase margins by up to 20%',
-                'Order routing feature automatically sends orders to backup providers during stockouts',
+                'Provider choices can be compared within the current catalog',
+                'Product and fulfillment options vary across categories and destinations',
+                'Selected selling-channel integrations can reduce manual order handling',
+                'An optional paid plan may change product costs or features; check current terms',
+                'Routing options depend on the product and account settings',
               ]}
               cons={[
                 'Print quality and packaging can vary slightly between different partner providers',
@@ -167,7 +172,7 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
               <div className="p-5 bg-white border border-slate-200 rounded-xl">
                 <h4 className="font-bold text-emerald-800 mb-2">Ideal For:</h4>
                 <ul className="text-xs space-y-1.5 text-slate-700">
-                  <li>• Etsy and Shopify sellers wanting maximum profit margins</li>
+                  <li>• Sellers comparing provider options and checking whether a current quote fits their contribution target</li>
                   <li>• Creators wanting to sell unique items (desk mats, blankets, decor)</li>
                   <li>• Store owners testing multiple niches without upfront stock</li>
                   <li>• International sellers needing local European, UK, or Australian fulfillment</li>
@@ -187,8 +192,9 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
           <section id="final-verdict" className="space-y-4">
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">Final Verdict & Recommendation</h2>
             <p>
-              For the vast majority of print-on-demand creators, Etsy store owners, and ecommerce entrepreneurs, <strong>Printify remains our primary recommended platform</strong>. Its combination of competitive pricing, catalog depth, and provider redundancy makes it the most practical vehicle for launching and scaling an online physical product brand without holding inventory.
+              Printify may suit sellers who value provider choice and find a suitable current product quote. Compare it with alternatives using the same item specification, destination, delivery method, branding needs, and selling fees. This guide is a research summary, not a firsthand product test or a guarantee of lower costs.
             </p>
+            <p><a className="font-semibold text-sky-800 underline" href="/printify-vs-printful">Compare Printify and Printful using the same product and destination</a></p>
           </section>
         </div>
       );
@@ -244,7 +250,7 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
               Ensure the following:
             </p>
             <ul className="list-disc pl-6 space-y-2 text-sm sm:text-base">
-              <li><strong>Green "High Resolution" indicator:</strong> Printify will calculate the effective DPI of your graphic. Make sure it shows <strong>300 DPI</strong> or higher.</li>
+              <li><strong>Resolution indicator:</strong> Check the provider’s current effective-resolution warning for the selected product and print area; the appropriate value depends on its dimensions and file requirements.</li>
               <li><strong>Safe Print Zone:</strong> Keep critical text and focal points inside the dashed line to prevent accidental cropping during edge cutting or stitching.</li>
               <li><strong>Bleed Area:</strong> For all-over print products like desk mats, extend background colors completely to the outer edge.</li>
             </ul>
@@ -311,21 +317,20 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
               In your Printify dashboard, click the store dropdown at the top right, select <strong>"Add New Store"</strong>, and choose <strong>Etsy</strong>.
             </p>
             <p>
-              You will be redirected to Etsy’s official authorization screen. Click <strong>"Grant Access"</strong>. Printify is an official Etsy integration partner, so the connection is secure and uses official REST APIs.
+              Follow the current authorization flow and review the permissions before granting access. Printify is an authorized Etsy integration partner; check both services’ current account and integration guidance if the connection flow differs.
             </p>
           </section>
 
           <section id="step-2-production-partner" className="space-y-4">
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">2. Set Up the Production Partner on Etsy</h2>
             <p>
-              Etsy requires full transparency regarding how physical items are produced. According to Etsy’s Handmade Policy, you are the designer, and Printify’s print facilities are your <strong>Production Partners</strong>.
+              If a third party physically produces your original design, Etsy requires disclosure of qualifying production partners on applicable listings. Follow Etsy’s current policy and enter accurate partner information; do not assume a platform name substitutes for the actual details Etsy requests. See <a href="https://help.etsy.com/hc/en-us/articles/360000336547-Working-with-Production-Partners-on-Etsy" target="_blank" rel="noopener noreferrer">Etsy’s production partner instructions</a>.
             </p>
             <div className="p-5 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-sm">
               <span className="font-bold text-slate-900 block">How to configure on Etsy:</span>
-              <p>1. Go to <strong>Etsy Shop Manager → Settings → Production Partners</strong>.</p>
-              <p>2. Click <strong>"Add a new production partner"</strong>.</p>
-              <p>3. Production Partner Name: <em>Printify (or Print Facility Partner)</em>.</p>
-              <p>4. Role: Select <em>"I design this item from scratch"</em> and <em>"They produce the physical item for me"</em>.</p>
+              <p>1. In Etsy Shop Manager, open <strong>Settings → Partners you work with</strong>, or edit a listing’s production partner section.</p>
+              <p>2. Add the actual production partner and location as Etsy requests. Describe the working relationship accurately.</p>
+              <p>3. Link the partner to relevant listings and update shipping origin information where applicable.</p>
             </div>
           </section>
 
@@ -335,57 +340,57 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
             trackingPlacement="etsy-printify-guide"
             variant="inline-box"
             customTitle="Connect Your Etsy Shop to Printify"
-            customDescription="Automate product publishing and order fulfillment with 1-click API synchronization."
+            customDescription="Review the integration options, then confirm published listings and order settings in both services."
             customButtonText="Connect Printify & Etsy"
           />
 
           <section id="step-3-shipping-profiles" className="space-y-4">
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">3. Configure Accurate Shipping Profiles</h2>
             <p>
-              When you publish an item from Printify, Printify automatically creates a dedicated shipping profile on Etsy reflecting the carrier transit times and postage rates of your chosen print facility.
+              Review the shipping profile and processing time after publishing. Etsy’s current shipping origin, delivery estimate, and rate settings should reflect the selected fulfillment setup; verify them in the listing before it goes live. See <a href="https://help.etsy.com/hc/en-us/articles/360001922768-How-to-Set-Up-Estimated-Delivery-Dates" target="_blank" rel="noopener noreferrer">Etsy’s delivery-date guidance</a>.
             </p>
             <p>
-              Ensure the origin zip code and processing times match (e.g. 2–5 business days processing + 3–5 business days delivery).
+              Do not copy a generic delivery window: use the provider’s current estimate for the product and destination, and separate production time from carrier transit.
             </p>
           </section>
 
           <section id="step-4-publish-flow" className="space-y-4">
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">4. Publishing Products From Printify to Etsy</h2>
             <p>
-              Once your mockups, descriptions, and prices are set in Printify, click the green <strong>"Publish"</strong> button. Within seconds, Printify pushes the title, photos, pricing, and variant inventory directly to Etsy as an active listing.
+              Review the current publish settings in Printify. A product may be published or saved as a draft depending on configuration; check the resulting Etsy listing, variants, price, shipping profile, and images before promoting it.
             </p>
           </section>
 
           <section id="step-5-etsy-seo" className="space-y-4">
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">5. Optimizing Titles, 13 Tags, and Categories</h2>
             <p>
-              Etsy search relies heavily on exact and broad keyword matching. To maximize organic search traffic:
+              Etsy says it matches listing tags with shopper searches. Use relevant, accurate phrases and current attributes; filling every available tag does not guarantee ranking or traffic. See <a href="https://help.etsy.com/hc/en-us/articles/360000336307-How-to-Use-Tags-to-Get-Found-in-Search" target="_blank" rel="noopener noreferrer">Etsy’s tag guidance</a>.
             </p>
             <ul className="list-disc pl-6 space-y-2 text-sm sm:text-base">
-              <li>Always utilize all <strong>13 available tags</strong> on every Etsy listing.</li>
-              <li>Use multi-word keyword phrases (e.g. <em>"desk mat aesthetic", "gaming desk pad", "home office gift"</em>) rather than single words.</li>
-              <li>Match your listing tags with phrases in your title and the first 160 characters of your item description.</li>
+              <li>You can use up to 13 tags; choose accurate phrases relevant to the actual product and buyer intent.</li>
+              <li>Review titles, attributes, categories, and descriptions against Etsy’s current listing guidance.</li>
+              <li>Measure actual impressions and visits where available; no keyword arrangement guarantees organic traffic.</li>
             </ul>
           </section>
 
           <section id="step-6-order-automation" className="space-y-4">
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">6. How Automated Order Routing Works</h2>
             <p>
-              When a buyer purchases on Etsy:
+              For orders from a connected Etsy store, Printify describes this general flow; approval settings and exceptions affect timing:
             </p>
             <ol className="list-decimal pl-6 space-y-1.5 text-sm sm:text-base">
               <li>Etsy collects the customer payment and deposits funds into your Etsy payment account.</li>
-              <li>Etsy notifies Printify via webhook API.</li>
-              <li>Printify charges your payment method for the base production cost + shipping.</li>
+              <li>The order is imported and forwarded according to the configured order approval settings.</li>
+              <li>Printify charges the linked payment method or balance for product and shipping costs; Etsy separately processes the buyer’s payment and fees.</li>
               <li>The provider prints and packages the product.</li>
-              <li>The tracking number is automatically uploaded to Etsy, triggering Etsy’s "Your item has shipped!" notification to the buyer.</li>
+              <li>Once shipped, tracking can sync to the sales channel; confirm the order status and customer notification settings.</li>
             </ol>
           </section>
 
           <section id="step-7-returns-and-cs" className="space-y-4">
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">7. Managing Damages, Returns, and Customer Inquiries</h2>
             <p>
-              If an item arrives misprinted or damaged in transit, ask the customer for a clear photo of the defect. Submit the photo to Printify support—Printify will issue a <strong>free reprint or refund</strong> for verified defective items.
+              If an item arrives misprinted or damaged, document the issue and review Printify’s current merchant policy and claim process. Resolution depends on the case, evidence, and applicable terms; a replacement or refund is not automatic in every situation.
             </p>
           </section>
         </div>
@@ -401,10 +406,10 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
           <section id="understanding-dpi" className="space-y-4">
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">Understanding 300 DPI & Canvas Dimensions</h2>
             <p>
-              The most common technical error beginner creators make is designing graphics at standard screen resolution (72 DPI or 1080×1080 px). While this looks crisp on a smartphone screen, stretching it onto a physical 36-inch desk mat or t-shirt chest will result in blurry pixelation.
+              Physical print sharpness depends on the source pixel dimensions, final print size, print method, and provider requirements. A small screen-sized graphic may not contain enough detail for a large print area, so inspect the product template and preview.
             </p>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl text-sm">
-              <strong>Formula for 300 DPI:</strong> Physical Inches × 300 = Pixel Dimensions required.
+              <strong>Resolution planning:</strong> target pixels per inch × final physical inches = approximate pixel dimensions. Follow the selected product’s current template, bleed, safe area, and resolution guidance.
               <br />
               <em>Example for Desk Mat (31.5" × 15.5"):</em> 31.5 × 300 = 9,450px width, 15.5 × 300 = 4,650px height.
             </div>
@@ -459,7 +464,7 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
           <section id="importing-to-printify" className="space-y-4">
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">Importing & Layering in Printify</h2>
             <p>
-              Upload the exported PNG file directly into the Printify product builder. Check the DPI meter to confirm it displays green <strong>"High resolution (300+ DPI)"</strong>.
+              Upload artwork that follows the selected product’s file requirements. Review the provider’s resolution indicator and placement preview for the actual print area before publishing.
             </p>
           </section>
         </div>
@@ -473,7 +478,7 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
       return (
         <div className="space-y-10">
           <section id="product-selection-criteria" className="space-y-4">
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">The 4 Criteria of a Great Beginner POD Item</h2>
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">Criteria for Comparing POD Product Candidates</h2>
             <p>
               Not all print-on-demand products are equal. We evaluate beginner products based on four objective criteria:
             </p>
@@ -484,7 +489,7 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
               </div>
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl">
                 <strong className="text-slate-900 block mb-1">2. Net Profit Margin per Unit</strong>
-                <span>Does the item generate at least $12 - $18 net profit after base cost, fees, and shipping?</span>
+                <span>Does the current quote leave your required contribution after fulfillment, selling fees, shipping, and other costs?</span>
               </div>
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl">
                 <strong className="text-slate-900 block mb-1">3. Shipping Durability</strong>
@@ -492,21 +497,21 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
               </div>
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl">
                 <strong className="text-slate-900 block mb-1">4. Perceived Retail Value</strong>
-                <span>Can the item comfortably command $30 - $45+ retail on Etsy or your storefront?</span>
+                <span>Is the intended price supported by comparable offers, product quality, and buyer research?</span>
               </div>
             </div>
           </section>
 
           <section id="desk-mats-mousepads" className="space-y-4">
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">1. Desk Mats & Gaming Mousepads (Top Recommendation)</h2>
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">1. Desk Mats & Gaming Mousepads</h2>
             <p>
-              Extended desk mats (31.5" × 15.5") are one of the best starter products in print on demand.
+              Desk mats offer a broad design surface, but demand, quality, and economics depend on the audience, provider, artwork, and destination. Treat them as one candidate to validate rather than a universally strong starter product.
             </p>
             <ul className="list-disc pl-6 space-y-1.5 text-sm sm:text-base">
-              <li><strong>Base Cost:</strong> ~$13.50 - $16.00 on Printify.</li>
-              <li><strong>Retail Price:</strong> $34.00 - $38.00 on Etsy.</li>
-              <li><strong>Net Margin:</strong> ~$14.00 - $17.00 per unit.</li>
-              <li><strong>Why it works:</strong> Zero sizing returns, durable rubber/polyester construction that doesn't break in transit, and large creative surface area for aesthetic niche artwork (gaming, anime, minimal botanical, mechanical keyboard setups).</li>
+              <li>Compare current cost for the exact dimensions, print method, provider, and shipping destination.</li>
+              <li>Inspect a sample for color, edge finish, surface feel, packaging, and production time.</li>
+              <li>Model fees, discounts, advertising, refunds, and seller-paid shipping with the <a href="/pod-profit-calculator" className="underline">editable contribution calculator</a>.</li>
+              <li>Check whether the design is meaningfully differentiated for a specific buyer group and whether you have evidence of demand.</li>
             </ul>
           </section>
 
@@ -516,28 +521,28 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
             trackingPlacement="best-products-guide"
             variant="inline-box"
             customTitle="Explore Desk Mats & High-Margin Items on Printify"
-            customDescription="Compare production base costs across 1000+ items and start designing in minutes."
+            customDescription="Review current product options and compare the production and shipping quote for your selected item."
             customButtonText="Browse Printify Catalog"
           />
 
           <section id="ceramic-mugs" className="space-y-4">
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">2. Ceramic Mugs & Accent Drinkware</h2>
             <p>
-              Mugs are classic year-round gift items on Etsy. While unit dollar profit is smaller ($6 - $9 per mug), conversion rates on personalized gifts (names, profession humor, pet illustrations) are consistently high.
+              Mugs can serve gift and everyday-use audiences. Compare current production and shipping costs, packaging, breakage resolution terms, and design competition. Personalization adds listing and customer-service work that should be included in the workflow estimate.
             </p>
           </section>
 
           <section id="wall-art-posters" className="space-y-4">
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">3. Framed Posters & Canvas Wall Art</h2>
             <p>
-              Wall art commands premium prices ($45 to $120+). Premium paper prints rolled in tubes have very low shipping costs relative to their retail price, creating exceptional profit margins.
+              Posters and canvas products vary in size, materials, packaging, and shipping costs. Compare delivered quotes and inspect a sample before making claims about print quality, damage risk, or achievable pricing.
             </p>
           </section>
 
           <section id="tote-bags" className="space-y-4">
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">4. Heavyweight Canvas Tote Bags</h2>
             <p>
-              Durable, eco-friendly canvas tote bags are popular for literary quotes, aesthetic line art, and typography. Extremely lightweight shipping keeps delivery rates low.
+              Tote bags can fit illustration, text, and practical-use designs. Verify the blank, print area, weight, shipping quote, and product-specific material claims with current provider information.
             </p>
           </section>
 
@@ -547,9 +552,9 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
               We recommend avoiding:
             </p>
             <ul className="list-disc pl-6 space-y-2 text-sm sm:text-base text-slate-700">
-              <li><strong>Standard White T-Shirts:</strong> Extreme competition from high-volume automated sellers, thin margins ($4 - $6), and high sizing return inquiries.</li>
-              <li><strong>Thin Glassware:</strong> High postal breakage risk unless packed in reinforced molded styrofoam.</li>
-              <li><strong>Low-ticket 2-inch Stickers:</strong> High shipping cost percentage relative to retail price unless sold in bundled multi-packs.</li>
+              <li><strong>Highly generic apparel:</strong> Compare competing offers, blank quality, sizing information, and realistic contribution before investing in a saturated-looking design.</li>
+              <li><strong>Fragile products:</strong> Check packaging and breakage policies, then order a sample to assess how the item is protected in transit.</li>
+              <li><strong>Low-priced single items:</strong> Model fixed fees and shipping as a share of the order; consider bundles only if the product and fulfillment terms support them.</li>
             </ul>
           </section>
         </div>
@@ -563,39 +568,40 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
       return (
         <div className="space-y-10">
           <section id="hidden-fees-breakdown" className="space-y-4">
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">The 5 Hidden Deductions on Every Etsy Sale</h2>
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">Costs to Check Before Pricing an Etsy Order</h2>
             <p>
-              To maintain healthy profit margins, you must understand all standard Etsy seller deductions:
+              Etsy charges and tax treatment vary by country, account, order, and optional services. Confirm current fees in Etsy’s official fee policy and account dashboard, then enter the applicable amounts in the calculator below. Common items to check include:
             </p>
             <div className="space-y-2 text-sm">
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg flex justify-between">
                 <span>1. Listing Fee:</span>
-                <strong>$0.20 per item (renews every 4 months or upon sale)</strong>
+                <strong>Listing and renewal charges; check current terms</strong>
               </div>
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg flex justify-between">
                 <span>2. Transaction Fee:</span>
-                <strong>6.5% of total order value (item price + shipping charged)</strong>
+                <strong>Transaction charge and its current fee basis</strong>
               </div>
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg flex justify-between">
                 <span>3. Payment Processing Fee:</span>
-                <strong>3.0% + $0.25 (US standard rate)</strong>
+                <strong>Country-specific processing rate and fixed charge</strong>
               </div>
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg flex justify-between">
                 <span>4. Offsite Ads (Optional / Tiered):</span>
-                <strong>15% (for shops under $10k annual sales) or 12% mandatory if over $10k</strong>
+                <strong>Eligibility, rate, and participation rules vary; check Etsy’s current policy</strong>
               </div>
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg flex justify-between">
                 <span>5. Regulatory Operating Fees:</span>
-                <strong>0.25% - 0.5% in select EU/UK regions</strong>
+                <strong>May apply in certain locations; confirm whether it applies to your shop</strong>
               </div>
             </div>
           </section>
 
           <section id="the-pricing-formula" className="space-y-4">
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">The Exact POD Pricing Formula</h2>
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">A Flexible POD Pricing Model</h2>
             <div className="p-5 bg-slate-900 text-white rounded-2xl font-mono text-xs sm:text-sm">
-              Target Retail Price = (Printify Base Cost + Shipping Cost + Desired Net Profit + $0.45) / (1 - 0.095)
+              Required price = (fulfillment + seller-paid delivery + fixed fees + target contribution) / (1 - variable fee rate)
             </div>
+            <p className="text-sm text-slate-600">This model is only valid when the fee base and cost assumptions match your order. Add each applicable fee once, configure the current rates for your location, and use the calculator to explore scenarios.</p>
           </section>
 
           <InteractiveProfitCalculator />
@@ -610,7 +616,7 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
           {guide.excerpt}
         </p>
         <div className="p-6 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-600">
-          This comprehensive guide covers practical strategies and tested workflows for online business creators.
+          This guide summarizes the topic and links to relevant tools. Provider and platform details should be checked against current sources before use.
         </div>
       </div>
     );
@@ -685,7 +691,7 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
       )}
 
       {/* Article Body */}
-      <article className="prose prose-slate max-w-none text-slate-700 leading-relaxed text-base sm:text-lg">
+      <article data-article-content className="prose prose-slate max-w-none text-slate-700 leading-relaxed text-base sm:text-lg">
         {renderArticleBody()}
       </article>
 
@@ -705,7 +711,7 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
           <p className="text-xs font-bold uppercase tracking-widest text-indigo-700">For sellers ready to take the next step</p>
           <h2 className="text-2xl font-black text-slate-900 mt-2">Turn your product research into a real launch plan.</h2>
           <p className="text-sm text-slate-700 mt-3">The $79 POD Launch & Profit Operating Kit includes a 24-sheet Excel workbook, 30 customisable Pinterest copy starters, 20 practical AI workflow prompts and four guides. No sales or income guarantees.</p>
-          <a href="/toolkit?utm_source=resources_article&utm_medium=internal&utm_campaign=pod_toolkit"
+          <a href="/toolkit"
             className="inline-flex items-center rounded-xl mt-5 px-5 py-3 bg-indigo-700 text-white text-sm font-bold hover:bg-indigo-600">View the operating kit →</a>
         </aside>
       )}

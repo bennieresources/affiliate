@@ -1,7 +1,8 @@
-import React,{useMemo,useState} from 'react';
+import React,{useEffect,useMemo,useRef,useState} from 'react';
 import{ArrowRight,Download,RotateCcw,Info,Calculator}from'lucide-react';
 import{SeoHead}from'../components/common/SeoHead';
 import{calculate,example,type PodInputs}from'../lib/podProfitMath';
+import{trackingService}from'../services/trackingService';
 const fields:{key:keyof PodInputs;label:string;hint:string}[]=[
 {key:'price',label:'Product selling price',hint:'Customer payment excluding shipping'},
 {key:'buyerShipping',label:'Shipping paid by customer',hint:'Counts as revenue, not as your cost'},
@@ -21,7 +22,35 @@ const csvCell=(v:string)=>'"'+String(v).replace(/"/g,'""')+'"';
 export const PODProfitCalculatorView:React.FC<{onNavigate:(path:string)=>void}>=({onNavigate})=>{
  const [values,setValues]=useState<PodInputs>({...example});
  const [currency,setCurrency]=useState<'USD'|'MYR'|'GBP'|'EUR'>('USD');
+ const [hasStarted,setHasStarted]=useState(false);
+ const [analyticsAllowed,setAnalyticsAllowed]=useState(()=>trackingService.hasAnalyticsConsent());
+ const startTracked=useRef(false);
+ const startEventTracked=useRef(false);
+ const completionTracked=useRef(false);
  const result=useMemo(()=>calculate(values),[values]);
+ const trackStart=(event:React.SyntheticEvent<HTMLDivElement>)=>{
+  const target=event.target;
+  if(!startTracked.current && target instanceof HTMLElement && target.closest('input,select')){
+   startTracked.current=true;setHasStarted(true);
+   if(analyticsAllowed){startEventTracked.current=true;trackingService.trackMeasurementEvent('calculator_start',{calculator:'pod_profit'});}
+  }
+ };
+ useEffect(()=>{
+  const onConsent=()=>{
+   setAnalyticsAllowed(true);
+   if(startTracked.current&&!startEventTracked.current){startEventTracked.current=true;trackingService.trackMeasurementEvent('calculator_start',{calculator:'pod_profit'});}
+  };
+  window.addEventListener('analytics-consent-granted',onConsent);
+  return()=>window.removeEventListener('analytics-consent-granted',onConsent);
+ },[]);
+ useEffect(()=>{
+  if(!hasStarted||!analyticsAllowed||completionTracked.current)return;
+  const timer=window.setTimeout(()=>{
+   completionTracked.current=true;
+   trackingService.trackMeasurementEvent('calculator_complete',{calculator:'pod_profit',currency,input_count:Object.keys(values).length});
+  },1200);
+  return()=>window.clearTimeout(timer);
+ },[hasStarted,analyticsAllowed,values,currency]);
  const update=(key:keyof PodInputs,v:string)=>setValues(s=>({...s,[key]:Math.max(0,Math.min(1e6,Number(v)||0))}));
  const download=()=>{
   const data=[['Input or result','Value','Unit'],['Currency',currency,''],...fields.map(f=>[f.label,String(values[f.key]),f.key.endsWith('Pct')||f.key==='offsitePct'?'%':currency]),
@@ -32,10 +61,10 @@ export const PODProfitCalculatorView:React.FC<{onNavigate:(path:string)=>void}>=
   const blob=new Blob(['\uFEFF'+data.map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'});
   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='pod-order-contribution.csv';document.body.append(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
  };
- return <div className="min-h-screen bg-slate-50 pb-16">
+ return <div className="pod-calculator-page min-h-screen bg-slate-50 pb-16">
  <SeoHead title="Free POD & Etsy Profit Calculator | Bennie Tay Resources" description="Calculate print-on-demand order contribution, Etsy fees, break-even prices and advertising costs. Free in-browser calculator and CSV export without signup or payment." canonicalPath="/pod-profit-calculator"/>
- <section className="bg-slate-900 text-white px-5 py-14"><div className="max-w-6xl mx-auto"><p className="text-sky-300 font-bold uppercase tracking-widest text-xs flex gap-2 items-center"><Calculator size={17}/> Free · No login · No payment</p><h1 className="text-4xl md:text-6xl font-black mt-4">POD & Etsy Profit Calculator</h1><p className="text-lg mt-5 max-w-3xl text-slate-300">Estimate what one order contributes after print costs, delivery, seller fees and marketing. Edit every assumption and export your results without email or a database.</p></div></section>
- <section className="max-w-6xl mx-auto px-5 mt-9 grid lg:grid-cols-[1.2fr_.8fr] gap-7 items-start">
+ <section className="pod-calculator-hero bg-slate-900 text-white px-5 py-14"><div className="max-w-6xl mx-auto"><p className="pod-calculator-eyebrow font-bold uppercase tracking-widest text-xs flex gap-2 items-center"><Calculator size={17}/> Free · No login · No payment</p><h1 className="text-4xl md:text-6xl font-black mt-4">POD & Etsy Profit Calculator</h1><p className="text-lg mt-5 max-w-3xl text-slate-300">Estimate what one order contributes after print costs, delivery, seller fees and marketing. Edit every assumption and export your results without email or a database.</p></div></section>
+ <section onFocusCapture={trackStart} onChangeCapture={trackStart} className="pod-calculator-layout max-w-6xl mx-auto px-5 mt-9 grid lg:grid-cols-[1.2fr_.8fr] gap-7 items-start">
  <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
   <div className="flex justify-between items-center gap-3 flex-wrap"><div><h2 className="text-2xl font-black text-slate-900">Your order economics</h2><p className="text-sm text-slate-500 mt-1">All amounts must be in one currency.</p></div><select aria-label="Calculation currency" className="border border-slate-300 rounded-lg p-2 font-bold text-slate-900" value={currency} onChange={e=>setCurrency(e.target.value as typeof currency)}><option>USD</option><option>MYR</option><option>GBP</option><option>EUR</option></select></div>
   <p className="text-sm text-amber-900 bg-amber-50 rounded-lg p-4 mt-6">All default fees and costs are hypothetical editable examples. Etsy processing, offsite advertising, fees on shipping and taxes vary. Use verified current quotes and your local rules.</p>
@@ -50,7 +79,8 @@ export const PODProfitCalculatorView:React.FC<{onNavigate:(path:string)=>void}>=
    <dl className="border-t mt-5 pt-5 space-y-3 text-sm">{[['Customer payment',result.revenue],['Variable percentage fees',result.percentageFees],['Other order costs',result.fixedCosts],['All modeled costs',result.costs],['Maximum ads before break-even',result.breakEvenAds]].map(([label,value])=><div className="flex justify-between gap-2" key={String(label)}><dt className="text-slate-600">{label}</dt><dd className="font-bold">{currency} {currencyAmount(Number(value))}</dd></div>)}<div className="flex justify-between gap-2"><dt className="text-slate-600">Break-even product price</dt><dd className="font-bold">{result.breakEvenPrice===null?'Not attainable':currency+' '+currencyAmount(result.breakEvenPrice)}</dd></div></dl>
    <p className="mt-5 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl flex gap-2"><Info size={16} className="shrink-0"/>Not financial, tax or accounting advice. Overheads, sales taxes, VAT, duties, exchange rates and your time are excluded.</p>
   </div>
-  <div className="bg-slate-900 text-white rounded-2xl p-6"><p className="text-xs font-bold text-sky-300 uppercase">Need more?</p><h2 className="text-2xl font-black mt-3">Compare several products and prices.</h2><p className="text-sm text-slate-300 mt-3">The $29 pricing workbook adds discount scenarios, supplier comparisons and a seven-sheet evidence-based system. This live tool remains free.</p><button className="mt-5 flex gap-2 items-center bg-sky-300 text-slate-950 font-bold text-sm px-5 py-3 rounded-lg" onClick={()=>onNavigate('/products/etsy-pod-pricing')}>Explore $29 pricing pack <ArrowRight size={16}/></button><button onClick={()=>onNavigate('/free-pod-resources')} className="block text-sky-200 text-sm underline mt-5">See the free downloadable mini-kits</button></div>
+  <div className="pod-calculator-upgrade bg-slate-900 text-white rounded-2xl p-6"><p className="text-xs font-bold text-sky-300 uppercase">Need more?</p><h2 className="text-2xl font-black mt-3">Compare several products and prices.</h2><p className="text-sm text-slate-300 mt-3">The $29 pricing workbook adds discount scenarios, supplier comparisons and a seven-sheet evidence-based system. This live tool remains free.</p><button className="mt-5 flex gap-2 items-center bg-sky-300 text-slate-950 font-bold text-sm px-5 py-3 rounded-lg" onClick={()=>onNavigate('/products/etsy-pod-pricing')}>Explore $29 pricing pack <ArrowRight size={16}/></button><button onClick={()=>onNavigate('/free-pod-resources')} className="block text-sky-200 text-sm underline mt-5">See the free downloadable mini-kits</button></div>
+  <div className="bg-white border border-slate-200 rounded-2xl p-6"><p className="text-xs font-bold uppercase tracking-wider text-indigo-700">Next decision</p><h2 className="text-xl font-black mt-2 text-slate-900">Check your supplier quote against an alternative.</h2><p className="text-sm text-slate-600 mt-2">Compare provider models and build a like-for-like quote for the same product, variant and destination before choosing.</p><a href="/printify-vs-printful" className="inline-flex mt-4 items-center gap-2 font-bold text-indigo-700 underline">Compare Printify and Printful <ArrowRight size={16}/></a></div>
  </aside>
  </section>
  <section className="max-w-6xl mx-auto px-5 mt-10 grid md:grid-cols-2 gap-5">

@@ -1,34 +1,35 @@
 import { lazy, Suspense, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { gsap } from 'gsap';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
 import { SearchModal } from './components/common/SearchModal';
 import { CookieConsent } from './components/common/CookieConsent';
-import { HomeView } from './views/HomeView';
-import { PrintOnDemandHubView } from './views/PrintOnDemandHubView';
-import { CategoryView } from './views/CategoryView';
-import { ArticleView } from './views/ArticleView';
-import { CaseStudyView } from './views/CaseStudyView';
-import { AboutView } from './views/AboutView';
-import { ContactView } from './views/ContactView';
-import { AffiliateDisclosureView } from './views/AffiliateDisclosureView';
-import { PrivacyPolicyView } from './views/PrivacyPolicyView';
-import { TermsOfServiceView } from './views/TermsOfServiceView';
-import { CookiePolicyView } from './views/CookiePolicyView';
-import { SitemapView } from './views/SitemapView';
-import { NotFoundView } from './views/NotFoundView';
-import { ProgramLandingPageView } from './views/ProgramLandingPageView';
-import { ToolsDirectoryView } from './views/ToolsDirectoryView';
-import { ServicesView } from './views/ServicesView';
-import { ToolkitView } from './views/ToolkitView';
-import { FreePODKitsView } from './views/FreePODKitsView';
-import { DigitalProductsView, MiniProductDetailView } from './views/DigitalProductsView';
-import { PODProfitCalculatorView } from './views/PODProfitCalculatorView';
 import { adminDataService } from './services/adminDataService';
 import { getGuideBySlug as getBuiltInGuide, getCaseStudyBySlug } from './data/guidesData';
 import { getProgramConfig } from './services/programService';
 import { trackingService } from './services/trackingService';
+const HomeView = lazy(() => import('./views/HomeView').then(m => ({ default: m.HomeView })));
+const PrintOnDemandHubView = lazy(() => import('./views/PrintOnDemandHubView').then(m => ({ default: m.PrintOnDemandHubView })));
+const CategoryView = lazy(() => import('./views/CategoryView').then(m => ({ default: m.CategoryView })));
+const ArticleView = lazy(() => import('./views/ArticleView').then(m => ({ default: m.ArticleView })));
+const CaseStudyView = lazy(() => import('./views/CaseStudyView').then(m => ({ default: m.CaseStudyView })));
+const AboutView = lazy(() => import('./views/AboutView').then(m => ({ default: m.AboutView })));
+const ContactView = lazy(() => import('./views/ContactView').then(m => ({ default: m.ContactView })));
+const AffiliateDisclosureView = lazy(() => import('./views/AffiliateDisclosureView').then(m => ({ default: m.AffiliateDisclosureView })));
+const PrivacyPolicyView = lazy(() => import('./views/PrivacyPolicyView').then(m => ({ default: m.PrivacyPolicyView })));
+const TermsOfServiceView = lazy(() => import('./views/TermsOfServiceView').then(m => ({ default: m.TermsOfServiceView })));
+const CookiePolicyView = lazy(() => import('./views/CookiePolicyView').then(m => ({ default: m.CookiePolicyView })));
+const SitemapView = lazy(() => import('./views/SitemapView').then(m => ({ default: m.SitemapView })));
+const NotFoundView = lazy(() => import('./views/NotFoundView').then(m => ({ default: m.NotFoundView })));
+const ProgramLandingPageView = lazy(() => import('./views/ProgramLandingPageView').then(m => ({ default: m.ProgramLandingPageView })));
+const ToolsDirectoryView = lazy(() => import('./views/ToolsDirectoryView').then(m => ({ default: m.ToolsDirectoryView })));
+const ServicesView = lazy(() => import('./views/ServicesView').then(m => ({ default: m.ServicesView })));
+const ToolkitView = lazy(() => import('./views/ToolkitView').then(m => ({ default: m.ToolkitView })));
+const FreePODKitsView = lazy(() => import('./views/FreePODKitsView').then(m => ({ default: m.FreePODKitsView })));
+const DigitalProductsView = lazy(() => import('./views/DigitalProductsView').then(m => ({ default: m.DigitalProductsView })));
+const MiniProductDetailView = lazy(() => import('./views/DigitalProductsView').then(m => ({ default: m.MiniProductDetailView })));
+const PODProfitCalculatorView = lazy(() => import('./views/PODProfitCalculatorView').then(m => ({ default: m.PODProfitCalculatorView })));
+const ProviderComparisonView = lazy(() => import('./views/ProviderComparisonView').then(m => ({ default: m.ProviderComparisonView })));
 const AdminPortal = lazy(() => import('./views/AdminPortal'));
 
 export default function App() {
@@ -55,10 +56,6 @@ export default function App() {
     trackingService.initAnalytics();
     if (!currentPath.toLowerCase().startsWith('/admin')) {
       trackingService.trackPageView(currentPath);
-    }
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const page = document.querySelector('[data-page-content]');
-      if (page) gsap.fromTo(page, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: .42, ease: 'power2.out', overwrite: true });
     }
   }, [currentPath]);
 
@@ -122,6 +119,7 @@ export default function App() {
     if (path === '/pod-profit-calculator') {
       return <PODProfitCalculatorView onNavigate={navigate} />;
     }
+    if (path === '/printify-vs-printful') return <ProviderComparisonView />;
     if (path === '/products') {
       return <DigitalProductsView onNavigate={navigate} />;
     }
@@ -161,6 +159,9 @@ export default function App() {
     }
 
     // 6. Case Studies
+    if (path === '/case-studies') {
+      return <CaseStudyView onNavigate={navigate} />;
+    }
     if (path.startsWith('/case-studies/')) {
       const csSlug = path.replace(/^\/+/, '');
       if (getCaseStudyBySlug(csSlug)) {
@@ -225,7 +226,9 @@ export default function App() {
             className="w-full h-full"
             data-page-content
           >
-            {renderCurrentView()}
+            <Suspense fallback={<div className="min-h-[45vh] flex items-center justify-center text-sm text-slate-500" role="status">Loading page…</div>}>
+              {renderCurrentView()}
+            </Suspense>
           </motion.div>
         </AnimatePresence>
       </main>

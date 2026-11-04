@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { SeoHead } from '../components/common/SeoHead';
-import { ArrowRight, CheckCircle2, Download, FileSpreadsheet, Gift, LockKeyhole, Mail, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Download, FileSpreadsheet, LockKeyhole, Mail, ShieldCheck } from 'lucide-react';
 
 type KitId = 'pod-profit-starter-kit' | 'pod-7-day-launch-plan' | 'pod-pinterest-traffic-kit';
 const KITS: Array<{ id: KitId; number: string; badge: string; title: string; subtitle: string; includes: string[]; audience: string }> = [
@@ -72,7 +72,7 @@ export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> =
     } finally { setBusy(false); }
   };
   return (
-    <div className="min-h-[75vh] bg-[#f7f9fc]">
+    <div className="free-pod-kits-page min-h-[75vh] bg-[#f7f9fc]">
       <SeoHead
         title="Free POD Profit, Launch & Pinterest Starter Kits"
         description="Download free, practical POD starter packs: an Excel profit calculator, seven-day launch checklist and Pinterest content planner, with worked examples and templates."
@@ -81,17 +81,11 @@ export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> =
       <section className="bg-[#10213b] text-white px-5 py-14 sm:py-20">
         <div className="max-w-6xl mx-auto grid md:grid-cols-[1.5fr_.7fr] gap-10 items-center">
           <div>
-            <div className="text-xs uppercase tracking-[.18em] text-sky-300 font-bold flex items-center gap-2"><Gift size={16}/> BENNIE TAY RESOURCES — FREE WORKSHOPS</div>
-            <h1 className="font-black text-4xl sm:text-5xl leading-tight tracking-tight mt-5">Practical POD mini-kits.<br/><span className="text-sky-300">Real tools. Zero cost.</span></h1>
-            <p className="text-slate-300 mt-6 text-base sm:text-lg leading-relaxed">Start with the part of print on demand you're working on now—profit, launch preparation or Pinterest content. Each download includes an Excel workbook, practical guide and ready-to-edit worksheets.</p>
-            <div className="flex flex-wrap gap-4 mt-6 text-sm text-emerald-200">
-              <span className="flex items-center gap-2"><CheckCircle2 size={17}/> No payment required</span>
-              <span className="flex items-center gap-2"><CheckCircle2 size={17}/> Actual templates, not empty promises</span>
-              <span className="flex items-center gap-2"><CheckCircle2 size={17}/> Marketing email optional</span>
-            </div>
+            <h1 className="font-black text-4xl sm:text-5xl leading-tight tracking-tight">Free POD starter kits</h1>
+            <p className="text-slate-300 mt-5 text-base sm:text-lg leading-relaxed">Choose a pricing worksheet, first-listing checklist or Pinterest planner. Each download includes editable files and a concise guide. Promotional email is optional.</p>
           </div>
           <div className="bg-white/10 border border-slate-600 rounded-3xl p-7">
-            <p className="text-xs font-bold tracking-widest text-slate-300 uppercase">Choose your starting point</p>
+            <p className="text-xs font-bold tracking-widest text-slate-300 uppercase">Choose a kit</p>
             <div className="space-y-3 mt-5">
               {KITS.map(k => <button key={k.id} onClick={() => activate(k.id)} className={'w-full flex gap-4 p-3 rounded-xl text-left border transition-colors ' + (selected === k.id ? 'bg-sky-300/20 border-sky-300' : 'bg-slate-900/30 border-slate-600 hover:border-slate-400')}>
                 <span className="text-sky-300 font-black">{k.number}</span>
@@ -103,8 +97,8 @@ export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> =
       </section>
       <div className="max-w-6xl mx-auto px-5 pt-8"><div className="rounded-xl p-5 bg-indigo-50 border border-indigo-200 flex flex-wrap gap-4 items-center justify-between"><div><p className="font-black text-slate-900">Need a calculator without signing up?</p><p className="text-sm text-slate-700">Our browser calculator and CSV export need no Neon Postgres, email or payment.</p></div><a href="/pod-profit-calculator" className="rounded-lg bg-indigo-700 text-white font-bold text-sm px-5 py-3">Use free live calculator →</a></div></div>
       <section className="max-w-6xl mx-auto px-5 py-14">
-        <h2 className="text-3xl font-black text-slate-900">Pick the problem you want to solve</h2>
-        <p className="mt-2 text-slate-600 text-sm">These are standalone free downloads. The paid operating kit is optional.</p>
+        <h2 className="text-3xl font-black text-slate-900">Choose what you need now</h2>
+        <p className="mt-2 text-slate-600 text-sm">Review the contents before entering your email for the private download link.</p>
         <div className="grid md:grid-cols-3 gap-5 mt-7">
           {KITS.map(k => <button key={k.id} onClick={() => activate(k.id)} className={'text-left bg-white border rounded-2xl p-6 transition-all hover:shadow-md ' + (selected === k.id ? 'border-indigo-600 ring-2 ring-indigo-200' : 'border-slate-200 hover:border-indigo-300')}>
             <span className="text-indigo-700 text-[11px] uppercase tracking-widest font-bold">{k.badge}</span>
@@ -174,7 +168,7 @@ export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> =
       <section className="bg-slate-900 text-white px-5 py-12">
         <div className="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-5">
           <div><h2 className="text-xl sm:text-2xl font-black">Ready for a complete POD operating system?</h2><p className="text-slate-300 text-sm mt-2">24-tab Excel workbook, real formulas, original marketing workflows and action guides.</p></div>
-          <button className="bg-sky-300 text-slate-900 font-bold rounded-xl px-5 py-3 flex items-center gap-2" onClick={() => onNavigate('/toolkit')}>Explore the $79 kit <ArrowRight size={16}/></button>
+          <button className="bg-indigo-700 text-white font-bold rounded-xl px-5 py-3 flex items-center gap-2" onClick={() => onNavigate('/toolkit')}>Explore the $79 kit <ArrowRight size={16}/></button>
         </div>
       </section>
     </div>

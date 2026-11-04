@@ -31,25 +31,29 @@ export const FloatingArticleCTA: React.FC<FloatingArticleCTAProps> = ({ category
 
   // Dynamically set CTA based on category
   let ctaTitle = 'Start Your Business';
-  let ctaAction = () => onNavigate('/printify');
+  let destinationPath = '/printify';
+  let ctaAction = () => onNavigate(destinationPath);
   
   if (category === 'print-on-demand') {
     ctaTitle = 'Start Print on Demand Free';
+    destinationPath = '/printify';
     ctaAction = () => onNavigate('/printify');
   } else if (category === 'ecommerce') {
     ctaTitle = 'Launch Your Storefront';
+    destinationPath = '/shopify';
     ctaAction = () => onNavigate('/shopify');
   } else if (category === 'design-tools') {
     ctaTitle = 'Try Pro Design Tools';
+    destinationPath = '/canva';
     ctaAction = () => onNavigate('/canva');
   }
 
   const handleCTA = () => {
-    trackingService.trackClick({
-      targetUrl: 'floating-cta',
-      linkText: ctaTitle,
-      context: category,
-      placement: 'article-floating-bar'
+    trackingService.trackMeasurementEvent('internal_cta_click', {
+      destination_path: destinationPath,
+      cta_text: ctaTitle,
+      content_category: category,
+      cta_position: 'article-floating-bar',
     });
     ctaAction();
   };

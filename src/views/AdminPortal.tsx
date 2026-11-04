@@ -3,6 +3,7 @@ import { signInWithPopup, GoogleAuthProvider, onAuthStateChanged } from 'firebas
 import { Shield } from 'lucide-react';
 import { AdminView } from './AdminView';
 import { auth } from '../services/firebaseAuth';
+import { setAdminUser } from '../services/adminSession';
 
 const AdminAuth = ({ children }: { children: React.ReactNode }) => {
   const [isAuthenticated, setIsAuthenticated] = React.useState(false);
@@ -11,6 +12,7 @@ const AdminAuth = ({ children }: { children: React.ReactNode }) => {
 
   React.useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      setAdminUser(null);
       if (user) {
         // The server is the source of truth for admin authorization. Do not
         // trust a client-side email allowlist, even as a convenience check.
@@ -31,6 +33,7 @@ const AdminAuth = ({ children }: { children: React.ReactNode }) => {
           }
           const body = await res.json().catch(() => ({}));
           if (res.ok) {
+            setAdminUser(user);
             setIsAuthenticated(true);
             setError('');
           } else {
@@ -56,7 +59,7 @@ const AdminAuth = ({ children }: { children: React.ReactNode }) => {
       }
       setLoading(false);
     });
-    return () => unsubscribe();
+    return () => { setAdminUser(null); unsubscribe(); };
   }, []);
 
   const handleLogin = async (e: React.FormEvent) => {

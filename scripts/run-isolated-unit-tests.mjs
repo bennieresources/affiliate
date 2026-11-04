@@ -13,6 +13,7 @@ const suite=[
   'scripts/test-revenue-autopilot.ts',
   'scripts/test-digital-products.ts',
   'scripts/test-pod-profit-calculator.ts',
+  'scripts/test-tracking-consent.ts',
   'scripts/test-free-pod-kits.ts',
   'scripts/test-lead-delivery-automation.ts',
 ];

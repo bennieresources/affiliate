@@ -18,7 +18,7 @@ import { Breadcrumbs } from '../components/layout/Breadcrumbs';
 import { AffiliateCTA } from '../components/common/AffiliateCTA';
 import { AuthorBox } from '../components/common/AuthorBox';
 import { AffiliateDisclosureNotice } from '../components/common/AffiliateDisclosureNotice';
-import { getCaseStudyBySlug } from '../data/guidesData';
+import { caseStudiesList, getCaseStudyBySlug } from '../data/guidesData';
 
 interface CaseStudyViewProps {
   onNavigate: (path: string) => void;
@@ -30,7 +30,25 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({ onNavigate }) => {
   const cleanPath = path.replace(/^\/+/, ''); // e.g., 'case-studies/printify-desk-mat'
   const caseStudy = getCaseStudyBySlug(cleanPath);
 
-  if (!caseStudy) return null;
+  if (!caseStudy) {
+    return (
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <SeoHead title="POD Case Studies & Build Logs | Bennie Tay Resources" description="Owner-documented product hypotheses, cost assumptions, and evidence still needed for print-on-demand seller decisions." canonicalPath="/case-studies" />
+        <Breadcrumbs items={[{ label: 'Guides', path: '/guides' }, { label: 'Case Studies & Build Logs' }]} onNavigate={onNavigate} />
+        <p className="mt-8 text-xs font-bold uppercase tracking-widest text-amber-700">Evidence-labelled build log</p>
+        <h1 className="mt-3 text-4xl font-black text-slate-950">Case studies & build logs</h1>
+        <p className="mt-4 max-w-3xl text-lg text-slate-600">These pages distinguish a launch hypothesis from a completed test. Any planning assumptions are identified; reported traffic, orders, and quality results require actual evidence.</p>
+        <div className="mt-8 grid gap-5 md:grid-cols-2">
+          {caseStudiesList.map(study => <a key={study.id} href={'/'+study.slug} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:border-sky-400">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{study.platform} · {study.status}</p>
+            <h2 className="mt-3 text-xl font-bold text-slate-950">{study.title}</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">{study.excerpt}</p>
+            <span className="mt-4 inline-block font-semibold text-sky-800 underline">Read build log →</span>
+          </a>)}
+        </div>
+      </main>
+    );
+  }
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20">
@@ -133,9 +151,9 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({ onNavigate }) => {
             The working hypothesis is that a desk mat may avoid apparel sizing questions while leaving enough room for differentiated artwork and a sustainable contribution margin. Before treating that as true, the offer is evaluated against four criteria:
           </p>
           <ul className="list-disc pl-6 space-y-1.5 text-sm sm:text-base">
-            <li><strong>Zero Sizing Inquiries:</strong> A 31.5" × 15.5" desk mat fits standard home office desks universally.</li>
-            <li><strong>Price-Test Range:</strong> Test whether a $34.00 to $38.00 offer is competitive for the chosen niche and presentation.</li>
-            <li><strong>Durable Postal Shipping:</strong> Unlike mugs, neoprene rubber and polyester fabric do not break when dropped by postal carriers.</li>
+            <li><strong>Fewer size variants:</strong> A one-size item avoids apparel size selection, but buyers may still ask about dimensions and fit.</li>
+            <li><strong>Price hypothesis:</strong> No retail price is set until current product costs, buyer research, and comparable offers are reviewed.</li>
+            <li><strong>Shipping and damage risk:</strong> Check packaging and applicable damage policies, then inspect a sample; no transit-resistance result is claimed.</li>
             <li><strong>Target Margin:</strong> Confirm whether the final item, delivery, Etsy fees, refunds, and any ads leave an acceptable contribution per order.</li>
           </ul>
         </section>
@@ -149,7 +167,7 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({ onNavigate }) => {
             The planned artwork file uses the provider template dimensions and should be checked against the current Printify product template before export:
           </p>
           <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-sm">
-            <div><strong>Canvas Size:</strong> 9,450 × 4,650 px (300 DPI equivalent)</div>
+            <div><strong>Working canvas example:</strong> 9,450 × 4,650 px corresponds to 300 pixels per inch at the proposed 31.5 × 15.5 inch size; confirm the provider template and safe area before export.</div>
             <div><strong>Niche Angle:</strong> Minimalist Japanese topographical line art / dark botanical aesthetic.</div>
             <div><strong>File Export:</strong> High-resolution PNG (RGB color profile).</div>
           </div>
@@ -158,7 +176,7 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({ onNavigate }) => {
           <div className="my-6 p-5 bg-slate-900 text-slate-100 rounded-2xl border border-slate-800 space-y-3">
             <div className="flex items-center justify-between text-xs text-slate-400 border-b border-slate-800 pb-2">
               <span className="font-mono font-medium">Artwork Blueprint Specs (31.5" × 15.5")</span>
-              <span className="bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded font-mono text-[10px]">300 DPI Export</span>
+              <span className="bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded font-mono text-[10px]">Working Example</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <div className="p-3 bg-slate-800/80 rounded-xl border border-slate-700">
@@ -167,7 +185,7 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({ onNavigate }) => {
               </div>
               <div className="p-3 bg-slate-800/80 rounded-xl border border-slate-700">
                 <span className="text-slate-400 block text-[10px] uppercase font-bold tracking-wider">Safety Margin / Bleed</span>
-                <span className="text-white font-mono font-bold text-sm">150 px Edge Bleed</span>
+                <span className="text-white font-mono font-bold text-sm">Check product template</span>
               </div>
               <div className="p-3 bg-slate-800/80 rounded-xl border border-slate-700">
                 <span className="text-slate-400 block text-[10px] uppercase font-bold tracking-wider">Color Profile</span>
@@ -197,7 +215,7 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({ onNavigate }) => {
             trackingPlacement="case-study-printify"
             variant="inline-box"
             customTitle="Explore Printify's Desk Mat Specs & Provider Scores"
-            customDescription="View live base prices, shipping rates, and mockup angles for gaming desk pads."
+            customDescription="Review current desk mat options, provider availability, product quotes, and shipping estimates."
             customButtonText="View Desk Mats on Printify"
           />
         </section>
@@ -208,28 +226,29 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({ onNavigate }) => {
             4. Etsy Listing Setup & Pricing Math
           </h2>
           <p>
-            The initial pricing scenario uses <strong>$35.95</strong> with standard US shipping included. This is planning math, not a record of a completed sale, and every input must be refreshed before publishing:
+            No verified provider quote or sale data is available for this build log. Enter current costs and applicable fees in the <a href="/pod-profit-calculator" className="font-semibold underline">POD contribution calculator</a> before choosing a price.
           </p>
-          <div className="p-5 bg-slate-900 text-white rounded-2xl space-y-2 font-mono text-xs sm:text-sm">
+          {/* Use a checklist instead of presenting unverified prices as a worked example. */}
+          <div className="p-5 bg-slate-900 text-white rounded-2xl space-y-2 text-sm">
             <div className="flex justify-between">
-              <span>List Price (Buyer Pays):</span>
-              <span className="text-emerald-400 font-bold">$35.95</span>
+              <span>Current product and variant quote</span>
+              <span className="text-amber-300 font-bold">Required</span>
             </div>
             <div className="flex justify-between text-slate-300">
-              <span>- Example Base Item Cost:</span>
-              <span>-$14.20</span>
+              <span>Shipping and other fulfillment charges</span>
+              <span>Required</span>
             </div>
             <div className="flex justify-between text-slate-300">
-              <span>- Example US Standard Shipping:</span>
-              <span>-$5.99</span>
+              <span>Marketplace and payment fees for your location</span>
+              <span>Check current terms</span>
             </div>
             <div className="flex justify-between text-slate-300">
-              <span>- Etsy Transaction & Processing Fees (~9.5% + $0.45):</span>
-              <span>-$3.86</span>
+              <span>Advertising, discounts, refunds, and applicable taxes</span>
+              <span>Include where relevant</span>
             </div>
             <div className="pt-2 border-t border-slate-700 flex justify-between text-emerald-400 font-bold text-sm">
-              <span>Illustrative Contribution per Order:</span>
-              <span>+$11.90 (before ads, refunds & tax)</span>
+              <span>Contribution result</span>
+              <span>Not calculated</span>
             </div>
           </div>
         </section>
@@ -246,19 +265,19 @@ export const CaseStudyView: React.FC<CaseStudyViewProps> = ({ onNavigate }) => {
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-3 text-sm">
               <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
               <div>
-                <strong>Non-Slip Rubber Backing:</strong> Check that the 4mm natural rubber base grips desk surfaces without sliding.
+                <strong>Backing and grip:</strong> Record the backing material and thickness from the selected product specification, then test whether the sample grips the intended desk surface.
               </div>
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-3 text-sm">
               <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
               <div>
-                <strong>Corner Stitching Alignment:</strong> Inspect the four corners for smooth thread transitions without bunching.
+                <strong>Edge and corner finish:</strong> Photograph and record stitching alignment, loose threads, and any bunching on the received sample.
               </div>
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-3 text-sm">
               <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
               <div>
-                <strong>Color Saturation (CMYK Shift):</strong> Verify that dark blacks and contrast gradients print rich without muddy grays.
+                <strong>Color and detail:</strong> Compare the received sample with the source artwork in consistent lighting and document color, gradients, and fine detail; no result is claimed until the sample is inspected.
               </div>
             </div>
           </div>
