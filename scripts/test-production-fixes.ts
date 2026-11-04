@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { validateProductionSecret, validateProductionAffiliateUrl, resolveOutboundClick } from '../server/affiliateEngine';
+import { clickbankOfferDestinations } from '../server/clickbankOfferDestinations';
 import { processConversion } from '../server/conversionEngine';
 import { commissionDocumentId } from '../server/monetizationIntegrity';
 import { programsRegistry } from '../src/config/programsConfig';
@@ -213,6 +214,13 @@ async function runTestSuite() {
   for (const goodUrl of validAffiliateUrls) {
     const val = validateProductionAffiliateUrl(goodUrl, 'printify');
     assert(val.valid, `validateProductionAffiliateUrl accepts valid affiliate tracking URL "${goodUrl}"`);
+  }
+
+  for (const [slug, hopLink] of Object.entries(clickbankOfferDestinations)) {
+    assert(validateProductionAffiliateUrl(hopLink, slug).valid, `ClickBank HopLink validates for ${slug}`);
+    const result = await resolveOutboundClick(slug, {}, {}, new MockNeonStore(), mockFieldValue);
+    assert(result.redirectUrl === hopLink, `ClickBank ${slug} preserves its generated HopLink exactly`);
+    assert(result.network === 'clickbank', `ClickBank ${slug} is tracked under the ClickBank network`);
   }
 
   // --- SECTION 3: Neon Postgres Affiliate URL Override Validation & Hierarchy ---

@@ -169,6 +169,13 @@ export function validateProductionAffiliateUrl(
   const isMerchantHost = allMerchantHosts.includes(hostname);
   const isNakedRoot = (parsedUrl.pathname === '/' || parsedUrl.pathname === '') && !parsedUrl.search;
 
+  // ClickBank encodes its affiliate and offer attribution into the HopLink
+  // hostname, so a valid generated link has no path or query string. Allow only
+  // the exact HopLinks generated for the curated offers in this server config.
+  if (clickbankOfferDestinations[slug] === trimmed) {
+    return { valid: true };
+  }
+
   if (isMerchantHost && isNakedRoot) {
     return {
       valid: false,
