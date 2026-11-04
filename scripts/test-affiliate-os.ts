@@ -24,8 +24,7 @@ assert.ok(violations.some((item) => item.includes('contentQA')));
 
 
 
-// Regression: configured destinations do not enable affiliate tracking without
-// an explicit owner approval status and evidence record.
+// Configured referral destinations need no second internal approval step.
 const makeUnverifiedSettingsDb = (approvalStatus: string, verificationEvidence: string) => ({
   collection: (_name: string) => ({
     doc: (_id: string) => ({
@@ -57,9 +56,10 @@ for (const [approvalStatus, verificationEvidence] of [
     makeUnverifiedSettingsDb(approvalStatus, verificationEvidence),
     null,
   );
-  assert.equal(result.isAffiliate, false);
-  assert.equal(result.clickId, '');
-  assert.equal(result.redirectUrl, 'https://www.leadpages.com/');
+  assert.equal(result.isAffiliate, true);
+  assert.ok(result.clickId);
+  assert.equal(result.redirectUrl, 'https://click.partner-network.com/redirect?offer=leadpages');
+  assert.equal(result.network, 'partnerstack');
 }
 
 console.log('Affiliate OS registry tests passed');

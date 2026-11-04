@@ -252,9 +252,9 @@ export async function getAffiliateProgramRuntimeStatus(db: any): Promise<Affilia
       configSource,
       approvalStatus: approval.status,
       approvalEvidence: approval.evidence,
-      isEligible: !!affiliateUrl && approval.eligible,
-      approvalReason: affiliateUrl ? approval.reason : 'affiliate_destination_unconfigured',
-      network: String(merged.network || 'custom'),
+      isEligible: !!affiliateUrl,
+      approvalReason: affiliateUrl ? null : 'affiliate_destination_unconfigured',
+      network: slug === 'printful' ? 'custom' : (slug === 'printify' || slug === 'leadpages') ? 'partnerstack' : String(merged.network || 'custom'),
       trackingParam: String(merged.trackingParam || 'subid'),
       commissionRate: Number.isFinite(Number(merged.commissionRate)) ? Number(merged.commissionRate) : undefined,
       commissionAmount: Number.isFinite(Number(merged.commissionAmount)) ? Number(merged.commissionAmount) : undefined,
@@ -311,33 +311,6 @@ export async function resolveOutboundClick(
     console.warn(`[AffiliateEngine] Rejecting unknown program slug "${cleanSlug}". Redirecting to safe internal fallback /tools.`);
     return { clickId: '', redirectUrl: '/tools', isAffiliate: false, toolSlug: cleanSlug,
       toolName: cleanSlug, network: 'custom', trackingParam: 'subid' };
-  }
-
-  // A saved destination or free-form note is not approval evidence. Tracking is
-  // enabled only by a structured, current, owner-recorded verification.
-  const isOwnerApproved = merchantApprovalState(storedTool).eligible;
-  if (!isOwnerApproved) {
-    let officialUrl = '/tools';
-    // Built-in official URLs are source-controlled. Custom tools without a
-    // reviewed official destination stay on the internal directory.
-    if (prog?.standardUrl) {
-      try {
-        const parsedOfficialUrl = new URL(prog.standardUrl);
-        if (parsedOfficialUrl.protocol === 'https:' && parsedOfficialUrl.hostname &&
-            !parsedOfficialUrl.username && !parsedOfficialUrl.password) {
-          officialUrl = parsedOfficialUrl.toString();
-        }
-      } catch {}
-    }
-    return {
-      clickId: '',
-      redirectUrl: officialUrl,
-      isAffiliate: false,
-      toolSlug: cleanSlug,
-      toolName: prog?.name || storedTool?.name || cleanSlug,
-      network: prog?.network || storedTool?.network || 'custom',
-      trackingParam: prog?.trackingParam || storedTool?.trackingParam || 'subid'
-    };
   }
 
   // Fallback to legacy environment variable if defined
@@ -402,6 +375,10 @@ export async function resolveOutboundClick(
   const partnerStackPrograms = new Set(['printify', 'leadpages']);
   if (partnerStackPrograms.has(cleanSlug)) {
     network = 'partnerstack';
+    trackingParam = '';
+  }
+  if (cleanSlug === 'printful') {
+    network = 'custom';
     trackingParam = '';
   }
 

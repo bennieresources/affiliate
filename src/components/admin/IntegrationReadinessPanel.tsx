@@ -31,7 +31,7 @@ export function IntegrationReadinessPanel() {
   {name:'Admin sign-in',ok:data.firebaseAuthReady,detail:'Firebase Admin initialized'},
   {name:'Payment checkout',ok:data.payment.checkoutConfigured,detail:'Stripe '+data.payment.mode+' mode; live-gate '+(data.payment.liveGateEnabled?'enabled':'disabled')},
   {name:'Lead email delivery',ok:data.email.smtpConfigured,detail:'SMTP '+(data.email.smtpConfigured?'credentials configured':'requires account password in server settings')},
-  {name:'Verified affiliate partners',ok:data.affiliates.verifiedActive>0,detail:data.affiliates.verifiedActive+' active out of '+data.affiliates.candidates+' candidates'},
+  {name:'Configured affiliate links',ok:data.affiliates.verifiedActive>0,detail:data.affiliates.verifiedActive+' active out of '+data.affiliates.candidates+' destinations'},
   {name:'Daily scheduler authentication',ok:data.schedulerSecretConfigured,detail:'Cron secret availability'}
  ]:[];
  return <section className="rounded-2xl border border-slate-700 bg-slate-950 p-5 sm:p-6 space-y-3" aria-labelledby="integration-readiness-title">

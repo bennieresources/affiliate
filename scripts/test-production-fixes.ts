@@ -222,9 +222,10 @@ async function runTestSuite() {
   const originalEnv = { ...process.env };
   process.env.AFFILIATE_PRINTIFY = 'https://printify.sjv.io/c/4928192/12345/6789'; // Valid env URL
 
-  // A stored affiliate URL or environment variable alone is NOT network approval.
-  const unapproved = await resolveOutboundClick('printify', {}, {}, new MockNeonStore(), mockFieldValue);
-  assert(unapproved.isAffiliate === false && unapproved.clickId === '', 'Unapproved program never receives tracked affiliate click');
+  // A configured, validated affiliate destination works without an internal approval record.
+  const configured = await resolveOutboundClick('printify', {}, {}, new MockNeonStore(), mockFieldValue);
+  assert(configured.isAffiliate === true && Boolean(configured.clickId), 'Configured affiliate link does not require an internal approval record');
+  assert(configured.redirectUrl === process.env.AFFILIATE_PRINTIFY, 'Configured PartnerStack link is preserved without internal approval or extra parameters');
 
   // 3a. Valid Neon Postgres Override is Accepted and Used Over Env URL
   const mockDbWithValidOverride = new MockNeonStore({
@@ -322,6 +323,12 @@ async function runTestSuite() {
   assert(resNeitherValid.isAffiliate === false, 'Neither valid: isAffiliate is false');
   assert(resNeitherValid.redirectUrl === '/tools', 'Neither valid: redirects safely to /tools');
   assert(resNeitherValid.clickId === '', 'Neither valid: clickId is empty');
+
+  process.env.AFFILIATE_PRINTFUL = 'https://www.printful.com/a/bennietay';
+  const printfulRes = await resolveOutboundClick('printful', {}, {}, new MockNeonStore(), mockFieldValue);
+  assert(printfulRes.isAffiliate === true, 'Printful affiliate dashboard link works without internal approval');
+  assert(printfulRes.redirectUrl === process.env.AFFILIATE_PRINTFUL, 'Printful referral URL is preserved without Impact sub-ID parameters');
+  assert(printfulRes.network === 'custom', 'Printful direct affiliate program is not mislabeled as Impact');
 
   // Restore env
   process.env = originalEnv;

@@ -37,7 +37,7 @@ try {
  const partners=await probe('/api/public/partner-status',[200]);
  const partnerJson=JSON.parse(partners.text);
  assert.ok(Array.isArray(partnerJson.programs));
- assert.ok(partnerJson.programs.every(x=>!x.active && !x.approvalVerified),'No unapproved program may appear active');
+ assert.ok(partnerJson.programs.every(x=>typeof x.active==='boolean' && !('approvalVerified' in x)),'Partner status reports configured-link availability without an internal approval field');
  for(const path of ['/','/free-pod-resources','/toolkit','/products','/services','/tools','/printify-vs-printful']){
    const page=await probe(path,[200]);
    assert.match(page.text,/<html/i,path+' missing HTML');

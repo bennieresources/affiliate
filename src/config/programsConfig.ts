@@ -546,8 +546,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
   },
   printful: {
     slug: 'printful',
-    network: 'impact',
-    trackingParam: 'subId1',
+    network: 'custom',
     name: 'Printful',
     category: 'Print on Demand',
     categorySlug: 'print-on-demand',

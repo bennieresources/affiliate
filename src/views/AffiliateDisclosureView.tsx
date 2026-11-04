@@ -66,7 +66,7 @@ export const AffiliateDisclosureView: React.FC<AffiliateDisclosureViewProps> = (
           <ul className="list-disc pl-6 space-y-2 text-sm sm:text-base">
             <li>We do not accept payment to write positive reviews for tools we believe are inferior or deceptive.</li>
             <li>If a tool has drawbacks, limitations, or customer service bottlenecks, we openly highlight them in our "Pros & Cons" sections.</li>
-            <li>Affiliate status does not determine whether a tool is included. We may link directly to a provider when no verified affiliate relationship is active.</li>
+            <li>Affiliate status does not determine whether a tool is included. We may link directly to a provider when no affiliate referral destination is configured.</li>
           </ul>
         </section>
 

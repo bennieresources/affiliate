@@ -60,7 +60,7 @@ export function merchantApprovalState(record: any, now = new Date()) {
 }
 
 export function affiliateEligibility(record: any, now = new Date()) {
-  const approval = merchantApprovalState(record, now);
   const url = String(record?.affiliateUrl || '').trim();
-  return { ...approval, eligible: approval.eligible && !!url, reason: !url ? 'affiliate_destination_unconfigured' : approval.reason };
+  const approval = merchantApprovalState(record, now);
+  return { ...approval, eligible: !!url, reason: url ? null : 'affiliate_destination_unconfigured' };
 }
