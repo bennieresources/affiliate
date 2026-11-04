@@ -3,6 +3,13 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "allowScripts": {
+    "@firebase/util@1.15.3": true,
+    "@google/genai@2.18.0": true,
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.2": true,
+    "protobufjs@7.6.5": true
+  },
   "scripts": {
     "dev": "tsx local-server.ts",
     "build": "node scripts/run-isolated-unit-tests.mjs && node scripts/generate-assets.js && vite build && node scripts/prerender.js && node scripts/test-growth-release.js && node scripts/test-digital-products-pages.js && node scripts/test-pod-calculator-pages.js && node scripts/test-application-http.mjs && esbuild local-server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
