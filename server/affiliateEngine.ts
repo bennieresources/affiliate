@@ -396,6 +396,15 @@ export async function resolveOutboundClick(
   let network = prog?.network || storedTool?.network || 'custom';
   let trackingParam = prog?.trackingParam || storedTool?.trackingParam || 'subid';
 
+  // These programs are linked through PartnerStack. Its referral URLs already
+  // contain the partner token, so adding another network's sub-ID parameter can
+  // interfere with attribution. The persisted admin metadata may be stale.
+  const partnerStackPrograms = new Set(['printify', 'leadpages']);
+  if (partnerStackPrograms.has(cleanSlug)) {
+    network = 'partnerstack';
+    trackingParam = '';
+  }
+
   if (network === 'impact') {
     trackingParam = 'subId1';
   } else if (network === 'shareasale') {
@@ -406,7 +415,9 @@ export async function resolveOutboundClick(
 
   // Build the network-attributed final destination URL
   const separator = destinationUrl.includes('?') ? '&' : '?';
-  const finalDestinationUrl = `${destinationUrl}${separator}${trackingParam}=${encodeURIComponent(clickId)}`;
+  const finalDestinationUrl = trackingParam
+    ? `${destinationUrl}${separator}${trackingParam}=${encodeURIComponent(clickId)}`
+    : destinationUrl;
 
   // Record the click event in Neon Postgres.
   try {

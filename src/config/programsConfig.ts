@@ -3,8 +3,7 @@ import type { ProgramConfig } from '../types/index.ts';
 export const programsRegistry: Record<string, ProgramConfig> = {
   printify: {
     slug: 'printify',
-    network: 'impact',
-    trackingParam: 'subId1',
+    network: 'partnerstack',
     leadMagnet: {
       title: 'POD Launch Checklist',
       subtitle: 'The exact tactical checklist to streamline your workflow and avoid costly beginner mistakes.'
@@ -425,8 +424,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
   },
   leadpages: {
     slug: 'leadpages',
-    network: 'shareasale',
-    trackingParam: 'afftrack',
+    network: 'partnerstack',
     name: 'Leadpages',
     category: 'Website Tools',
     categorySlug: 'website-tools',

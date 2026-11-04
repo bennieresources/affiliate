@@ -47,7 +47,7 @@ export interface UseCaseItem {
   icon?: string;
 }
 
-export type NetworkType = 'impact' | 'shareasale' | 'cj' | 'custom';
+export type NetworkType = 'impact' | 'shareasale' | 'cj' | 'partnerstack' | 'custom';
 export type TrackingParamType = 'subId1' | 'afftrack' | 'sid' | 'aff_sub' | 'subid';
 export type CommissionStatus = 'pending' | 'approved' | 'reversed' | 'paid';
 

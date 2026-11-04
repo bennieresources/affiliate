@@ -346,7 +346,7 @@ async function runTestSuite() {
       approvalEvidence: { source: "network_dashboard", reference: "test-approval-reference", verifiedAt: "2026-01-01T00:00:00.000Z", reverifyAt: "2030-01-01T00:00:00.000Z", verifiedBy: "test@example.invalid" }
     } } } },
   });
-  process.env.AFFILIATE_PRINTIFY = 'https://printify.sjv.io/c/4928192/12345/6789';
+  process.env.AFFILIATE_PRINTIFY = 'https://try.printify.com/rvg5asmgejpt';
 
   // 5a. Lead signup
   const leadId = `lead_${Date.now()}`;
@@ -373,7 +373,8 @@ async function runTestSuite() {
 
   assert(clickRes.isAffiliate === true, 'Outbound click resolved as affiliate');
   assert(Boolean(clickRes.clickId), 'Generated immutable clickId');
-  assert(clickRes.redirectUrl.includes(`subId1=${clickRes.clickId}`), 'Click ID appended as subId1 parameter');
+  assert(clickRes.redirectUrl === process.env.AFFILIATE_PRINTIFY, 'PartnerStack referral URL is preserved without unsupported tracking parameters');
+  assert(clickRes.network === 'partnerstack', 'PartnerStack network is recorded despite stale persisted metadata');
 
   const recordedClick = e2eDb.collections['tracking_clicks']?.[clickRes.clickId];
   assert(Boolean(recordedClick), 'Click record stored in tracking_clicks');
