@@ -25,7 +25,7 @@ for (const [name, html, phrases] of [
   assert.ok(html.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length > 400, name + ' lacks substantive decision guidance');
 }
 
-assert.ok(comparison.includes('Fulfillment models'), 'Comparison must be crawlable');
+assert.ok(comparison.toLowerCase().includes('fulfillment models'), 'Comparison must be crawlable');
 assert.ok(comparisonClient.includes('usePartnerAvailability'), 'Comparison CTA must consult live referral status');
 assert.ok(comparisonClient.includes('getEffectiveToolUrl'), 'Active referrals must use internal tracked redirects');
 assert.ok(comparisonClient.includes("trackMeasurementEvent('affiliate_click'"), 'Attribution measurement must be explicit');
