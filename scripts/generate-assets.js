@@ -141,16 +141,7 @@ console.log('✓ Generated ecommerce-margin-calculator.xlsx (' + fs.statSync(xls
 // -------------------------------------------------------------
 // 3. Clean CSV version
 // -------------------------------------------------------------
-const csvContent = [
-  headers.join(','),
-  ...rawItems.map(item => {
-    const fee = Number(((item.retail * 0.065) + 0.30).toFixed(2));
-    const profit = Number((item.retail - item.cogs - item.shipping - fee - item.ad).toFixed(2));
-    const margin = Number(((profit / item.retail) * 100).toFixed(1));
-    const roas = Number((item.retail / (item.retail - (item.cogs + item.shipping + fee))).toFixed(2));
-    return `"${item.name}","${item.channel}",${item.retail},${item.cogs},${item.shipping},${fee},${item.ad},${profit},${margin}%,${roas}`;
-  })
-].join('\n');
+const csvContent = workbookCsv(model);
 
 fs.writeFileSync(path.join(downloadsDir, 'ecommerce-margin-calculator.csv'), csvContent);
 
