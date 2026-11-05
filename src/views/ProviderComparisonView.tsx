@@ -1,4 +1,7 @@
 import { SeoHead } from '../components/common/SeoHead';
+import { getEffectiveToolUrl } from '../config/affiliateConfig';
+import { usePartnerAvailability } from '../hooks/usePartnerAvailability';
+import { trackingService } from '../services/trackingService';
 
 const sources = [
   ['Printify pricing', 'https://printify.com/pricing/'],
@@ -10,6 +13,26 @@ const sources = [
   ['Printful fulfillment locations', 'https://help.printful.com/hc/en-us/articles/50265275089041-Where-are-the-Printful-fulfillment-centers-located'],
   ['Printful pack-ins', 'https://help.printful.com/hc/en-us/articles/50265462662929-How-do-I-set-up-my-branded-pack-ins'],
 ];
+
+function ProviderOutboundAction({slug, name, description}: {slug: 'printify' | 'printful'; name: string; description: string}) {
+  const { active } = usePartnerAvailability(slug);
+  const href = active
+    ? getEffectiveToolUrl(slug, { placement: 'provider-comparison-decision', article: '/printify-vs-printful' })
+    : slug === 'printify' ? 'https://printify.com/' : 'https://www.printful.com/';
+  return <div className="rounded-2xl border border-slate-200 bg-white p-5">
+    <h3 className="text-lg font-bold text-slate-950">{name}</h3>
+    <p className="mt-2 text-sm leading-6 text-slate-700">{description}</p>
+    <a
+      href={href}
+      target="_blank"
+      rel={active ? 'sponsored nofollow noopener noreferrer' : 'noopener noreferrer'}
+      onClick={() => { if (active) trackingService.trackMeasurementEvent('affiliate_click', { provider: slug, placement: 'provider-comparison-decision', source_page: '/printify-vs-printful' }); }}
+      className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-slate-950 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+    >
+      {active ? 'Explore ' + name + ' (affiliate link)' : 'Visit ' + name + ' official website'}
+    </a>
+  </div>;
+}
 
 export function ProviderComparisonView() {
   return <>
@@ -35,6 +58,25 @@ export function ProviderComparisonView() {
         <ol className="mt-4 list-decimal space-y-2 pl-5 leading-7"><li>Choose one exact product and variant, then compare the print area and materials.</li><li>Get current production and shipping quotes to the same buyer destination.</li><li>Check sample costs, branding eligibility, stock, and refund/reprint terms.</li><li>Model fees and advertising using the <a className="font-semibold underline" href="/pod-profit-calculator">editable POD profit calculator</a>.</li><li>Order and inspect a sample before making claims about print quality or delivery.</li></ol>
       </section>
       <p className="mt-6 text-sm text-slate-600">This is a source-based comparison, not a firsthand test. Provider plans, estimates, catalog data, and policies can change; confirm terms before purchase. Some links on this site may be affiliate links, as explained in our <a className="underline" href="/affiliate-disclosure">affiliate disclosure</a>.</p>
+      <section className="mt-10" aria-labelledby="provider-next-step">
+        <h2 id="provider-next-step" className="text-2xl font-bold text-slate-950">Choose based on the specific order, not a brand promise</h2>
+        <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-700">
+          If you need to compare quotes from several independent print providers for the same SKU and region, start by researching Printify. If you prioritize evaluating one fulfillment operation together with its eligible branding and packaging options, research Printful. Neither choice establishes that one has better print quality or lower total costs for your order.
+        </p>
+        <div className="mt-5 grid gap-4 md:grid-cols-2">
+          <ProviderOutboundAction slug="printify" name="Printify" description="Check which print providers offer your exact product and destination, request current production and shipping prices, and inspect sample quality before listing."/>
+          <ProviderOutboundAction slug="printful" name="Printful" description="Check fulfillment regions, product availability, customization and branding eligibility, then compare a real landed-cost quote for the same buyer destination."/>
+        </div>
+        <p className="mt-4 text-xs leading-6 text-slate-600">Some buttons may use affiliate tracking and could earn this site a commission on qualifying activity, at no additional cost to you. If no affiliate destination is configured, the button opens the official provider directly. The recommendations do not imply firsthand supplier testing.</p>
+      </section>
+      <section className="mt-10 rounded-2xl border border-slate-200 bg-slate-50 p-6" aria-labelledby="pricing-decision">
+        <h2 id="pricing-decision" className="text-xl font-bold text-slate-950">Check whether the quote leaves room for profit</h2>
+        <p className="mt-2 text-sm leading-7 text-slate-700">Write down the quoted product cost, actual destination-specific shipping, any optional branding or subscription charge, marketplace transaction and payment fees, and a realistic allowance for defects, returns and advertising. Compare total contribution per order rather than a headline supplier discount. A paid plan is only useful when the incremental savings for your actual order volume exceed its incremental cost.</p>
+        <nav aria-label="Pricing next steps" className="mt-4 flex flex-wrap gap-4">
+          <a href="/pod-profit-calculator" className="font-semibold text-sky-800 underline">Run the free order calculator</a>
+          <a href="/products/etsy-pod-pricing" className="font-semibold text-sky-800 underline">Compare several products in the optional pricing workbook</a>
+        </nav>
+      </section>
       <section className="mt-10"><h2 className="text-xl font-bold text-slate-950">Official sources checked</h2><ul className="mt-3 grid gap-2 sm:grid-cols-2">{sources.map(([label, url]) => <li key={url}><a className="text-sky-800 underline" href={url} target="_blank" rel="noopener noreferrer">{label}</a></li>)}</ul></section>
       <nav className="mt-10 flex flex-wrap gap-4 border-t border-slate-200 pt-6"><a className="font-semibold text-sky-800 underline" href="/printify">Printify guide</a><a className="font-semibold text-sky-800 underline" href="/printful">Printful guide</a><a className="font-semibold text-sky-800 underline" href="/pod-profit-calculator">Calculate order contribution</a></nav>
     </main>
