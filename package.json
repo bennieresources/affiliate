@@ -5,10 +5,10 @@
   "type": "module",
   "allowScripts": {
     "@firebase/util@1.15.3": true,
-    "@google/genai@2.18.0": true,
-    "esbuild@0.25.12": true,
-    "esbuild@0.28.2": true,
-    "protobufjs@7.6.5": true
+    "@google/genai@2.18.0": false,
+    "esbuild@0.25.12": false,
+    "esbuild@0.28.2": false,
+    "protobufjs@7.6.5": false
   },
   "scripts": {
     "dev": "tsx local-server.ts",
@@ -32,13 +32,13 @@
     "express": "^4.21.2",
     "express-rate-limit": "^8.6.2",
     "firebase": "^12.18.0",
-    "firebase-admin": "^13.6.0",
+    "firebase-admin": "^14.5.0",
     "googleapis": "^176.0.0",
     "gsap": "^3.15.0",
     "helmet": "^8.3.0",
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
-    "nodemailer": "^9.0.5",
+    "nodemailer": "^10.3.1",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "recharts": "^3.10.1",
@@ -55,5 +55,8 @@
     "typescript": "~5.8.2",
     "vite": "^6.2.3",
     "xlsx": "^0.18.5"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.14.7"
   }
 }
