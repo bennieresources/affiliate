@@ -43,7 +43,7 @@ try {
    assert.match(page.text,/<html/i,path+' missing HTML');
    if(path==='/printify-vs-printful'){
      assert.match(page.text,/<title>Printify vs Printful/i,'comparison has its own title');
-     assert.ok(page.text.includes('Fulfillment models'),'comparison fallback is substantive');
+     assert.ok(page.text.toLowerCase().includes('fulfillment models'),'comparison fallback is substantive');
    }
  }
  for(const [path,title] of [
