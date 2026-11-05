@@ -60,7 +60,7 @@ const pages = [
   {
     path: 'tools',
     title: 'POD & Ecommerce Tools Directory | Bennie Tay',
-    description: 'Tested tools, platforms, and services for print on demand, ecommerce, lead generation, and website infrastructure.',
+    description: 'Research and compare software for print on demand, ecommerce, lead capture and website infrastructure using your actual workflow and costs.',
     ogImage: 'https://resources.bennietay.com/og-image.png',
     canonical: 'https://resources.bennietay.com/tools'
   },
@@ -87,7 +87,7 @@ const pages = [
   },
   {
     path: 'guides',
-    title: 'Guides & Tested Tutorials | Bennie Tay Resources',
+    title: 'Practical POD Guides & Tutorials | Bennie Tay Resources',
     description: 'Comprehensive, step-by-step guides on print on demand, Etsy store operations, creator business models, and margin optimization.',
     ogImage: 'https://resources.bennietay.com/og-image.png',
     canonical: 'https://resources.bennietay.com/guides'
@@ -210,6 +210,138 @@ pages.push({
   canonical:'https://resources.bennietay.com/printify-vs-printful'
 });
 const STATIC_PAGES = {
+  "printify": {
+  "heading": "Printify for Etsy and print-on-demand sellers: pricing and supplier decisions",
+  "intro": "Printify connects ecommerce sellers with independent print providers who manufacture and ship products on demand. It can reduce the need to hold finished inventory, but the cost of an order depends on the chosen product, print provider, destination, shipping service, and what your selling platform charges. This buyer guide explains what to verify before connecting an account.",
+  "sections": [
+    [
+      "Understand the third-party provider model",
+      "Printify is a network rather than a single production facility. A listing may show alternative print providers with different product variants, base prices, stock availability, branding options, geographic coverage, and production estimates. A low catalog base price does not tell you the final amount billed when a customer orders. Compare the exact product and variant you intend to sell. Verify current provider availability, shipping destination and packaging requirements before making promises on an Etsy listing."
+    ],
+    [
+      "Compare full landed cost, not just the starting price",
+      "Write down the production quote, customer delivery address, shipping method, possible split shipments, marketplace fees and payment processing charges. If you plan to offer free shipping, the shipping amount still needs to be recovered somewhere in your product economics. Use the free order calculator with real quote values, and repeat the model for the same product from a different provider. Consider discounts and estimated return or damage costs only when supported by reasonable assumptions."
+    ],
+    [
+      "Decide whether an optional paid plan makes sense",
+      "The availability and economics of paid subscription tiers can change. Calculate the difference between the actual product costs available on your account and the costs available after upgrading, then compare those savings with the subscription cost at your expected qualifying order volume. If you are launching only a few listings, delaying an upgrade may preserve cash while you validate demand. Do not assume a premium plan is profitable just because it advertises discounts."
+    ],
+    [
+      "Validate production and customer expectations",
+      "Order a real sample where practical. Check print placement, colors, materials, washing or care information, packaging and any provider-specific requirements. Confirm production estimates and separately estimate shipping transit time. Read the current policy for damaged, misprinted, lost or delayed orders and communicate realistic processing times to the buyer. A supplier sample should be treated as evidence for that particular item and print provider, not every item in the catalogue."
+    ],
+    [
+      "When Printify may not be the right fit",
+      "If you require one tightly controlled production workflow, identical packaging across numerous products, bespoke manufacturing, or extremely predictable branding across destinations, compare alternative production models before listing. Likewise, an inexpensive product with costly delivery can be unattractive after marketplace fees and advertising. Use provider selection as an operational decision rather than an assumed shortcut to sales. The platform does not generate customer demand by itself."
+    ]
+  ],
+  "links": [
+    [
+      "Compare Printify and Printful",
+      "/printify-vs-printful"
+    ],
+    [
+      "Model the per-order margin",
+      "/pod-profit-calculator"
+    ],
+    [
+      "Read supplier selection guidance",
+      "/print-on-demand"
+    ],
+    [
+      "Read affiliate disclosure",
+      "/affiliate-disclosure"
+    ]
+  ]
+},
+  "printful": {
+  "heading": "Printful for print-on-demand: fulfillment, branding and seller margin",
+  "intro": "Printful offers print-on-demand production and fulfillment through its facilities and selected production partners. Sellers should evaluate Printful as one possible fulfillment workflow rather than assume it is universally more expensive, higher quality or faster than another provider. This guide focuses on the specific costs, product requirements and shipping conditions that affect a real order.",
+  "sections": [
+    [
+      "Review the fulfillment route for your product",
+      "A supplier may offer several production locations or fulfillment arrangements. Product assortment, printing technology, embroidery eligibility, stock and local delivery options can vary. Select a real SKU, color and size before comparing suppliers. Consider whether orders containing multiple types of items can ship separately and how that affects total delivery charges. Confirm current processing and shipping estimates for the exact buyer region instead of relying on a generalized delivery promise."
+    ],
+    [
+      "Understand what branding actually requires",
+      "Inside labels, pack-ins and branded packaging can have setup, stock, product or facility restrictions. Some options require additional payment or explicit eligibility checks. List each branding feature you truly need, verify its availability for your selected product and destination, and include associated fees in the contribution calculation. Do not promise packaging or inserts to customers until you have verified the service and reviewed a sample where practical."
+    ],
+    [
+      "Compare current plans using expected volume",
+      "A free onboarding path may be sufficient for initial testing, whereas optional paid plans can offer benefits whose value depends on your order volume and product mix. Check published subscription conditions, discounts and any eligibility thresholds using current official plan details. Calculate your expected savings for realistic monthly orders and compare them to additional spend. Do not estimate a return on investment using a hypothetical order volume you have not yet achieved."
+    ],
+    [
+      "Check customer-service and returns exposure",
+      "Print-on-demand fulfillment does not remove the seller obligation to handle buyer questions, damaged goods, transit delays or incorrect orders. Review reported issue requirements, submission windows, proof requirements and reprint or refund terms directly with the supplier. Include a reasonable loss allowance in your own product pricing. A positive estimated margin before returns, listing fees and customer acquisition costs may not remain positive after those costs."
+    ],
+    [
+      "When to research an alternative provider",
+      "If the exact item is unavailable, a required shipping region is difficult to serve, or branding requirements add too much cost, compare alternative providers with equivalent print specifications. On the other hand, a lower product quote elsewhere may be offset by shipping or operational friction. The important comparison is what remains after fulfillment, platform fees, advertising and customer service—not only the price of the blank product."
+    ]
+  ],
+  "links": [
+    [
+      "Compare Printful and Printify",
+      "/printify-vs-printful"
+    ],
+    [
+      "Run free margin calculator",
+      "/pod-profit-calculator"
+    ],
+    [
+      "Browse seller tools",
+      "/tools"
+    ],
+    [
+      "Affiliate transparency",
+      "/affiliate-disclosure"
+    ]
+  ]
+},
+  "shopify": {
+  "heading": "Shopify for POD sellers: when to add an independent ecommerce storefront",
+  "intro": "Shopify is a hosted ecommerce platform that can support direct-to-customer selling. For an Etsy seller, the important decision is not whether a standalone website is fashionable. It is whether the business can attract, convert and serve customers directly while covering subscriptions, processing, operations, and acquisition costs. This guide evaluates that decision without promising traffic or earnings.",
+  "sections": [
+    [
+      "Understand why a standalone store changes the business model",
+      "A marketplace can provide exposure to shoppers already searching within the marketplace, while an independent website gives the seller more control over presentation, customer journeys, analytics and brand experience. That additional control comes with additional responsibilities. You must plan how qualified buyers will find the storefront and how returns, delivery questions, product compliance and payments will be handled. A store launch by itself does not produce organic search rankings or orders."
+    ],
+    [
+      "Model platform and operational expenses",
+      "Review the actual subscription tier, payment processor, transaction-related fees, any external payment provider charges, integrations and additional apps you need. Prices and features change by country and plan. Some useful capabilities may be available without third-party apps; avoid installing a long paid stack without a reason. Include expected advertising and time costs separately from the per-order production and delivery expenses of your print-on-demand supplier."
+    ],
+    [
+      "Decide whether your Etsy sales justify expansion",
+      "Start with evidence from actual customer interest and orders when available. If you already have repeat buyers, a differentiated brand, a clear traffic source and a dependable fulfillment process, a direct storefront may provide a useful additional channel. If you are still validating the first product and have no customer acquisition plan, focus on listing quality and supplier economics first rather than taking on another subscription."
+    ],
+    [
+      "Validate integrations and fulfillment automation",
+      "Check that your chosen print-on-demand provider supports the products and sales channel you plan to use. Review how orders import, how payments and fulfillment charges are collected, what happens when products go out of stock, how tracking reaches customers, and what manual steps remain. Place a controlled test order or use appropriate test modes when available, and verify order status, confirmation, refunds and customer service handling before accepting paid traffic."
+    ],
+    [
+      "Use a customer acquisition plan before spending",
+      "A direct store needs acquisition through useful content, returning customers, email with permission, social media, referral relationships or carefully measured paid advertising. Avoid confusing clicks with profit. Identify your conversion events and realistic contribution after payment fees and fulfillment; then assess what you can afford to spend acquiring an order. Review current Shopify terms and eligibility before signing up through any referral link."
+    ]
+  ],
+  "links": [
+    [
+      "Review POD costs first",
+      "/pod-profit-calculator"
+    ],
+    [
+      "Compare fulfillment providers",
+      "/printify-vs-printful"
+    ],
+    [
+      "Browse tool decisions",
+      "/tools"
+    ],
+    [
+      "Learn affiliate disclosure policy",
+      "/affiliate-disclosure"
+    ]
+  ]
+},
   'case-studies': {
     heading:'Case studies and build logs',
     intro:'Owner-documented product hypotheses, cost assumptions, and evidence still needed for print-on-demand seller decisions. Planning assumptions are not reported sales, traffic, or sample results.',
