@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx';
+import { buildToolkitWorkbook } from '../server/toolkitWorkbook.ts';
 import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
@@ -107,69 +107,35 @@ for (const og of ogImagesConfig) {
 }
 
 // -------------------------------------------------------------
-// 2. Real dynamic binary XLSX with live formulas
+// 2. Formula-bearing XLSX built by the existing internal, bounded workbook writer.
+//    No legacy SheetJS dependency; samples and fee rates are illustrative.
 // -------------------------------------------------------------
-const workbook = XLSX.utils.book_new();
-
-const rawItems = [
-  { name: 'Desk Mat (36x18 in)', channel: 'Etsy / Printify', retail: 38.00, cogs: 14.20, shipping: 5.99, ad: 6.50 },
-  { name: 'Heavy Blend Hoodie (Gildan 18500)', channel: 'Shopify / Printify', retail: 48.00, cogs: 19.85, shipping: 8.50, ad: 8.00 },
-  { name: 'Bella+Canvas 3001 T-Shirt', channel: 'Etsy / Printify', retail: 28.00, cogs: 9.95, shipping: 4.80, ad: 5.50 },
-  { name: 'Ceramic Coffee Mug (15oz)', channel: 'Etsy / Printify', retail: 22.00, cogs: 6.60, shipping: 6.20, ad: 3.80 },
-  { name: 'Canvas Wall Art (18x24 in)', channel: 'Shopify / Printful', retail: 64.00, cogs: 24.50, shipping: 9.99, ad: 11.00 },
-  { name: 'Stainless Steel Water Bottle', channel: 'Shopify / Printify', retail: 34.00, cogs: 12.40, shipping: 5.50, ad: 6.00 },
-  { name: 'Embroidered Trucker Cap', channel: 'Etsy / Printful', retail: 29.00, cogs: 11.20, shipping: 4.90, ad: 5.00 },
-  { name: 'Digital Design Asset Bundle', channel: 'Gumroad / Direct', retail: 29.00, cogs: 0.00, shipping: 0.00, ad: 5.00 }
+const productRows = [
+  ['Desk Mat (36x18 in)', 'Etsy / Printify', 38, 14.2, 5.99, 6.5],
+  ['Heavy Blend Hoodie', 'Shopify / Printify', 48, 19.85, 8.5, 8],
+  ['Bella+Canvas T-Shirt', 'Etsy / Printify', 28, 9.95, 4.8, 5.5],
+  ['Ceramic Coffee Mug', 'Etsy / Printify', 22, 6.6, 6.2, 3.8],
+  ['Canvas Wall Art', 'Shopify / Printful', 64, 24.5, 9.99, 11],
+  ['Stainless Steel Bottle', 'Shopify / Printify', 34, 12.4, 5.5, 6],
+  ['Embroidered Cap', 'Etsy / Printful', 29, 11.2, 4.9, 5]
 ];
-
-const headers = ['Product / Category', 'Sales Channel', 'Retail Price ($)', 'Base Production Cost ($)', 'Estimated Shipping ($)', 'Platform & Merchant Fee (6.5% + $0.30)', 'Target Ad Spend / CAC ($)', 'Net Profit ($)', 'Profit Margin (%)', 'Break-Even ROAS'];
-
-const wsData = [headers];
-for (const item of rawItems) {
-  wsData.push([item.name, item.channel, item.retail, item.cogs, item.shipping, 0, item.ad, 0, 0, 0]);
+const workbookCsv = (rows) => '\\uFEFF' + rows.map(row => row.map(cell => '"' + String(cell).replace(/"/g, '""') + '"').join(',')).join('\\r\\n') + '\\r\\n';
+const model = [['Product', 'Channel', 'Retail price', 'Production cost', 'Seller shipping', 'Illustrative fees', 'Illustrative ads', 'Contribution before overhead', 'Contribution margin', 'Break-even ROAS']];
+for (const [idx, row] of productRows.entries()) {
+  const n=idx+2;
+  model.push([row[0],row[1],row[2],row[3],row[4],`=ROUND(C${n}*0.065+0.30,2)`,row[5],`=ROUND(C${n}-D${n}-E${n}-F${n}-G${n},2)`,`=IFERROR(H${n}/C${n},0)`,`=IFERROR(C${n}/(C${n}-D${n}-E${n}-F${n}),0)`]);
 }
-
-const worksheet = XLSX.utils.aoa_to_sheet(wsData);
-
-rawItems.forEach((_, idx) => {
-  const row = idx + 2;
-  worksheet[`F${row}`] = { t: 'n', f: `ROUND((C${row}*0.065)+0.30, 2)` };
-  worksheet[`H${row}`] = { t: 'n', f: `ROUND(C${row}-D${row}-E${row}-F${row}-G${row}, 2)` };
-  worksheet[`I${row}`] = { t: 'n', f: `ROUND(H${row}/C${row}, 4)`, z: '0.0%' };
-  worksheet[`J${row}`] = { t: 'n', f: `ROUND(C${row}/(C${row}-(D${row}+E${row}+F${row})), 2)` };
-});
-
-worksheet['!cols'] = [
-  { wch: 34 },
-  { wch: 22 },
-  { wch: 16 },
-  { wch: 24 },
-  { wch: 22 },
-  { wch: 36 },
-  { wch: 24 },
-  { wch: 16 },
-  { wch: 18 },
-  { wch: 18 }
+const feeGuide = [
+  ['Item', 'Decision rule', 'Required verification'],
+  ['Marketplace fees', 'Use the current fee base for your seller region', 'Official merchant fee schedule and account settings'],
+  ['Payment processing', 'Country and payment method affect fees', 'Your configured payment provider'],
+  ['Net vs contribution', 'This is contribution before fixed overhead, taxes and labor', 'Business-wide P&L and tax advice'],
+  ['Fulfillment', 'Model product, packaging and seller-paid shipping separately', 'Current provider quote to buyer destination'],
+  ['Advertising', 'Do not spend above positive contribution after all variable costs', 'Real conversion and ad-spend records']
 ];
-
-XLSX.utils.book_append_sheet(workbook, worksheet, 'Margin Calculator');
-
-const formulaGuide = [
-  ['Metric', 'Formula', 'Description & Target Goal'],
-  ['Net Profit', '= Retail Price - COGS - Shipping - Platform Fee - Ad Spend', 'Target > $8.00 per unit for physical POD products'],
-  ['Profit Margin %', '= Net Profit / Retail Price', 'Healthy POD target is 20% - 35% net margin'],
-  ['Break-Even ROAS', '= Retail Price / (Retail Price - Total Costs Before Ads)', 'Minimum ROAS required for paid acquisition'],
-  ['Etsy Listing Fee', '$0.20 per listing (auto-renews every 4 months or on sale)', 'Fixed cost per listing active'],
-  ['Etsy Transaction Fee', '6.5% of total order value (including item + shipping charge)', 'Taken from gross buyer payment'],
-  ['Payment Processing', '3% + $0.25 (US domestic standard)', 'Stripe / Shopify Payments / Etsy Payments baseline']
-];
-
-const guideSheet = XLSX.utils.aoa_to_sheet(formulaGuide);
-guideSheet['!cols'] = [{ wch: 24 }, { wch: 55 }, { wch: 55 }];
-XLSX.utils.book_append_sheet(workbook, guideSheet, 'Fee Formulas & Guide');
-
-const xlsxPath = path.join(downloadsDir, 'ecommerce-margin-calculator.xlsx');
-XLSX.writeFile(workbook, xlsxPath);
+const archive = buildToolkitWorkbook({'01-margin-calculator.csv':workbookCsv(model),'02-fee-guide.csv':workbookCsv(feeGuide)});
+const xlsxPath=path.join(downloadsDir,'ecommerce-margin-calculator.xlsx');
+fs.writeFileSync(xlsxPath,archive);
 console.log('✓ Generated ecommerce-margin-calculator.xlsx (' + fs.statSync(xlsxPath).size + ' bytes)');
 
 // -------------------------------------------------------------
