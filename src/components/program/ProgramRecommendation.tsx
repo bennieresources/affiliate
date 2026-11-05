@@ -30,10 +30,10 @@ export const ProgramRecommendation: React.FC<ProgramRecommendationProps> = ({ pr
             <span>Honest Evaluation</span>
           </div>
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight">
-            My Recommendation on {program.name}
+            How to Evaluate {program.name}
           </h2>
           <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-            A balanced perspective on where {program.name} excels, who benefits most, and who can skip it.
+            A source-based overview of suitable use cases and important limitations; this is not a claim of hands-on testing or guaranteed results.
           </p>
         </div>
 
@@ -56,11 +56,11 @@ export const ProgramRecommendation: React.FC<ProgramRecommendationProps> = ({ pr
 
             <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-800 rounded-full text-xs font-bold border border-emerald-100">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Tested Practical Stack</span>
+              <span>Source-based evaluation</span>
             </div>
           </div>
 
-          {/* 1. Why I Recommend It */}
+          {/* 1. Why It May Be Useful */}
           <div className="space-y-3">
             <h4 className="text-base sm:text-lg font-bold text-slate-900">
               Why I Recommend It
@@ -77,7 +77,7 @@ export const ProgramRecommendation: React.FC<ProgramRecommendationProps> = ({ pr
             <div className="p-5 sm:p-6 bg-emerald-50/40 rounded-2xl border border-emerald-100 space-y-3">
               <div className="flex items-center gap-2 text-emerald-900 font-bold text-sm">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                <span>Who Should Definitely Use It</span>
+                <span>Who May Benefit</span>
               </div>
               <ul className="space-y-2 text-xs sm:text-sm text-slate-700">
                 {program.recommendation.whoShouldUse.map((item, idx) => (
