@@ -119,7 +119,7 @@ const productRows = [
   ['Stainless Steel Bottle', 'Shopify / Printify', 34, 12.4, 5.5, 6],
   ['Embroidered Cap', 'Etsy / Printful', 29, 11.2, 4.9, 5]
 ];
-const workbookCsv = (rows) => '\\uFEFF' + rows.map(row => row.map(cell => '"' + String(cell).replace(/"/g, '""') + '"').join(',')).join('\\r\\n') + '\\r\\n';
+const workbookCsv = (rows) => '\uFEFF' + rows.map(row => row.map(cell => '"' + String(cell).replace(/"/g, '""') + '"').join(',')).join('\r\n') + '\r\n';
 const model = [['Product', 'Channel', 'Retail price', 'Production cost', 'Seller shipping', 'Illustrative fees', 'Illustrative ads', 'Contribution before overhead', 'Contribution margin', 'Break-even ROAS']];
 for (const [idx, row] of productRows.entries()) {
   const n=idx+2;
