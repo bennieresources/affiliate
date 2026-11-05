@@ -23,6 +23,7 @@ const SitemapView = lazy(() => import('./views/SitemapView').then(m => ({ defaul
 const NotFoundView = lazy(() => import('./views/NotFoundView').then(m => ({ default: m.NotFoundView })));
 const ProgramLandingPageView = lazy(() => import('./views/ProgramLandingPageView').then(m => ({ default: m.ProgramLandingPageView })));
 const ToolsDirectoryView = lazy(() => import('./views/ToolsDirectoryView').then(m => ({ default: m.ToolsDirectoryView })));
+const ClickBankOfferDetailView = lazy(() => import('./views/ClickBankOfferDetailView').then(m => ({ default: m.ClickBankOfferDetailView })));
 const ServicesView = lazy(() => import('./views/ServicesView').then(m => ({ default: m.ServicesView })));
 const ToolkitView = lazy(() => import('./views/ToolkitView').then(m => ({ default: m.ToolkitView })));
 const FreePODKitsView = lazy(() => import('./views/FreePODKitsView').then(m => ({ default: m.FreePODKitsView })));
@@ -131,6 +132,9 @@ export default function App() {
     }
     if (path === '/free-pod-resources') {
       return <FreePODKitsView onNavigate={navigate} />;
+    }
+    if (path.startsWith('/offers/')) {
+      return <ClickBankOfferDetailView slug={path.slice('/offers/'.length)} onNavigate={navigate} />;
     }
 
     // 3. Dedicated Affiliate Program Landing Pages (/printify, /canva, /etsy, /placeit, /erank, /shopify)

@@ -209,6 +209,18 @@ pages.push({
   ogImage:'https://resources.bennietay.com/og-printify.png',
   canonical:'https://resources.bennietay.com/printify-vs-printful'
 });
+const clickBankBriefs = [
+  ['clickbank-listimo-ai','Listimo AI'], ['clickbank-online-seller-profit-series','Online Seller Profit Series'],
+  ['clickbank-amazon-arbitrage-system','Amazon Online Arbitrage Complete System'], ['clickbank-vidrankr','VidRankr'],
+  ['clickbank-systeme-guide','Systeme Funnel & Email Course'], ['clickbank-launch90','Launch90'],
+  ['clickbank-salehoo','SaleHoo Wholesale & Dropship Directory'], ['clickbank-brandbox','BrandBox'],
+  ['clickbank-instad-doodle','InstaDoodle'], ['clickbank-ai-video-bundle','AI Video Bundle']
+];
+pages.push(...clickBankBriefs.map(([slug, name]) => ({
+  path:`offers/${slug}`, title:`${name}: Offer Details & Fit Check | Bennie Tay`,
+  description:`Review who ${name} may suit and what to verify before purchase. Check current seller terms, pricing and fit.`,
+  ogImage:'https://resources.bennietay.com/og-image.png', canonical:`https://resources.bennietay.com/offers/${slug}`
+})));
 const STATIC_PAGES = {
   'case-studies': {
     heading:'Case studies and build logs',

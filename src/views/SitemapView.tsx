@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { FileText, ChevronRight } from 'lucide-react';
+import { clickBankOfferCards } from '../config/clickbankOffersPublic';
 
 
 export const SitemapView: React.FC<{ onNavigate: (path: string) => void }> = ({ onNavigate }) => {
@@ -11,6 +12,7 @@ export const SitemapView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
     { name: 'POD Profit Calculator', path: '/pod-profit-calculator' },
     { name: 'Case Studies & Build Logs', path: '/case-studies' },
     { name: 'All Tools Directory', path: '/tools' },
+    ...clickBankOfferCards.map((offer) => ({ name: `${offer.name} offer brief`, path: `/offers/${offer.slug}` })),
     { name: 'Ecommerce Tools', path: '/ecommerce' },
     { name: 'Creator Tools', path: '/creator-tools' },
     { name: 'Website Tools', path: '/website-tools' },

@@ -32,6 +32,7 @@ import { generateAIDraftForQueueItem, recordAICitationObservation, updateAffilia
 import { getTrafficAutopilotOverview, runTrafficAutopilot, updateTrafficAutopilotConfig } from './server/trafficAutopilot.ts';
 import { getDigitalProduct, DIGITAL_PRODUCTS } from './src/data/digitalProducts.ts';
 import { getMiniProductFiles } from './server/miniProductAssets.ts';
+import { clickBankOfferCards } from './src/config/clickbankOffersPublic.ts';
 const isVercelRuntime = process.env.VERCEL === '1';
 let firebaseConfig: any = { projectId: 'gen-lang-client-0562766458' };
 try {
@@ -2805,7 +2806,8 @@ export async function startServer() {
       ...DIGITAL_PRODUCTS.map(product => '/products/' + product.slug),
       '/print-on-demand', '/ecommerce',
       '/creator-tools', '/website-tools', '/case-studies', '/about', '/contact',
-      '/affiliate-disclosure', '/privacy', '/terms', '/cookie-policy'
+      '/affiliate-disclosure', '/privacy', '/terms', '/cookie-policy',
+      ...clickBankOfferCards.map(offer => `/offers/${offer.slug}`)
     ];
     
     const programRoutes = Object.keys(programsRegistry).map(slug => `/${slug}`);
@@ -2843,6 +2845,11 @@ ${[...organicArticles, ...recoveredArticles.map(a => ({...a, updatedAt: '2026-11
     ];
     
     if (staticRoutes.includes(normalized)) return true;
+
+    if (normalized.startsWith('/offers/')) {
+      const offerSlug = normalized.slice('/offers/'.length);
+      return clickBankOfferCards.some(offer => offer.slug === offerSlug);
+    }
     
     const cleanSlug = normalized.substring(1); // remove leading slash
     

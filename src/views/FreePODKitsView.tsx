@@ -27,7 +27,10 @@ type LeadForm = { name: string; email: string; marketingConsent: boolean };
 const BASE: LeadForm = { name: '', email: '', marketingConsent: false };
 
 export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> = ({ onNavigate }) => {
-  const [selected, setSelected] = useState<KitId>('pod-profit-starter-kit');
+  const [selected, setSelected] = useState<KitId>(() => {
+    const requested = new URLSearchParams(window.location.search).get('kit');
+    return KITS.some((kit) => kit.id === requested) ? requested as KitId : 'pod-profit-starter-kit';
+  });
   const [form, setForm] = useState<LeadForm>(BASE);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
