@@ -10,7 +10,8 @@
     "@firebase/util@1.15.3": true,
     "@google/genai@2.32.0": false,
     "esbuild@0.25.12": false,
-    "protobufjs@7.6.6": false
+    "protobufjs@7.6.6": false,
+    "esbuild@0.28.2": false
   },
   "scripts": {
     "dev": "tsx local-server.ts",
