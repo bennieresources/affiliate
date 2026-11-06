@@ -14,3 +14,6 @@ Keep payment keys and approved affiliate destinations unchanged. Source commit d
 - Do not activate automated publishing or revenue features purely on source success.
 
 Run `npm ci && npm run lint && npm run build`. Preserve last READY deployment for rollback.
+
+## Contact inbox addendum
+Contact messages are available only to authenticated admins under **Admin → Contact Inbox**, including unread/read/replied/archived status. This avoids silently losing leads when outbound SMTP is unavailable. Status changes do not send external messages.

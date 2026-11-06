@@ -4,6 +4,7 @@ import { OrganicTrafficPanel } from '../components/admin/OrganicTrafficPanel';
 import { IntegrationReadinessPanel } from '../components/admin/IntegrationReadinessPanel';
 import { AffiliateOSControlCenter } from '../components/admin/AffiliateOSControlCenter';
 import { TrafficAutopilotPanel } from '../components/admin/TrafficAutopilotPanel';
+import { ContactInboxPanel } from '../components/admin/ContactInboxPanel';
 import { auth } from '../services/firebaseAuth';
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -66,7 +67,7 @@ interface AdminViewProps {
   onNavigate: (path: string) => void;
 }
 
-type AdminTab = 'overview' | 'affiliate-os' | 'automated' | 'organic' | 'programs' | 'affiliates' | 'leads' | 'pipeline' | 'sequences' | 'cms' | 'analytics' | 'traffic' | 'commissions' | 'settings' | 'email';
+type AdminTab = 'overview' | 'affiliate-os' | 'automated' | 'organic' | 'programs' | 'affiliates' | 'leads' | 'contacts' | 'pipeline' | 'sequences' | 'cms' | 'analytics' | 'traffic' | 'commissions' | 'settings' | 'email';
 
 export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
   // Navigation & UI State
@@ -1053,6 +1054,15 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
             </button>
 
             <button
+              onClick={() => setActiveTab('contacts')}
+              className={'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ' +
+                (activeTab === 'contacts' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-white hover:bg-slate-800/60')}
+            >
+              <Mail className="w-4 h-4" />
+              <span>Contact Inbox</span>
+            </button>
+
+            <button
               onClick={() => setActiveTab('leads')}
               className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 activeTab === 'leads'
@@ -1493,6 +1503,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
           {/* =====================================================================
               TAB: EMAIL LEADS & SUBSCRIBERS
               ===================================================================== */}
+          {activeTab === 'contacts' && <ContactInboxPanel />}
+
           {activeTab === 'pipeline' && (
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
               <div><h2 className="text-xl font-black text-white">Service revenue pipeline</h2><p className="text-xs text-slate-400 mt-1">Move enquiries through qualification, sales, delivery, and completion. Values feed the operating view.</p></div>

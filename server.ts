@@ -1067,6 +1067,38 @@ export async function startServer() {
     }
   });
 
+  // Owner-only inbox: contact forms must be reviewable even if SMTP is offline.
+  app.get('/api/admin/contacts', requireDb, requireAdmin, async (_req, res) => {
+    try {
+      const snapshot = await db.collection('contacts').orderBy('createdAt', 'desc').limit(100).get();
+      res.set('Cache-Control', 'private, no-store');
+      return res.json({ contacts: snapshot.docs.map((doc: any) => ({
+        id: doc.id, name: doc.data().name, email: doc.data().email,
+        topic: doc.data().topic, message: doc.data().message,
+        status: doc.data().status || 'unread',
+        createdAt: doc.data().createdAt || null,
+      }))});
+    } catch {
+      return res.status(503).json({error:'Contact inbox unavailable. Retry shortly.'});
+    }
+  });
+  app.patch('/api/admin/contacts/:id', requireDb, requireAdmin, async (req, res) => {
+    try {
+      const id = String(req.params.id || '');
+      const status = String(req.body?.status || '');
+      if (!/^[a-zA-Z0-9_-]{1,180}$/.test(id) || !['unread','read','replied','archived'].includes(status)) {
+        return res.status(400).json({error:'Invalid message or status.'});
+      }
+      const doc = db.collection('contacts').doc(id);
+      if (!(await doc.get()).exists) return res.status(404).json({error:'Message not found.'});
+      await doc.update({status, updatedAt:new Date().toISOString()});
+      res.set('Cache-Control', 'private, no-store');
+      return res.json({success:true,id,status});
+    } catch {
+      return res.status(503).json({error:'Message status could not be saved.'});
+    }
+  });
+
   // --- Click Tracking Endpoint ---
   // /go/:slug and /r/:slug remain authoritative for cloaked affiliate redirects.
   // Other clicks are stored here so the admin can see the exact CTA/link journey.
