@@ -142,8 +142,8 @@ export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> =
               <p className="text-xs text-slate-500">The link is private and expires after 30 days. Save a local copy. You can request a fresh free link anytime.</p>
               <div className="border-t border-slate-200 pt-5 text-left">
                 <p className="text-sm font-black text-slate-900">Want the next level?</p>
-                <p className="text-xs text-slate-600 mt-2">The optional $79 POD operating system includes 24 spreadsheet tabs, detailed comparisons, additional copy briefs and operating playbooks.</p>
-                <button onClick={() => onNavigate('/toolkit')} className="mt-4 text-sm text-indigo-700 font-bold flex items-center gap-2">Explore complete toolkit <ArrowRight size={16}/></button>
+                <p className="text-xs text-slate-600 mt-2">{nextStep.why}. Your free kit is complete and usable independently; buying a pack is optional.</p>
+                <button onClick={() => onNavigate(nextStep.url)} className="mt-4 text-sm text-indigo-700 font-bold flex items-center gap-2">{nextStep.label} <ArrowRight size={16}/></button>
               </div>
             </div> : <form onSubmit={submit} className="space-y-4">
               <p className="font-black text-xl text-slate-900">Get your free mini-kit</p>
