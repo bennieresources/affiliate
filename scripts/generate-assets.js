@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx';
+import { buildToolkitWorkbook } from '../server/toolkitWorkbook.ts';
 import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
@@ -109,8 +109,8 @@ for (const og of ogImagesConfig) {
 // -------------------------------------------------------------
 // 2. Real dynamic binary XLSX with live formulas
 // -------------------------------------------------------------
-const workbook = XLSX.utils.book_new();
-
+// Use the first-party OOXML/ZIP writer also used for the paid toolkit.
+// This avoids the outdated SheetJS dependency and preserves real Excel formulas.
 const rawItems = [
   { name: 'Desk Mat (36x18 in)', channel: 'Etsy / Printify', retail: 38.00, cogs: 14.20, shipping: 5.99, ad: 6.50 },
   { name: 'Heavy Blend Hoodie (Gildan 18500)', channel: 'Shopify / Printify', retail: 48.00, cogs: 19.85, shipping: 8.50, ad: 8.00 },
@@ -124,53 +124,39 @@ const rawItems = [
 
 const headers = ['Product / Category', 'Sales Channel', 'Retail Price ($)', 'Base Production Cost ($)', 'Estimated Shipping ($)', 'Platform & Merchant Fee (6.5% + $0.30)', 'Target Ad Spend / CAC ($)', 'Net Profit ($)', 'Profit Margin (%)', 'Break-Even ROAS'];
 
-const wsData = [headers];
-for (const item of rawItems) {
-  wsData.push([item.name, item.channel, item.retail, item.cogs, item.shipping, 0, item.ad, 0, 0, 0]);
-}
 
-const worksheet = XLSX.utils.aoa_to_sheet(wsData);
-
-rawItems.forEach((_, idx) => {
-  const row = idx + 2;
-  worksheet[`F${row}`] = { t: 'n', f: `ROUND((C${row}*0.065)+0.30, 2)` };
-  worksheet[`H${row}`] = { t: 'n', f: `ROUND(C${row}-D${row}-E${row}-F${row}-G${row}, 2)` };
-  worksheet[`I${row}`] = { t: 'n', f: `ROUND(H${row}/C${row}, 4)`, z: '0.0%' };
-  worksheet[`J${row}`] = { t: 'n', f: `ROUND(C${row}/(C${row}-(D${row}+E${row}+F${row})), 2)` };
+const sheetRows = [
+  headers,
+  ...rawItems.map((item,index) => {
+    const row = index+2;
+    return [
+      item.name, item.channel, item.retail, item.cogs, item.shipping,
+      '=ROUND((C'+row+'*0.065)+0.30,2)',
+      item.ad,
+      '=ROUND(C'+row+'-D'+row+'-E'+row+'-F'+row+'-G'+row+',2)',
+      '=IFERROR(ROUND(H'+row+'/C'+row+',4),0)',
+      '=IFERROR(ROUND(C'+row+'/(C'+row+'-(D'+row+'+E'+row+'+F'+row+')),2),0)'
+    ];
+  })
+];
+const guideRows = [
+  ['Metric','Formula explanation','What to check'],
+  ['Contribution / order','Retail - production - shipping - marketplace fees - ads','Use the actual destination and item quote'],
+  ['Contribution margin','Contribution divided by retail','Check overhead, taxes and return costs separately'],
+  ['Break-even ROAS','Retail divided by contribution before advertising','A planning model, not a profit forecast'],
+  ['Marketplace fees','Use current seller-region official policy','Marketplace and payment percentages can vary by location'],
+  ['Fulfilment costs','Get a current supplier quote','Shipping, packaging and returns must be checked'],
+];
+const csvSheet = (rows) => rows
+  .map(row=>row.map(cell=>'"'+String(cell??'').replace(/"/g,'""')+'"').join(','))
+  .join('\r\n')+'\r\n';
+const xlsxPath = path.join(downloadsDir,'ecommerce-margin-calculator.xlsx');
+const xlsxBuffer = buildToolkitWorkbook({
+  'margin-calculator.csv':csvSheet(sheetRows),
+  'fee-formulas-guide.csv':csvSheet(guideRows),
 });
-
-worksheet['!cols'] = [
-  { wch: 34 },
-  { wch: 22 },
-  { wch: 16 },
-  { wch: 24 },
-  { wch: 22 },
-  { wch: 36 },
-  { wch: 24 },
-  { wch: 16 },
-  { wch: 18 },
-  { wch: 18 }
-];
-
-XLSX.utils.book_append_sheet(workbook, worksheet, 'Margin Calculator');
-
-const formulaGuide = [
-  ['Metric', 'Formula', 'Description & Target Goal'],
-  ['Net Profit', '= Retail Price - COGS - Shipping - Platform Fee - Ad Spend', 'Target > $8.00 per unit for physical POD products'],
-  ['Profit Margin %', '= Net Profit / Retail Price', 'Healthy POD target is 20% - 35% net margin'],
-  ['Break-Even ROAS', '= Retail Price / (Retail Price - Total Costs Before Ads)', 'Minimum ROAS required for paid acquisition'],
-  ['Etsy Listing Fee', '$0.20 per listing (auto-renews every 4 months or on sale)', 'Fixed cost per listing active'],
-  ['Etsy Transaction Fee', '6.5% of total order value (including item + shipping charge)', 'Taken from gross buyer payment'],
-  ['Payment Processing', '3% + $0.25 (US domestic standard)', 'Stripe / Shopify Payments / Etsy Payments baseline']
-];
-
-const guideSheet = XLSX.utils.aoa_to_sheet(formulaGuide);
-guideSheet['!cols'] = [{ wch: 24 }, { wch: 55 }, { wch: 55 }];
-XLSX.utils.book_append_sheet(workbook, guideSheet, 'Fee Formulas & Guide');
-
-const xlsxPath = path.join(downloadsDir, 'ecommerce-margin-calculator.xlsx');
-XLSX.writeFile(workbook, xlsxPath);
-console.log('✓ Generated ecommerce-margin-calculator.xlsx (' + fs.statSync(xlsxPath).size + ' bytes)');
+fs.writeFileSync(xlsxPath,xlsxBuffer);
+console.log('✓ Generated ecommerce-margin-calculator.xlsx ('+xlsxBuffer.length+' bytes, real formulas)');
 
 // -------------------------------------------------------------
 // 3. Clean CSV version

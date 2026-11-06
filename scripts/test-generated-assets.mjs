@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+const file=join(process.cwd(),'public','downloads','ecommerce-margin-calculator.xlsx');
+assert.ok(existsSync(file),'Expected generated editable workbook');
+const body=readFileSync(file);
+assert.equal(body.readUInt32LE(0),0x04034b50,'File must be a ZIP-based XLSX archive');
+assert.ok(body.includes(Buffer.from('xl/workbook.xml')),'Must contain workbook document');
+assert.ok(body.includes(Buffer.from('xl/worksheets/sheet1.xml')),'Must contain margin model sheet');
+assert.ok(body.includes(Buffer.from('xl/worksheets/sheet2.xml')),'Must contain formula guide');
+assert.ok(body.includes(Buffer.from('<f>ROUND(')),'Must preserve Excel formula cells');
+assert.ok(body.length>2500,'Workbook must not be empty');
+console.log('Generated Excel workbook structure and formulas verified');
