@@ -15,7 +15,7 @@
   },
   "scripts": {
     "dev": "tsx local-server.ts",
-    "build": "node scripts/run-isolated-unit-tests.mjs && node scripts/generate-assets.js && vite build && node scripts/prerender.js && node scripts/test-growth-release.js && node scripts/test-digital-products-pages.js && node scripts/test-pod-calculator-pages.js && node scripts/test-application-http.mjs && esbuild local-server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
+    "build": "node scripts/test-conversion-release.mjs && node scripts/run-isolated-unit-tests.mjs && node scripts/generate-assets.js && vite build && node scripts/prerender.js && node scripts/test-growth-release.js && node scripts/test-digital-products-pages.js && node scripts/test-pod-calculator-pages.js && node scripts/test-application-http.mjs && esbuild local-server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
@@ -24,7 +24,8 @@
     "test:organic-engine": "tsx scripts/test-organic-engine.ts",
     "test:release": "node scripts/test-release-contracts.mjs",
     "test:smoke": "node scripts/smoke-e2e.mjs",
-    "test:ci-isolated": "node scripts/run-isolated-unit-tests.mjs"
+    "test:ci-isolated": "node scripts/run-isolated-unit-tests.mjs",
+    "test:conversion": "node scripts/test-conversion-release.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

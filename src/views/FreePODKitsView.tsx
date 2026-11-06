@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { trackingService } from '../services/trackingService';
 import { SeoHead } from '../components/common/SeoHead';
 import { ArrowRight, CheckCircle2, Download, FileSpreadsheet, LockKeyhole, Mail, ShieldCheck } from 'lucide-react';
 
@@ -38,6 +39,11 @@ export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> =
   const [message, setMessage] = useState('');
   const [emailStatus, setEmailStatus] = useState('');
   const kit = KITS.find(k => k.id === selected)!;
+  const nextStep = {
+    'pod-profit-starter-kit': {url:'/products/etsy-pod-pricing',label:'See the $29 pricing pack',why:'If you need more price and supplier scenarios'},
+    'pod-7-day-launch-plan': {url:'/products/pod-launch-qa',label:'See the $49 launch QA pack',why:'If you need deeper readiness and quality checks'},
+    'pod-pinterest-traffic-kit': {url:'/products/pod-pinterest-system',label:'See the $39 Pinterest pack',why:'If you need a 30-day content and conversion system'},
+  }[selected];
   const activate = (id: KitId) => {
     setSelected(id);
     setDownloadUrl('');
@@ -70,6 +76,7 @@ export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> =
       setDownloadUrl(data.downloadUrl);
       setMessage(data.message || 'Your resource is ready.');
       setEmailStatus(data.deliveryEmailStatus || 'queued');
+      trackingService.trackMeasurementEvent('generate_lead', {lead_type:'free_pod_kit', resource_id:selected});
     } catch (err: any) {
       setError(err?.message || 'Unable to deliver the resource. Please retry.');
     } finally { setBusy(false); }
@@ -129,7 +136,7 @@ export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> =
               <h2 className="text-2xl font-black text-slate-900">Your mini-kit is ready</h2>
               <p className="text-sm text-slate-600">{message}</p>
               <p className="text-xs text-indigo-700">{emailStatus === 'sent' ? 'A copy of your link was emailed automatically.' : emailStatus === 'waiting_for_smtp' ? 'Email delivery is not yet configured; use your download link now.' : 'Your download is available now; email delivery is queued for automatic retry.'}</p>
-              <a href={downloadUrl} className="inline-flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-600 rounded-xl px-5 py-4 text-white font-bold w-full">
+              <a href={downloadUrl} onClick={() => trackingService.trackMeasurementEvent('file_download', {file_type:'zip', resource_id:selected})} className="inline-flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-600 rounded-xl px-5 py-4 text-white font-bold w-full">
                 <Download size={19}/> Download complete free ZIP
               </a>
               <p className="text-xs text-slate-500">The link is private and expires after 30 days. Save a local copy. You can request a fresh free link anytime.</p>

@@ -401,6 +401,32 @@ export async function startServer() {
     });
   });
   // Public preview lets prospects check the template before paying.
+  // Sample only: first header plus three illustrative rows of the actual first CSV.
+  app.get('/api/revenue/preview', (req, res) => {
+    const product = getDigitalProduct(String(req.query.productId || ''));
+    if (!product) return res.status(404).type('text/plain').send('Sample not found.');
+    try {
+      const files = getMiniProductFiles(product.id).files;
+      const filename = Object.keys(files).sort().find((name) => name.endsWith('.csv'));
+      if (!filename) return res.status(404).type('text/plain').send('Sample unavailable.');
+      const sample = files[filename].replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean).slice(0, 4).join('\n');
+      res.set({'Cache-Control':'public, max-age=300','X-Robots-Tag':'noindex, nofollow',
+        'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'"});
+      return res.type('html').send(
+        '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+        + '<title>Original workbook excerpt · '+escapeHtml(product.name)+'</title>'
+        + '<style>body{font:16px/1.65 system-ui;max-width:920px;padding:24px;margin:0 auto;background:#f5f7fb;color:#16223b}'
+        + 'pre{overflow:auto;border:1px solid #d9dfec;border-radius:12px;padding:22px;background:white;font:13px/1.8 monospace}'
+        + 'a{color:#4338ca}p{color:#44516a}</style></head><body>'
+        + '<p>Bennie Tay Resources · Actual sample sheet</p><h1>'+escapeHtml(product.name)+'</h1>'
+        + '<p>'+escapeHtml(filename)+' · Header and illustrative rows only. Paid files remain private.</p>'
+        + '<pre aria-label="Spreadsheet sample">'+escapeHtml(sample)+'</pre>'
+        + '<p>All example values are hypothetical. Verify current seller fees and supplier quotes.</p>'
+        + '<a href="/products/'+encodeURIComponent(product.slug)+'">Back to product details</a></body></html>'
+      );
+    } catch { return res.status(503).type('text/plain').send('Sample temporarily unavailable.'); }
+  });
+
   app.get('/api/revenue/sample', (_req, res) => {
     res.set({
       'Cache-Control': 'public, max-age=300',
@@ -968,7 +994,7 @@ export async function startServer() {
     }
   });
 
-  app.post('/api/contact', apiLimiter, async (req, res) => {
+  app.post('/api/contact', apiLimiter, requireDb, async (req, res) => {
     try {
       const { name, email, topic, message } = req.body;
       if (!email || !message || typeof email !== 'string' || typeof message !== 'string') {

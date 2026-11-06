@@ -56,10 +56,10 @@ export const DigitalProductsView: React.FC<Navigation> = ({onNavigate}) => {
     <table className="w-full text-left text-sm text-slate-700">
      <thead><tr className="bg-slate-100 text-slate-900"><th className="p-4">Your immediate problem</th><th className="p-4">Recommended first step</th><th className="p-4">Why</th></tr></thead>
      <tbody>
-      <tr className="border-t"><td className="p-4">What does one order really earn?</td><td className="p-4">Free profit starter → $29 pricing pack</td><td className="p-4">Model fees, discounts and ad break-even.</td></tr>
-      <tr className="border-t"><td className="p-4">My Pins get impressions but few orders.</td><td className="p-4">$39 Pinterest system</td><td className="p-4">Link creative decisions with destination and purchase data.</td></tr>
-      <tr className="border-t"><td className="p-4">I am about to launch my first product.</td><td className="p-4">$49 launch QA system</td><td className="p-4">Verify suppliers, rights, listing, order and support.</td></tr>
-      <tr className="border-t"><td className="p-4">I need to manage the full business.</td><td className="p-4">$79 complete toolkit</td><td className="p-4">Coordinate pricing, research, creative and operations.</td></tr>
+      <tr className="border-t"><td className="p-4">What does one order really earn?</td><td className="p-4"><a className="text-indigo-700 underline" href="/products/etsy-pod-pricing">Free starter or $29 pricing pack</a></td><td className="p-4">Model fees, discounts and ad break-even.</td></tr>
+      <tr className="border-t"><td className="p-4">My Pins get impressions but few orders.</td><td className="p-4"><a className="text-indigo-700 underline" href="/products/pod-pinterest-system">$39 Pinterest system</a></td><td className="p-4">Link creative decisions with destination and purchase data.</td></tr>
+      <tr className="border-t"><td className="p-4">I am about to launch my first product.</td><td className="p-4"><a className="text-indigo-700 underline" href="/products/pod-launch-qa">$49 launch QA system</a></td><td className="p-4">Verify suppliers, rights, listing, order and support.</td></tr>
+      <tr className="border-t"><td className="p-4">I need to manage the full business.</td><td className="p-4"><a className="text-indigo-700 underline" href="/toolkit">$79 complete toolkit</a></td><td className="p-4">Coordinate pricing, research, creative and operations.</td></tr>
      </tbody>
     </table>
    </div>
@@ -159,6 +159,7 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
       <p className="text-xs uppercase tracking-widest font-bold text-slate-600">Complete editable ZIP + workbook</p>
       <p className="text-5xl font-black mt-3">{displayPrice(product.priceCents)} <span className="text-sm text-slate-500 font-normal">USD one-time</span></p>
       <p className="text-sm text-slate-600 mt-3">Includes {product.sheets} workbook sheets, individual CSVs and a detailed HTML operating manual. Illustrative numbers are clearly marked.</p>
+       <a href={'/api/revenue/preview?productId='+encodeURIComponent(product.id)} target="_blank" rel="noopener noreferrer" className="mt-4 flex justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 font-bold text-sm text-indigo-800 hover:bg-indigo-100"><span>Preview genuine workbook sample</span><ExternalLink size={16}/></a>
       {ready?(
        <div className="space-y-3 mt-6" role="status">
         <p className="rounded-lg bg-emerald-50 text-emerald-800 p-3 text-sm font-semibold flex gap-2"><BadgeCheck size={18}/> Payment verified. Your files are ready.</p>
@@ -167,7 +168,7 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
         <details className="border border-slate-200 p-3 rounded-lg text-sm"><summary className="font-bold cursor-pointer">Individual files</summary><div className="mt-3 space-y-2">
          {receipt!.files.filter(name=>name!==zip&&name!==workbook).map(name=><a key={name} className="block text-indigo-700 underline" href={href(name)}>{name}</a>)}
         </div></details>
-        <p className="text-xs text-slate-500">Save your files and retain the Stripe receipt for support.</p>
+        <p className="text-xs text-slate-500">Save the ZIP and workbook locally, and keep your private purchase link and Stripe receipt secure. Do not share private download links publicly.</p><a href="/contact" className="text-sm font-bold text-indigo-700 underline">Need download help? Contact support</a>
        </div>
       ):(
        <div className="mt-6 space-y-3">
