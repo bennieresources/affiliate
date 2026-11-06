@@ -8,14 +8,14 @@
   },
   "allowScripts": {
     "@firebase/util@1.15.3": true,
-    "@google/genai@2.18.0": false,
+    "@google/genai@2.32.0": false,
     "esbuild@0.25.12": false,
-    "esbuild@0.28.2": false,
-    "protobufjs@7.6.5": false
+    "protobufjs@7.6.6": false,
+    "esbuild@0.28.2": false
   },
   "scripts": {
     "dev": "tsx local-server.ts",
-    "build": "node scripts/test-conversion-release.mjs && node scripts/run-isolated-unit-tests.mjs && node scripts/generate-assets.js && vite build && node scripts/prerender.js && node scripts/test-growth-release.js && node scripts/test-digital-products-pages.js && node scripts/test-pod-calculator-pages.js && node --import tsx scripts/test-application-http.mjs && esbuild local-server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
+    "build": "node scripts/test-conversion-release.mjs && node scripts/run-isolated-unit-tests.mjs && node --import tsx scripts/generate-assets.js && node scripts/test-generated-assets.mjs && vite build && node scripts/prerender.js && node scripts/test-growth-release.js && node scripts/test-digital-products-pages.js && node scripts/test-pod-calculator-pages.js && node --import tsx scripts/test-application-http.mjs && esbuild local-server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
@@ -25,7 +25,8 @@
     "test:release": "node scripts/test-release-contracts.mjs",
     "test:smoke": "node scripts/smoke-e2e.mjs",
     "test:ci-isolated": "node scripts/run-isolated-unit-tests.mjs",
-    "test:conversion": "node scripts/test-conversion-release.mjs"
+    "test:conversion": "node scripts/test-conversion-release.mjs",
+    "test:assets": "node scripts/test-generated-assets.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
@@ -36,7 +37,7 @@
     "express": "^4.21.2",
     "express-rate-limit": "^8.6.2",
     "firebase": "^12.18.0",
-    "firebase-admin": "13.10.0",
+    "firebase-admin": "^14.5.0",
     "googleapis": "^176.0.0",
     "gsap": "^3.15.0",
     "helmet": "^8.3.0",
@@ -57,8 +58,7 @@
     "tailwindcss": "^4.1.14",
     "tsx": "^4.21.0",
     "typescript": "~5.8.2",
-    "vite": "^6.2.3",
-    "xlsx": "^0.18.5"
+    "vite": "^6.2.3"
   },
   "overrides": {
     "@grpc/grpc-js": "^1.14.7"
