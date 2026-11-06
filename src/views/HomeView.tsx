@@ -36,8 +36,8 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
 
       <section className="resource-hero">
         <div className="resource-hero-copy">
-          <h1>Build a <em>profitable</em> POD business on Etsy and beyond.</h1>
-          <p>Practical tools and clear guides to help you plan products, price with confidence, and grow your shop.</p>
+          <h1>Make better decisions before your next POD product launch.</h1>
+          <p>Calculate your contribution, compare fulfilment choices and use free resources before deciding what to buy.</p>
           <div className="resource-hero-actions">
             <div>
               <a className="resource-button resource-button-primary" href="/pod-profit-calculator"><Calculator size={18} />Use the free POD profit calculator<ArrowRight size={16} /></a>
@@ -52,6 +52,23 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
         <figure className="resource-hero-image">
           <img src="/images/editorial/field-guide-hero.jpg" alt="A seller planning products at a worktable with a laptop and notebook" width="760" height="950" fetchPriority="high" />
         </figure>
+      </section>
+
+      <section className="max-w-7xl mx-auto px-5 sm:px-7 py-12" aria-labelledby="choose-step">
+        <p className="text-xs font-bold uppercase tracking-widest text-indigo-700">Find your next step</p>
+        <h2 id="choose-step" className="text-3xl sm:text-4xl font-black text-slate-900 mt-2 mb-3">What are you trying to solve?</h2>
+        <p className="text-slate-600 mb-7">Choose the task you need help with. Every route starts with useful free information.</p>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            {title:'Check my margins',detail:'Model fees, fulfillment, shipping and advertising.',url:'/pod-profit-calculator',action:'Use free calculator'},
+            {title:'Choose a supplier',detail:'Compare providers for the same product and destination.',url:'/printify-vs-printful',action:'Compare options'},
+            {title:'Prepare my launch',detail:'Get the editable seven-day launch checklist.',url:'/free-pod-resources?kit=pod-7-day-launch-plan',action:'Get free checklist'},
+            {title:'Grow with better systems',detail:'See pricing, Pinterest and launch workbooks.',url:'/products',action:'Compare products'},
+          ].map(item => <a key={item.title} href={item.url} className="group flex flex-col rounded-2xl border border-slate-200 bg-white p-6 hover:border-indigo-400 hover:shadow-md">
+            <h3 className="text-lg font-black text-slate-900">{item.title}</h3><p className="mt-3 text-sm text-slate-600 flex-1">{item.detail}</p>
+            <span className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-indigo-700 group-hover:underline">{item.action}<ArrowRight size={16}/></span>
+          </a>)}
+        </div>
       </section>
 
       <section className="resource-discovery" aria-label="Explore seller resources">

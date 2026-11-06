@@ -89,6 +89,7 @@ export const ServicesView: React.FC<ServicesViewProps> = () => {
       const response = await fetch('/api/service-applications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, service: selectedService }) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || 'Could not submit your application.');
+      trackingService.trackMeasurementEvent('generate_lead', {lead_type:'service_application', service:selectedService});
       setStatus('success');
       setMessage(data.message || 'Application received.');
     } catch (error: any) {

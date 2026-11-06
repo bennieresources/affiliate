@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const read = p => fs.readFileSync(new URL('../'+p, import.meta.url),'utf8');
+const server=read('server.ts'),home=read('src/views/HomeView.tsx'),products=read('src/views/DigitalProductsView.tsx'),header=read('src/components/layout/Header.tsx');
+assert.match(server,/app\.post\('\/api\/contact', apiLimiter, requireDb,/);
+assert.match(server,/app\.get\('\/api\/revenue\/preview'/);
+assert.match(server,/app\.get\('\/api\/admin\/contacts', requireDb, requireAdmin,/);
+assert.match(server,/app\.patch\('\/api\/admin\/contacts\/:id', requireDb, requireAdmin,/);
+assert.match(server,/slice\(0, 4\)/);
+assert.match(server,/escapeHtml\(sample\)/);
+assert.match(home,/What are you trying to solve/);
+assert.match(products,/api\/revenue\/preview\?productId=/);
+assert.doesNotMatch(header,/handleNav\('\/admin'\)/);
+console.log('Conversion release source contracts passed');

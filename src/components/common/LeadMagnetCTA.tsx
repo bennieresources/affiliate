@@ -1,5 +1,6 @@
 
 import React, { useState } from 'react';
+import { trackingService } from '../../services/trackingService';
 import { Mail, User, CheckCircle2, ArrowRight, Lock, FileText } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -60,6 +61,7 @@ export const LeadMagnetCTA: React.FC<LeadMagnetCTAProps> = ({
         setSuccessMessage(data.message || 'Your guide is ready.');
         setDownloadUrl(typeof data.downloadUrl === 'string' ? data.downloadUrl : '');
         setEmailStatus(typeof data.deliveryEmailStatus === 'string' ? data.deliveryEmailStatus : '');
+        trackingService.trackMeasurementEvent('generate_lead', {lead_type:'resource', resource_id:resourceId});
         setStatus('success');
       } else {
         setErrorMessage(data.error || 'Something went wrong. Please try again.');

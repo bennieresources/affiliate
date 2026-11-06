@@ -11,8 +11,7 @@ import {
   BookOpen, 
   User, 
   ChevronRight,
-  ExternalLink,
-  Shield
+  ExternalLink
 } from 'lucide-react';
 import { siteConfig } from '../../config/siteConfig';
 
@@ -27,12 +26,12 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
 
   const navLinks = [
     { label: 'Start here', path: '/' },
-    { label: 'Print on demand', path: '/print-on-demand' },
+    { label: 'Calculator', path: '/pod-profit-calculator' },
+    { label: 'POD guide', path: '/print-on-demand' },
     { label: 'Tool reviews', path: '/tools' },
-    { label: 'Guides', path: '/guides' },
-    { label: 'Free calculator', path: '/pod-profit-calculator' },
+    { label: 'Free kits', path: '/free-pod-resources' },
     { label: 'Products', path: '/products' },
-    { label: 'About', path: '/about' },
+    { label: 'Services', path: '/services' },
   ];
 
   const handleNav = (path: string) => {
@@ -109,14 +108,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
               </kbd>
             </button>
 
-            <button
-              onClick={() => handleNav('/admin')}
-              title="Open Admin Control Room (Firebase Auth Protected)"
-              className="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-700 hover:text-white bg-transparent hover:bg-slate-900 rounded-md border border-slate-300 hover:border-slate-900 transition-all cursor-pointer"
-            >
-              <Shield className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Admin</span>
-            </button>
+            <a href="/free-pod-resources" className="hidden xl:inline-flex items-center rounded-lg bg-indigo-700 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-800">Get free kits</a>
 
             {/* Mobile Hamburger Toggle */}
             <button
@@ -161,17 +153,6 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
                   </a>
                 );
               })}
-
-              <button
-                onClick={() => handleNav('/admin')}
-                className="w-full flex items-center justify-between px-4 py-3 rounded-xl text-base font-semibold text-indigo-700 bg-indigo-50/50 border border-indigo-100"
-              >
-                <div className="flex items-center gap-2">
-                  <Shield className="w-4 h-4 text-indigo-600" />
-                  <span>Admin Panel (Firebase Auth)</span>
-                </div>
-                <ChevronRight className="w-4 h-4 text-indigo-400" />
-              </button>
 
               {/* Main Agency business link notice */}
               <div className="pt-4 mt-4 border-t border-slate-100">

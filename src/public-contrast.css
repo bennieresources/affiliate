@@ -25,3 +25,7 @@
 /* Cyan controls retain their dark foreground. */
 .site-public [data-page-content] :is(.bg-slate-900, .bg-slate-800, [class~="bg-[#101d35]"], [class~="bg-[#10213b]"]) :is(.bg-sky-300, .bg-sky-400).text-slate-950,
 .site-public [data-page-content] :is(.bg-slate-900, .bg-slate-800, [class~="bg-[#101d35]"], [class~="bg-[#10213b]"]) :is(.bg-sky-300, .bg-sky-400).text-slate-900 { color: #0f172a !important; }
+
+/* Customer conversion flow focus and reduced-motion accessibility */
+.site-public :is(a,button,input,select,textarea,summary):focus-visible{outline:3px solid #4338ca;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.site-public *, .site-public *::before, .site-public *::after{scroll-behavior:auto!important;animation-duration:0.01ms!important;transition-duration:0.01ms!important}}
