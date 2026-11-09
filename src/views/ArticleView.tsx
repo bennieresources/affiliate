@@ -25,14 +25,80 @@ import { FloatingArticleCTA } from '../components/common/FloatingArticleCTA';
 import { getGuideBySlug, getRelatedGuides } from '../data/guidesData';
 import { toolsRegistry } from '../config/affiliateConfig';
 import { trackingService } from '../services/trackingService';
+import type { GuideArticle } from '../types';
 
 interface ArticleViewProps {
   slug: string;
   onNavigate: (path: string) => void;
+  guideData?: GuideArticle;
 }
 
-export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) => {
-  const guide = getGuideBySlug(slug);
+const renderInlineMarkdown = (text: string, keyPrefix: string) => {
+  const parts = text.split(/(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*)/g).filter(Boolean);
+  return parts.map((part, index) => {
+    const key = `${keyPrefix}-${index}`;
+    const link = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+    if (link) {
+      const [, label, href] = link;
+      const safeHref = href.startsWith('/') && !href.startsWith('//') || /^https?:\/\//i.test(href);
+      if (!safeHref) return label;
+      const external = /^https?:\/\//i.test(href);
+      return <a key={key} href={href} className="text-indigo-700 underline underline-offset-2" {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{label}</a>;
+    }
+    const bold = part.match(/^\*\*(.+)\*\*$/);
+    return bold ? <strong key={key}>{bold[1]}</strong> : part;
+  });
+};
+
+const renderMarkdownArticle = (markdown: string) => {
+  const lines = markdown.replace(/\r\n?/g, '\n').split('\n');
+  const blocks: React.ReactNode[] = [];
+  let paragraph: string[] = [];
+  let list: string[] = [];
+  let ordered = false;
+  const flushParagraph = () => {
+    if (!paragraph.length) return;
+    const text = paragraph.join(' ').trim();
+    if (text) blocks.push(<p key={`p-${blocks.length}`}>{renderInlineMarkdown(text, `p-${blocks.length}`)}</p>);
+    paragraph = [];
+  };
+  const flushList = () => {
+    if (!list.length) return;
+    const items = list.map((item, index) => <li key={`li-${blocks.length}-${index}`}>{renderInlineMarkdown(item, `li-${blocks.length}-${index}`)}</li>);
+    blocks.push(ordered ? <ol key={`ol-${blocks.length}`} className="list-decimal pl-6 space-y-2">{items}</ol> : <ul key={`ul-${blocks.length}`} className="list-disc pl-6 space-y-2">{items}</ul>);
+    list = [];
+  };
+  lines.forEach((rawLine) => {
+    const line = rawLine.trim();
+    if (!line) { flushParagraph(); flushList(); return; }
+    const heading = line.match(/^(#{2,3})\s+(.+)$/);
+    if (heading) {
+      flushParagraph(); flushList();
+      const level = heading[1].length;
+      const title = heading[2];
+      const id = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      blocks.push(level === 2
+        ? <h2 key={`h-${blocks.length}`} id={id} className="text-2xl font-bold text-slate-900 mt-10 mb-4">{renderInlineMarkdown(title, `h-${blocks.length}`)}</h2>
+        : <h3 key={`h-${blocks.length}`} id={id} className="text-xl font-bold text-slate-900 mt-8 mb-3">{renderInlineMarkdown(title, `h-${blocks.length}`)}</h3>);
+      return;
+    }
+    const listItem = line.match(/^(?:[-*]\s+|\d+[.)]\s+)(.+)$/);
+    if (listItem) {
+      flushParagraph();
+      const nextOrdered = /^\d+[.)]\s+/.test(line);
+      if (list.length && nextOrdered !== ordered) flushList();
+      if (!list.length) ordered = nextOrdered;
+      list.push(listItem[1]);
+      return;
+    }
+    flushList(); paragraph.push(line);
+  });
+  flushParagraph(); flushList();
+  return <div className="space-y-5">{blocks}</div>;
+};
+
+export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate, guideData }) => {
+  const guide = guideData || getGuideBySlug(slug);
   const engagementTracked = useRef(false);
   useEffect(() => {
     if (!guide) return;
@@ -79,6 +145,7 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
   const cleanSlug = guide.slug.replace(/^\/+|\/+$/g, '');
 
   const renderArticleBody = () => {
+    if (guide.contentMarkdown?.trim()) return renderMarkdownArticle(guide.contentMarkdown);
     // -------------------------------------------------------------
     // 1. PRINTIFY REVIEW
     // -------------------------------------------------------------

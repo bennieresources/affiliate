@@ -199,7 +199,7 @@ export default function App() {
     // 8. Article/Guide pages by Slug (dynamically checks storage)
     const guide = adminDataService.getGuideBySlug(cleanSlug) || getBuiltInGuide(cleanSlug);
     if (guide) {
-      return <ArticleView slug={cleanSlug} onNavigate={navigate} />;
+      return <ArticleView slug={cleanSlug} onNavigate={navigate} guideData={guide} />;
     }
 
     // 9. Fallback: Not found

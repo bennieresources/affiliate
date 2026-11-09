@@ -146,6 +146,8 @@ export interface GuideArticle {
   seoTitle: string;
   metaDescription: string;
   excerpt: string;
+  /** Markdown body written in the admin CMS. Older articles may not have one. */
+  contentMarkdown?: string;
   publishedDate: string;
   updatedDate: string;
   readTimeMinutes: number;
