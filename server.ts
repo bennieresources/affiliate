@@ -2892,8 +2892,7 @@ export async function startServer() {
     const caseStudyRoutes = caseStudiesList.map(c => c.slug.startsWith('case-studies/') ? `/${c.slug}` : `/case-studies/${c.slug}`);
     
     // Deduplicate
-    const cmsGuideRoutes = cmsGuides.map((guide: any) => `/${String(guide.slug).replace(/^\/+|\/+$/g, '')}`);
-    const allRoutes = Array.from(new Set([...staticRoutes, ...programRoutes, ...guideRoutes, ...caseStudyRoutes, ...cmsGuideRoutes]));
+    const allRoutes = Array.from(new Set([...staticRoutes, ...programRoutes, ...guideRoutes, ...caseStudyRoutes]));
 
     const urls = allRoutes.map(route => `  <url>
     <loc>https://resources.bennietay.com${escapeHtml(route === '/' ? '/' : route)}</loc>
@@ -2987,6 +2986,23 @@ ${[...organicArticles, ...recoveredArticles.map(a => ({...a, updatedAt: '2026-11
       // 2. Validate route before SPA response
       const isValid = await checkValidRoute(req.path);
       if (isValid) {
+        const cmsGuide = (await loadPublicCmsGuides()).find((guide: any) =>
+          String(guide.slug).replace(/^\/+|\/+$/g, '').toLowerCase() === cleanSlug.toLowerCase()
+        );
+        if (cmsGuide) {
+          const htmlPath = path.join(distPath, 'index.html');
+          const html = await fs.promises.readFile(htmlPath, 'utf8');
+          const title = escapeHtml(cmsGuide.seoTitle || `${cmsGuide.title} | Bennie Tay Resources`);
+          const description = escapeHtml(cmsGuide.metaDescription || cmsGuide.excerpt);
+          const canonical = `https://resources.bennietay.com/${escapeHtml(String(cmsGuide.slug).replace(/^\/+|\/+$/g, ''))}`;
+          const withTitle = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${title}</title>`);
+          const withDescription = withTitle.replace(/<meta\s+name="description"[^>]*>/i, `<meta name="description" content="${description}" />`);
+          const withCanonical = withDescription.replace(/<link\s+rel="canonical"[^>]*>/i, `<link rel="canonical" href="${canonical}" />`);
+          const withOpenGraphTitle = withCanonical.replace(/<meta\s+property="og:title"[^>]*>/i, `<meta property="og:title" content="${title}" />`);
+          const withOpenGraphDescription = withOpenGraphTitle.replace(/<meta\s+property="og:description"[^>]*>/i, `<meta property="og:description" content="${description}" />`);
+          const articleHtml = withOpenGraphDescription.replace(/<meta\s+property="og:url"[^>]*>/i, `<meta property="og:url" content="${canonical}" />`);
+          return res.status(200).type('html').send(articleHtml);
+        }
         res.status(200).sendFile(path.join(distPath, 'index.html'));
       } else {
         res.status(404).sendFile(path.join(distPath, 'index.html'));
