@@ -21,6 +21,22 @@
       "destination": "/api/organic-page?slug=:slug"
     },
     {
+      "source": "/creator-tools/:slug",
+      "destination": "/api/health?__vercel_api_route=page/creator-tools/:slug"
+    },
+    {
+      "source": "/ecommerce/:slug",
+      "destination": "/api/health?__vercel_api_route=page/ecommerce/:slug"
+    },
+    {
+      "source": "/website-tools/:slug",
+      "destination": "/api/health?__vercel_api_route=page/website-tools/:slug"
+    },
+    {
+      "source": "/print-on-demand/:slug",
+      "destination": "/api/health?__vercel_api_route=page/print-on-demand/:slug"
+    },
+    {
       "source": "/feed.xml",
       "destination": "/api/organic-feed"
     },
