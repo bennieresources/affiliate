@@ -30,6 +30,21 @@ export function ProviderComparisonView() {
           </tbody>
         </table>
       </div>
+      <section className="mt-6 grid gap-4 md:grid-cols-2" aria-label="Visit provider plans">
+        <article className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-widest text-indigo-700">Printify</p>
+          <h2 className="mt-2 text-xl font-bold text-slate-950">Check current product and provider options</h2>
+          <p className="mt-2 flex-1 text-sm leading-6 text-slate-600">Review current plans, product quotes and provider availability for your chosen item.</p>
+          <a className="mt-4 inline-flex w-fit items-center rounded-lg bg-indigo-700 px-4 py-3 text-sm font-bold text-white hover:bg-indigo-800" href="/go/printify?pos=provider-comparison-printify&src=%2Fprintify-vs-printful" rel="sponsored nofollow">Visit Printify's current plans <span aria-hidden="true" className="ml-2">→</span></a>
+        </article>
+        <article className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-widest text-indigo-700">Printful</p>
+          <h2 className="mt-2 text-xl font-bold text-slate-950">Check current fulfillment and branding options</h2>
+          <p className="mt-2 flex-1 text-sm leading-6 text-slate-600">Review current plans, products and eligible branding options for your workflow.</p>
+          <a className="mt-4 inline-flex w-fit items-center rounded-lg bg-slate-900 px-4 py-3 text-sm font-bold text-white hover:bg-slate-800" href="/go/printful?pos=provider-comparison-printful&src=%2Fprintify-vs-printful" rel="sponsored nofollow">Visit Printful's current plans <span aria-hidden="true" className="ml-2">→</span></a>
+        </article>
+        <p className="text-xs text-slate-500 md:col-span-2">These provider links may earn a commission if you sign up or make a qualifying purchase. Confirm current prices and terms directly with each provider.</p>
+      </section>
       <section className="mt-10 rounded-xl bg-sky-50 p-6">
         <h2 className="text-2xl font-bold text-slate-950">A practical way to choose</h2>
         <ol className="mt-4 list-decimal space-y-2 pl-5 leading-7"><li>Choose one exact product and variant, then compare the print area and materials.</li><li>Get current production and shipping quotes to the same buyer destination.</li><li>Check sample costs, branding eligibility, stock, and refund/reprint terms.</li><li>Model fees and advertising using the <a className="font-semibold underline" href="/pod-profit-calculator">editable POD profit calculator</a>.</li><li>Order and inspect a sample before making claims about print quality or delivery.</li></ol>

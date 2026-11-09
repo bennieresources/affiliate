@@ -44,8 +44,8 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
               <span>Calculate costs, fees and contribution in your browser.</span>
             </div>
             <div>
-              <a className="resource-button resource-button-secondary" href="/free-pod-resources"><Download size={18} />Get a free POD starter kit</a>
-              <span>Choose an editable pricing, launch or Pinterest kit.</span>
+              <a className="resource-button resource-button-secondary" href="/printify-vs-printful"><Package size={18} />Compare POD providers</a>
+              <span>Compare fulfillment options before you choose.</span>
             </div>
           </div>
         </div>

@@ -15,6 +15,21 @@ type AffiliateSettingsSnapshot = {
 const affiliateSettingsCache = new WeakMap<object, AffiliateSettingsSnapshot>();
 export function invalidateAffiliateSettingsCache(db: object): void { affiliateSettingsCache.delete(db); }
 
+function classifyReferrerSource(host: string): string {
+  const normalized = String(host || '').trim().toLowerCase().replace(/^www\./, '');
+  if (!normalized || normalized === 'resources.bennietay.com') return 'direct';
+  if (/google\./.test(normalized)) return 'google';
+  if (/bing\./.test(normalized)) return 'bing';
+  if (/pinterest\./.test(normalized)) return 'pinterest';
+  if (/(facebook\.|instagram\.|threads\.)/.test(normalized)) return 'meta';
+  if (/reddit\./.test(normalized)) return 'reddit';
+  if (/(youtube\.|youtu\.be$)/.test(normalized)) return 'youtube';
+  if (/linkedin\./.test(normalized)) return 'linkedin';
+  if (/(twitter\.|x\.com$|t\.co$)/.test(normalized)) return 'x';
+  if (/(mail\.|newsletter)/.test(normalized)) return 'email';
+  return normalized.slice(0, 120);
+}
+
 async function getAffiliateSettingsSnapshot(db: any): Promise<AffiliateSettingsSnapshot | null> {
   if (!db) return null;
   const cached = affiliateSettingsCache.get(db);
@@ -391,7 +406,7 @@ export async function resolveOutboundClick(
   const campaign = (query.campaign || query.utm_campaign || '').toString().slice(0, 160);
   const sessionId = (query.sid || query.session || cookieSessionId || '').toString().slice(0, 160);
   const leadId = (query.lead_id || query.leadId || query.lid || '').toString().slice(0, 160);
-  const trafficSource = (query.utm_source || query.traffic_source || '').toString().slice(0, 120);
+  const trafficSource = (query.utm_source || query.traffic_source || classifyReferrerSource(refererHost)).toString().slice(0, 120);
 
   // Determine network and network-specific tracking parameter
   let network = prog?.network || storedTool?.network || 'custom';
