@@ -2849,11 +2849,29 @@ export async function startServer() {
   app.get(['/learn/:slug','/api/organic-page'],publicOrganic('article'));
   app.get(['/feed.xml','/api/organic-feed'],publicOrganic('feed'));
 
-  // Sitemap includes only published organic articles, with truthful modification dates.
+  const loadPublicCmsGuides = async (): Promise<any[]> => {
+    if (!db) return [];
+    try {
+      const data = await serverDataStore.getAdminSettings(db);
+      const guides = Array.isArray(data.guides) ? data.guides : [];
+      return guides.filter((guide: any) => {
+        const slug = String(guide?.slug || '').trim();
+        const validSlug = slug.length <= 180 && slug.split('/').every((part: string) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(part));
+        return validSlug && String(guide?.title || '').trim() && String(guide?.excerpt || '').trim() &&
+          String(guide?.contentMarkdown || '').trim() && guide?.status !== 'draft' && guide?.status !== 'scheduled';
+      });
+    } catch (error) {
+      console.warn('[PublicGuides] Could not load CMS guides:', error);
+      return [];
+    }
+  };
+
+  // Sitemap includes published CMS guides and organic articles with truthful modification dates.
   app.get(['/sitemap.xml','/api/organic-sitemap'], async (req, res) => {
     try {
     // Keep core pages discoverable during transient Neon outages.
     const organicArticles = db ? await publishedArticles(db).catch(() => []) : [];
+    const cmsGuides = await loadPublicCmsGuides();
     const recoveredSlugs = ['etsy-pod-listing-launch-checklist', 'pod-first-thirty-days-review'];
     const recoveredArticles = recoveredSlugs
       .filter(slug => !organicArticles.some(article => article.slug === slug))
@@ -2874,7 +2892,8 @@ export async function startServer() {
     const caseStudyRoutes = caseStudiesList.map(c => c.slug.startsWith('case-studies/') ? `/${c.slug}` : `/case-studies/${c.slug}`);
     
     // Deduplicate
-    const allRoutes = Array.from(new Set([...staticRoutes, ...programRoutes, ...guideRoutes, ...caseStudyRoutes]));
+    const cmsGuideRoutes = cmsGuides.map((guide: any) => `/${String(guide.slug).replace(/^\/+|\/+$/g, '')}`);
+    const allRoutes = Array.from(new Set([...staticRoutes, ...programRoutes, ...guideRoutes, ...caseStudyRoutes, ...cmsGuideRoutes]));
 
     const urls = allRoutes.map(route => `  <url>
     <loc>https://resources.bennietay.com${escapeHtml(route === '/' ? '/' : route)}</loc>
@@ -2886,6 +2905,10 @@ export async function startServer() {
     res.send(`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls}
+    ${cmsGuides.map((guide: any) => {
+      const lastmod = /^\d{4}-\d{2}-\d{2}$/.test(String(guide.updatedDate || guide.publishedDate || '')) ? (guide.updatedDate || guide.publishedDate) : '';
+      return `<url><loc>https://resources.bennietay.com/${escapeHtml(String(guide.slug).replace(/^\/+|\/+$/g, ''))}</loc>${lastmod ? `<lastmod>${escapeHtml(lastmod)}</lastmod>` : ''}</url>`;
+    }).join('\n')}
 ${[...organicArticles, ...recoveredArticles.map(a => ({...a, updatedAt: '2026-11-04'}))].map(a => `<url><loc>https://resources.bennietay.com/learn/${escapeHtml(a.slug)}</loc><lastmod>${escapeHtml(a.updatedAt)}</lastmod></url>`).join('\n')}
 </urlset>`);
     } catch { res.set({'Retry-After':'60','Cache-Control':'no-store'}).status(503).send('Sitemap temporarily unavailable'); }
@@ -2916,6 +2939,8 @@ ${[...organicArticles, ...recoveredArticles.map(a => ({...a, updatedAt: '2026-11
     
     // Check guides
     if (allGuides.find(g => g.slug === cleanSlug)) return true;
+    const cmsGuides = await loadPublicCmsGuides();
+    if (cmsGuides.some((guide: any) => String(guide.slug).replace(/^\/+|\/+$/g, '').toLowerCase() === cleanSlug)) return true;
     
     // Check case studies
     if (normalized.startsWith('/case-studies/')) {
