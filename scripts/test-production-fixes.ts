@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { validateProductionSecret, validateProductionAffiliateUrl, resolveOutboundClick } from '../server/affiliateEngine';
 import { clickbankOfferDestinations } from '../server/clickbankOfferDestinations';
-import { processConversion } from '../server/conversionEngine';
+import { normalizeNetworkPayload, processConversion } from '../server/conversionEngine';
 import { commissionDocumentId } from '../server/monetizationIntegrity';
 import { programsRegistry } from '../src/config/programsConfig';
 
@@ -219,9 +219,38 @@ async function runTestSuite() {
   for (const [slug, hopLink] of Object.entries(clickbankOfferDestinations)) {
     assert(validateProductionAffiliateUrl(hopLink, slug).valid, `ClickBank HopLink validates for ${slug}`);
     const result = await resolveOutboundClick(slug, {}, {}, new MockNeonStore(), mockFieldValue);
-    assert(result.redirectUrl === hopLink, `ClickBank ${slug} preserves its generated HopLink exactly`);
+    const attributedHopLink = new URL(result.redirectUrl);
+    assert(attributedHopLink.hostname === new URL(hopLink).hostname && /^[A-Za-z0-9_]{1,100}$/.test(attributedHopLink.searchParams.get('tid') || ''), `ClickBank ${slug} preserves HopLink routing and adds a safe TID`);
     assert(result.network === 'clickbank', `ClickBank ${slug} is tracked under the ClickBank network`);
   }
+
+  const importedClickBankUrl = 'https://hop.clickbank.net/?affiliate=bennietay&vendor=FMENGINE';
+  const importedClickBankDb = new MockNeonStore({
+    admin_settings: {
+      public: {
+        tools: {
+          'faceless-media-engine': { name: 'Faceless Media Engine', network: 'custom', affiliateUrl: importedClickBankUrl }
+        },
+        settings: { affiliateUrls: {} }
+      }
+    }
+  });
+  const importedClickBank = await resolveOutboundClick('faceless-media-engine', {}, {}, importedClickBankDb, mockFieldValue);
+  const importedUrl = new URL(importedClickBank.redirectUrl);
+  assert(importedClickBank.network === 'clickbank', 'Admin-imported ClickBank offer is detected by HopLink host');
+  assert(importedUrl.searchParams.get('affiliate') === 'bennietay' && importedUrl.searchParams.get('vendor') === 'FMENGINE' && Boolean(importedUrl.searchParams.get('tid')), 'Admin-imported ClickBank HopLink preserves routing and adds TID');
+
+  const clickBankPayload = normalizeNetworkPayload('custom', {}, {
+    event_id: 'cb-event-001', tid: 'clk_faceless_media_engine_123_abcd',
+    affiliate_earnings: '19.95', currency: 'USD', event_type: 'SALE', vendor: 'FMENGINE'
+  });
+  assert(clickBankPayload.transactionId === 'cb-event-001', 'ClickBank postback event ID is used for idempotency');
+  assert(clickBankPayload.clickId === 'clk_faceless_media_engine_123_abcd', 'ClickBank TID maps back to click attribution');
+  assert(clickBankPayload.amount === 19.95 && clickBankPayload.status === 'approved', 'ClickBank sale amount and status are normalized');
+  const clickBankRefund = normalizeNetworkPayload('custom', {}, {
+    event_id: 'cb-refund-001', tid: 'clk_test_123', affiliate_earnings: '-19.95', event_type: 'REFUND'
+  });
+  assert(clickBankRefund.amount === 19.95 && clickBankRefund.status === 'reversed', 'ClickBank refunds become nonnegative reversal events');
 
   // --- SECTION 3: Neon Postgres Affiliate URL Override Validation & Hierarchy ---
   console.log('\n[SECTION 3: Neon Postgres Affiliate URL Override Validation & Hierarchy]');

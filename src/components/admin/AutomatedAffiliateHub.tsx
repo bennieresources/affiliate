@@ -44,6 +44,7 @@ interface AutomatedAffiliateHubProps {
   commissions: CommissionEntry[];
   sequences: Sequence[];
   leads: any[];
+  conversionWebhookSecret?: string;
   onRefreshData: () => Promise<void>;
   showToast: (title: string, type?: 'success' | 'info' | 'error') => void;
 }
@@ -56,6 +57,7 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
   commissions,
   sequences,
   leads,
+  conversionWebhookSecret,
   onRefreshData,
   showToast
 }) => {
@@ -954,6 +956,32 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
                     {copiedKey === 'generic_webhook' ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
                   </button>
                 </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-slate-300 block mb-1.5">
+                  ClickBank Affiliate S2S Postback:
+                </label>
+                {conversionWebhookSecret ? (
+                  <div className="flex items-center gap-2 bg-slate-950 p-2.5 rounded-xl border border-slate-800 font-mono text-[11px] text-emerald-300">
+                    <span className="truncate flex-1">
+                      {baseUrl}/api/webhook-conversion?secret=••••••••&program={'{vendor}'}&tid={'{tid}'}&amount={'{affiliate_earnings}'}&currency=USD&txid={'{event_id}'}&status={'{event_type}'}
+                    </span>
+                    <button
+                      onClick={() => copyToClipboard(`${baseUrl}/api/webhook-conversion?secret=${encodeURIComponent(conversionWebhookSecret)}&program={vendor}&tid={tid}&amount={affiliate_earnings}&currency=USD&txid={event_id}&status={event_type}`, 'clickbank_webhook', 'ClickBank Postback URL')}
+                      className="p-1.5 text-slate-400 hover:text-white rounded hover:bg-slate-800 transition-colors"
+                    >
+                      {copiedKey === 'clickbank_webhook' ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                    </button>
+                  </div>
+                ) : (
+                  <p className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-xs text-amber-200">
+                    Set and save the Generic Conversion Postback Secret in Admin → Settings first. Then copy this URL into ClickBank → Integrations → Postback/Pixels, choose the Affiliate role, and enable purchase, upsell, rebill, refund, and chargeback events.
+                  </p>
+                )}
+                <p className="mt-1.5 text-[11px] text-slate-500">
+                  Keep this URL private. It contains the postback credential. ClickBank must be configured while signed in to your account.
+                </p>
               </div>
             </div>
           </div>

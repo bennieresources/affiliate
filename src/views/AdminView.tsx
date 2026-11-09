@@ -1242,6 +1242,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
               commissions={commissions}
               sequences={sequences}
               leads={leads}
+              conversionWebhookSecret={settings.conversionWebhookSecret}
               onRefreshData={refreshData}
               showToast={showToast}
             />

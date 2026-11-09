@@ -184,10 +184,10 @@ export function validateProductionAffiliateUrl(
   const isMerchantHost = allMerchantHosts.includes(hostname);
   const isNakedRoot = (parsedUrl.pathname === '/' || parsedUrl.pathname === '') && !parsedUrl.search;
 
-  // ClickBank encodes its affiliate and offer attribution into the HopLink
-  // hostname, so a valid generated link has no path or query string. Allow only
-  // the exact HopLinks generated for the curated offers in this server config.
-  if (clickbankOfferDestinations[slug] === trimmed) {
+  // ClickBank HopLinks carry affiliate/vendor identity in query parameters.
+  // Admin-created offers need the same validation as built-in offers.
+  if ((hostname === 'hop.clickbank.net' || hostname.endsWith('.hop.clickbank.net')) &&
+      (hostname !== 'hop.clickbank.net' || (parsedUrl.searchParams.has('affiliate') && parsedUrl.searchParams.has('vendor')))) {
     return { valid: true };
   }
 
@@ -428,9 +428,14 @@ export async function resolveOutboundClick(
     network = 'impact';
     trackingParam = 'subId1';
   }
-  if (clickbankOfferDestinations[cleanSlug]) {
+  let parsedDestination: URL | null = null;
+  try { parsedDestination = new URL(destinationUrl); } catch {}
+  const destinationHostname = parsedDestination?.hostname.toLowerCase() || '';
+  const isClickBankHopLink = (destinationHostname === 'hop.clickbank.net' || destinationHostname.endsWith('.hop.clickbank.net')) &&
+    (destinationHostname !== 'hop.clickbank.net' || Boolean(parsedDestination?.searchParams.has('affiliate') && parsedDestination?.searchParams.has('vendor')));
+  if (isClickBankHopLink || clickbankOfferDestinations[cleanSlug]) {
     network = 'clickbank';
-    trackingParam = '';
+    trackingParam = 'tid';
   }
 
   if (network === 'impact') {
@@ -442,10 +447,18 @@ export async function resolveOutboundClick(
   }
 
   // Build the network-attributed final destination URL
-  const separator = destinationUrl.includes('?') ? '&' : '?';
-  const finalDestinationUrl = trackingParam
-    ? `${destinationUrl}${separator}${trackingParam}=${encodeURIComponent(clickId)}`
-    : destinationUrl;
+  let finalDestinationUrl = destinationUrl;
+  if (network === 'clickbank' && parsedDestination) {
+    // ClickBank TIDs allow letters, digits, and underscores (max 100 chars).
+    // Preserve the internal click ID separately while sending a safe TID.
+    const clickBankTid = clickId.replace(/[^A-Za-z0-9_]/g, '_').slice(0, 100);
+    parsedDestination.searchParams.set('tid', clickBankTid);
+    finalDestinationUrl = parsedDestination.toString();
+  } else if (trackingParam) {
+    const attributedDestination = new URL(destinationUrl);
+    attributedDestination.searchParams.set(trackingParam, clickId);
+    finalDestinationUrl = attributedDestination.toString();
+  }
 
   // Record the click event in Neon Postgres.
   try {

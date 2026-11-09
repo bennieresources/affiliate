@@ -42,6 +42,11 @@ function extractTransactionId(data: Record<string, any>, fallbackPrefix: string)
     data.commissionId ||
     data.commission_id ||
     data['commission-id'] ||
+    data.event_id ||
+    data.eventId ||
+    data.receipt_id ||
+    data.receiptId ||
+    data.receipt ||
     data.Id ||
     data.id ||
     ''
@@ -73,6 +78,9 @@ function extractClickId(data: Record<string, any>): string {
     data.clickId ||
     data.click_id ||
     data['click-id'] ||
+    data.tid ||
+    data.TID ||
+    data.caffitid ||
     data.customId ||
     data.leadId ||
     data.lead_id ||
@@ -195,16 +203,21 @@ export function normalizeNetworkPayload(
   const clickId = extractClickId(data);
   const leadId = extractLeadId(data, clickId);
   const transactionId = extractTransactionId(data, 'custom');
-  const amount = parseFloat(data.amount || data.payout || data.commission || data.tramount || '0') || 0;
+  const rawAmount = parseFloat(data.amount || data.payout || data.commission || data.tramount || data.affiliate_earnings || data.affiliateEarnings || '0') || 0;
+  const amount = Math.abs(rawAmount);
   const currency = (data.currency || 'USD').toUpperCase();
-  const statusStr = (data.status || data.state || 'approved').toLowerCase();
+  const statusStr = (data.status || data.state || data.event_status || data.eventStatus || data.event_type || data.eventType || 'approved').toLowerCase();
   
   let status: 'pending' | 'approved' | 'reversed' | 'paid' = 'approved';
   if (['pending', 'approved', 'reversed', 'paid'].includes(statusStr)) {
     status = statusStr as any;
+  } else if (/refund|chargeback|cancel|void|reversal/.test(statusStr)) {
+    status = 'reversed';
+  } else if (/sale|rebill|commission|approved/.test(statusStr)) {
+    status = 'approved';
   }
 
-  const programSlug = (data.program || data.merchant || data.toolSlug || 'unknown').toLowerCase();
+  const programSlug = (data.program || data.merchant || data.toolSlug || data.vendor || 'unknown').toLowerCase();
 
   return {
     network: 'custom',
