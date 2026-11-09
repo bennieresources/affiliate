@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 56915)
-Total output lines: 4174
-
 import { SequenceEditorModal } from '../components/admin/SequenceEditorModal';
 import { AutomatedAffiliateHub } from '../components/admin/AutomatedAffiliateHub';
 import { OrganicTrafficPanel } from '../components/admin/OrganicTrafficPanel';
@@ -1328,7 +1325,1762 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                     <DollarSign className="w-4 h-4 text-emerald-400" />
                   </div>
                   <div className="text-2xl font-black text-emerald-400 font-mono">${analyticsSummary.confirmedRevenue.toFixed(2)}</div>
-                  <span className="t…26915 tokens truncated…ed-xl text-xs text-white font-mono" value={settings.ga4MeasurementId || ''} onChange={(e) => setSettings({ ...settings, ga4MeasurementId: e.target.value })} />
+                  <span className="text-[11px] text-slate-500 mt-1 block">{analyticsSummary.conversions} approved/paid conversions</span>
+                </div>
+
+                <div className="p-5 bg-slate-900 border border-slate-800 rounded-2xl">
+                  <div className="flex items-center justify-between text-slate-400 mb-2">
+                    <span className="text-xs font-semibold">Revenue / Affiliate Click</span>
+                    <TrendingUp className="w-4 h-4 text-violet-400" />
+                  </div>
+                  <div className="text-2xl font-black text-violet-300 font-mono">${analyticsSummary.revenuePerAffiliateClick.toFixed(2)}</div>
+                  <span className="text-[11px] text-slate-500 mt-1 block">Pending: ${analyticsSummary.pendingRevenue.toFixed(2)}</span>
+                </div>
+              </div>
+
+              {/* Monthly operating target */}
+              <div className="mt-6 p-6 bg-gradient-to-br from-indigo-950/70 to-slate-900 border border-indigo-800/60 rounded-2xl space-y-5">
+                <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-bold text-white flex items-center gap-2">
+                      <Target className="w-4 h-4 text-indigo-300" />
+                      <span>Monthly Operating Target</span>
+                    </h2>
+                    <p className="text-xs text-slate-400 mt-1">Month-to-date pacing toward your configured revenue goal. Use approved/paid commissions for the cash-realistic view.</p>
+                  </div>
+                  <button type="button" onClick={() => setActiveTab('settings')} className="text-xs font-semibold text-indigo-300 hover:text-white transition-colors">Adjust targets →</button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                  {[
+                    { label: 'Confirmed revenue', value: `$${analyticsSummary.monthConfirmedRevenue.toFixed(0)}`, target: `$${monthlyRevenueTarget.toFixed(0)}`, progress: revenueProgress, tone: 'bg-emerald-400', note: revenueGap > 0 ? `$${revenueGap.toFixed(0)} gap to target` : 'Target reached' },
+                    { label: 'Owned leads', value: String(analyticsSummary.monthLeads), target: String(monthlyLeadTarget), progress: leadProgress, tone: 'bg-cyan-400', note: `${Math.max(monthlyLeadTarget - analyticsSummary.monthLeads, 0)} leads to target` },
+                    { label: 'Affiliate clicks', value: String(analyticsSummary.monthAffiliateClicks), target: String(monthlyAffiliateClickTarget), progress: clickProgress, tone: 'bg-violet-400', note: `${Math.max(monthlyAffiliateClickTarget - analyticsSummary.monthAffiliateClicks, 0)} clicks to target` }
+                  ].map(metric => (
+                    <div key={metric.label}>
+                      <div className="flex items-end justify-between gap-2 mb-2">
+                        <span className="text-xs text-slate-300 font-semibold">{metric.label}</span>
+                        <span className="text-[11px] text-slate-500">/ {metric.target}</span>
+                      </div>
+                      <div className="text-2xl font-black text-white font-mono">{metric.value}</div>
+                      <div className="h-2 rounded-full bg-slate-800 overflow-hidden mt-3"><div className={`h-full rounded-full ${metric.tone}`} style={{ width: `${metric.progress}%` }} /></div>
+                      <span className="text-[10px] text-slate-500 mt-1 block">{metric.progress.toFixed(0)}% paced · {metric.note}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="text-[11px] text-indigo-200/70 border-t border-indigo-800/50 pt-3">Recommended model: affiliate commissions create baseline cash flow; service CTAs and owned products close the gap when affiliate volume is still developing.</div>
+              </div>
+
+              {/* Quick Actions Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                
+                {/* Top Performing Tools */}
+                <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl space-y-4">
+                  <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                    <BarChart3 className="w-4 h-4 text-indigo-400" />
+                    <span>Top Performing Partner Tools</span>
+                  </h3>
+                  <div className="space-y-2">
+                    {analyticsSummary.topTools.length === 0 ? (
+                      <p className="text-xs text-slate-500 py-4 text-center font-mono">
+                        No click events recorded yet.
+                      </p>
+                    ) : (
+                      analyticsSummary.topTools.map(([toolName, count]) => (
+                        <div key={toolName} className="flex items-center justify-between p-3 rounded-xl bg-slate-800/60 border border-slate-700/50">
+                          <span className="text-xs font-bold text-white">{toolName}</span>
+                          <span className="text-xs font-mono font-bold text-indigo-400">{count} clicks</span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                {/* Top CTA Placements */}
+                <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl space-y-4">
+                  <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                    <Sliders className="w-4 h-4 text-emerald-400" />
+                    <span>Top CTA Placements</span>
+                  </h3>
+                  <div className="space-y-2">
+                    {analyticsSummary.topPlacements.length === 0 ? (
+                      <p className="text-xs text-slate-500 py-4 text-center font-mono">
+                        No placement events recorded yet.
+                      </p>
+                    ) : (
+                      analyticsSummary.topPlacements.map(([placement, count]) => (
+                        <div key={placement} className="flex items-center justify-between p-3 rounded-xl bg-slate-800/60 border border-slate-700/50">
+                          <span className="text-xs font-mono text-slate-300">{placement}</span>
+                          <span className="text-xs font-mono font-bold text-emerald-400">{count} clicks</span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+          )}
+
+          {/* =====================================================================
+              TAB: DEDICATED AFFILIATE PROGRAM LANDING PAGES
+              ===================================================================== */}
+          {activeTab === 'programs' && (
+            <div className="space-y-6">
+              
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-2xl font-black text-white tracking-tight">
+                    Dedicated Program Landing Pages
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-400">
+                    Landing pages and outbound link configuration for our six core partner programs.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-mono text-emerald-400 bg-emerald-950/80 border border-emerald-800 px-3 py-1.5 rounded-xl font-bold">
+                    6 Partner Programs
+                  </span>
+                </div>
+              </div>
+
+              {/* Programs Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {Object.values(getAllPrograms()).map((prog) => {
+                  const hasAffiliate = Boolean(prog.affiliateUrl && prog.affiliateUrl.trim().length > 0);
+                  const effectiveUrl = hasAffiliate ? prog.affiliateUrl! : prog.standardUrl;
+
+                  return (
+                    <div
+                      key={prog.slug}
+                      className="p-5 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col justify-between space-y-4 hover:border-slate-700 transition-all shadow-sm"
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] uppercase font-mono font-bold px-2 py-0.5 rounded bg-slate-950 text-slate-300 border border-slate-800">
+                            /{prog.slug}
+                          </span>
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                            hasAffiliate ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-slate-800 text-slate-400'
+                          }`}>
+                            {hasAffiliate ? 'Affiliate URL configured' : 'Standard Link'}
+                          </span>
+                        </div>
+
+                        <div>
+                          <h3 className="text-base font-bold text-white">{prog.name}</h3>
+                        </div>
+
+                        <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800/80 text-[11px] font-mono text-slate-300 space-y-1">
+                          <span className="text-[10px] text-slate-400 block uppercase font-sans font-bold">Outbound Destination:</span>
+                          <span className="text-indigo-400 truncate block">{effectiveUrl}</span>
+                        </div>
+                      </div>
+
+                      <div className="pt-3 border-t border-slate-800/80 space-y-2">
+                        <button
+                          onClick={() => onNavigate(`/${prog.slug}`)}
+                          className="w-full py-2 px-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>View Live Landing Page</span>
+                        </button>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => handleCopy(`https://resources.bennietay.com/${prog.slug}`, `/${prog.slug}`)}
+                            className="flex-1 py-1.5 px-2 bg-slate-950 hover:bg-slate-800 text-slate-300 text-[11px] font-semibold rounded-lg flex items-center justify-center gap-1 border border-slate-800 transition-colors cursor-pointer"
+                          >
+                            <Copy className="w-3 h-3" />
+                            <span>Copy URL</span>
+                          </button>
+
+                          <a
+                            href={effectiveUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-1.5 bg-slate-950 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg border border-slate-800 transition-colors"
+                            title="Visit Destination"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+            </div>
+          )}
+
+          {/* =====================================================================
+              TAB: EMAIL LEADS & SUBSCRIBERS
+              ===================================================================== */}
+          {activeTab === 'contacts' && <ContactInboxPanel />}
+
+          {activeTab === 'pipeline' && (
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
+              <div><h2 className="text-xl font-black text-white">Service revenue pipeline</h2><p className="text-xs text-slate-400 mt-1">Move enquiries through qualification, sales, delivery, and completion. Values feed the operating view.</p></div>
+              <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                {[
+                  ['Applications', serviceApplications.length],
+                  ['Booked', serviceApplications.filter((item) => item.status === 'booked').length],
+                  ['Won', serviceApplications.filter((item) => ['won', 'delivering', 'completed'].includes(item.status)).length],
+                  ['Close rate', `${serviceApplications.length ? Math.round((serviceApplications.filter((item) => ['won', 'delivering', 'completed'].includes(item.status)).length / serviceApplications.length) * 100) : 0}%`],
+                  ['Pipeline value', `$${serviceApplications.filter((item) => !['lost', 'completed'].includes(item.status)).reduce((sum, item) => sum + (Number(item.estimatedValue) || 0), 0).toLocaleString()}`],
+                  ['Collected', `$${serviceApplications.reduce((sum, item) => sum + (Number(item.collectedRevenue) || 0), 0).toLocaleString()}`],
+                  ['Delivery hours', serviceApplications.reduce((sum, item) => sum + (Number(item.deliveryHours) || 0), 0)]
+                ].map(([label, value]) => <div key={String(label)} className="rounded-2xl border border-slate-800 bg-slate-900 p-4"><p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">{label}</p><p className="text-2xl font-black text-white mt-2">{value}</p></div>)}
+              </div>
+              <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                {[
+                  ['Email deliveries', emailEvents.filter((item) => item.event === 'delivered').length],
+                  ['Email opens', emailEvents.filter((item) => item.event === 'open').length],
+                  ['Email clicks', emailEvents.filter((item) => item.event === 'click').length],
+                  ['Automation runs', automationRuns.length]
+                ].map(([label, value]) => <div key={String(label)} className="rounded-2xl border border-slate-800 bg-slate-900 p-4"><p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">{label}</p><p className="text-2xl font-black text-white mt-2">{value}</p></div>)}
+              </div>
+              <div className="rounded-2xl border border-slate-800 bg-slate-900 overflow-hidden">
+                {serviceApplications.length === 0 ? <p className="p-8 text-sm text-slate-400">No applications yet. The form is live at <a href="/services#apply" className="text-indigo-400">/services#apply</a>.</p> : serviceApplications.map((item) => (
+                  <div key={item.id} className="p-5 border-b border-slate-800 last:border-0 grid lg:grid-cols-12 gap-4 items-start">
+                    <div className="lg:col-span-4"><p className="text-sm font-bold text-white">{item.name}</p><a href={`mailto:${item.email}`} className="text-xs text-indigo-400">{item.email}</a><p className="text-xs text-slate-500 mt-1">{item.business || 'No business name'} · {item.service}</p></div>
+                    <p className="lg:col-span-4 text-xs text-slate-300 leading-relaxed line-clamp-3">{item.goal}</p>
+                    <div className="lg:col-span-2"><label className="text-[10px] text-slate-500 uppercase font-bold">Status</label><select value={item.status || 'new'} onChange={(e) => updateApplication(item.id, { status: e.target.value })} className="mt-1 w-full rounded-lg bg-slate-800 border border-slate-700 px-2 py-2 text-xs text-white">{['new', 'qualified', 'booked', 'won', 'lost', 'delivering', 'completed'].map((status) => <option key={status}>{status}</option>)}</select></div>
+                    <div className="lg:col-span-2 space-y-2"><label className="text-[10px] text-slate-500 uppercase font-bold">Value / collected / hours</label><input aria-label="Estimated project value" type="number" defaultValue={item.estimatedValue || 0} onBlur={(e) => updateApplication(item.id, { estimatedValue: Number(e.target.value) })} className="w-full rounded-lg bg-slate-800 border border-slate-700 px-2 py-2 text-xs text-white" /><div className="grid grid-cols-2 gap-1"><input aria-label="Collected service revenue" title="Collected revenue" type="number" defaultValue={item.collectedRevenue || 0} onBlur={(e) => updateApplication(item.id, { collectedRevenue: Number(e.target.value) })} className="w-full rounded-lg bg-slate-800 border border-slate-700 px-2 py-2 text-xs text-white" /><input aria-label="Delivery hours" title="Delivery hours" type="number" defaultValue={item.deliveryHours || 0} onBlur={(e) => updateApplication(item.id, { deliveryHours: Number(e.target.value) })} className="w-full rounded-lg bg-slate-800 border border-slate-700 px-2 py-2 text-xs text-white" /></div></div>
+                  </div>
+                ))}
+              </div>
+              <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5"><p className="text-sm font-bold text-white">This week’s content queue</p><div className="mt-3 space-y-2">{contentQueue.length ? contentQueue.slice(0, 4).map((item) => <div key={item.id} className="flex justify-between gap-3 text-xs"><span className="text-slate-300">{item.title}</span><span className="text-amber-400">{item.status} · approval required</span></div>) : <p className="text-xs text-slate-500">The scheduler creates two approval-ready content tasks each week.</p>}</div></div>
+            </motion.div>
+          )}
+
+          {activeTab === 'leads' && (
+            <div className="space-y-6">
+              
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-2xl font-black text-white tracking-tight">
+                    Captured Email Leads & Magnet Downloads
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-400">
+                    Subscribers who requested the Free POD Launch & Profit Checklist across program landing pages and tutorials.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={handleExportLeadsCSV}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-950 hover:bg-emerald-900 text-xs font-bold text-emerald-300 border border-emerald-800 transition-colors cursor-pointer"
+                  >
+                    <FileSpreadsheet className="w-4 h-4" />
+                    <span>Export Leads CSV</span>
+                  </button>
+
+                  <button
+                    onClick={handleClearLeads}
+                    className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-rose-950 text-xs font-semibold text-slate-300 hover:text-rose-200 border border-slate-800 transition-colors cursor-pointer"
+                  >
+                    Clear All Leads
+                  </button>
+                </div>
+              </div>
+
+              
+              {/* Lead Magnets Management */}
+              <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl space-y-4">
+                <div className="flex justify-between items-center">
+                  <h2 className="text-base font-bold text-white flex items-center gap-2">
+                    <Layers className="w-4 h-4 text-indigo-400" />
+                    <span>Lead Magnets / Downloadable Resources</span>
+                  </h2>
+
+                  <div className="flex gap-2">
+                    <button
+                      onClick={handleTestEmail}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30 text-xs font-bold transition-colors cursor-pointer"
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                      <span>SMTP Test</span>
+                    </button>
+                    <button
+                      onClick={() => {
+                        setEditingMagnet({ id: '', title: '', description: '', badge: '', format: '', pages: 0, features: [], downloadUrl: '' });
+                        setIsMagnetModalOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600/20 text-indigo-400 hover:bg-indigo-600/30 text-xs font-bold transition-colors cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Resource</span>
+                    </button>
+                  </div>
+
+                </div>
+
+                {leadMagnets.length === 0 ? (
+                  <div className="text-center py-6 text-slate-500 text-xs">
+                    No lead magnets configured. Add one to start collecting leads.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {leadMagnets.map((magnet, idx) => (
+                      <div key={`${magnet.id}-${idx}`} className="p-4 bg-slate-950 border border-slate-800 rounded-xl relative group flex flex-col justify-between">
+                        <div>
+                          <div className="flex justify-between items-start mb-2">
+                            <h3 className="font-bold text-white text-sm">{magnet.title}</h3>
+                            <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <button onClick={() => { setEditingMagnet(magnet); setIsMagnetModalOpen(true); }} className="p-1 hover:bg-slate-800 rounded text-slate-400 hover:text-white cursor-pointer"><Edit3 className="w-3 h-3" /></button>
+                              <button onClick={() => handleDeleteMagnet(magnet.id)} className="p-1 hover:bg-rose-950 rounded text-slate-400 hover:text-rose-400 cursor-pointer"><Trash2 className="w-3 h-3" /></button>
+                            </div>
+                          </div>
+                          <p className="text-[10px] text-slate-400 mb-2 line-clamp-2">{magnet.description}</p>
+                          <div className="text-[10px] text-indigo-400 font-mono truncate">{magnet.downloadUrl || 'No URL configured'}</div>
+                        </div>
+                        <div className="mt-3 pt-3 border-t border-slate-800 flex justify-between text-[10px] text-slate-500">
+                          <span>{leads.filter(l => l.resourceId === magnet.id).length} Leads</span>
+                          <span className="uppercase">{magnet.format || 'PDF'}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+
+              {/* Search & Counter Bar */}
+              <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={leadSearchQuery}
+                    onChange={(e) => setLeadSearchQuery(e.target.value)}
+                    placeholder="Search by email address or resource title..."
+                    className="w-full pl-10 pr-4 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+
+                <div className="text-xs text-slate-400 font-mono flex items-center gap-2">
+                  <span>Total Leads: <strong className="text-emerald-400">{leads.length}</strong></span>
+                </div>
+              </div>
+
+              {/* Leads Table */}
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+                {leads.length === 0 ? (
+                  <div className="p-12 text-center space-y-3">
+                    <Mail className="w-8 h-8 text-slate-600 mx-auto" />
+                    <h4 className="text-sm font-bold text-slate-300">No Email Leads Collected Yet</h4>
+                    <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                      When visitors download the free Print on Demand checklist or sign up on landing pages, their emails and timestamps will appear here.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-slate-950 text-slate-400 uppercase font-mono text-[10px] border-b border-slate-800">
+                        <tr>
+                          <th className="p-3.5">Email Address</th>
+                          <th className="p-3.5">Resource Downloaded</th>
+                          <th className="p-3.5">Source Page</th>
+                          <th className="p-3.5">Timestamp</th>
+                          <th className="p-3.5 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800/60 font-mono">
+                        {leads
+                          .filter(l => 
+                            !leadSearchQuery.trim() ||
+                            l.email.toLowerCase().includes(leadSearchQuery.toLowerCase().trim()) ||
+                            l.resourceTitle.toLowerCase().includes(leadSearchQuery.toLowerCase().trim())
+                          )
+                          .map((lead, idx) => (
+                            <tr key={idx} className="hover:bg-slate-800/40 transition-colors">
+                              <td className="p-3.5 font-bold text-white font-sans">{lead.email}</td>
+                              <td className="p-3.5 text-slate-300 font-sans">{lead.resourceTitle}</td>
+                              <td className="p-3.5 text-indigo-400">{lead.sourcePath || '/'}</td>
+                              <td className="p-3.5 text-slate-400">
+                                {new Date(lead.timestamp).toLocaleString()}
+                              </td>
+                              <td className="p-3.5 text-right">
+                                <div className="flex items-center justify-end gap-1.5 font-sans">
+                                  <button
+                                    onClick={() => handleCopy(lead.email, 'Email')}
+                                    className="p-1.5 bg-slate-950 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer"
+                                    title="Copy Email"
+                                  >
+                                    <Copy className="w-3.5 h-3.5" />
+                                  </button>
+                                  {lead.status === 'subscribed' && (
+                                    <button
+                                      onClick={() => handleUnsubscribeLead(lead.email)}
+                                      className="p-1.5 bg-slate-950 hover:bg-amber-950 text-slate-400 hover:text-amber-300 rounded-lg transition-colors cursor-pointer"
+                                      title="Unsubscribe Lead"
+                                    >
+                                      <span className="text-[10px] font-bold uppercase">Unsub</span>
+                                    </button>
+                                  )}
+                                  <button
+                                    onClick={() => handleHardDeleteLead(lead.email)}
+                                    className="p-1.5 bg-slate-950 hover:bg-rose-950 text-slate-400 hover:text-rose-300 rounded-lg transition-colors cursor-pointer"
+                                    title="Hard Delete Lead"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
+            </div>
+          )}
+
+          {/* =====================================================================
+              TAB 2: AFFILIATE LINKS & TOOL MANAGEMENT (WITH ENHANCED SEARCH & FILTERS)
+              ===================================================================== */}
+          {activeTab === 'affiliates' && (
+            <div className="space-y-6">
+              
+              {/* Header */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-2xl font-black text-white tracking-tight">
+                    Affiliate Partner Links & Tracking
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-400">
+                    Manage referral URLs, toggles, UTM tags, and conversion redirects.
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => {
+                    setEditingTool({
+                      slug: '',
+                      name: '',
+                      category: 'print-on-demand',
+                      description: '',
+                      bestFor: '',
+                      standardUrl: 'https://',
+                      affiliateUrl: '',
+                      isAffiliate: true,
+                      ctaText: 'Visit Partner',
+                      trackingPrefix: 'partner',
+                      keyFeatures: [],
+                      pricingSummary: 'Free tier available'
+                    });
+                    setIsToolModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition-all shadow-md self-start sm:self-auto"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Add New Partner Tool</span>
+                </button>
+              </div>
+
+              <div className="p-5 bg-indigo-950/30 border border-indigo-800/60 rounded-2xl space-y-3">
+                <div>
+                  <h2 className="text-sm font-bold text-white">Bulk import partner links</h2>
+                  <p className="text-xs text-indigo-200/70 mt-1">Paste one partner per line using <span className="font-mono">Name | Affiliate URL</span>. URLs are validated and stored privately; visitors only see the cloaked redirect.</p>
+                </div>
+                <textarea
+                  value={affiliateImportText}
+                  onChange={(e) => setAffiliateImportText(e.target.value)}
+                  placeholder="Printify | https://partner.example/your-link"
+                  rows={4}
+                  className="w-full px-3 py-2.5 bg-slate-950 border border-indigo-900 rounded-xl text-xs text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 font-mono"
+                  aria-label="Bulk affiliate partner import"
+                />
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[11px] text-slate-400">HTTPS links with a non-root tracking path or parameter are accepted.</span>
+                  <button onClick={handleImportAffiliates} disabled={isImportingAffiliates} className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-xs font-bold text-white">
+                    {isImportingAffiliates ? 'Importing…' : 'Import affiliate links'}
+                  </button>
+                </div>
+              </div>
+
+              {/* ADVANCED MULTI-FIELD SEARCH & FILTERING BAR */}
+              <div className="p-5 bg-slate-900 border border-slate-800 rounded-2xl space-y-4 shadow-sm">
+                
+                {/* Search and Sort controls */}
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                  
+                  {/* Search Input (7 cols) */}
+                  <div className="sm:col-span-7 relative">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      placeholder="Search tools by name, slug, description, URL, features..."
+                      value={toolSearchQuery}
+                      onChange={(e) => setToolSearchQuery(e.target.value)}
+                      className="w-full pl-10 pr-9 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                    />
+                    {toolSearchQuery && (
+                      <button
+                        onClick={() => setToolSearchQuery('')}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Sort Selector (5 cols) */}
+                  <div className="sm:col-span-5 flex items-center gap-2">
+                    <div className="relative flex-1">
+                      <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <select
+                        value={toolSortBy}
+                        onChange={(e) => setToolSortBy(e.target.value as any)}
+                        className="w-full pl-8 pr-3 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+                      >
+                        <option value="name-asc">Sort: Name (A to Z)</option>
+                        <option value="name-desc">Sort: Name (Z to A)</option>
+                        <option value="category">Sort: Category</option>
+                        <option value="clicks-desc">Sort: Most Clicked</option>
+                      </select>
+                    </div>
+
+                    {(toolSearchQuery || toolCategoryFilter !== 'all' || toolStatusFilter !== 'all') && (
+                      <button
+                        onClick={() => {
+                          setToolSearchQuery('');
+                          setToolCategoryFilter('all');
+                          setToolStatusFilter('all');
+                        }}
+                        className="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-rose-300 rounded-xl border border-slate-700 transition-colors shrink-0"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Category & Status Filter Pills */}
+                <div className="pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  
+                  {/* Category Filter */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] uppercase font-bold text-slate-400 mr-1">Category:</span>
+                    {[
+                      { id: 'all', label: 'All' },
+                      { id: 'print-on-demand', label: 'POD' },
+                      { id: 'ecommerce', label: 'Ecommerce' },
+                      { id: 'creator-tools', label: 'Creator' },
+                      { id: 'website-tools', label: 'Website' },
+                    ].map((cat) => (
+                      <button
+                        key={cat.id}
+                        onClick={() => setToolCategoryFilter(cat.id)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                          toolCategoryFilter === cat.id
+                            ? 'bg-indigo-600 text-white'
+                            : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                        }`}
+                      >
+                        {cat.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Affiliate Status Filter */}
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] uppercase font-bold text-slate-400 mr-1">Status:</span>
+                    <button
+                      onClick={() => setToolStatusFilter('all')}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                        toolStatusFilter === 'all'
+                          ? 'bg-slate-700 text-white'
+                          : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                      }`}
+                    >
+                      All
+                    </button>
+                    <button
+                      onClick={() => setToolStatusFilter('affiliate-on')}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                        toolStatusFilter === 'affiliate-on'
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                      }`}
+                    >
+                      Affiliate ON
+                    </button>
+                    <button
+                      onClick={() => setToolStatusFilter('affiliate-off')}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                        toolStatusFilter === 'affiliate-off'
+                          ? 'bg-amber-600 text-white'
+                          : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                      }`}
+                    >
+                      Standard
+                    </button>
+                  </div>
+                </div>
+
+                {/* Subid / UTM Parameters Bar */}
+                <div className="pt-3 border-t border-slate-800/80 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                  <div>
+                    <label className="text-[10px] text-slate-400 uppercase font-semibold block mb-1">UTM Source</label>
+                    <input
+                      type="text"
+                      value={utmSource}
+                      onChange={(e) => setUtmSource(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-200"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-slate-400 uppercase font-semibold block mb-1">UTM Medium</label>
+                    <input
+                      type="text"
+                      value={utmMedium}
+                      onChange={(e) => setUtmMedium(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-200"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-slate-400 uppercase font-semibold block mb-1">UTM Campaign</label>
+                    <input
+                      type="text"
+                      value={utmCampaign}
+                      onChange={(e) => setUtmCampaign(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-200"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Status Header */}
+              <div className="flex items-center justify-between text-xs text-slate-400 px-1">
+                <span>Showing <strong className="text-white">{filteredToolsList.length}</strong> of {Object.keys(tools).length} partner tools</span>
+                {filteredToolsList.length === 0 && (
+                  <span className="text-amber-400">No tools match your current filter parameters</span>
+                )}
+              </div>
+
+              {/* Tools Data Grid */}
+              <div className="grid grid-cols-1 gap-4">
+                {filteredToolsList.map((tool) => {
+                  const effectiveUrl = tool.isAffiliate && tool.affiliateUrl ? tool.affiliateUrl : tool.standardUrl;
+                  const utmFullUrl = `${effectiveUrl}${effectiveUrl.includes('?') ? '&' : '?'}utm_source=${encodeURIComponent(utmSource)}&utm_medium=${encodeURIComponent(utmMedium)}&utm_campaign=${encodeURIComponent(utmCampaign)}`;
+                  const clicksCount = analyticsSummary.clicksByTool[tool.name] || 0;
+
+                  return (
+                    <motion.div
+                      key={tool.slug}
+                      whileHover={{ y: -2 }}
+                      className="p-5 bg-slate-900 border border-slate-800 rounded-2xl hover:border-slate-700 transition-all flex flex-col md:flex-row md:items-center justify-between gap-5 shadow-sm"
+                    >
+                      <div className="space-y-2 max-w-xl">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-base font-bold text-white">{tool.name}</h3>
+                          <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-slate-950 text-slate-300 border border-slate-800">
+                            {tool.category}
+                          </span>
+                          {tool.badge && (
+                            <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                              {tool.badge}
+                            </span>
+                          )}
+                          <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${
+                            tool.isAffiliate 
+                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                              : 'bg-slate-800 text-slate-400'
+                          }`}>
+                            {tool.isAffiliate ? 'Affiliate Active' : 'Standard Link'}
+                          </span>
+                          <span className="text-[10px] font-mono font-bold text-slate-400 px-2 py-0.5 rounded bg-slate-950 border border-slate-800">
+                            {clicksCount} Clicks
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400 font-mono">
+                          <span className="truncate max-w-xs text-slate-300">
+                            URL: {tool.affiliateUrl || tool.standardUrl}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Right Action Buttons */}
+                      <div className="flex flex-wrap items-center gap-2 self-start md:self-auto shrink-0">
+                        <button
+                          onClick={() => handleToggleToolAffiliate(tool)}
+                          title="Toggle Affiliate Mode"
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                            tool.isAffiliate
+                              ? 'bg-emerald-950 text-emerald-300 border-emerald-800 hover:bg-emerald-900'
+                              : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                          }`}
+                        >
+                          {tool.isAffiliate ? 'Affiliate ON' : 'Affiliate OFF'}
+                        </button>
+
+                        <button
+                          onClick={() => handleCopy(utmFullUrl, `${tool.name} UTM Link`)}
+                          title="Copy Full UTM Tracking Link"
+                          className="p-2 rounded-xl bg-slate-950 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 transition-colors cursor-pointer"
+                        >
+                          {copiedLink === utmFullUrl ? (
+                            <Check className="w-4 h-4 text-emerald-400" />
+                          ) : (
+                            <Copy className="w-4 h-4" />
+                          )}
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            setEditingTool(tool);
+                            setIsToolModalOpen(true);
+                          }}
+                          className="p-2 rounded-xl bg-slate-950 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 transition-colors cursor-pointer"
+                        >
+                          <Edit3 className="w-4 h-4" />
+                        </button>
+
+                        <button
+                          onClick={() => handleDeleteTool(tool.slug)}
+                          className="p-2 rounded-xl bg-slate-950 hover:bg-rose-950 text-slate-400 hover:text-rose-300 border border-slate-800 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+
+            </div>
+          )}
+
+          {/* =====================================================================
+              TAB 3: CMS ARTICLES & CASE STUDIES (WITH ENHANCED SEARCH & FILTERS)
+              ===================================================================== */}
+          {activeTab === 'cms' && (
+            <div className="space-y-6">
+              
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-2xl font-black text-white tracking-tight">
+                    Content Management System (CMS)
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-400">
+                    Write, edit, and optimize guides, tutorials, and experiment case studies.
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => {
+                    setEditingGuide({
+                      id: `guide-${Date.now()}`,
+                      slug: `guide-${Date.now()}`,
+                      category: 'print-on-demand',
+                      title: '',
+                      seoTitle: '',
+                      metaDescription: '',
+                      excerpt: '',
+                      contentMarkdown: '',
+                      publishedDate: new Date().toISOString().slice(0, 10),
+                      updatedDate: new Date().toISOString().slice(0, 10),
+                      readTimeMinutes: 8,
+                      featured: false,
+                      author: { name: settings.authorName, role: settings.authorRole },
+                      tags: ['Print on Demand', 'Guide'],
+                      primaryToolSlug: 'printify'
+                    });
+                    setGuideEditorTab('metadata');
+                    setIsGuideModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition-all shadow-md self-start sm:self-auto"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Create New Article</span>
+                </button>
+              </div>
+
+              {/* ADVANCED CMS SEARCH & FILTERING BAR */}
+              <div className="p-5 bg-slate-900 border border-slate-800 rounded-2xl space-y-4 shadow-sm">
+                
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                  
+                  {/* Search Input (7 cols) */}
+                  <div className="sm:col-span-7 relative">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      placeholder="Search articles by title, slug, excerpt, tags..."
+                      value={guideSearchQuery}
+                      onChange={(e) => setGuideSearchQuery(e.target.value)}
+                      className="w-full pl-10 pr-9 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                    />
+                    {guideSearchQuery && (
+                      <button
+                        onClick={() => setGuideSearchQuery('')}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Sort Selector (5 cols) */}
+                  <div className="sm:col-span-5 flex items-center gap-2">
+                    <div className="relative flex-1">
+                      <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <select
+                        value={guideSortBy}
+                        onChange={(e) => setGuideSortBy(e.target.value as any)}
+                        className="w-full pl-8 pr-3 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+                      >
+                        <option value="updated-desc">Sort: Newest Updated</option>
+                        <option value="updated-asc">Sort: Oldest Updated</option>
+                        <option value="title-asc">Sort: Title (A to Z)</option>
+                        <option value="readtime-desc">Sort: Read Time (Longest)</option>
+                      </select>
+                    </div>
+
+                    {(guideSearchQuery || guideCategoryFilter !== 'all' || guideStatusFilter !== 'all' || guideTagFilter !== 'all') && (
+                      <button
+                        onClick={() => {
+                          setGuideSearchQuery('');
+                          setGuideCategoryFilter('all');
+                          setGuideStatusFilter('all');
+                          setGuideTagFilter('all');
+                        }}
+                        className="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-rose-300 rounded-xl border border-slate-700 transition-colors shrink-0"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Category & Status Filter Pills */}
+                <div className="pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  
+                  {/* Category Filter */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] uppercase font-bold text-slate-400 mr-1">Category:</span>
+                    {[
+                      { id: 'all', label: 'All' },
+                      { id: 'print-on-demand', label: 'POD' },
+                      { id: 'ecommerce', label: 'Ecommerce' },
+                      { id: 'creator-tools', label: 'Creator' },
+                      { id: 'website-tools', label: 'Website' },
+                    ].map((cat) => (
+                      <button
+                        key={cat.id}
+                        onClick={() => setGuideCategoryFilter(cat.id)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                          guideCategoryFilter === cat.id
+                            ? 'bg-indigo-600 text-white'
+                            : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                        }`}
+                      >
+                        {cat.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Flagship Feature Filter */}
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] uppercase font-bold text-slate-400 mr-1">Status:</span>
+                    <button
+                      onClick={() => setGuideStatusFilter('all')}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                        guideStatusFilter === 'all'
+                          ? 'bg-slate-700 text-white'
+                          : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                      }`}
+                    >
+                      All
+                    </button>
+                    <button
+                      onClick={() => setGuideStatusFilter('featured')}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                        guideStatusFilter === 'featured'
+                          ? 'bg-amber-600 text-white'
+                          : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                      }`}
+                    >
+                      Flagship Only
+                    </button>
+                    <button
+                      onClick={() => setGuideStatusFilter('standard')}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                        guideStatusFilter === 'standard'
+                          ? 'bg-indigo-600 text-white'
+                          : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                      }`}
+                    >
+                      Standard
+                    </button>
+                  </div>
+                </div>
+
+                {/* Tag Quick Filter Chips */}
+                {allGuideTags.length > 0 && (
+                  <div className="pt-2 border-t border-slate-800/80 flex flex-wrap items-center gap-1.5 text-xs">
+                    <span className="text-[10px] uppercase font-bold text-slate-400 mr-1">Filter Tag:</span>
+                    <button
+                      onClick={() => setGuideTagFilter('all')}
+                      className={`px-2 py-0.5 rounded text-[10px] font-mono ${
+                        guideTagFilter === 'all' ? 'bg-indigo-600 text-white' : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                      }`}
+                    >
+                      All Tags
+                    </button>
+                    {allGuideTags.map(tag => (
+                      <button
+                        key={tag}
+                        onClick={() => setGuideTagFilter(tag === guideTagFilter ? 'all' : tag)}
+                        className={`px-2 py-0.5 rounded text-[10px] font-mono ${
+                          guideTagFilter === tag ? 'bg-indigo-600 text-white' : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                        }`}
+                      >
+                        #{tag}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Status Header */}
+              <div className="flex items-center justify-between text-xs text-slate-400 px-1">
+                <span>Showing <strong className="text-white">{filteredGuidesList.length}</strong> of {guides.length} published articles</span>
+              </div>
+
+              {/* Guides List */}
+              <div className="space-y-3">
+                {filteredGuidesList.map((guide) => (
+                  <motion.div
+                    key={guide.id}
+                    whileHover={{ y: -2 }}
+                    className="p-5 bg-slate-900 border border-slate-800 rounded-2xl hover:border-slate-700 transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm"
+                  >
+                    <div className="space-y-1.5 max-w-2xl">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-950 text-slate-300 border border-slate-800 font-mono">
+                          {guide.category}
+                        </span>
+                        {guide.featured && (
+                          <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                            Flagship Pillar
+                          </span>
+                        )}
+                        <span className="text-xs text-slate-400 flex items-center gap-1 font-mono">
+                          <Clock className="w-3 h-3" /> {guide.readTimeMinutes}m read
+                        </span>
+                      </div>
+
+                      <h3 className="text-base font-bold text-white">{guide.title}</h3>
+                      
+                      <p className="text-xs text-slate-400 line-clamp-2">
+                        {guide.excerpt}
+                      </p>
+
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400 font-mono pt-1">
+                        <span>Slug: /{guide.slug}</span>
+                        <span>•</span>
+                        <span>Updated: {guide.updatedDate}</span>
+                        {guide.tags && (
+                          <>
+                            <span>•</span>
+                            <span className="text-slate-500">[{guide.tags.join(', ')}]</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Action buttons */}
+                    <div className="flex items-center gap-2 shrink-0 self-start md:self-auto">
+                      <button
+                        onClick={() => onNavigate(`/${guide.slug}`)}
+                        title="View Live Article"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-xs font-semibold text-slate-300 hover:text-white border border-slate-800 transition-colors cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5 text-indigo-400" />
+                        <span>Preview</span>
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          setEditingGuide(guide);
+                          setGuideEditorTab('metadata');
+                          setIsGuideModalOpen(true);
+                        }}
+                        className="p-2 rounded-xl bg-slate-950 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 transition-colors cursor-pointer"
+                      >
+                        <Edit3 className="w-4 h-4" />
+                      </button>
+
+                      <button
+                        onClick={() => handleDeleteGuide(guide.id, guide.title)}
+                        className="p-2 rounded-xl bg-slate-950 hover:bg-rose-950 text-slate-400 hover:text-rose-300 border border-slate-800 transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+
+            </div>
+          )}
+
+          {/* =====================================================================
+              TAB 4: CLICK LOGS & STREAM ANALYTICS (WITH SEARCH & CSV EXPORT)
+              ===================================================================== */}
+          {activeTab === 'analytics' && (
+            <div className="space-y-6">
+              
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-2xl font-black text-white tracking-tight">
+                    Outbound Click Streams & Logs
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-400">
+                    Live telemetry of each outbound click, placement location, partner type, and timestamp.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={handleExportClicksCSV}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-950 hover:bg-emerald-900 text-xs font-semibold text-emerald-300 border border-emerald-800 transition-colors cursor-pointer"
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5" />
+                    <span>Export CSV</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      if (window.confirm('Are you sure you want to clear all click logs?')) {
+                        adminDataService.clearClickEvents();
+                        setClickEvents([]);
+                        showToast('Click logs cleared', 'info');
+                      }
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-rose-950 text-xs font-semibold text-slate-300 hover:text-rose-200 border border-slate-800 transition-colors cursor-pointer"
+                  >
+                    Clear Logs
+                  </button>
+                </div>
+              </div>
+
+              {/* SEARCH & FILTER BAR FOR LOGS */}
+              <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    placeholder="Search logs by tool name, placement CTA, page path, destination..."
+                    value={logSearchQuery}
+                    onChange={(e) => setLogSearchQuery(e.target.value)}
+                    className="w-full pl-10 pr-9 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                  />
+                  {logSearchQuery && (
+                    <button
+                      onClick={() => setLogSearchQuery('')}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] uppercase font-bold text-slate-400">Type:</span>
+                  <button
+                    onClick={() => setLogTypeFilter('all')}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                      logTypeFilter === 'all' ? 'bg-slate-700 text-white' : 'bg-slate-950 text-slate-400 border border-slate-800'
+                    }`}
+                  >
+                    All
+                  </button>
+                  <button
+                    onClick={() => setLogTypeFilter('affiliate')}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                      logTypeFilter === 'affiliate' ? 'bg-emerald-600 text-white' : 'bg-slate-950 text-slate-400 border border-slate-800'
+                    }`}
+                  >
+                    Affiliate
+                  </button>
+                  <button
+                    onClick={() => setLogTypeFilter('standard')}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                      logTypeFilter === 'standard' ? 'bg-indigo-600 text-white' : 'bg-slate-950 text-slate-400 border border-slate-800'
+                    }`}
+                  >
+                    Standard
+                  </button>
+                </div>
+              </div>
+
+              {/* Status Header */}
+              <div className="text-xs text-slate-400 px-1">
+                Showing <strong className="text-white">{filteredClickEvents.length}</strong> of {clickEvents.length} recorded click events
+              </div>
+
+              {/* Logs Data Table */}
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-md">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-950 text-slate-400 font-mono uppercase tracking-wider border-b border-slate-800">
+                      <tr>
+                        <th className="p-3.5">Time</th>
+                        <th className="p-3.5">Tool Target</th>
+                        <th className="p-3.5">CTA Position / Placement</th>
+                        <th className="p-3.5">Page Path</th>
+                        <th className="p-3.5">Partner Type</th>
+                        <th className="p-3.5">Destination URL</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800 text-slate-300">
+                      {filteredClickEvents.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="p-8 text-center text-slate-400 font-mono">
+                            No click events matching current query.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredClickEvents.map((event, idx) => (
+                          <tr key={idx} className="hover:bg-slate-800/50 transition-colors">
+                            <td className="p-3.5 font-mono text-slate-400 whitespace-nowrap">
+                              {new Date(event.timestamp).toLocaleString()}
+                            </td>
+                            <td className="p-3.5 font-bold text-white whitespace-nowrap">
+                              {event.toolName}
+                            </td>
+                            <td className="p-3.5 font-mono text-indigo-300">
+                              {event.ctaPosition}
+                            </td>
+                            <td className="p-3.5 text-slate-300 font-mono">
+                              {event.pagePath}
+                            </td>
+                            <td className="p-3.5">
+                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                                event.isAffiliate
+                                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                  : 'bg-slate-800 text-slate-400'
+                              }`}>
+                                {event.isAffiliate ? 'Affiliate' : 'Standard'}
+                              </span>
+                            </td>
+                            <td className="p-3.5 font-mono text-slate-400 truncate max-w-xs">
+                              {event.targetUrl}
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+            </div>
+          )}
+
+          {/* =====================================================================
+              TAB 5: SITE CONFIG & SETTINGS
+              ===================================================================== */}
+          
+          {activeTab === 'traffic' && (
+            <div className="space-y-6">
+              <div>
+                <h1 className="text-2xl font-black text-white tracking-tight">
+                  Traffic & Affiliate Attribution
+                </h1>
+                <p className="text-xs sm:text-sm text-slate-400">
+                  First-party measured traffic for the last 7 days, with admin routes and known automated user agents excluded.
+                </p>
+                <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-emerald-800 bg-emerald-950/40 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-300">
+                  <ShieldCheck className="w-3.5 h-3.5" /> Session + source + outbound link attribution
+                </div>
+              </div>
+
+              <TrafficAutopilotPanel />
+
+              <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+                <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl">
+                  <div className="text-slate-400 text-xs font-semibold mb-1">Pageviews (7d)</div>
+                  <div className="text-2xl font-bold text-white">{trafficSummary.views}</div>
+                  <div className="text-xs text-slate-500 mt-1">Public pages only</div>
+                </div>
+                <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl">
+                  <div className="text-slate-400 text-xs font-semibold mb-1">Sessions (7d)</div>
+                  <div className="text-2xl font-bold text-white">{trafficSummary.sessions}</div>
+                  <div className="text-xs text-slate-500 mt-1">Distinct first-party sessions</div>
+                </div>
+                <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl">
+                  <div className="text-slate-400 text-xs font-semibold mb-1">Affiliate clicks (7d)</div>
+                  <div className="text-2xl font-bold text-white">{trafficSummary.affiliateClicks}</div>
+                  <div className="text-xs text-slate-500 mt-1">Authoritative /go and /r redirects</div>
+                </div>
+                <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl">
+                  <div className="text-slate-400 text-xs font-semibold mb-1">Leads captured (7d)</div>
+                  <div className="text-2xl font-bold text-white">{trafficSummary.leads}</div>
+                  <div className="text-xs text-slate-500 mt-1">
+                    Top source: {trafficSummary.topSource ? trafficSummary.topSource.source : 'No measured source yet'}
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl space-y-4">
+                <h2 className="text-base font-bold text-white flex items-center gap-2">
+                  <BarChart3 className="w-4 h-4 text-indigo-400" />
+                  <span>7-Day Traffic & Affiliate Activity</span>
+                </h2>
+                <div className="h-72 w-full mt-4">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={trafficSummary.days}>
+                      <defs>
+                        <linearGradient id="colorViews" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#818cf8" stopOpacity={0.3}/>
+                          <stop offset="95%" stopColor="#818cf8" stopOpacity={0}/>
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
+                      <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} />
+                      <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} />
+                      <RechartsTooltip
+                        contentStyle={{ backgroundColor: '#0f172a', borderColor: '#1e293b', borderRadius: '0.75rem', fontSize: '12px' }}
+                        itemStyle={{ color: '#e2e8f0' }}
+                      />
+                      <Area type="monotone" dataKey="pageviews" name="Pageviews" stroke="#818cf8" strokeWidth={3} fillOpacity={1} fill="url(#colorViews)" />
+                      <Area type="monotone" dataKey="sessions" name="Sessions" stroke="#38bdf8" strokeWidth={2} fillOpacity={0} />
+                      <Area type="monotone" dataKey="affiliateClicks" name="Affiliate clicks" stroke="#34d399" strokeWidth={3} fillOpacity={0} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+                  <div className="flex items-center justify-between gap-3 mb-4">
+                    <div>
+                      <h2 className="text-base font-bold text-white">Where traffic comes from</h2>
+                      <p className="text-xs text-slate-500 mt-1">First-touch acquisition source, with affiliate clicks joined back to the visitor session.</p>
+                    </div>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs">
+                      <thead>
+                        <tr className="text-left text-slate-500 border-b border-slate-800">
+                          <th className="py-2 pr-3">Source</th>
+                          <th className="py-2 pr-3 text-right">Sessions</th>
+                          <th className="py-2 pr-3 text-right">Views</th>
+                          <th className="py-2 pr-3 text-right">Aff. clicks</th>
+                          <th className="py-2 text-right">Click rate</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {trafficSummary.sourceRows.length ? trafficSummary.sourceRows.map((row) => (
+                          <tr key={row.source} className="border-b border-slate-800/70 text-slate-300">
+                            <td className="py-2.5 pr-3 font-bold text-white">{row.source}</td>
+                            <td className="py-2.5 pr-3 text-right">{row.sessions}</td>
+                            <td className="py-2.5 pr-3 text-right">{row.pageviews}</td>
+                            <td className="py-2.5 pr-3 text-right text-emerald-300">{row.affiliateClicks}</td>
+                            <td className="py-2.5 text-right">{row.clickRate.toFixed(1)}%</td>
+                          </tr>
+                        )) : (
+                          <tr><td colSpan={5} className="py-6 text-center text-slate-500">No measured acquisition traffic yet.</td></tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+                  <div className="mb-4">
+                    <h2 className="text-base font-bold text-white">Top landing & source pages</h2>
+                    <p className="text-xs text-slate-500 mt-1">Shows which pages start sessions and which pages send visitors to affiliate merchants.</p>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs">
+                      <thead>
+                        <tr className="text-left text-slate-500 border-b border-slate-800">
+                          <th className="py-2 pr-3">Page</th>
+                          <th className="py-2 pr-3 text-right">Sessions</th>
+                          <th className="py-2 pr-3 text-right">Views</th>
+                          <th className="py-2 text-right">Aff. clicks</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {trafficSummary.landingRows.length ? trafficSummary.landingRows.map((row) => (
+                          <tr key={row.page} className="border-b border-slate-800/70 text-slate-300">
+                            <td className="py-2.5 pr-3 max-w-[280px] truncate font-mono text-[11px]" title={row.page}>{row.page}</td>
+                            <td className="py-2.5 pr-3 text-right">{row.sessions}</td>
+                            <td className="py-2.5 pr-3 text-right">{row.pageviews}</td>
+                            <td className="py-2.5 text-right text-emerald-300">{row.affiliateClicks}</td>
+                          </tr>
+                        )) : (
+                          <tr><td colSpan={4} className="py-6 text-center text-slate-500">No landing-page data yet.</td></tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+                <div className="mb-4">
+                  <h2 className="text-base font-bold text-white">Recent affiliate links clicked</h2>
+                  <p className="text-xs text-slate-500 mt-1">Exact measured outbound journey: acquisition source → source page → CTA → merchant destination.</p>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs min-w-[900px]">
+                    <thead>
+                      <tr className="text-left text-slate-500 border-b border-slate-800">
+                        <th className="py-2 pr-3">Time</th>
+                        <th className="py-2 pr-3">Traffic source</th>
+                        <th className="py-2 pr-3">Source page</th>
+                        <th className="py-2 pr-3">Program / link</th>
+                        <th className="py-2 pr-3">CTA position</th>
+                        <th className="py-2">Destination</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {trafficSummary.recentClicks.length ? trafficSummary.recentClicks.map((click, index) => (
+                        <tr key={click.clickId || index} className="border-b border-slate-800/70 text-slate-300 align-top">
+                          <td className="py-2.5 pr-3 whitespace-nowrap">{click._date.toLocaleString()}</td>
+                          <td className="py-2.5 pr-3 font-bold text-sky-300">{click._source}</td>
+                          <td className="py-2.5 pr-3 max-w-[240px] truncate font-mono text-[11px]" title={click._sourcePage}>{click._sourcePage}</td>
+                          <td className="py-2.5 pr-3">
+                            <div className="font-bold text-white">{click.toolName || click.toolSlug || 'Affiliate link'}</div>
+                            <div className="text-[10px] text-slate-500 font-mono">{click.clickId || ''}</div>
+                          </td>
+                          <td className="py-2.5 pr-3">{click.ctaPosition || 'general'}</td>
+                          <td className="py-2.5 max-w-[280px]">
+                            <div className="font-semibold text-emerald-300">{click._destination}</div>
+                            <div className="text-[10px] text-slate-500 truncate" title={click.targetUrl || ''}>{click.targetUrl || ''}</div>
+                          </td>
+                        </tr>
+                      )) : (
+                        <tr><td colSpan={6} className="py-8 text-center text-slate-500">No affiliate link clicks measured in the last 7 days.</td></tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {!trafficSummary.views && !trafficSummary.affiliateClicks && !trafficSummary.leads && (
+                <p className="text-xs text-slate-500">No cleaned first-party traffic events have been recorded in the last 7 days. This is an empty state, not an estimate.</p>
+              )}
+            </div>
+          )}
+
+
+          {activeTab === 'commissions' && (
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-2xl font-black text-white tracking-tight">
+                    Commission Tracker
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-400">
+                    Track your affiliate earnings, visualize growth, and import external revenue data.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-950 hover:bg-emerald-900 text-xs font-bold text-emerald-300 border border-emerald-800 transition-colors cursor-pointer">
+                    <Upload className="w-4 h-4" />
+                    <span>Upload CSV</span>
+                    <input type="file" accept=".csv" className="hidden" onChange={handleCsvUpload} />
+                  </label>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2 p-6 bg-slate-900 border border-slate-800 rounded-2xl space-y-4">
+                  <h2 className="text-base font-bold text-white flex items-center gap-2">
+                    <TrendingUp className="w-4 h-4 text-emerald-400" />
+                    <span>Earnings Over Time</span>
+                  </h2>
+                  <div className="h-64 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={commissions}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
+                        <XAxis dataKey="date" stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} />
+                        <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `${value}`} />
+                        <RechartsTooltip 
+                          contentStyle={{ backgroundColor: '#0f172a', borderColor: '#1e293b', borderRadius: '0.75rem', fontSize: '12px' }}
+                          formatter={(value) => [`${Number(value).toFixed(2)}`, 'Amount']}
+                        />
+                        <Line type="monotone" dataKey="amount" stroke="#10b981" strokeWidth={3} dot={{ fill: '#10b981', strokeWidth: 2, r: 4 }} activeDot={{ r: 6 }} />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+
+                <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl space-y-4">
+                  <h2 className="text-base font-bold text-white flex items-center gap-2">
+                    <Plus className="w-4 h-4 text-indigo-400" />
+                    <span>Log New Commission</span>
+                  </h2>
+                  <form onSubmit={handleAddCommission} className="space-y-4">
+                    <div>
+                      <label className="text-xs text-slate-300 font-semibold block mb-1">Booking / fit-call URL</label>
+                      <input
+                        type="url"
+                        value={settings.serviceBookingUrl || ''}
+                        onChange={(e) => setSettings({ ...settings, serviceBookingUrl: e.target.value })}
+                        placeholder="https://cal.com/your-name/fit-call"
+                        className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white font-mono"
+                      />
+                      <p className="text-[10px] text-slate-500 mt-1">Shown after applications. Leave blank to use email follow-up.</p>
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-semibold text-slate-300 block mb-1">Date</label>
+                      <input
+                        required
+                        type="date"
+                        value={newCommission.date}
+                        onChange={(e) => setNewCommission({ ...newCommission, date: e.target.value })}
+                        className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-slate-300 block mb-1">Platform / Source</label>
+                      <select
+                        value={newCommission.platform}
+                        onChange={(e) => setNewCommission({ ...newCommission, platform: e.target.value })}
+                        className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white"
+                      >
+                        <option value="Shopify">Shopify</option>
+                        <option value="Printify">Printify</option>
+                        <option value="Printful">Printful</option>
+                        <option value="Bluehost">Bluehost</option>
+                        <option value="Etsy">Etsy</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-slate-300 block mb-1">Amount ($)</label>
+                      <input
+                        required
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={newCommission.amount}
+                        onChange={(e) => setNewCommission({ ...newCommission, amount: e.target.value })}
+                        placeholder="e.g. 45.50"
+                        className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition-colors"
+                    >
+                      Save Entry
+                    </button>
+                  </form>
+                  
+                  <div className="pt-4 mt-4 border-t border-slate-800">
+                    <div className="text-xs font-semibold text-slate-400 mb-2">Recent Entries</div>
+                    <div className="space-y-2 max-h-32 overflow-y-auto custom-scrollbar">
+                      {[...commissions].reverse().slice(0, 5).map(c => (
+                        <div key={c.id} className="flex justify-between items-center text-xs">
+                          <span className="text-slate-300">{c.platform}</span>
+                          <span className="font-mono text-emerald-400 font-bold">+${(c.amount).toFixed(2)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+
+          {activeTab === 'settings' && (
+            <div className="space-y-6">
+              
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-2xl font-black text-white tracking-tight flex items-center gap-2">
+                    <Settings className="w-6 h-6 text-indigo-400" />
+                    <span>Platform Settings & Environment Configuration</span>
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-400 mt-1">
+                    Manage runtime settings, domain URLs, affiliate webhook secrets, and admin access control without rebuilding the container.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleExportBackup}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 hover:text-white transition-colors cursor-pointer border border-slate-700"
+                  >
+                    <Download className="w-3.5 h-3.5 text-indigo-400" />
+                    <span>Export Backup JSON</span>
+                  </button>
+                </div>
+              </div>
+
+              <form onSubmit={handleSaveSettings} className="space-y-6">
+                
+                {/* General Platform & Canonical URLs */}
+                <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-base font-bold text-white flex items-center gap-2">
+                      <Globe className="w-4 h-4 text-indigo-400" />
+                      <span>Site Identity & Canonical URLs</span>
+                    </h2>
+                    <span className="text-[11px] font-mono text-indigo-400 bg-indigo-950/60 px-2 py-0.5 rounded border border-indigo-800/60">
+                      Settings Configured
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-xs text-slate-300 font-semibold block mb-1">Site Brand Name</label>
+                      <input
+                        type="text"
+                        value={settings.siteName || ''}
+                        onChange={(e) => setSettings({ ...settings, siteName: e.target.value })}
+                        placeholder="Bennie Tay Resources"
+                        className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs text-slate-300 font-semibold block mb-1">
+                        Canonical Public URL <span className="text-slate-500 font-normal">(Used in SEO & Webhooks)</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.publicUrl || settings.siteUrl || ''}
+                        onChange={(e) => setSettings({ ...settings, publicUrl: e.target.value, siteUrl: e.target.value })}
+                        placeholder="https://resources.bennietay.com"
+                        className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white font-mono"
+                      />
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="text-xs text-slate-300 font-semibold block mb-1">Global Meta Description</label>
+                      <textarea
+                        rows={2}
+                        value={settings.siteDescription || ''}
+                        onChange={(e) => setSettings({ ...settings, siteDescription: e.target.value })}
+                        placeholder="High-converting tools, automation guides, and exclusive resources curated by Bennie Tay."
+                        className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Service CTAs & Lead External URLs */}
+                <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-base font-bold text-white flex items-center gap-2">
+                      <ExternalLink className="w-4 h-4 text-emerald-400" />
+                      <span>Custom External & Service Call-To-Action URLs</span>
+                    </h2>
+                    <span className="text-[11px] font-mono text-slate-500">
+                      Replaces SERVICE_CTA_URL, LEAD_CAPTURE_URL
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-xs text-slate-300 font-semibold block mb-1">
+                        Primary Portfolio / Agency CTA URL
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.serviceCtaUrl || ''}
+                        onChange={(e) => setSettings({ ...settings, serviceCtaUrl: e.target.value })}
+                        placeholder="https://bennietay.com"
+                        className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white font-mono"
+                      />
+                      <p className="text-[10px] text-slate-500 mt-1">Links visitors to your main agency/consulting services.</p>
+                    </div>
+
+                    <div>
+                      <label className="text-xs text-slate-300 font-semibold block mb-1">
+                        External Lead Magnet / Newsletter Signup URL
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.leadCaptureUrl || ''}
+                        onChange={(e) => setSettings({ ...settings, leadCaptureUrl: e.target.value })}
+                        placeholder="https://resources.bennietay.com"
+                        className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white font-mono"
+                      />
+                      <p className="text-[10px] text-slate-500 mt-1">Optional override for third-party landing page opt-ins.</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Public service catalogue */}
+                <div className="p-6 bg-slate-900 border border-violet-800/60 rounded-2xl space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-base font-bold text-white flex items-center gap-2"><Sliders className="w-4 h-4 text-violet-400" />Public Service Catalogue</h2>
+                      <p className="text-xs text-slate-400 mt-1">Configure the offers, prices, descriptions, and deliverables shown on <span className="font-mono text-violet-300">/services</span>. Inactive offers are hidden but remain saved.</p>
+                    </div>
+                    <button type="button" onClick={addServiceOffer} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-bold text-white"><Plus className="w-3.5 h-3.5" />Add service</button>
+                  </div>
+                  <div className="space-y-4">
+                    {configuredOffers.length === 0 ? <p className="text-sm text-slate-500">No services configured. Add the first offer to populate the public catalogue.</p> : configuredOffers.map((offer, index) => (
+                      <div key={offer.id || index} className="p-4 rounded-2xl border border-slate-800 bg-slate-950/70 space-y-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-xs font-bold text-violet-300">Offer {index + 1}</span>
+                          <div className="flex items-center gap-3">
+                            <label className="flex items-center gap-2 text-[11px] text-slate-400"><input type="checkbox" checked={offer.active} onChange={(e) => updateServiceOffer(index, { active: e.target.checked })} className="rounded bg-slate-900 text-violet-600" /> Visible</label>
+                            <button type="button" onClick={() => removeServiceOffer(index)} className="text-[11px] text-rose-400 hover:text-rose-300">Remove</button>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <input aria-label="Service name" value={offer.name} onChange={(e) => updateServiceOffer(index, { name: e.target.value })} placeholder="Service name" className="px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white" />
+                          <input aria-label="Service price" value={offer.price} onChange={(e) => updateServiceOffer(index, { price: e.target.value })} placeholder="From $1,500" className="px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white" />
+                          <input aria-label="Service ID" value={offer.id} onChange={(e) => updateServiceOffer(index, { id: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-') })} placeholder="service-id" className="px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white font-mono" />
+                        </div>
+                        <textarea aria-label="Service description" rows={2} value={offer.description} onChange={(e) => updateServiceOffer(index, { description: e.target.value })} placeholder="What outcome does this service deliver?" className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white" />
+                        <input aria-label="Service inclusions" value={offer.includes.join(' | ')} onChange={(e) => updateServiceOffer(index, { includes: e.target.value.split('|').map((item) => item.trim()).filter(Boolean) })} placeholder="Deliverable one | Deliverable two | Deliverable three" className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white" />
+                        <p className="text-[10px] text-slate-500">Separate deliverables with <span className="font-mono">|</span>. Save the settings below to publish.</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Revenue operating targets */}
+                <div className="p-6 bg-slate-900 border border-indigo-800/60 rounded-2xl space-y-4">
+                  <div>
+                    <h2 className="text-base font-bold text-white flex items-center gap-2">
+                      <Target className="w-4 h-4 text-indigo-400" />
+                      <span>Revenue Operating Targets</span>
+                    </h2>
+                    <p className="text-xs text-slate-400 mt-1">These targets power the Overview pacing panel. Set realistic numbers for the next 30 days, then review weekly.</p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className="text-xs text-slate-300 font-semibold block mb-1">Monthly revenue target ($)</label>
+                      <input type="number" min="1" step="100" value={settings.monthlyRevenueTarget ?? 10000} onChange={(e) => setSettings({ ...settings, monthlyRevenueTarget: Number(e.target.value) || 0 })} className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white font-mono" />
+                    </div>
+                    <div>
+                      <label className="text-xs text-slate-300 font-semibold block mb-1">Monthly lead target</label>
+                      <input type="number" min="1" step="25" value={settings.monthlyLeadTarget ?? 500} onChange={(e) => setSettings({ ...settings, monthlyLeadTarget: Number(e.target.value) || 0 })} className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white font-mono" />
+                    </div>
+                    <div>
+                      <label className="text-xs text-slate-300 font-semibold block mb-1">Monthly affiliate-click target</label>
+                      <input type="number" min="1" step="25" value={settings.monthlyAffiliateClickTarget ?? 300} onChange={(e) => setSettings({ ...settings, monthlyAffiliateClickTarget: Number(e.target.value) || 0 })} className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white font-mono" />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-xs text-slate-300 font-semibold block mb-1">Primary audience</label>
+                    <input type="text" value={settings.primaryAudience || ''} onChange={(e) => setSettings({ ...settings, primaryAudience: e.target.value })} placeholder="Creators and small businesses building online revenue" className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white" />
+                  </div>
+                </div>
+
+                {/* Open Graph (OG) Meta Tags */}
+                <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl space-y-4">
+                  <h2 className="text-base font-bold text-white flex items-center gap-2">
+                    <ImageIcon className="w-4 h-4 text-pink-400" />
+                    <span>Open Graph (Social Sharing) Meta Tags</span>
+                  </h2>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-xs text-slate-300 font-semibold block mb-1">OG Title</label>
+                      <input
+                        type="text"
+                        value={settings.ogTitle || ''}
+                        onChange={(e) => setSettings({ ...settings, ogTitle: e.target.value })}
+                        placeholder="Default falls back to Site Title"
+                        className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs text-slate-300 font-semibold block mb-1">OG Image URL</label>
+                      <input
+                        type="text"
+                        value={settings.ogImage || ''}
+                        onChange={(e) => setSettings({ ...settings, ogImage: e.target.value })}
+                        placeholder="https://yoursite.com/og-image.jpg"
+                        className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white font-mono"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="text-xs text-slate-300 font-semibold block mb-1">OG Description</label>
+                      <textarea
+                        rows={2}
+                        value={settings.ogDescription || ''}
+                        onChange={(e) => setSettings({ ...settings, ogDescription: e.target.value })}
+                        placeholder="Default falls back to Meta Description"
+                        className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+
+                {/* Advanced SEO & GEO Targeting */}
+                <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl space-y-4">
+                  <h2 className="text-base font-bold text-white flex items-center gap-2">
+                    <Globe className="w-4 h-4 text-emerald-400" />
+                    <span>Advanced SEO & Geographic Targeting</span>
+                  </h2>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-xs text-slate-300 font-semibold block mb-1">Target Geographic Region</label>
+                      <select
+                        value={settings.targetGeoRegion || 'Global'}
+                        onChange={(e) => setSettings({ ...settings, targetGeoRegion: e.target.value })}
+                        className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white"
+                      >
+                        <option value="Global">Global (Default)</option>
+                        <option value="US">United States (US)</option>
+                        <option value="UK">United Kingdom (UK)</option>
+                        <option value="CA">Canada (CA)</option>
+                        <option value="AU">Australia (AU)</option>
+                      </select>
+                      <p className="text-[10px] text-slate-500 mt-1">Sets the hreflang tags to target specific regions for better local rankings.</p>
+                    </div>
+
+                    <div className="flex items-center gap-3 mt-4 sm:mt-0">
+                      <div className="flex-1">
+                        <label className="text-xs text-slate-300 font-semibold block mb-1">Local Business Schema</label>
+                        <p className="text-[10px] text-slate-500">Inject LocalBusiness JSON-LD markup into the homepage for Google Rich Results.</p>
+                      </div>
+                      <label className="relative inline-flex items-center cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={settings.localBusinessSchema || false}
+                          onChange={(e) => setSettings({ ...settings, localBusinessSchema: e.target.checked })}
+                          className="sr-only peer"
+                        />
+                        <div className="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+
+                
+
+
+
+                {/* Tracking & Analytics IDs */}
+                <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl space-y-4">
+                  <h2 className="text-base font-bold text-white flex items-center gap-2">
+                    <Activity className="w-4 h-4 text-emerald-400" />
+                    <span>Analytics & SEO Verification</span>
+                  </h2>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className="text-xs text-slate-300 font-semibold block mb-1">GA4 Measurement ID</label>
+                      <input type="text" placeholder="G-XXXXXXXXXX" className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white font-mono" value={settings.ga4MeasurementId || ''} onChange={(e) => setSettings({ ...settings, ga4MeasurementId: e.target.value })} />
                     </div>
 
                     <div>
