@@ -13,7 +13,13 @@ export default async function handler(req: any, res: any) {
     const url = new URL(String(req.url || '/'), 'https://vercel.invalid');
     const safePath = route.split('/').filter(Boolean).map((segment) => encodeURIComponent(segment)).join('/');
     const isAffiliateRedirect = /^(go|r)\//i.test(route);
-    url.pathname = (isAffiliateRedirect ? '' : '/api') + (safePath ? '/' + safePath : '');
+    const isContentPage = /^page\//i.test(route);
+    const contentPath = safePath.replace(/^page\//i, '');
+    url.pathname = isAffiliateRedirect
+      ? '/' + safePath
+      : isContentPage
+        ? '/' + contentPath
+        : '/api' + (safePath ? '/' + safePath : '');
     url.searchParams.delete('__vercel_api_route');
     req.url = url.pathname + url.search;
     appPromise ??= startServer();
