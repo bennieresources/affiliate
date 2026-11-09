@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, BookOpen, Clock, Search, Tag, X } from 'lucide-react';
 import { SeoHead } from '../components/common/SeoHead';
 import { Breadcrumbs } from '../components/layout/Breadcrumbs';
 import { ToolCard } from '../components/common/ToolCard';
 import { toolsRegistry } from '../config/affiliateConfig';
 import { allGuides } from '../data/guidesData';
+import { adminDataService } from '../services/adminDataService';
 import { categoriesList } from '../config/siteConfig';
 import type { CategoryId, GuideArticle } from '../types';
 
@@ -20,17 +21,31 @@ export const CategoryView: React.FC<CategoryViewProps> = ({ categoryId = 'all', 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<string>(categoryId === 'all' ? 'all' : categoryId);
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [cmsGuides, setCmsGuides] = useState<GuideArticle[]>(() => adminDataService.getGuides());
+
+  useEffect(() => {
+    const refreshGuides = () => setCmsGuides(adminDataService.getGuides());
+    window.addEventListener('public-settings-ready', refreshGuides);
+    refreshGuides();
+    return () => window.removeEventListener('public-settings-ready', refreshGuides);
+  }, []);
+
+  const guides = useMemo(() => {
+    const bySlug = new Map(allGuides.map((guide) => [guide.slug, guide]));
+    cmsGuides.forEach((guide) => bySlug.set(guide.slug, guide));
+    return Array.from(bySlug.values());
+  }, [cmsGuides]);
 
   const categoryMeta = categoriesList.find((c) => c.id === categoryId);
 
   const allTags = useMemo(() => {
     const set = new Set<string>();
-    allGuides.forEach((guide) => guide.tags?.forEach((tag) => set.add(tag)));
+    guides.forEach((guide) => guide.tags?.forEach((tag) => set.add(tag)));
     return Array.from(set).slice(0, 8);
-  }, []);
+  }, [guides]);
 
   const filteredGuides = useMemo(() => {
-    return allGuides.filter((guide) => {
+    return guides.filter((guide) => {
       const matchesCategory = selectedFilter === 'all' || guide.category === selectedFilter;
       const matchesTag = !selectedTag || guide.tags.includes(selectedTag);
       const q = searchQuery.toLowerCase().trim();
@@ -41,7 +56,7 @@ export const CategoryView: React.FC<CategoryViewProps> = ({ categoryId = 'all', 
         guide.tags.some((tag) => tag.toLowerCase().includes(q));
       return matchesCategory && matchesTag && matchesSearch;
     });
-  }, [selectedFilter, selectedTag, searchQuery]);
+  }, [guides, selectedFilter, selectedTag, searchQuery]);
 
   const leadGuide = filteredGuides[0];
   const secondaryGuides = filteredGuides.slice(1);
@@ -129,7 +144,7 @@ export const CategoryView: React.FC<CategoryViewProps> = ({ categoryId = 'all', 
               onClick={() => setSelectedFilter('all')}
               className={`category-filter-button ${selectedFilter === 'all' ? 'is-active' : ''}`}
             >
-              All topics <span>{allGuides.length}</span>
+              All topics <span>{guides.length}</span>
             </button>
             {categoriesList.map((cat) => (
               <button
