@@ -4,12 +4,19 @@
  */
 export const SYSTEME_REFERRAL_URL = 'https://systeme.io/?sa=sa0023338785d3aed46dc97caea2f27ba53731b15e';
 export const HIGHLEVEL_OFFICIAL_URL = 'https://www.gohighlevel.com/';
+/** Owner confirmed this specific unmodified HighLevel referral URL in chat on 2026-11-10.
+ * This does not, by itself, prove that merchant commission attribution succeeds.
+ */
+export const HIGHLEVEL_OWNER_CONFIRMED_URL = 'https://affiliate.gohighlevel.com?sref=ykdkpr0';
 
 export function validateHighLevelCustomerReferral(url:unknown): {valid:boolean; reason?:string} {
  if(typeof url!=='string' || url.length<18 || url.length>1800) return {valid:false,reason:'Provide the exact customer signup campaign URL.'};
  let parsed:URL;
  try{ parsed=new URL(url.trim()); }catch{return {valid:false,reason:'The link is not a complete URL.'};}
  if(parsed.protocol!=='https:' || parsed.username || parsed.password) return {valid:false,reason:'The referral must use HTTPS without embedded credentials.'};
+ // Narrow exception for the owner's exact confirmed link. Do not permit other
+ // arbitrary URLs on the affiliate portal hostname.
+ if(url.trim()===HIGHLEVEL_OWNER_CONFIRMED_URL)return {valid:true};
  const host=parsed.hostname.toLowerCase();
  if(!['gohighlevel.com','www.gohighlevel.com','go.gohighlevel.com','highlevel.com','www.highlevel.com'].includes(host))
    return {valid:false,reason:'Use a HighLevel customer campaign URL, not an affiliate-portal URL or shortener.'};
@@ -21,15 +28,27 @@ export function validateHighLevelCustomerReferral(url:unknown): {valid:boolean; 
 }
 export type PrimaryLinkState={highlevel:{url:string;ready:boolean;message:string};systeme:{url:string;ready:boolean;message:string}};
 export async function getPrimaryLinkState(db:any):Promise<PrimaryLinkState> {
- let setup:any={};
+ let setup:any={};let hasAdminOverride=false;
  try{
-   if(db){const snap=await db.collection('admin_settings').doc('public').get();setup=snap.exists?snap.data()?.settings?.primaryHighLevelReferral||{}:{};}
- }catch{ /* Fail closed; normal merchant URL remains available. */ }
+   if(db){
+     const snap=await db.collection('admin_settings').doc('public').get();
+     const settings=snap.exists?snap.data()?.settings||{}:{};
+     hasAdminOverride=Object.prototype.hasOwnProperty.call(settings,'primaryHighLevelReferral');
+     setup=settings.primaryHighLevelReferral||{};
+   }
+ }catch{ /* No DB override: use the owner-confirmed static link. */ }
  const url=String(setup.url||'').trim();
  const valid=validateHighLevelCustomerReferral(url).valid;
- const ready=Boolean(setup.enabled===true && valid && typeof setup.evidence==='string' && setup.evidence.trim().length>=8);
+ const configured=Boolean(hasAdminOverride && setup.enabled===true && valid && typeof setup.evidence==='string' && setup.evidence.trim().length>=8);
+ const ownerDefault=!hasAdminOverride;
  return {
-  highlevel:{url:ready?url:HIGHLEVEL_OFFICIAL_URL,ready,message:ready?'Owner-attested campaign URL configured':'Awaiting verified customer campaign referral'},
-  systeme:{url:SYSTEME_REFERRAL_URL,ready:true,message:'Owner-provided referral format; merchant conversion must be checked in affiliate dashboard'}
+  highlevel:{
+   url:configured?url:ownerDefault?HIGHLEVEL_OWNER_CONFIRMED_URL:HIGHLEVEL_OFFICIAL_URL,
+   ready:configured||ownerDefault,
+   message:configured?'Owner-enabled referral; merchant attribution not independently verified'
+     :ownerDefault?'Owner-confirmed referral URL; merchant attribution not independently verified'
+     :'Admin paused the HighLevel referral or its campaign settings require review'
+  },
+  systeme:{url:SYSTEME_REFERRAL_URL,ready:true,message:'Owner-confirmed referral URL; merchant attribution must be checked in affiliate dashboard'}
  };
 }

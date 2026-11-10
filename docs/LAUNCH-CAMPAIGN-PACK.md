@@ -4,7 +4,7 @@
 
 ## Attribution and approval policy
 Only use the owner's actual Systeme.io URL: https://systeme.io/?sa=sa0023338785d3aed46dc97caea2f27ba53731b15e
-The owner-submitted HighLevel link is an affiliate-portal URL and is not verified as a customer campaign. Site Admin > Affiliate OS > Primary customer referral links accepts a qualifying HighLevel customer referral URL with non-secret evidence, and publishes it directly without cloaking. The user must verify accepted account status and merchant-reported conversions; the website cannot do that.
+The owner confirmed the exact HighLevel affiliate URL https://affiliate.gohighlevel.com?sref=ykdkpr0 on 10 November 2026. The site uses that exact URL unless the admin explicitly disables or overrides it. The URL itself has not been independently verified as a software-customer signup destination; actual attributed trials, subscriptions and commissions must be verified in HighLevel's portal.
 
 ## Four-week publishing calendar
 All assets are originals requiring human confirmation of claims before publication.

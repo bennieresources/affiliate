@@ -27,7 +27,7 @@ export const DecisionHubView:React.FC<Props>=({mode='compare'})=>{
     .then(async r=>{if(!r.ok)throw new Error('Partner availability unavailable');return r.json();})
     .then(data=>{if(!active)return;
       const hl=data?.highlevel;
-      const highlevel=hl?.ready===true && typeof hl.url==='string' && /^https:\/\/(?:(?:www|go)\.)?(?:gohighlevel\.com|highlevel\.com)\//i.test(hl.url)
+      const highlevel=hl?.ready===true && typeof hl.url==='string' && (hl.url==='https://affiliate.gohighlevel.com?sref=ykdkpr0' || /^https:\/\/(?:(?:www|go)\.)?(?:gohighlevel\.com|highlevel\.com)\//i.test(hl.url))
         ? {url:hl.url,ready:true} : {url:'https://www.gohighlevel.com/',ready:false};
       setPrimaryLinks({highlevel,systeme:{url:systemeReferralUrl,ready:true}});
     }).catch(()=>{});
@@ -75,7 +75,7 @@ export const DecisionHubView:React.FC<Props>=({mode='compare'})=>{
    <div className="primary-comparison-research-grid">{primaryComparisonDetails.map((item,index)=><article key={item.heading}><span className="field-path-number">{String(index+1).padStart(2,'0')}</span><h3>{item.heading}</h3><p>{item.body}</p></article>)}</div>
    <div className="primary-comparison-sources"><strong>Official references</strong> {primaryComparisonSources.map(source=><a href={source.url} target="_blank" rel="noopener noreferrer" key={source.url}>{source.title} <ArrowUpRight size={14}/></a>)}</div>
  </section>
- <p className="affiliate-fineprint"><Info size={15}/> Research-led comparison; not a claim that these products were personally tested. Features, pricing and eligibility can change. The Systeme.io button uses the publisher-provided affiliate link and may generate a commission. HighLevel uses a direct customer referral URL only after an owner-confirmed campaign is configured; otherwise it links to the official product website. No hands-on testing or commission income is claimed.</p>
+ <p className="affiliate-fineprint"><Info size={15}/> Research-led comparison; not a claim that these products were personally tested. Features, pricing and eligibility can change. The Systeme.io button uses the publisher-provided affiliate link and may generate a commission. HighLevel uses the owner's confirmed referral URL unless an administrator explicitly pauses or overrides it. Affiliate commissions still require merchant attribution. No hands-on testing or commission income is claimed.</p>
  <section className="affiliate-download-capture"><LeadMagnetCTA resourceId="crm-decision-scorecard" resourceTitle="Free CRM Decision Scorecard" resourceSubtitle="An editable scorecard for comparing HighLevel, Systeme.io and your existing stack on lead ownership, usability, follow-up and total annual cost. Marketing email is optional." sourceArticle="highlevel-vs-systeme-io"/></section>
  <div className="affiliate-next"><div><p className="field-eyebrow">The next step</p><h2>Make sure the numbers work.</h2><p>Model monthly and annual software costs before adding another subscription.</p></div><a className="field-button" href="/stack-calculator">Open the software cost calculator <Calculator size={16}/></a></div>
  </main>;

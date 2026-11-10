@@ -19,13 +19,15 @@ for(const guide of active) {
  assert.ok((guide as any).exercise,guide.slug+' needs a transparent worked example');
  for(const pair of guide.sources)assert.match(pair[1],/^https:\/\//,guide.slug+' source must use HTTPS');
 }
-assert.equal(validateHighLevelCustomerReferral('https://affiliate.gohighlevel.com?sref=ykdkpr0').valid,false,'Affiliate portal is not a customer campaign URL');
+assert.equal(validateHighLevelCustomerReferral('https://affiliate.gohighlevel.com?sref=ykdkpr0').valid,true,'The owner-confirmed exact HighLevel link is allowed.');
+assert.equal(validateHighLevelCustomerReferral('https://affiliate.gohighlevel.com?sref=unverified-other-id').valid,false,'Unknown affiliate portal links remain rejected.');
 assert.equal(validateHighLevelCustomerReferral('https://www.gohighlevel.com/').valid,false,'Raw merchant homepage is not an affiliate link');
 assert.equal(validateHighLevelCustomerReferral('https://www.gohighlevel.com/?fp_ref=verified-id').valid,true,'Accept direct official campaign URL');
 assert.equal(validateHighLevelCustomerReferral('javascript:alert(1)').valid,false);
 assert.ok(SYSTEME_REFERRAL_URL.startsWith('https://systeme.io/?sa=sa0023338785d3aed46dc97caea2f27ba53731b15e'));
 const fallback=await getPrimaryLinkState(null);
-assert.equal(fallback.highlevel.ready,false);
+assert.equal(fallback.highlevel.ready,true,'Owner-confirmed HighLevel link is active without a custom override.');
+assert.equal(fallback.highlevel.url,'https://affiliate.gohighlevel.com?sref=ykdkpr0');
 assert.equal(fallback.systeme.ready,true);
 const verified=await getPrimaryLinkState({
  collection:()=>({doc:()=>({get:async()=>({exists:true,data:()=>({settings:{primaryHighLevelReferral:{url:'https://www.gohighlevel.com/?fp_ref=verified-id',enabled:true,evidence:'Merchant confirmation reference'}}})})})})
@@ -34,7 +36,11 @@ assert.equal(verified.highlevel.ready,true);
 const rejected=await getPrimaryLinkState({
  collection:()=>({doc:()=>({get:async()=>({exists:true,data:()=>({settings:{primaryHighLevelReferral:{url:'https://affiliate.gohighlevel.com?sref=ykdkpr0',enabled:true,evidence:'Merchant confirmation reference'}}})})})})
 });
-assert.equal(rejected.highlevel.ready,false,'Affiliate portal link must not be enabled');
+assert.equal(rejected.highlevel.ready,true,'The owner-confirmed URL can be enabled by an administrator.');
+const paused=await getPrimaryLinkState({
+ collection:()=>({doc:()=>({get:async()=>({exists:true,data:()=>({settings:{primaryHighLevelReferral:{url:'',enabled:false,evidence:''}}})})})})
+});
+assert.equal(paused.highlevel.ready,false,'An explicit administrator pause must take priority.');
 const rendered=readFileSync('src/views/DecisionHubView.tsx','utf8');
 assert.match(rendered,/crm-decision-scorecard/,'Comparison page must offer a relevant worksheet');
 assert.ok(!rendered.includes("id:'kit-beehiiv'"),'Paused merchant must not be in primary comparison');

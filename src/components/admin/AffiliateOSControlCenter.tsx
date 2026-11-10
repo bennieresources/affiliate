@@ -196,9 +196,9 @@ export const AffiliateOSControlCenter: React.FC = () => {
 
       <section className="rounded-2xl border border-slate-800 bg-slate-950 p-5 space-y-4">
         <div><h2 className="text-lg font-bold text-white">Primary customer referral links</h2>
-          <p className="text-xs text-slate-400 mt-1">Systeme.io uses the owner-provided ?sa= link directly. HighLevel requires the actual customer campaign URL—not the affiliate portal login. Both merchant dashboards are authoritative for attributed sales.</p></div>
+          <p className="text-xs text-slate-400 mt-1">Both affiliate URLs were confirmed by the owner. HighLevel defaults to the exact owner-confirmed URL unless an admin override is saved; merchant signups and commissions must still be independently checked in the merchant dashboards.</p></div>
         <div className="rounded-lg p-3 bg-slate-900 border border-slate-800 text-xs text-emerald-300">Systeme.io · Tracked URL supplied · Merchant-side commission still requires verification</div>
-        <label className="block text-xs text-slate-200">HighLevel customer referral URL
+        <label className="block text-xs text-slate-200">HighLevel referral URL override
           <input type="url" value={highlevelUrl} onChange={e=>setHighlevelUrl(e.target.value)} placeholder="https://www.gohighlevel.com/?fp_ref=YOUR_ID" className="mt-2 block w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100"/>
         </label>
         <label className="block text-xs text-slate-200">Non-secret approval/campaign evidence
@@ -206,11 +206,11 @@ export const AffiliateOSControlCenter: React.FC = () => {
         </label>
         <label className="flex items-start gap-2 text-xs text-slate-200">
           <input type="checkbox" checked={highlevelEnabled} onChange={e=>setHighlevelEnabled(e.target.checked)} className="mt-1"/>
-          Activate direct customer referral after verifying the correct campaign and its approval in HighLevel's portal.
+          Enable this custom HighLevel referral override; disabling the override will pause the default owner-confirmed HighLevel referral.
         </label>
         <div className="flex items-center gap-3 flex-wrap">
           <button disabled={!!busy} onClick={saveHighlevel} className="rounded-lg bg-indigo-600 px-4 py-2 text-white text-xs font-bold disabled:opacity-50">Save primary referral</button>
-          <span className="text-xs text-slate-400">{highlevelSaved?(highlevelEnabled?'Activation selected · save to apply':'Saved configuration loaded; referral not yet active'):'No saved link confirmed'}</span>
+          <span className="text-xs text-slate-400">{highlevelSaved?(highlevelEnabled?'Activation selected · save to apply':'Saved configuration loaded; referral not yet active'):'Owner-confirmed referral default active (no override saved)'}</span>
         </div>
         <p className="text-xs text-amber-200">Approval evidence is owner-attested; saving this form does not prove the affiliate network paid or attributed a sale. HighLevel links are not cloaked or modified.</p>
       </section>
