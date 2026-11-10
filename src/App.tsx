@@ -6,6 +6,7 @@ import { Footer } from './components/layout/Footer';
 import { SearchModal } from './components/common/SearchModal';
 import { CookieConsent } from './components/common/CookieConsent';
 import { HomeView } from './views/HomeView';
+import { DecisionHubView } from './views/DecisionHubView';
 import { PrintOnDemandHubView } from './views/PrintOnDemandHubView';
 import { CategoryView } from './views/CategoryView';
 import { ArticleView } from './views/ArticleView';
@@ -207,6 +208,9 @@ export default function App() {
     if (path === '/' || path === '') {
       return <HomeView onNavigate={navigate} />;
     }
+
+    if (path === '/compare' || path === '/business-software') return <DecisionHubView onNavigate={navigate} mode="compare" />;
+    if (path === '/stack-calculator') return <DecisionHubView onNavigate={navigate} mode="calculator" />;
 
     // 2. Tools & Programs Directory
     if (path === '/tools' || path === '/programs' || path === '/software') {

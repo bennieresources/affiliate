@@ -2292,3 +2292,58 @@ h1, h2, h3, h4, .font-display {
 }
 
 /* Production refresh: human editorial refinement */
+
+
+/* Commercial decision journey — additive to the existing editorial design. */
+.affiliate-home .field-hero h1 {max-width:16ch;font-size:clamp(2.8rem,5vw,4.7rem)}
+.affiliate-home .field-hero-image {min-height:380px}
+.affiliate-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.affiliate-feature-card{display:flex;flex-direction:column;align-items:flex-start;min-height:260px;padding:30px;border:1px solid var(--line);color:var(--ink);text-decoration:none;background:#f8f5ef}
+.affiliate-feature-card:hover{border-color:var(--accent-dark);background:var(--paper-alt)}
+.affiliate-feature-card h3{margin:14px 0 9px;font-size:clamp(1.5rem,2vw,2.05rem);line-height:1.1}
+.affiliate-feature-card p{margin:0;color:var(--muted);font-size:1rem;line-height:1.55}
+.affiliate-kicker{display:flex;align-items:center;gap:9px;color:var(--accent-dark);font:700 .68rem var(--font-ui);text-transform:uppercase;letter-spacing:.07em}
+.affiliate-card-link{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:26px;color:var(--accent-dark);font:700 .75rem var(--font-ui);text-decoration:none}
+.affiliate-insight-band{display:grid;grid-template-columns:.9fr 1.1fr;gap:50px;padding:70px 0;border-top:1px solid var(--ink)}
+.affiliate-insight-band h2{font-size:clamp(2rem,3vw,3rem);line-height:1.07}
+.affiliate-proof-items p{display:flex;gap:16px;padding:19px 0;border-bottom:1px solid var(--line);font-size:1.05rem;line-height:1.45}
+.affiliate-proof-items svg{flex-shrink:0;color:var(--accent-dark)}
+.affiliate-workspace{width:min(1160px,calc(100% - 44px));margin:0 auto;padding:70px 0 100px}
+.affiliate-intro{max-width:850px;margin-bottom:40px}
+.affiliate-intro h1{font-size:clamp(3rem,5.3vw,5.4rem);line-height:1.02;letter-spacing:-.04em;margin:0 0 25px}
+.affiliate-intro>p:last-child,.affiliate-comparison-heading>p:last-child{font-size:1.15rem;line-height:1.65;color:var(--muted);max-width:65ch}
+.affiliate-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:25px 0 52px;border-bottom:1px solid var(--line);padding-bottom:17px}
+.affiliate-tabs button{background:transparent;border:1px solid var(--line);padding:12px 17px;cursor:pointer;font:600 .8rem var(--font-ui);color:var(--ink)}
+.affiliate-tabs button.selected{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.affiliate-comparison-heading{margin:35px 0 25px}.affiliate-comparison-heading h2{font-size:clamp(2.6rem,4vw,4rem);margin:0}
+.affiliate-comparison-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.affiliate-comparison-grid .affiliate-feature-card{min-height:0}.affiliate-comparison-grid .affiliate-feature-card h3{font-size:2.5rem}
+.affiliate-review-item{border-top:1px solid var(--line);width:100%;padding:17px 0}
+.affiliate-review-item strong{display:block;font:700 .7rem var(--font-ui);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.affiliate-review-item p{font-size:.95rem}
+.affiliate-fineprint{display:flex;gap:8px;align-items:flex-start;font:.77rem/1.65 var(--font-ui);color:var(--muted);margin:22px 0}
+.affiliate-fineprint svg{flex-shrink:0}
+.affiliate-next{display:flex;align-items:center;justify-content:space-between;gap:25px;border-top:1px solid var(--ink);margin-top:70px;padding-top:36px}
+.affiliate-next h2{font-size:2.8rem;margin:0}.affiliate-next p:last-child{color:var(--muted)}
+.affiliate-calculator-grid{display:grid;grid-template-columns:1.3fr .7fr;gap:20px;align-items:start}
+.affiliate-panel{border:1px solid var(--line);padding:30px;background:#f8f5ef}
+.affiliate-panel-heading{display:flex;align-items:center;justify-content:space-between}.affiliate-panel-heading h2{margin:0 0 18px;font-size:2.15rem}
+.affiliate-small-button{display:flex;gap:7px;align-items:center;border:0;background:transparent;color:var(--accent-dark);cursor:pointer}
+.affiliate-label{display:block;font:600 .75rem var(--font-ui);margin:12px 0 7px;color:var(--muted)}
+.affiliate-input{width:100%;border:1px solid var(--line);padding:11px;background:var(--paper);color:var(--ink)}
+.affiliate-cost-row{display:flex;justify-content:space-between;align-items:center;gap:20px;border-bottom:1px solid var(--line);padding:18px 0}
+.affiliate-cost-row label{display:flex;align-items:center;gap:12px;line-height:1.4;cursor:pointer}
+.affiliate-cost-row input[type=checkbox]{accent-color:var(--accent-dark);width:17px;height:17px}
+.affiliate-cost-row>div{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.affiliate-cost-row input[type=number]{width:90px;padding:8px;background:var(--paper);border:1px solid var(--line);color:var(--ink);font:600 .85rem var(--font-ui)}
+.affiliate-cost-row small{font-size:.72rem;color:var(--muted)}
+.affiliate-results h2{font-size:clamp(2.2rem,3.4vw,3.3rem);margin:30px 0;overflow-wrap:anywhere}
+.affiliate-results h2 small{font:400 .85rem var(--font-ui)}
+.affiliate-summary-line{display:flex;justify-content:space-between;gap:15px;border-top:1px solid var(--line);padding:15px 0;font:.82rem var(--font-ui)}
+.affiliate-results>p:not(.field-eyebrow){color:var(--muted);line-height:1.6}
+.affiliate-results .field-button{margin-top:18px;text-align:center}
+.affiliate-learning{border-top:1px solid var(--ink);margin-top:70px;padding-top:30px}
+.affiliate-learning h2{font-size:2.8rem}.affiliate-learning article{border-top:1px solid var(--line);padding-top:15px}
+.affiliate-learning article h3{font-size:1.6rem}.affiliate-learning article p{color:var(--muted);line-height:1.6}
+@media(max-width:850px){.affiliate-feature-grid{grid-template-columns:1fr}.affiliate-insight-band,.affiliate-calculator-grid{grid-template-columns:1fr}.affiliate-next{flex-direction:column;align-items:flex-start}.affiliate-workspace{padding-top:48px}}
+@media(max-width:580px){.affiliate-workspace{width:calc(100% - 32px)}.affiliate-panel{padding:18px}.affiliate-cost-row{gap:6px}.affiliate-cost-row input[type=number]{width:75px}.affiliate-home .field-hero h1{font-size:clamp(2.7rem,11vw,4.1rem)}}

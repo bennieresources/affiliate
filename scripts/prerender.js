@@ -195,6 +195,11 @@ pages.push(
  { path:'products/pod-launch-qa',title:'First Product POD Launch & QA System — $49 | Bennie Tay',description:'Thirty-five evidence-led launch checks, supplier sample scorecard, SKU readiness, artwork rights and customer support plans in an eight-sheet workbook.',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/products/pod-launch-qa' }
 );
 
+pages.push(
+ { path:'compare', title:'Compare Business Software: CRM, Email & Fulfilment | Bennie Tay Resources', description:'Independent research-led comparisons for HighLevel versus Systeme.io, Kit versus beehiiv, and Printify versus Printful.', ogImage:'https://resources.bennietay.com/og-image.png', canonical:'https://resources.bennietay.com/compare' },
+ { path:'business-software', title:'Business Software Comparison Hub | Bennie Tay Resources', description:'Practical comparisons of software for small-business lead generation, email marketing and ecommerce.', ogImage:'https://resources.bennietay.com/og-image.png', canonical:'https://resources.bennietay.com/business-software' },
+ { path:'stack-calculator', title:'Free Business Software Stack Cost Calculator | Bennie Tay Resources', description:'Add your monthly software costs and calculate an annual subscription budget using an interactive calculator.', ogImage:'https://resources.bennietay.com/og-image.png', canonical:'https://resources.bennietay.com/stack-calculator' }
+);
 pages.push({
   path:'pod-profit-calculator',
   title:'Free POD & Etsy Profit Calculator: Order Contribution | Bennie Tay Resources',
