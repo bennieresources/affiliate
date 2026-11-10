@@ -27,3 +27,9 @@ Hide Kit and beehiiv from the homepage, main software comparison, buyer-guide li
 - Verify the intended HighLevel campaign destination reaches a customer trial/signup, not an affiliate signup/login.
 - Verify first-party click event and UTM context; do not report commission without a merchant-approved payout event.
 - Check relevant current merchant copy and affiliate policies before publishing videos or paid campaigns.
+
+## Direct HighLevel link setup in admin
+A verified customer referral link can be entered in `/admin → Affiliate OS → Primary customer referral links`. This form requires a non-secret campaign approval reference and an explicit activation checkbox. The endpoint will not accept the affiliate portal domain. After saving, public `/api/public/primary-partners` exposes only the direct merchant URL for the comparison CTA and does not append third-party parameters.
+
+## Launch verification checklist
+The repository's `npm run test:launch` exercises 12 active guide entries, unique slugs, source links, scorecard presence, archive exclusion and the direct customer-link validator. Run it before every production build. For clicks and commissions, merchant dashboards remain authoritative.

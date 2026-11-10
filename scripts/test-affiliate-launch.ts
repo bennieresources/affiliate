@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { buyingGuides } from '../src/data/buyingGuides.js';
+import { validateHighLevelCustomerReferral, getPrimaryLinkState, SYSTEME_REFERRAL_URL } from '../server/primaryPartnerLinks.ts';
+
+const active=buyingGuides.filter(g=>g.slug!=='kit-vs-beehiiv');
+assert.equal(active.length,12,'Expected 12 primary-software buying guides');
+assert.equal(new Set(buyingGuides.map(g=>g.slug)).size,buyingGuides.length,'Duplicate article slug');
+for(const guide of active) {
+ assert.match(guide.slug,/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+ assert.ok(guide.title.length>=20&&guide.title.length<105,guide.slug+' title length');
+ assert.ok(guide.description.length>=60&&guide.description.length<205,guide.slug+' description length');
+ assert.ok(guide.sections.length>=5,guide.slug+' needs concrete research sections');
+ assert.ok(guide.checks.length>=4,guide.slug+' needs useful decision checks');
+ assert.ok((guide.sources||[]).length>=1,guide.slug+' needs source links');
+ assert.ok((guide as any).exercise,guide.slug+' needs a transparent worked example');
+ for(const pair of guide.sources)assert.match(pair[1],/^https:\/\//,guide.slug+' source must use HTTPS');
+}
+assert.equal(validateHighLevelCustomerReferral('https://affiliate.gohighlevel.com?sref=ykdkpr0').valid,false,'Affiliate portal is not a customer campaign URL');
+assert.equal(validateHighLevelCustomerReferral('https://www.gohighlevel.com/').valid,false,'Raw merchant homepage is not an affiliate link');
+assert.equal(validateHighLevelCustomerReferral('https://www.gohighlevel.com/?fp_ref=verified-id').valid,true,'Accept direct official campaign URL');
+assert.equal(validateHighLevelCustomerReferral('javascript:alert(1)').valid,false);
+assert.ok(SYSTEME_REFERRAL_URL.startsWith('https://systeme.io/?sa=sa0023338785d3aed46dc97caea2f27ba53731b15e'));
+const fallback=await getPrimaryLinkState(null);
+assert.equal(fallback.highlevel.ready,false);
+assert.equal(fallback.systeme.ready,true);
+const verified=await getPrimaryLinkState({
+ collection:()=>({doc:()=>({get:async()=>({exists:true,data:()=>({settings:{primaryHighLevelReferral:{url:'https://www.gohighlevel.com/?fp_ref=verified-id',enabled:true,evidence:'Merchant confirmation reference'}}})})})})
+});
+assert.equal(verified.highlevel.ready,true);
+const rejected=await getPrimaryLinkState({
+ collection:()=>({doc:()=>({get:async()=>({exists:true,data:()=>({settings:{primaryHighLevelReferral:{url:'https://affiliate.gohighlevel.com?sref=ykdkpr0',enabled:true,evidence:'Merchant confirmation reference'}}})})})})
+});
+assert.equal(rejected.highlevel.ready,false,'Affiliate portal link must not be enabled');
+const rendered=readFileSync('src/views/DecisionHubView.tsx','utf8');
+assert.match(rendered,/crm-decision-scorecard/,'Comparison page must offer a relevant worksheet');
+assert.ok(!rendered.includes("id:'kit-beehiiv'"),'Paused merchant must not be in primary comparison');
+const map=readFileSync('server.ts','utf8');
+assert.match(map,/\.\.\.buyingGuides\.filter\(g => g\.slug !== 'kit-vs-beehiiv'\)/,'Sitemap must omit paused content');
+assert.match(map,/'crm-decision-scorecard'/);
+console.log('PASS launch tests: 12 original primary guides, customer-link safety, lead resource, index scope, merchant defaults');

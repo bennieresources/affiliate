@@ -397,34 +397,6 @@ export async function startServer() {
     try{return res.json(await getPrimaryLinkState(db));}
     catch{return res.status(503).json({error:'Merchant configuration is temporarily unavailable.'});}
   });
-  app.get('/api/admin/primary-partners', requireDb, requireAdmin, async (_req, res) => {
-    res.set('Cache-Control','private, no-store');
-    try {
-      const snap=await db.collection('admin_settings').doc('public').get();
-      const saved=snap.exists?snap.data()?.settings?.primaryHighLevelReferral||{}:{};
-      return res.json({url:String(saved.url||''),enabled:saved.enabled===true,evidence:String(saved.evidence||''),updatedAt:saved.updatedAt||null,validation:validateHighLevelCustomerReferral(saved.url)});
-    } catch {return res.status(503).json({error:'Unable to retrieve primary partner configuration.'});}
-  });
-  app.put('/api/admin/primary-partners/highlevel', requireDb, requireAdmin, async (req, res) => {
-    const url=String(req.body?.url||'').trim();
-    const evidence=String(req.body?.evidence||'').trim().slice(0,300);
-    const enabled=req.body?.enabled===true;
-    if(enabled){
-      const check=validateHighLevelCustomerReferral(url);
-      if(!check.valid)return res.status(400).json({error:check.reason});
-      if(evidence.length<8)return res.status(400).json({error:'To activate this link, record a non-secret acceptance/campaign reference (at least eight characters).'});
-    } else if(url && !validateHighLevelCustomerReferral(url).valid) {
-      return res.status(400).json({error:validateHighLevelCustomerReferral(url).reason});
-    }
-    try{
-      const ref=db.collection('admin_settings').doc('public');
-      await db.runTransaction(async (tx:any)=>{
-        await tx.get(ref);
-        tx.set(ref,{settings:{primaryHighLevelReferral:{url,evidence,enabled,updatedAt:new Date().toISOString()}}},{merge:true});
-      });
-      return res.json({success:true,enabled,url:enabled?url:null});
-    }catch{return res.status(500).json({error:'Could not update the customer referral configuration.'});}
-  });
   app.get('/api/public/partner-status', async (_req, res) => {
     res.set('Cache-Control', 'public, max-age=60');
     try {
@@ -1986,6 +1958,34 @@ export async function startServer() {
 
   // Admin Only Routes
   // Authentication must not require fetching the full admin data dashboard.
+  app.get('/api/admin/primary-partners', requireDb, requireAdmin, async (_req, res) => {
+    res.set('Cache-Control','private, no-store');
+    try {
+      const snap=await db.collection('admin_settings').doc('public').get();
+      const saved=snap.exists?snap.data()?.settings?.primaryHighLevelReferral||{}:{};
+      return res.json({url:String(saved.url||''),enabled:saved.enabled===true,evidence:String(saved.evidence||''),updatedAt:saved.updatedAt||null,validation:validateHighLevelCustomerReferral(saved.url)});
+    } catch {return res.status(503).json({error:'Unable to retrieve primary partner configuration.'});}
+  });
+  app.put('/api/admin/primary-partners/highlevel', requireDb, requireAdmin, async (req, res) => {
+    const url=String(req.body?.url||'').trim();
+    const evidence=String(req.body?.evidence||'').trim().slice(0,300);
+    const enabled=req.body?.enabled===true;
+    if(enabled){
+      const check=validateHighLevelCustomerReferral(url);
+      if(!check.valid)return res.status(400).json({error:check.reason});
+      if(evidence.length<8)return res.status(400).json({error:'To activate this link, record a non-secret acceptance/campaign reference (at least eight characters).'});
+    } else if(url && !validateHighLevelCustomerReferral(url).valid) {
+      return res.status(400).json({error:validateHighLevelCustomerReferral(url).reason});
+    }
+    try{
+      const ref=db.collection('admin_settings').doc('public');
+      await db.runTransaction(async (tx:any)=>{
+        await tx.get(ref);
+        tx.set(ref,{settings:{primaryHighLevelReferral:{url,evidence,enabled,updatedAt:new Date().toISOString()}}},{merge:true});
+      });
+      return res.json({success:true,enabled,url:enabled?url:null});
+    }catch{return res.status(500).json({error:'Could not update the customer referral configuration.'});}
+  });
   app.get('/api/admin/verify', requireDb, requireAdmin, (_req, res) => {
     res.set('Cache-Control', 'private, no-store');
     res.json({ authorized: true });
