@@ -40,6 +40,8 @@ async function request(path: string, init: RequestInit = {}) {
 
 export const affiliateOSService = {
   overview: () => request('/api/affiliate-os/overview') as Promise<AffiliateOSOverview>,
+  primaryPartnerSettings: () => request('/api/admin/primary-partners') as Promise<{url:string;enabled:boolean;evidence:string;updatedAt:string|null}>,
+  saveHighLevelReferral: (url:string,evidence:string,enabled:boolean) => request('/api/admin/primary-partners/highlevel',{method:'PUT',body:JSON.stringify({url,evidence,enabled})}),
   weeklyRevenue: () => request('/api/revenue/weekly'),
   leadDeliveryStatus: () => request('/api/lead-delivery/status'),
   retryLeadDelivery: () => request('/api/lead-delivery/retry', { method: 'POST', body: '{}' }),

@@ -1,4 +1,4 @@
-import React, {useMemo, useState} from 'react';
+import React, {useEffect, useMemo, useState} from 'react';
 import { trackingService } from '../services/trackingService';
 import { LeadMagnetCTA } from '../components/common/LeadMagnetCTA';
 import { ArrowRight, ArrowUpRight, Calculator, Info, RotateCcw } from 'lucide-react';
@@ -14,13 +14,30 @@ const pairs:{id:string; title:string; audience:string; intro:string; choices:Cho
 const currencies=['USD','MYR','SGD','GBP','EUR'];
 const defaults=[{id:'website',name:'Website or landing page',price:20,active:true},{id:'crm',name:'CRM / lead management',price:97,active:false},{id:'email',name:'Email marketing',price:30,active:true},{id:'automation',name:'Additional automation',price:20,active:false},{id:'store',name:'Ecommerce platform',price:39,active:false},{id:'misc',name:'Other subscriptions',price:15,active:false}];
 export const DecisionHubView:React.FC<Props>=({mode='compare'})=>{
- // Owner-supplied customer referral link. Keep systeme.io without www exactly as issued.
+ // Do not cloak partner campaign URLs. HighLevel must be owner-attested and confirmed.
  const systemeReferralUrl='https://systeme.io/?sa=sa0023338785d3aed46dc97caea2f27ba53731b15e';
- const destination=(choice:Choice)=>choice.slug==='systeme-io'?systemeReferralUrl:choice.url;
- const usesReferral=(choice:Choice)=>choice.slug==='systeme-io';
+ const [primaryLinks,setPrimaryLinks]=useState({
+   highlevel:{url:'https://www.gohighlevel.com/',ready:false},
+   systeme:{url:systemeReferralUrl,ready:true}
+ });
+ useEffect(()=>{
+   let active=true;
+   fetch('/api/public/primary-partners',{headers:{Accept:'application/json'},cache:'no-store'})
+    .then(async r=>{if(!r.ok)throw new Error('Partner availability unavailable');return r.json();})
+    .then(data=>{if(!active)return;
+      const hl=data?.highlevel;
+      const highlevel=hl?.ready===true && typeof hl.url==='string' && /^https:\/\/(?:www\.)?gohighlevel\.com\//.test(hl.url)
+        ? {url:hl.url,ready:true} : {url:'https://www.gohighlevel.com/',ready:false};
+      setPrimaryLinks({highlevel,systeme:{url:systemeReferralUrl,ready:true}});
+    }).catch(()=>{});
+   return ()=>{active=false};
+ },[]);
+ const destination=(choice:Choice)=>choice.slug==='systeme-io'?systemeReferralUrl:choice.slug==='highlevel'?primaryLinks.highlevel.url:choice.url;
+ const usesReferral=(choice:Choice)=>choice.slug==='systeme-io'||(choice.slug==='highlevel'&&primaryLinks.highlevel.ready);
  const trackReferral=(choice:Choice)=>{
    if(!usesReferral(choice))return;
-   trackingService.trackAffiliateClick({toolSlug:'systeme-io',toolName:'Systeme.io',ctaPosition:'software-comparison',targetUrl:systemeReferralUrl,isAffiliate:true,pagePath:'/compare'});
+   const target=destination(choice);
+   trackingService.trackAffiliateClick({toolSlug:choice.slug||'',toolName:choice.name,ctaPosition:'software-comparison',targetUrl:target,isAffiliate:true,pagePath:'/compare'});
  };
  const downloadPlanner=()=>{
    const escape=(value:string|number)=>'"'+String(value).replace(/"/g,'""')+'"';
@@ -52,8 +69,7 @@ export const DecisionHubView:React.FC<Props>=({mode='compare'})=>{
  <p className="affiliate-fineprint">Two primary software programmes: HighLevel for more advanced CRM and agency workflows; Systeme.io for accessible funnels and email operations.</p>
  <div className="affiliate-comparison-heading"><p className="field-eyebrow">{selected.audience}</p><h2>{selected.title}</h2><p>{selected.intro}</p></div>
  <div className="affiliate-feature-grid affiliate-comparison-grid">{selected.choices.map(c=><article key={c.name} className="affiliate-feature-card"><p className="affiliate-kicker">Evaluate</p><h3>{c.name}</h3><div className="affiliate-review-item"><strong>Likely best for</strong><p>{c.best}</p></div><div className="affiliate-review-item"><strong>Probably not for</strong><p>{c.avoid}</p></div><div className="affiliate-review-item"><strong>Check before subscribing</strong><p>{c.notes}</p></div><div className="affiliate-review-item"><strong>Pricing approach</strong><p>{c.costs}</p></div><a className="affiliate-card-link" href={destination(c)} onClick={()=>trackReferral(c)} rel={usesReferral(c)?'sponsored nofollow noopener noreferrer':c.url.startsWith('http')?'noopener noreferrer':undefined} target={usesReferral(c)||c.url.startsWith('http')?'_blank':undefined}>{usesReferral(c)?'Visit via disclosed referral':c.url.startsWith('http')?'Visit official provider':'Read our provider guide'} <ArrowUpRight size={15}/></a></article>)}</div>
- <p className="affiliate-fineprint"><Info size={15}/> Research-led comparison; not a claim that these products were personally tested. Features, pricing and eligibility can change. The Systeme.io button uses the publisher-provided affiliate link and may generate a commission. The HighLevel button currently links directly to the official product website; its customer referral URL remains unverified. No hands-on testing or commission income is claimed.</p>
- <section className="affiliate-download-capture"><LeadMagnetCTA resourceId="crm-decision-scorecard" resourceTitle="Free CRM Decision Scorecard" resourceSubtitle="An editable worksheet to evaluate HighLevel, Systeme.io or your existing tools on lead ownership, ease of use, follow-up reliability, annual cost and export. Marketing tips are optional." sourceArticle="highlevel-vs-systeme-io"/></section>
+ <p className="affiliate-fineprint"><Info size={15}/> Research-led comparison; not a claim that these products were personally tested. Features, pricing and eligibility can change. The Systeme.io button uses the publisher-provided affiliate link and may generate a commission. HighLevel uses a direct customer referral URL only after an owner-confirmed campaign is configured; otherwise it links to the official product website. No hands-on testing or commission income is claimed.</p>
  <div className="affiliate-next"><div><p className="field-eyebrow">The next step</p><h2>Make sure the numbers work.</h2><p>Model monthly and annual software costs before adding another subscription.</p></div><a className="field-button" href="/stack-calculator">Open the software cost calculator <Calculator size={16}/></a></div>
  </main>;
 };

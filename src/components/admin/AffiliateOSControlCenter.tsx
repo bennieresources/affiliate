@@ -21,6 +21,10 @@ export const AffiliateOSControlCenter: React.FC = () => {
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [highlevelUrl,setHighlevelUrl]=useState('');
+  const [highlevelProof,setHighlevelProof]=useState('');
+  const [highlevelEnabled,setHighlevelEnabled]=useState(false);
+  const [highlevelSaved,setHighlevelSaved]=useState(false);
 
   const load = async () => {
     setBusy('load');
@@ -35,6 +39,24 @@ export const AffiliateOSControlCenter: React.FC = () => {
   };
 
   useEffect(() => { load(); }, []);
+  useEffect(()=>{
+    affiliateOSService.primaryPartnerSettings().then(result=>{
+      setHighlevelUrl(result.url||'');
+      setHighlevelProof(result.evidence||'');
+      setHighlevelEnabled(result.enabled===true);
+      setHighlevelSaved(true);
+    }).catch(()=>setHighlevelSaved(false));
+  },[]);
+  const saveHighlevel=async()=>{
+    setBusy('highlevel-referral');setError('');setMessage('');
+    try{
+      await affiliateOSService.saveHighLevelReferral(highlevelUrl.trim(),highlevelProof.trim(),highlevelEnabled);
+      setMessage(highlevelEnabled?'HighLevel referral configured. Verify a tracked signup in the merchant dashboard.':'HighLevel customer referral paused; public buttons show the official site.');
+      setHighlevelSaved(true);
+    }catch(e:any){setError(e?.message||'Unable to save referral');}
+    finally{setBusy('');}
+  };
+
 
   const setMerchantApproval = async (slug: string, approvalStatus: string) => {
     let evidence = '';
@@ -172,6 +194,26 @@ export const AffiliateOSControlCenter: React.FC = () => {
         </div>
       )}
 
+      <section className="rounded-2xl border border-slate-800 bg-slate-950 p-5 space-y-4">
+        <div><h2 className="text-lg font-bold text-white">Primary customer referral links</h2>
+          <p className="text-xs text-slate-400 mt-1">Systeme.io uses the owner-provided ?sa= link directly. HighLevel requires the actual customer campaign URL—not the affiliate portal login. Both merchant dashboards are authoritative for attributed sales.</p></div>
+        <div className="rounded-lg p-3 bg-slate-900 border border-slate-800 text-xs text-emerald-300">Systeme.io · Tracked URL supplied · Merchant-side commission still requires verification</div>
+        <label className="block text-xs text-slate-200">HighLevel customer referral URL
+          <input type="url" value={highlevelUrl} onChange={e=>setHighlevelUrl(e.target.value)} placeholder="https://www.gohighlevel.com/?fp_ref=YOUR_ID" className="mt-2 block w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100"/>
+        </label>
+        <label className="block text-xs text-slate-200">Non-secret approval/campaign evidence
+          <input type="text" value={highlevelProof} maxLength={300} onChange={e=>setHighlevelProof(e.target.value)} placeholder="e.g. HighLevel campaign dashboard, accepted on YYYY-MM-DD" className="mt-2 block w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100"/>
+        </label>
+        <label className="flex items-start gap-2 text-xs text-slate-200">
+          <input type="checkbox" checked={highlevelEnabled} onChange={e=>setHighlevelEnabled(e.target.checked)} className="mt-1"/>
+          Activate direct customer referral after verifying the correct campaign and its approval in HighLevel's portal.
+        </label>
+        <div className="flex items-center gap-3 flex-wrap">
+          <button disabled={!!busy} onClick={saveHighlevel} className="rounded-lg bg-indigo-600 px-4 py-2 text-white text-xs font-bold disabled:opacity-50">Save primary referral</button>
+          <span className="text-xs text-slate-400">{highlevelSaved?(highlevelEnabled?'Activation selected · save to apply':'Saved configuration loaded; referral not yet active'):'No saved link confirmed'}</span>
+        </div>
+        <p className="text-xs text-amber-200">Approval evidence is owner-attested; saving this form does not prove the affiliate network paid or attributed a sale. HighLevel links are not cloaked or modified.</p>
+      </section>
       {data.warnings?.length ? (
         <div className="p-4 rounded-2xl border border-amber-800 bg-amber-950/20 text-xs text-amber-200">
           <div className="font-black">Partial data only</div>

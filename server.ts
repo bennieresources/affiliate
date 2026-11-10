@@ -1,4 +1,5 @@
 import { buyingGuides } from './src/data/buyingGuides.js';
+import { getPrimaryLinkState, validateHighLevelCustomerReferral } from './server/primaryPartnerLinks.ts';
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
@@ -186,12 +187,6 @@ const LEAD_MAGNET_ASSETS: Record<string, { filename: string; url: string; title:
     url: '/downloads/pod-launch-checklist.pdf',
     title: 'Print-on-Demand Launch Checklist',
     sequenceId: 'pod-nurture'
-  },
-  'crm-decision-scorecard': {
-    filename: 'crm-decision-scorecard.csv',
-    url: '/downloads/crm-decision-scorecard.csv',
-    title: 'CRM Decision Scorecard',
-    sequenceId: 'software-stack-welcome'
   },
   'software-stack-planner': {
     filename: 'software-stack-planner.csv',
@@ -396,6 +391,40 @@ export async function startServer() {
   };
 
   // Only non-sensitive merchant readiness is visible. Never expose affiliate URLs or approvals.
+  // Direct merchant URLs: never cloak or append unsupported tracking parameters.
+  app.get('/api/public/primary-partners', async (_req, res) => {
+    res.set('Cache-Control','no-store');
+    try{return res.json(await getPrimaryLinkState(db));}
+    catch{return res.status(503).json({error:'Merchant configuration is temporarily unavailable.'});}
+  });
+  app.get('/api/admin/primary-partners', requireDb, requireAdmin, async (_req, res) => {
+    res.set('Cache-Control','private, no-store');
+    try {
+      const snap=await db.collection('admin_settings').doc('public').get();
+      const saved=snap.exists?snap.data()?.settings?.primaryHighLevelReferral||{}:{};
+      return res.json({url:String(saved.url||''),enabled:saved.enabled===true,evidence:String(saved.evidence||''),updatedAt:saved.updatedAt||null,validation:validateHighLevelCustomerReferral(saved.url)});
+    } catch {return res.status(503).json({error:'Unable to retrieve primary partner configuration.'});}
+  });
+  app.put('/api/admin/primary-partners/highlevel', requireDb, requireAdmin, async (req, res) => {
+    const url=String(req.body?.url||'').trim();
+    const evidence=String(req.body?.evidence||'').trim().slice(0,300);
+    const enabled=req.body?.enabled===true;
+    if(enabled){
+      const check=validateHighLevelCustomerReferral(url);
+      if(!check.valid)return res.status(400).json({error:check.reason});
+      if(evidence.length<8)return res.status(400).json({error:'To activate this link, record a non-secret acceptance/campaign reference (at least eight characters).'});
+    } else if(url && !validateHighLevelCustomerReferral(url).valid) {
+      return res.status(400).json({error:validateHighLevelCustomerReferral(url).reason});
+    }
+    try{
+      const ref=db.collection('admin_settings').doc('public');
+      await db.runTransaction(async (tx:any)=>{
+        await tx.get(ref);
+        tx.set(ref,{settings:{primaryHighLevelReferral:{url,evidence,enabled,updatedAt:new Date().toISOString()}}},{merge:true});
+      });
+      return res.json({success:true,enabled,url:enabled?url:null});
+    }catch{return res.status(500).json({error:'Could not update the customer referral configuration.'});}
+  });
   app.get('/api/public/partner-status', async (_req, res) => {
     res.set('Cache-Control', 'public, max-age=60');
     try {
@@ -2805,7 +2834,7 @@ ${organicArticles.map(a => `<url><loc>https://resources.bennietay.com/learn/${es
     if (normalized === '') return true;
     
     const staticRoutes = [
-      '/decisions', '/compare', '/business-software', '/stack-calculator', '/tools', '/programs', '/software', '/print-on-demand', '/ecommerce', 
+      '/tools', '/programs', '/software', '/print-on-demand', '/ecommerce', 
       '/creator-tools', '/website-tools', '/guides', '/programs', '/services', '/about', '/contact',
       '/affiliate-disclosure', '/sitemap', '/privacy', '/terms', '/cookie-policy', '/admin', '/toolkit', '/free-pod-resources'
     ];
@@ -2814,9 +2843,6 @@ ${organicArticles.map(a => `<url><loc>https://resources.bennietay.com/learn/${es
     
     const cleanSlug = normalized.substring(1); // remove leading slash
     
-    // Buyer-guide routes may be prerendered or served through the SPA fallback.
-    if (normalized.startsWith('/decisions/') && buyingGuides.some(g => '/decisions/' + g.slug === normalized)) return true;
-
     // Check program registry
     if (Object.keys(programsRegistry).includes(cleanSlug)) return true;
     
