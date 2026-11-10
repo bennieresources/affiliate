@@ -188,6 +188,12 @@ const LEAD_MAGNET_ASSETS: Record<string, { filename: string; url: string; title:
     title: 'Print-on-Demand Launch Checklist',
     sequenceId: 'pod-nurture'
   },
+  'crm-decision-scorecard': {
+    filename: 'crm-decision-scorecard.csv',
+    url: '/downloads/crm-decision-scorecard.csv',
+    title: 'CRM Decision Scorecard',
+    sequenceId: 'software-stack-welcome'
+  },
   'software-stack-planner': {
     filename: 'software-stack-planner.csv',
     url: '/downloads/software-stack-planner.csv',
@@ -2843,6 +2849,9 @@ ${organicArticles.map(a => `<url><loc>https://resources.bennietay.com/learn/${es
     
     const cleanSlug = normalized.substring(1); // remove leading slash
     
+    // Buyer-guide deep links must also work when prerendered files are missing.
+    if (normalized.startsWith('/decisions/') && buyingGuides.some(g => '/decisions/' + g.slug === normalized)) return true;
+
     // Check program registry
     if (Object.keys(programsRegistry).includes(cleanSlug)) return true;
     
