@@ -26,6 +26,7 @@ assert.equal(reportableCommission({...csv,source:'manual_entry'}),false);
 assert.equal(reportableCommission({...csv,currency:'EUR'}),false);
 assert.equal(reportableCommission({...csv,currency:undefined}),false);
 assert.equal(commissionCurrency({}), 'UNKNOWN', 'Legacy records with unknown currency are not USD.');
+assert.equal(normalizeNetworkPayload('custom',{transactionId:'abc',amount:'10'},{}).currency,'UNKNOWN','Network payloads without explicit currency must not imply USD.');
 assert.equal(reportableCommission({status:'approved',amount:99,currency:'USD'}),false,'Unknown provenance cannot be trusted.');
 assert.equal(reportableCommission({status:'approved',amount:99,currency:'USD',source:'merchant_report_csv',verificationStatus:'merchant_confirmed'}),false);
 assert.equal(approvedUsdAmount(row('reversed',9)),0);

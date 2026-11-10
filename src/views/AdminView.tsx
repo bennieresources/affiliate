@@ -707,8 +707,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
         const currencyCol = col('currency','currencycode');
         const networkCol = col('network','affiliateprogram','partnernetwork');
         const clickCol = col('clickid','subid','subid1','afftrack','sid');
-        if ([dateCol,amountCol,programCol,txCol].some(index => index < 0)) {
-          throw new Error('Required CSV columns: date, commission amount, program, and merchant transaction ID.');
+        if ([dateCol,amountCol,programCol,txCol,currencyCol].some(index => index < 0)) {
+          throw new Error('Required CSV columns: date, commission amount, program, merchant transaction ID and currency.');
         }
         const newEntries: CommissionEntry[] = [];
         const known = new Set(commissions.map(item => `${String(item.network || 'custom').toLowerCase()}|${item.transactionId}`));
@@ -723,8 +723,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
           const parsedDate = Date.parse(date);
           const rawStatus = statusCol >= 0 ? String(cols[statusCol] || '').trim().toLowerCase() : '';
           const status = ['approved','paid','pending','reversed'].includes(rawStatus) ? rawStatus as CommissionEntry['status'] : 'unverified';
-          const currency = currencyCol >= 0 ? String(cols[currencyCol] || 'USD').trim().toUpperCase() : 'USD';
-          if (platform && transactionId && transactionId.length <= 240 && Number.isFinite(amount) && amount >= 0 && Number.isFinite(parsedDate) && !known.has(dedupeKey)) {
+          const currency = currencyCol >= 0 ? String(cols[currencyCol] || '').trim().toUpperCase() : '';
+          if (platform && transactionId && transactionId.length <= 240 && Number.isFinite(amount) && amount >= 0 && Number.isFinite(parsedDate) && /^[A-Z]{3}$/.test(currency) && !known.has(dedupeKey)) {
             newEntries.push({
               id: `${platform.toLowerCase()}_${transactionId}`,
               date: new Date(parsedDate).toISOString(),

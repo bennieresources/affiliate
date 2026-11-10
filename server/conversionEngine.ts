@@ -111,8 +111,8 @@ export function normalizeNetworkPayload(
     const leadId = extractLeadId(data, clickId);
     const transactionId = extractTransactionId(data, 'impact');
     const amount = parseFloat(data.Payout || data.payout || data.Amount || data.amount || data.commission || data['pub-commission'] || '0') || 0;
-    const currency = (data.Currency || data.currency || 'USD').toUpperCase();
-    const rawState = (data.State || data.state || data.Status || data.status || 'APPROVED').toUpperCase();
+    const currency = (data.Currency || data.currency || 'UNKNOWN').toUpperCase();
+    const rawState = (data.State || data.state || data.Status || data.status || 'PENDING').toUpperCase();
     
     let status: 'pending' | 'approved' | 'reversed' | 'paid' = 'approved';
     if (rawState === 'PENDING') status = 'pending';
@@ -139,8 +139,8 @@ export function normalizeNetworkPayload(
     const leadId = extractLeadId(data, clickId);
     const transactionId = extractTransactionId(data, 'sas');
     const amount = parseFloat(data.tramount || data.trAmount || data.commission || data.payout || data.amount || '0') || 0;
-    const currency = (data.currency || 'USD').toUpperCase();
-    const action = (data.action || data.status || data.State || 'sale').toLowerCase();
+    const currency = (data.currency || 'UNKNOWN').toUpperCase();
+    const action = (data.action || data.status || data.State || 'pending').toLowerCase();
     
     let status: 'pending' | 'approved' | 'reversed' | 'paid' = 'approved';
     if (action.includes('void') || action.includes('reversed') || action.includes('rejected')) status = 'reversed';
@@ -167,8 +167,8 @@ export function normalizeNetworkPayload(
     const leadId = extractLeadId(data, clickId);
     const transactionId = extractTransactionId(data, 'cj');
     const amount = parseFloat(data['pub-commission'] || data.pubCommission || data.commissionAmount || data.amount || data.payout || data.commission || '0') || 0;
-    const currency = (data.currency || 'USD').toUpperCase();
-    const actionStatus = (data.actionStatus || data.status || data.state || 'closed').toLowerCase();
+    const currency = (data.currency || 'UNKNOWN').toUpperCase();
+    const actionStatus = (data.actionStatus || data.status || data.state || 'pending').toLowerCase();
 
     let status: 'pending' | 'approved' | 'reversed' | 'paid' = 'approved';
     if (actionStatus === 'extended' || actionStatus === 'pending') status = 'pending';
@@ -196,8 +196,8 @@ export function normalizeNetworkPayload(
   const leadId = extractLeadId(data, clickId);
   const transactionId = extractTransactionId(data, 'custom');
   const amount = parseFloat(data.amount || data.payout || data.commission || data.tramount || '0') || 0;
-  const currency = (data.currency || 'USD').toUpperCase();
-  const statusStr = (data.status || data.state || 'approved').toLowerCase();
+  const currency = (data.currency || 'UNKNOWN').toUpperCase();
+  const statusStr = (data.status || data.state || 'pending').toLowerCase();
   
   let status: 'pending' | 'approved' | 'reversed' | 'paid' = 'approved';
   if (['pending', 'approved', 'reversed', 'paid'].includes(statusStr)) {

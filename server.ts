@@ -2115,7 +2115,7 @@ export async function startServer() {
         const network=String(item?.network||'custom').toLowerCase().trim();
         const program=String(item?.program||item?.platform||'').toLowerCase().trim();
         const amount=Number(item?.commission??item?.amount);
-        const currency=String(item?.currency||'USD').toUpperCase().trim();
+        const currency=String(item?.currency||'').toUpperCase().trim();
         const merchantStatus=String(item?.merchantStatus||item?.status||'unverified').toLowerCase().trim();
         const dateValue=item?.date?Date.parse(String(item.date)):Date.now();
         if(!transactionId||transactionId.length>240||!network||!(/^[a-z0-9_-]{1,50}$/).test(network)||
@@ -2149,7 +2149,7 @@ export async function startServer() {
             source:'merchant_report_csv',verificationStatus:'merchant_reported',
             verificationMethod:null,verificationEvidence:null,verifiedAt:null,verifiedBy:null,
             sourceFile:item.sourceFile,sourceDigest:importDigest,importedAt:now,
-            clickId:item.clickId,timestamp:item.timestamp,createdAt:now
+            clickId:item.clickId,date:item.timestamp,timestamp:item.timestamp,createdAt:now
           });
           return true;
         });
