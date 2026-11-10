@@ -209,8 +209,8 @@ pages.push({
   canonical:'https://resources.bennietay.com/pod-profit-calculator'
 });
 // Individually crawlable commercial decision pages
-pages.push({path:'decisions',title:'Business Software Buying Guides | Bennie Tay Resources',description:'Research-led CRM, funnel, email and small-business follow-up guides with practical decision criteria.',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/decisions'});
-pages.push(...buyingGuides.map(g=>({path:'decisions/'+g.slug,title:g.title+' | Bennie Tay Resources',description:g.description,ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/decisions/'+g.slug,noindex:g.slug==='kit-vs-beehiiv'})));
+pages.push({path:'decisions',title:'Business Software Buying Guides | Bennie Tay Resources',description:'HighLevel, Systeme.io, CRM and lead-management buying guides with practical decision criteria.',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/decisions'});
+pages.push(...buyingGuides.map(g=>({path:'decisions/'+g.slug,title:g.title,description:g.description,ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/decisions/'+g.slug,noindex:g.slug==='kit-vs-beehiiv'})));
 const STATIC_PAGES = {
   '': {
     heading:'Find the right tools to build, run and grow your business',
@@ -375,13 +375,14 @@ function renderStaticLanding(page) {
   const guide=page.path.startsWith('decisions/')?buyingGuides.find(g=>'decisions/'+g.slug===page.path):null;
   if(guide){
     const sections=guide.sections.map(([h,p])=>'<section><h2>'+escapeHtml(h)+'</h2><p>'+escapeHtml(p)+'</p></section>').join('');
+    const exercise=typeof guide.exercise==='string'&&guide.exercise.trim() ? '<section><h2>Worked decision example</h2><p>'+escapeHtml(guide.exercise)+'</p><p><em>Illustrative, not a tested customer result.</em></p></section>' : '';
     const checks=guide.checks.map(s=>'<li>'+escapeHtml(s)+'</li>').join('');
     const sources=guide.sources.map(([name,url])=>'<li><a href="'+escapeHtml(url)+'">'+escapeHtml(name)+'</a></li>').join('');
     return '<div data-static-page="true"><header><a href="/">Bennie Tay Resources</a> · <a href="/decisions">Buying guides</a> · <a href="/compare">Compare software</a></header><main><article><p class="eyebrow">'+escapeHtml(guide.category)+' · RESEARCH-LED</p><h1>'+escapeHtml(guide.title)+'</h1><p class="intro">'+escapeHtml(guide.lead)+'</p>'+sections+'<h2>Before you subscribe</h2><ul>'+checks+'</ul><h2>Primary references</h2><ul>'+sources+'</ul><p>Prices, features and eligibility may change. Research-led guidance; personal product testing is not claimed.</p><p><a href="/compare?pair='+escapeHtml(guide.pair)+'">Compare the alternatives</a> · <a href="/stack-calculator">Calculate cost</a> · <a href="/affiliate-disclosure">Disclosure</a></p></article></main></div>';
   }
   if(page.path==='decisions'){
     const rows=buyingGuides.filter(g=>g.slug!=='kit-vs-beehiiv').map(g=>'<section><h2><a href="/decisions/'+escapeHtml(g.slug)+'">'+escapeHtml(g.title)+'</a></h2><p>'+escapeHtml(g.description)+'</p></section>').join('');
-    return '<div data-static-page="true"><header><a href="/">Bennie Tay Resources</a> · <a href="/compare">Software comparisons</a></header><main><article><h1>Business software buying guides</h1><p class="intro">Research-led CRM, email and software decision frameworks for small businesses.</p>'+rows+'</article></main></div>';
+    return '<div data-static-page="true"><header><a href="/">Bennie Tay Resources</a> · <a href="/compare">Software comparisons</a></header><main><article><h1>Business software buying guides</h1><p class="intro">Research-led CRM, funnel, lead-management and software decision frameworks for small businesses.</p>'+rows+'</article></main></div>';
   }
   const data=STATIC_PAGES[page.path] || {
     heading: page.title.split(' | ')[0], intro: page.description,

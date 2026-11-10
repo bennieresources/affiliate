@@ -1,0 +1,9 @@
+Category,Criterion,Weight (%),HighLevel score (1-5),Systeme.io score (1-5),Current stack score (1-5),Evidence or test,Responsible owner
+Lead management,Lead capture and contact ownership,30,,,,Verify form to assignment,
+Daily operations,Ease of use for employees,25,,,,Complete a mobile staff task,
+Follow-up,Reminders and suppression reliability,20,,,,Test follow-up and opt-out,
+Economics,12-month total cost,15,,,,Include usage charges and migration,
+Data control,Export and permissions,10,,,,Test export and access rules,
+DECISION,Total weighted score (/100),100,=SUMPRODUCT(C2:C6,D2:D6)/5,=SUMPRODUCT(C2:C6,E2:E6)/5,=SUMPRODUCT(C2:C6,F2:F6)/5,Use the same evidence and scoring method,
+NOTES,Scores are illustrative until tested,,,,,Do not invent vendor performance,
+NOTES,Commission and approval are separate,,,,,Verify tracking with merchant,

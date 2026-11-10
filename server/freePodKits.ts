@@ -173,7 +173,23 @@ const email=(subject:string,body:string,day:number)=>({
  +'<p style="font-size:12px;color:#566579">You opted in to educational POD tips. '
  +'<a href="{{unsubscribe_url}}">Unsubscribe in one click</a>.</p></div>'
 });
+const softwareEmail=(subject:string,body:string,day:number)=>({
+ delayDays:day,subject,emailContent:
+ '<div style="font-family:Arial,sans-serif;max-width:610px;margin:auto;color:#233044;line-height:1.7">'
+ +'<p>Hi {{name}},</p>'+body
+ +'<p style="font-size:12px;color:#566579">You opted in to software decision tips from Bennie Tay Resources. '
+ +'<a href="{{unsubscribe_url}}">Unsubscribe in one click</a>.</p></div>'
+});
 export const FREE_POD_NURTURE_SEQUENCES=[
+ {id:'software-stack-welcome',name:'Software Decision Planning · 3-email series',isActive:true,steps:[
+  softwareEmail('Your software stack: list the real costs',
+    '<p>Start with the tools you already pay for. List monthly base fees, any usage charges and who owns the workflow.</p><p>Use the <a href="https://resources.bennietay.com/stack-calculator">free software cost calculator</a> to create a budget in one currency. Do not assume an all-in-one product will automatically save money.</p>',1),
+  softwareEmail('A CRM should solve one real lead problem',
+    '<p>Pick one frequent issue: missed enquiries, unclear owner, overdue quotation or duplicate records. Map the step from new enquiry to human reply.</p><p>Our <a href="https://resources.bennietay.com/decisions/crm-for-service-business">CRM selection checklist</a> helps you compare vendors using the same criteria.</p>',4),
+  softwareEmail('Decide with one trial workflow, not a feature list',
+    '<p>Use test contacts to complete your main workflow, including a reply, opt-out and data export. Verify official pricing before purchasing.</p><p>If you need a funnel or CRM platform, read the <a href="https://resources.bennietay.com/compare">HighLevel vs Systeme.io decision framework</a>. Links may lead to disclosed affiliate partners; the guide also explains when neither is necessary.</p>',9),
+ ]},
+
  {id:'pod-profit-starter-nurture',name:'POD Pricing · Helpful 3-email series',isActive:true,steps:[
   email('Your first POD pricing check: replace these 5 costs',
     '<p>Your free calculator is most useful when the production quote, shipping zone, transaction fees, marketing cost and returns allowance are current. If a number is unknown, label it rather than guessing.</p><p>Start with your own supplier quote, then see the <a href="https://resources.bennietay.com/print-on-demand">free POD pricing guide</a>.</p>',1),

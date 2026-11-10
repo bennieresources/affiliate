@@ -2360,3 +2360,9 @@ h1, h2, h3, h4, .font-display {
 .buyer-sources p{color:var(--muted);line-height:1.6}.buyer-sources a{display:inline-flex;align-items:center;gap:7px;color:var(--accent-dark);font:600 .83rem var(--font-ui)}
 .buyer-bottom{margin-top:60px;border-top:1px solid var(--ink);padding-top:30px}
 @media(max-width:860px){.buyer-content{grid-template-columns:1fr}.buyer-sidebar>div{position:static}}
+
+.buyer-exercise{background:var(--paper-alt);border:1px solid var(--line);padding:25px;margin:20px 0 28px}
+.buyer-exercise h2{font-size:2rem;margin:10px 0 13px}
+.buyer-exercise p{font-size:1rem;line-height:1.7;color:#423e36}
+.buyer-exercise-note{font-size:.8rem!important;color:var(--muted)!important}
+.buyer-article .affiliate-download-capture,.buyer-article [data-lead-magnet]{margin-top:48px}
