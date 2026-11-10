@@ -2347,3 +2347,5 @@ h1, h2, h3, h4, .font-display {
 .affiliate-learning article h3{font-size:1.6rem}.affiliate-learning article p{color:var(--muted);line-height:1.6}
 @media(max-width:850px){.affiliate-feature-grid{grid-template-columns:1fr}.affiliate-insight-band,.affiliate-calculator-grid{grid-template-columns:1fr}.affiliate-next{flex-direction:column;align-items:flex-start}.affiliate-workspace{padding-top:48px}}
 @media(max-width:580px){.affiliate-workspace{width:calc(100% - 32px)}.affiliate-panel{padding:18px}.affiliate-cost-row{gap:6px}.affiliate-cost-row input[type=number]{width:75px}.affiliate-home .field-hero h1{font-size:clamp(2.7rem,11vw,4.1rem)}}
+
+.affiliate-download-capture{margin-top:64px;border-top:1px solid var(--line);padding-top:12px}.affiliate-results .affiliate-small-button{padding:12px 0;text-align:left;color:var(--accent-dark);font-weight:700}

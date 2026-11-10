@@ -186,6 +186,13 @@ const LEAD_MAGNET_ASSETS: Record<string, { filename: string; url: string; title:
     title: 'Print-on-Demand Launch Checklist',
     sequenceId: 'pod-nurture'
   },
+  'software-stack-planner': {
+    filename: 'software-stack-planner.csv',
+    url: '/downloads/software-stack-planner.csv',
+    title: 'Software Stack Planning Sheet',
+    // This is a distinct lead intent. Never enroll these leads into POD sequences.
+    sequenceId: 'software-stack-welcome'
+  },
   'website-stack-blueprint': {
     filename: 'website-stack-blueprint.html',
     url: '/downloads/website-stack-blueprint.html',

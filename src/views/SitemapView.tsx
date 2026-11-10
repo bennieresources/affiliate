@@ -6,6 +6,8 @@ import { FileText, ChevronRight } from 'lucide-react';
 export const SitemapView: React.FC<{ onNavigate: (path: string) => void }> = ({ onNavigate }) => {
   const links = [
     { name: 'Home', path: '/' },
+    { name: 'Compare Business Software', path: '/compare' },
+    { name: 'Software Stack Cost Calculator', path: '/stack-calculator' },
     { name: 'Print on Demand Hub', path: '/print-on-demand' },
     { name: 'All Tools Directory', path: '/tools' },
     { name: 'Ecommerce Tools', path: '/ecommerce' },

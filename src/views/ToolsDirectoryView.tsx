@@ -76,8 +76,8 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
   return (
     <div className="tools-directory-view min-h-screen">
       <SeoHead
-        title="Recommended Creator & Ecommerce Tools Stack (2026) | Bennie Tay"
-        description="The six-tool launch stack for Etsy research, product fulfilment, storefronts, lead capture, hosting, and SEO."
+        title="Business Software & Ecommerce Tool Directory | Bennie Tay"
+        description="Browse research-led software tools for CRM, lead generation, ecommerce, website operations, and online sellers."
         canonicalPath="/tools"
       />
 

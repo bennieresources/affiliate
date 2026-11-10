@@ -52,7 +52,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             </div>
             
             <p className="text-xs text-slate-400 leading-relaxed max-w-sm">
-              Practical guides and tutorials for building online businesses, print-on-demand stores, Etsy workflows, and creator tools.
+              Independent, research-led software comparisons and practical cost tools for businesses, creators and online sellers. Compare before you subscribe.
             </p>
 
             <div className="pt-2 text-xs text-slate-400 flex items-center gap-2">
@@ -61,99 +61,26 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             </div>
           </div>
 
-          {/* Print on Demand Hub */}
+          {/* Commercial software decision pages */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200">
-              Print on Demand
-            </h4>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200">Business Software</h4>
             <ul className="space-y-2 text-xs">
-              <li>
-                <button onClick={() => handleNav('/pod-profit-calculator')} className="text-emerald-300 hover:text-white font-semibold transition-colors">Free Live Profit Calculator</button>
-              </li>
-              <li>
-                <button onClick={() => handleNav('/free-pod-resources')} className="text-emerald-300 hover:text-white font-semibold transition-colors">
-                  Free POD Starter Kits
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNav('/products')} className="text-sky-300 hover:text-white font-semibold transition-colors">
-                  Digital Product Catalog
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNav('/toolkit')} className="text-sky-300 hover:text-white font-semibold transition-colors">
-                  POD Launch & Profit Toolkit
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNav('/print-on-demand')} className="hover:text-white transition-colors">
-                  Complete POD Guide
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNav('/print-on-demand/printify-review')} className="hover:text-white transition-colors">
-                  Printify Review (2026)
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNav('/print-on-demand/printify-tutorial')} className="hover:text-white transition-colors">
-                  Printify Beginner Tutorial
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNav('/print-on-demand/etsy-printify')} className="hover:text-white transition-colors">
-                  Connecting Printify to Etsy
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNav('/print-on-demand/canva-to-printify')} className="hover:text-white transition-colors">
-                  Canva to Printify Workflow
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNav('/print-on-demand/best-products')} className="hover:text-white transition-colors">
-                  Best POD Products to Start
-                </button>
-              </li>
+              <li><a href="/compare?pair=highlevel-systeme" className="hover:text-white">HighLevel vs Systeme.io</a></li>
+              <li><a href="/compare?pair=kit-beehiiv" className="hover:text-white">Kit vs beehiiv</a></li>
+              <li><a href="/compare?pair=pod-platforms" className="hover:text-white">Printify vs Printful</a></li>
+              <li><a href="/tools" className="hover:text-white">Software Directory</a></li>
+              <li><a href="/guides" className="hover:text-white">All Guides</a></li>
             </ul>
           </div>
-
-          {/* Topics & Experiments */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200">
-              Topics & Case Studies
-            </h4>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200">Free Planning Tools</h4>
             <ul className="space-y-2 text-xs">
-              <li>
-                <button onClick={() => handleNav('/ecommerce')} className="hover:text-white transition-colors">
-                  Ecommerce & Etsy
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNav('/creator-tools')} className="hover:text-white transition-colors">
-                  Creator & Design Tools
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNav('/website-tools')} className="hover:text-white transition-colors">
-                  Website & Hosting Tools
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNav('/case-studies/printify-desk-mat')} className="text-emerald-400 hover:text-emerald-300 font-medium transition-colors">
-                  Desk Mat Case Study
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNav('/ecommerce/etsy-pricing-strategy')} className="hover:text-white transition-colors">
-                  Etsy Pricing Formula
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNav('/guides')} className="hover:text-white transition-colors">
-                  All Guides & Tutorials
-                </button>
-              </li>
+              <li><a href="/stack-calculator" className="text-emerald-300 hover:text-white">Software Cost Calculator</a></li>
+              <li><a href="/downloads/software-stack-planner.csv" className="hover:text-white">Download Software Budget Sheet</a></li>
+              <li><a href="/pod-profit-calculator" className="hover:text-white">POD Profit Calculator</a></li>
+              <li><a href="/free-pod-resources" className="hover:text-white">POD Starter Resources</a></li>
+              <li><a href="/products" className="hover:text-white">Seller Workbooks</a></li>
+              <li><a href="/toolkit" className="hover:text-white">POD Operating Kit</a></li>
             </ul>
           </div>
 

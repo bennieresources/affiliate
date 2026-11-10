@@ -1,0 +1,10 @@
+Category,Monthly cost (USD),Included,Operational need,Provider or alternative,Date price checked,Owner,Renewal or cancellation notes
+Website or landing page,20,Yes,Customer-facing website,,,
+CRM and lead follow-up,97,No,Pipeline and enquiry response,,,
+Email marketing,30,Yes,Consent-based email and subscriber management,,,
+Automation,20,No,Reduce repetitive customer follow-up,,,
+Ecommerce platform,39,No,Online product checkout,,,
+Other subscriptions,15,No,Additional monthly services,,,
+NOTES,,,,Check actual provider prices and usage limits before choosing a plan,,,
+TOTAL MONTHLY,=SUMIF(C2:C7,"Yes",B2:B7),,,,,
+TOTAL ANNUAL,=B9*12,,,,,
