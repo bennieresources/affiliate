@@ -2349,3 +2349,14 @@ h1, h2, h3, h4, .font-display {
 @media(max-width:580px){.affiliate-workspace{width:calc(100% - 32px)}.affiliate-panel{padding:18px}.affiliate-cost-row{gap:6px}.affiliate-cost-row input[type=number]{width:75px}.affiliate-home .field-hero h1{font-size:clamp(2.7rem,11vw,4.1rem)}}
 
 .affiliate-download-capture{margin-top:64px;border-top:1px solid var(--line);padding-top:12px}.affiliate-results .affiliate-small-button{padding:12px 0;text-align:left;color:var(--accent-dark);font-weight:700}
+
+.buyer-breadcrumb{font:600 .72rem var(--font-ui);margin-bottom:32px;color:var(--muted)}.buyer-breadcrumb a{color:var(--accent-dark);text-decoration:none}
+.buyer-article .affiliate-intro{max-width:925px;border-bottom:1px solid var(--ink);padding-bottom:36px;margin-bottom:34px}.buyer-credit{display:flex;gap:8px;align-items:center;font:.72rem var(--font-ui)!important;color:var(--muted)!important}
+.buyer-content{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,.7fr);gap:clamp(24px,5vw,75px)}
+.buyer-text-section{border-top:1px solid var(--line);padding:23px 0 31px}.buyer-text-section h2{font-size:clamp(1.8rem,2.6vw,2.5rem);line-height:1.16;margin:8px 0 17px}.buyer-text-section p{font-size:1.1rem;line-height:1.75;color:#443e37;margin:0}
+.buyer-sidebar>div{position:sticky;top:115px;padding:25px;border:1px solid var(--line);background:var(--paper-alt)}.buyer-sidebar h3{font-size:2rem;line-height:1.15;margin:0 0 15px}.buyer-sidebar p:not(.field-eyebrow){color:var(--muted);line-height:1.55}.buyer-sidebar .field-button{margin:15px 0}.buyer-sidebar .field-text-button{display:flex}
+.buyer-checklist,.buyer-sources{border-top:1px solid var(--ink);padding:25px 0;margin-top:25px}.buyer-checklist h2,.buyer-sources h2,.buyer-bottom h2{font-size:2.5rem;margin:0 0 23px}
+.buyer-checklist ul{list-style:none;margin:0;padding:0}.buyer-checklist li{display:flex;align-items:flex-start;gap:13px;border-bottom:1px solid var(--line);padding:15px 0;line-height:1.5}.buyer-checklist li svg{color:var(--accent-dark);margin-top:3px;flex-shrink:0}
+.buyer-sources p{color:var(--muted);line-height:1.6}.buyer-sources a{display:inline-flex;align-items:center;gap:7px;color:var(--accent-dark);font:600 .83rem var(--font-ui)}
+.buyer-bottom{margin-top:60px;border-top:1px solid var(--ink);padding-top:30px}
+@media(max-width:860px){.buyer-content{grid-template-columns:1fr}.buyer-sidebar>div{position:static}}

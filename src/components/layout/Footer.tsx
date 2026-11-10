@@ -69,6 +69,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               <li><a href="/compare?pair=kit-beehiiv" className="hover:text-white">Kit vs beehiiv</a></li>
               <li><a href="/compare?pair=pod-platforms" className="hover:text-white">Printify vs Printful</a></li>
               <li><a href="/tools" className="hover:text-white">Software Directory</a></li>
+              <li><a href="/decisions" className="hover:text-white">Software Buying Guides</a></li>
               <li><a href="/guides" className="hover:text-white">All Guides</a></li>
             </ul>
           </div>
