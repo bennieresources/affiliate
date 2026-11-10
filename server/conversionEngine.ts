@@ -312,6 +312,8 @@ export async function processConversion(
         status,
         amount,
         currency: cleanCurrency,
+        source: 'network_webhook',
+        verificationStatus: 'merchant_confirmed',
         rawPayload,
         updatedAt: FieldValue.serverTimestamp()
       });
@@ -398,6 +400,8 @@ export async function processConversion(
       amount,
       currency: cleanCurrency,
       status,
+      source: 'network_webhook',
+      verificationStatus: 'merchant_confirmed',
       date: new Date().toISOString().slice(0, 10),
       rawPayload,
       createdAt: FieldValue.serverTimestamp(),

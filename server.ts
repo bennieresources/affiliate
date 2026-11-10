@@ -14,6 +14,7 @@ import { programsRegistry } from './src/config/programsConfig.ts';
 import { allGuides, caseStudiesList } from './src/data/guidesData.ts';
 import { getAffiliateProgramRuntimeStatus, invalidateAffiliateSettingsCache, resolveOutboundClick, validateProductionAffiliateUrl, validateProductionSecret } from './server/affiliateEngine.ts';
 import { normalizeNetworkPayload, processConversion } from './server/conversionEngine.ts';
+import { commissionDocumentId } from './server/monetizationIntegrity.ts';
 import { generateDecisionReport } from './server/decisionEngine.ts';
 import { FREE_POD_KITS, FREE_POD_NURTURE_SEQUENCES, getFreePodKitArchive, isFreePodKit } from './server/freePodKits.ts';
 import { enqueueLeadKitDelivery, processLeadKitDelivery, processLeadKitQueue, getLeadDeliveryHealth, nextLeadStepInterval } from './server/leadDeliveryQueue.ts';
@@ -1097,6 +1098,10 @@ export async function startServer() {
         pagePath,
         sourcePage: pagePath,
         trafficSource,
+        utmSource: sanitizeTelemetryText(body.utmSource, 120),
+        utmMedium: sanitizeTelemetryText(body.utmMedium, 120),
+        utmContent: sanitizeTelemetryText(body.utmContent, 160),
+        utmTerm: sanitizeTelemetryText(body.utmTerm, 160),
         campaign: sanitizeTelemetryText(body.campaign || body.utmCampaign, 160),
         sessionId,
         referer,
@@ -1916,6 +1921,8 @@ export async function startServer() {
       const utmSource = sanitizeTelemetryText(body.utmSource, 120);
       const utmMedium = sanitizeTelemetryText(body.utmMedium, 120);
       const utmCampaign = sanitizeTelemetryText(body.utmCampaign, 160);
+      const utmContent = sanitizeTelemetryText(body.utmContent, 160);
+      const utmTerm = sanitizeTelemetryText(body.utmTerm, 160);
       const fallbackSessionId = 's_' + Date.now() + '_' + crypto.randomBytes(4).toString('hex');
       const sessionId = sanitizeTelemetryText(
         body.sessionId || readCookieValue(req.headers.cookie, 'bt_session') || fallbackSessionId,
@@ -1944,6 +1951,8 @@ export async function startServer() {
         utmSource,
         utmMedium,
         utmCampaign,
+        utmContent,
+        utmTerm,
         sessionId,
         userAgent
       });
@@ -2070,12 +2079,14 @@ export async function startServer() {
     await serverDataStore.saveAdminSettings(db, { sequences: req.body });
     res.json({ success: true });
   });
-  app.post('/api/commissions', requireAdmin, async (req, res) => {
+  app.post('/api/commissions', requireDb, requireAdmin, async (req, res) => {
     try {
       const items = Array.isArray(req.body) ? req.body : [req.body];
       for (const c of items) {
         if (!c) continue;
         const txId = (c.transactionId || c.id || `manual_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`).toString();
+        const source = c.source === 'network_webhook' || c.source === 'merchant_report_csv' ? c.source : 'manual_entry';
+        const independentlyVerified = source === 'network_webhook' || (source === 'merchant_report_csv' && c.verificationStatus === 'merchant_confirmed');
         await serverDataStore.recordCommission(db, {
           transactionId: txId,
           network: (c.network as any) || 'custom',
@@ -2083,7 +2094,9 @@ export async function startServer() {
           amount: parseFloat(c.amount) || 0,
           commission: parseFloat(c.commission || c.amount) || 0,
           currency: (c.currency || 'USD').toString(),
-          status: (c.status as any) || 'approved',
+          status: independentlyVerified && ['pending','approved','paid','reversed'].includes(c.status) ? c.status : 'unverified',
+          source,
+          verificationStatus: independentlyVerified ? 'merchant_confirmed' : 'unverified',
           clickId: c.clickId || '',
           timestamp: new Date().toISOString()
         });
@@ -2092,6 +2105,53 @@ export async function startServer() {
     } catch(e: any) {
       console.error('Failed to save commissions:', e);
       res.status(500).json({ error: 'Failed to save commissions', details: e?.message });
+    }
+  });
+  app.post('/api/commissions/import', requireDb, requireAdmin, async (req, res) => {
+    try {
+      const items = Array.isArray(req.body?.entries) ? req.body.entries : [];
+      if (!items.length || items.length > 2000) return res.status(400).json({ error: 'Upload between 1 and 2,000 commission rows.' });
+      const allowedStatuses = new Set(['unverified', 'pending', 'approved', 'paid', 'reversed']);
+      for (const item of items) {
+        const transactionId = String(item?.transactionId || '').trim();
+        const program = String(item?.program || item?.platform || '').trim().toLowerCase();
+        const amount = Number(item?.commission ?? item?.amount);
+        const currency = String(item?.currency || 'USD').trim().toUpperCase();
+        const status = String(item?.status || 'unverified').trim().toLowerCase();
+        const dateValue = item?.date ? Date.parse(String(item.date)) : Date.now();
+        if (!transactionId || transactionId.length > 240 || !program || program.length > 120 || !Number.isFinite(amount) || amount < 0 || !/^[A-Z]{3}$/.test(currency) || !allowedStatuses.has(status) || !Number.isFinite(dateValue)) {
+          return res.status(400).json({ error: 'Each row needs a unique merchant transaction ID, program, nonnegative commission amount, three-letter currency, and valid status.' });
+        }
+      }
+      for (const item of items) {
+        const transactionId = String(item.transactionId).trim();
+        const program = String(item.program || item.platform).trim().toLowerCase();
+        const network = String(item.network || 'custom').trim().toLowerCase();
+        const status = String(item.status || 'unverified').trim().toLowerCase();
+        const dateValue = item.date ? Date.parse(String(item.date)) : Date.now();
+        const merchantConfirmed = ['approved', 'paid', 'pending', 'reversed'].includes(status);
+        await serverDataStore.recordCommission(db, {
+          storageId: commissionDocumentId(network, transactionId),
+          transactionId,
+          network,
+          programSlug: program,
+          program,
+          platform: program,
+          amount: Number(item.commission ?? item.amount),
+          commission: Number(item.commission ?? item.amount),
+          currency: String(item.currency || 'USD').trim().toUpperCase(),
+          status,
+          source: 'merchant_report_csv',
+          sourceFile: String(item.sourceFile || '').slice(0, 160),
+          verificationStatus: merchantConfirmed ? 'merchant_confirmed' : 'unverified',
+          clickId: String(item.clickId || '').slice(0, 200),
+          timestamp: new Date(dateValue).toISOString(),
+        });
+      }
+      return res.json({ success: true, imported: items.length, verification: 'merchant_report_rows' });
+    } catch (e: any) {
+      console.error('Failed to import merchant commissions:', e);
+      return res.status(500).json({ error: 'Failed to import merchant commission report.' });
     }
   });
   app.patch(['/api/service-applications/:id', '/api/service-application-update'], requireAdmin, async (req, res) => {

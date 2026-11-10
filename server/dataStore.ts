@@ -639,8 +639,8 @@ class ServerDataStore {
 
   // Commissions / Conversions
   public async recordCommission(db: any, comm: any) {
-    const txId = comm.transactionId || `tx_${Date.now()}`;
-    const record = { id: txId, ...comm, createdAt: new Date().toISOString() };
+    const txId = comm.storageId || comm.transactionId || `tx_${Date.now()}`;
+    const record = { id: comm.transactionId || txId, ...comm, createdAt: new Date().toISOString() };
     this.data.commissions[txId] = record;
     this.scheduleSave();
 

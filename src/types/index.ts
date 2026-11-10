@@ -49,7 +49,7 @@ export interface UseCaseItem {
 
 export type NetworkType = 'impact' | 'shareasale' | 'cj' | 'custom';
 export type TrackingParamType = 'subId1' | 'afftrack' | 'sid' | 'aff_sub' | 'subid';
-export type CommissionStatus = 'pending' | 'approved' | 'reversed' | 'paid';
+export type CommissionStatus = 'pending' | 'approved' | 'reversed' | 'paid' | 'unverified';
 
 export interface FaqItem {
   question: string;
@@ -219,6 +219,8 @@ export interface ClickTrackingEvent {
   utmMedium?: string;
   utmCampaign?: string;
   campaign?: string;
+  utmContent?: string;
+  utmTerm?: string;
   sessionId?: string;
   leadId?: string;
   deviceCategory?: string;
@@ -331,12 +333,15 @@ export interface CommissionEntry {
   currency?: string;
   platform: string;
   program: string;
+  network?: NetworkType | string;
   subid?: string;
   clickId?: string;
   transactionId: string;
   status: CommissionStatus;
   leadId?: string;
   reconciledAt?: string;
+  source?: string;
+  verificationStatus?: 'unverified' | 'merchant_confirmed' | 'manual_projection';
   rawPayload?: any;
   timestamp?: any;
 }

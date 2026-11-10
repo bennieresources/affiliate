@@ -67,6 +67,37 @@ interface AdminViewProps {
 
 type AdminTab = 'overview' | 'affiliate-os' | 'automated' | 'organic' | 'programs' | 'affiliates' | 'leads' | 'pipeline' | 'sequences' | 'cms' | 'analytics' | 'traffic' | 'commissions' | 'settings' | 'email';
 
+function parseCommissionCsv(input: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = '';
+  let quoted = false;
+  for (let i = 0; i < input.length; i += 1) {
+    const char = input[i];
+    if (char === '"') {
+      if (quoted && input[i + 1] === '"') { field += '"'; i += 1; }
+      else quoted = !quoted;
+    } else if (char === ',' && !quoted) {
+      row.push(field); field = '';
+    } else if ((char === '\n' || char === '\r') && !quoted) {
+      if (char === '\r' && input[i + 1] === '\n') i += 1;
+      row.push(field); field = '';
+      if (row.some(value => value.trim())) rows.push(row);
+      row = [];
+    } else field += char;
+  }
+  row.push(field);
+  if (row.some(value => value.trim())) rows.push(row);
+  return rows;
+}
+
+function isConfirmedCommission(item: CommissionEntry): boolean {
+  if (item.status !== 'approved' && item.status !== 'paid') return false;
+  if (item.verificationStatus === 'unverified' || item.verificationStatus === 'manual_projection' || item.source === 'manual_entry') return false;
+  if (!item.source && /^(?:CSV_TX_|TX_)/i.test(String(item.transactionId || item.id || ''))) return false;
+  return true;
+}
+
 export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
   // Navigation & UI State
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
@@ -243,7 +274,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
     const totalClicks = clickEvents.length;
     const affiliateClicks = clickEvents.filter(c => c.isAffiliate).length;
     const leadsCaptured = leads.length;
-    const confirmedCommissions = commissions.filter(c => c.status === 'approved' || c.status === 'paid');
+    const confirmedCommissions = commissions.filter(isConfirmedCommission);
     const pendingCommissions = commissions.filter(c => c.status === 'pending');
     const monthConfirmedCommissions = confirmedCommissions.filter(c => inCurrentMonth(c.date || c.timestamp));
     const monthPendingCommissions = pendingCommissions.filter(c => inCurrentMonth(c.date || c.timestamp));
@@ -600,7 +631,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
 
   const [newCommission, setNewCommission] = useState({ date: new Date().toISOString().split('T')[0], amount: '', platform: 'Shopify' });
 
-  const handleAddCommission = (e: React.FormEvent) => {
+  const handleAddCommission = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCommission.amount || isNaN(Number(newCommission.amount))) return;
     
@@ -611,52 +642,81 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
       platform: newCommission.platform,
       program: newCommission.platform.toLowerCase(),
       transactionId: `TX_${Date.now()}`,
-      status: 'approved'
+      status: 'unverified',
+      source: 'manual_entry',
+      verificationStatus: 'unverified'
     };
-    
-    const updated = [...commissions, entry].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-    adminDataService.saveCommissions(updated);
-    setCommissions(updated);
-    setNewCommission({ ...newCommission, amount: '' });
-    showToast('Commission recorded successfully!');
+
+    try {
+      await adminDataService.importCommissions([entry]);
+      setCommissions([...commissions, entry].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()));
+      setNewCommission({ ...newCommission, amount: '' });
+      showToast('Entry saved as unverified. It will not count as earned commission.');
+    } catch (err: any) {
+      showToast(err?.message || 'Commission entry was not saved.', 'error');
+    }
   };
 
   const handleCsvUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = (event) => {
+    reader.onload = async (event) => {
       try {
         const text = event.target?.result as string;
-        const rows = text.split('\n').slice(1); // skip header
+        const rows = parseCommissionCsv(text);
+        if (rows.length < 2) throw new Error('The CSV is empty.');
+        const normalize = (value: string) => value.replace(/^\uFEFF/, '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+        const headers = rows[0].map(normalize);
+        const col = (...names: string[]) => headers.findIndex(h => names.includes(h));
+        const dateCol = col('date','commissiondate','transactiondate','createdat');
+        const amountCol = col('commission','commissionamount','payout','payoutamount','earnings','amount');
+        const programCol = col('program','platform','merchant','partner');
+        const txCol = col('transactionid','transaction','orderid','conversionid','referralid');
+        const statusCol = col('status','commissionstatus','payoutstatus');
+        const currencyCol = col('currency','currencycode');
+        const networkCol = col('network','affiliateprogram','partnernetwork');
+        const clickCol = col('clickid','subid','subid1','afftrack','sid');
+        if ([dateCol,amountCol,programCol,txCol].some(index => index < 0)) {
+          throw new Error('Required CSV columns: date, commission amount, program, and merchant transaction ID.');
+        }
         const newEntries: CommissionEntry[] = [];
-        rows.forEach(row => {
-          const cols = row.split(',');
-          if (cols.length >= 3) {
-            const date = cols[0].trim();
-            const amount = parseFloat(cols[1].trim());
-            const platform = cols[2].trim();
-            if (date && !isNaN(amount) && platform) {
-              newEntries.push({ 
-                id: Math.random().toString(36).substring(7), 
-                date, 
-                amount, 
-                platform,
-                program: platform.toLowerCase(),
-                transactionId: `CSV_TX_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-                status: 'approved'
-              });
-            }
+        const known = new Set(commissions.map(item => `${String(item.network || 'custom').toLowerCase()}|${item.transactionId}`));
+        const sourceFile = file.name.replace(/[\r\n]/g, '').slice(0, 160);
+        rows.slice(1).forEach(cols => {
+          const amount = Number(String(cols[amountCol] || '').replace(/[$,\s]/g, ''));
+          const platform = String(cols[programCol] || '').trim();
+          const transactionId = String(cols[txCol] || '').trim();
+          const network = networkCol >= 0 ? String(cols[networkCol] || 'custom').trim().toLowerCase() : 'custom';
+          const dedupeKey = `${network}|${transactionId}`;
+          const date = dateCol >= 0 ? String(cols[dateCol] || '').trim() : new Date().toISOString();
+          const parsedDate = Date.parse(date);
+          const rawStatus = statusCol >= 0 ? String(cols[statusCol] || '').trim().toLowerCase() : '';
+          const status = ['approved','paid','pending','reversed'].includes(rawStatus) ? rawStatus as CommissionEntry['status'] : 'unverified';
+          const currency = currencyCol >= 0 ? String(cols[currencyCol] || 'USD').trim().toUpperCase() : 'USD';
+          if (platform && transactionId && transactionId.length <= 240 && Number.isFinite(amount) && amount >= 0 && Number.isFinite(parsedDate) && !known.has(dedupeKey)) {
+            newEntries.push({
+              id: `${platform.toLowerCase()}_${transactionId}`,
+              date: new Date(parsedDate).toISOString(),
+              amount, platform, program: platform.toLowerCase(), transactionId, currency,
+              network,
+              clickId: clickCol >= 0 ? String(cols[clickCol] || '').trim() : undefined,
+              status,
+              source: 'merchant_report_csv',
+              verificationStatus: ['approved','paid','pending','reversed'].includes(status) ? 'merchant_confirmed' : 'unverified',
+              rawPayload: { sourceFile },
+            });
+            known.add(dedupeKey);
           }
         });
         if (newEntries.length > 0) {
+          await adminDataService.importCommissions(newEntries);
           const updated = [...commissions, ...newEntries].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-          adminDataService.saveCommissions(updated);
           setCommissions(updated);
-          showToast(`Imported ${newEntries.length} commissions.`);
-        }
-      } catch (err) {
-        showToast('Failed to parse CSV.', 'error');
+          showToast(`Imported ${newEntries.length} rows; only merchant-reported approved/paid rows count as confirmed commission.`);
+        } else showToast('No new valid transaction rows found.', 'info');
+      } catch (err: any) {
+        showToast(err?.message || 'Failed to parse CSV.', 'error');
       }
     };
     reader.readAsText(file);
@@ -2662,7 +2722,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                     Commission Tracker
                   </h1>
                   <p className="text-xs sm:text-sm text-slate-400">
-                    Track your affiliate earnings, visualize growth, and import external revenue data.
+                    Reconcile merchant report rows. Only merchant-confirmed approved and paid entries count as earned commission.
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -2673,6 +2733,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                   </label>
                 </div>
               </div>
+              <p className="text-xs text-slate-500">CSV headers: date, commission amount, program, transaction ID, status, currency. Rows require stable transaction IDs; blank or unknown statuses remain unverified. Approved/paid status must come from the merchant report.</p>
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className="lg:col-span-2 p-6 bg-slate-900 border border-slate-800 rounded-2xl space-y-4">
@@ -2682,7 +2743,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                   </h2>
                   <div className="h-64 w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={commissions}>
+                      <LineChart data={commissions.filter(isConfirmedCommission)}>
                         <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
                         <XAxis dataKey="date" stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} />
                         <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `${value}`} />
@@ -2731,6 +2792,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                         onChange={(e) => setNewCommission({ ...newCommission, platform: e.target.value })}
                         className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white"
                       >
+                        <option value="HighLevel">HighLevel</option>
+                        <option value="Systeme.io">Systeme.io</option>
                         <option value="Shopify">Shopify</option>
                         <option value="Printify">Printify</option>
                         <option value="Printful">Printful</option>
@@ -2740,7 +2803,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                       </select>
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-slate-300 block mb-1">Amount ($)</label>
+                      <label className="text-xs font-semibold text-slate-300 block mb-1">Commission amount (USD)</label>
                       <input
                         required
                         type="number"
@@ -2766,7 +2829,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                       {[...commissions].reverse().slice(0, 5).map(c => (
                         <div key={c.id} className="flex justify-between items-center text-xs">
                           <span className="text-slate-300">{c.platform}</span>
-                          <span className="font-mono text-emerald-400 font-bold">+${(c.amount).toFixed(2)}</span>
+                          <span className="font-mono text-slate-300 font-bold">${(c.amount).toFixed(2)} · {isConfirmedCommission(c) ? c.status : 'unverified'}</span>
                         </div>
                       ))}
                     </div>

@@ -41,4 +41,14 @@ assert.ok(!rendered.includes("id:'kit-beehiiv'"),'Paused merchant must not be in
 const map=readFileSync('server.ts','utf8');
 assert.match(map,/\.\.\.buyingGuides\.filter\(g => g\.slug !== 'kit-vs-beehiiv'\)/,'Sitemap must omit paused content');
 assert.match(map,/'crm-decision-scorecard'/);
-console.log('PASS launch tests: 12 original primary guides, customer-link safety, lead resource, index scope, merchant defaults');
+const trackingService=readFileSync('src/services/trackingService.ts','utf8');
+const adminDataService=readFileSync('src/services/adminDataService.ts','utf8');
+const affiliateEngine=readFileSync('server/affiliateEngine.ts','utf8');
+assert.match(adminDataService,/bt_utm_campaign/,'First-touch campaign must survive internal navigation.');
+assert.match(adminDataService,/bt_utm_content/);
+assert.match(trackingService,/adminDataService\.recordClick\(fullEvent\)/);
+assert.match(affiliateEngine,/utmMedium/);
+assert.match(affiliateEngine,/utmContent/);
+assert.match(map,/isCloakedAffiliate[\s\S]*authoritative: 'redirect'/,'Cloaked links must not be counted a second time by browser telemetry.');
+assert.equal((rendered.match(/trackReferral\(c\)/g)||[]).length,1,'Primary comparison CTAs record one browser click event.');
+console.log('PASS launch tests: 12 original primary guides, customer-link safety, UTM persistence, deduplication and merchant defaults');

@@ -7,7 +7,15 @@ export function commissionCurrency(row: any): string {
   return String(row?.currency || REPORTING_CURRENCY).toUpperCase().trim();
 }
 export function isApprovedCommission(row: any): boolean {
-  return ['approved', 'paid'].includes(String(row?.status || '').toLowerCase());
+  const status = String(row?.status || '').toLowerCase();
+  const verification = String(row?.verificationStatus || '').toLowerCase();
+  const source = String(row?.source || '').toLowerCase();
+  const transactionId = String(row?.transactionId || row?.id || '');
+  if (verification === 'unverified' || verification === 'manual_projection' || source === 'manual_entry') return false;
+  // Legacy admin forms generated synthetic transaction IDs and marked rows
+  // approved. Without merchant evidence those rows cannot be reported as earned.
+  if (!source && /^(?:CSV_TX_|TX_)/i.test(transactionId)) return false;
+  return ['approved', 'paid'].includes(status);
 }
 export function reportableCommission(row: any): boolean {
   return isApprovedCommission(row) && commissionCurrency(row) === REPORTING_CURRENCY;

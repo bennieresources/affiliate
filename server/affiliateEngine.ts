@@ -366,6 +366,9 @@ export async function resolveOutboundClick(
   const cookieSessionId = cookieSessionMatch ? decodeURIComponent(cookieSessionMatch[1]) : '';
   const sourceArticle = (query.src || query.article || refererPath || '').toString().slice(0, 500);
   const campaign = (query.campaign || query.utm_campaign || '').toString().slice(0, 160);
+  const utmMedium = (query.utm_medium || '').toString().slice(0, 120);
+  const utmContent = (query.utm_content || '').toString().slice(0, 160);
+  const utmTerm = (query.utm_term || '').toString().slice(0, 160);
   const sessionId = (query.sid || query.session || cookieSessionId || '').toString().slice(0, 160);
   const leadId = (query.lead_id || query.leadId || query.lid || '').toString().slice(0, 160);
   const trafficSource = (query.utm_source || query.traffic_source || '').toString().slice(0, 120);
@@ -404,6 +407,10 @@ export async function resolveOutboundClick(
       sourcePage: sourceArticle,
       trafficSource,
       campaign,
+      utmSource: trafficSource,
+      utmMedium,
+      utmContent,
+      utmTerm,
       sessionId,
       leadId,
       network,

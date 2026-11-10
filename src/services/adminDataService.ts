@@ -278,6 +278,13 @@ class AdminDataService {
   }
   
     public async saveCommissions(c: CommissionEntry[]): Promise<void> { await fetch('/api/commissions', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify(c) }); }
+  public async importCommissions(entries: CommissionEntry[]): Promise<void> {
+    const response = await fetch('/api/commissions/import', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
+      body: JSON.stringify({ entries }),
+    });
+    if (!response.ok) throw new Error('The merchant report was not accepted. Check the report fields and admin access, then retry.');
+  }
   public async clearLeads(): Promise<void> { await fetch('/api/leads-clear', { method: 'POST', headers: { ...(await getAuthHeaders()) } }); }
   public async clearClickEvents(): Promise<void> { await fetch('/api/clicks-clear', { method: 'POST', headers: { ...(await getAuthHeaders()) } }); }
   public async unsubscribeLead(email: string): Promise<void> { await fetch('/api/leads-delete', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify({ email }) }); }
@@ -287,9 +294,11 @@ class AdminDataService {
     try {
       if (!path || path.toLowerCase().startsWith('/admin')) return;
       const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
-      const utmSource = urlParams.get('utm_source') || '';
-      const utmMedium = urlParams.get('utm_medium') || '';
-      const utmCampaign = urlParams.get('utm_campaign') || '';
+      let utmSource = urlParams.get('utm_source') || '';
+      let utmMedium = urlParams.get('utm_medium') || '';
+      let utmCampaign = urlParams.get('utm_campaign') || '';
+      let utmContent = urlParams.get('utm_content') || '';
+      let utmTerm = urlParams.get('utm_term') || '';
       const referrer = typeof document !== 'undefined' ? document.referrer : '';
       let trafficSource = utmSource;
       if (!trafficSource && referrer) {
@@ -314,6 +323,18 @@ class AdminDataService {
         }
         const storedSource = sessionStorage.getItem('traffic_source');
         const storedLandingPage = sessionStorage.getItem('landing_page');
+        const firstTouchUtm = [
+          ['utm_source', utmSource], ['utm_medium', utmMedium], ['utm_campaign', utmCampaign],
+          ['utm_content', urlParams.get('utm_content') || ''], ['utm_term', urlParams.get('utm_term') || ''],
+        ] as const;
+        for (const [key, value] of firstTouchUtm) {
+          if (value && !sessionStorage.getItem(`bt_${key}`)) sessionStorage.setItem(`bt_${key}`, value);
+        }
+        utmSource = sessionStorage.getItem('bt_utm_source') || utmSource;
+        utmMedium = sessionStorage.getItem('bt_utm_medium') || utmMedium;
+        utmCampaign = sessionStorage.getItem('bt_utm_campaign') || utmCampaign;
+        utmContent = sessionStorage.getItem('bt_utm_content') || utmContent;
+        utmTerm = sessionStorage.getItem('bt_utm_term') || utmTerm;
         if (!storedSource) sessionStorage.setItem('traffic_source', trafficSource);
         if (!storedLandingPage) sessionStorage.setItem('landing_page', path);
         acquisitionSource = storedSource || trafficSource;
@@ -334,6 +355,8 @@ class AdminDataService {
           utmSource,
           utmMedium,
           utmCampaign,
+          utmContent,
+          utmTerm,
           sessionId,
           userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : ''
         })
@@ -379,18 +402,35 @@ class AdminDataService {
         sessionId = sessionId || sessionStorage.getItem('session_id') || '';
       } catch {}
       let trafficSource = event.trafficSource || '';
+      let utmSource = event.utmSource || '';
+      let utmMedium = event.utmMedium || '';
+      let utmCampaign = event.utmCampaign || event.campaign || '';
+      let utmContent = event.utmContent || '';
+      let utmTerm = event.utmTerm || '';
       try {
         trafficSource = trafficSource || sessionStorage.getItem('traffic_source') || '';
+        utmSource = utmSource || sessionStorage.getItem('bt_utm_source') || '';
+        utmMedium = utmMedium || sessionStorage.getItem('bt_utm_medium') || '';
+        utmCampaign = utmCampaign || sessionStorage.getItem('bt_utm_campaign') || '';
+        utmContent = utmContent || sessionStorage.getItem('bt_utm_content') || '';
+        utmTerm = utmTerm || sessionStorage.getItem('bt_utm_term') || '';
       } catch {}
       const enriched = {
         ...event,
         sessionId,
         trafficSource,
+        utmSource,
+        utmMedium,
+        utmCampaign,
+        utmContent,
+        utmTerm,
+        campaign: utmCampaign,
         pagePath: event.pagePath || (typeof window !== 'undefined' ? window.location.pathname : '/'),
         userAgent: event.userAgent || (typeof navigator !== 'undefined' ? navigator.userAgent : ''),
       };
       await fetch('/api/track-click', {
         method: 'POST',
+        keepalive: true,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(enriched)
       });

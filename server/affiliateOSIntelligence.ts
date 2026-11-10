@@ -12,6 +12,12 @@ const confirmed = (item: any) => ['approved', 'paid', 'confirmed', 'locked'].inc
 
 const programKey = (item: any) =>
   normalize(item?.program || item?.affiliateProgram || item?.toolSlug || item?.toolName || item?.merchant || 'unknown');
+const primaryProgramKey = (item: any) => {
+  const key = programKey(item).replace(/[^a-z0-9]/g, '');
+  if (['systeme', 'systemeio', 'systemeiosaas'].includes(key)) return 'systeme-io';
+  if (['highlevel', 'gohighlevel'].includes(key)) return 'highlevel';
+  return programKey(item);
+};
 
 const pageKey = (item: any) =>
   String(item?.sourcePage || item?.pagePath || item?.landingPage || item?.page || item?.path || 'unknown');
@@ -32,25 +38,32 @@ export async function buildMerchantEconomics(db: any) {
     const key = normalize(tool.slug || tool.name);
     if (key) names.set(key, String(tool.name || tool.slug || key));
   }
+  names.set('systeme-io', 'Systeme.io');
+  names.set('highlevel', 'HighLevel');
 
-  const stats = new Map<string, { clicks: number; conversions: number; revenue: number; pages: Set<string> }>();
+  const clickIds = new Set(clicks.map(clickKey).filter(Boolean));
+  const stats = new Map<string, { clicks: number; sessions: Set<string>; conversions: number; attributedConversions: number; approvedRevenue: number; paidRevenue: number; pages: Set<string> }>();
   const ensure = (key: string) => {
-    if (!stats.has(key)) stats.set(key, { clicks: 0, conversions: 0, revenue: 0, pages: new Set<string>() });
+    if (!stats.has(key)) stats.set(key, { clicks: 0, sessions: new Set<string>(), conversions: 0, attributedConversions: 0, approvedRevenue: 0, paidRevenue: 0, pages: new Set<string>() });
     return stats.get(key)!;
   };
 
   for (const click of clicks) {
-    const key = programKey(click);
+    const key = primaryProgramKey(click);
     const row = ensure(key);
     row.clicks += 1;
+    const sessionId = String(click?.sessionId || '').trim();
+    if (sessionId) row.sessions.add(sessionId);
     const page = pageKey(click);
     if (page !== 'unknown') row.pages.add(page);
   }
   for (const commission of commissions) {
-    const key = programKey(commission);
+    const key = primaryProgramKey(commission);
     const row = ensure(key);
     row.conversions += 1;
-    row.revenue += amount(commission);
+    if (commission?.clickId && clickIds.has(String(commission.clickId))) row.attributedConversions += 1;
+    if (normalize(commission?.status) === 'paid') row.paidRevenue += amount(commission);
+    else row.approvedRevenue += amount(commission);
   }
 
   for (const key of names.keys()) ensure(key);
@@ -60,11 +73,18 @@ export async function buildMerchantEconomics(db: any) {
       program: key,
       name: names.get(key) || key,
       clicks: row.clicks,
+      identifiedCtaSessions: row.sessions.size,
       conversions: row.conversions,
-      revenue: Number(row.revenue.toFixed(2)),
-      epc: row.clicks ? Number((row.revenue / row.clicks).toFixed(4)) : 0,
-      conversionRate: row.clicks ? Number(((row.conversions / row.clicks) * 100).toFixed(2)) : 0,
-      averageCommission: row.conversions ? Number((row.revenue / row.conversions).toFixed(2)) : 0,
+      paidReferredCustomers: null,
+      approvedRevenue: Number(row.approvedRevenue.toFixed(2)),
+      paidRevenue: Number(row.paidRevenue.toFixed(2)),
+      activeRecurringValue: null,
+      revenue: Number((row.approvedRevenue + row.paidRevenue).toFixed(2)),
+      revenuePerIdentifiedCtaSession: row.sessions.size ? Number(((row.approvedRevenue + row.paidRevenue) / row.sessions.size).toFixed(4)) : null,
+      epc: row.clicks ? Number(((row.approvedRevenue + row.paidRevenue) / row.clicks).toFixed(4)) : null,
+      conversionRate: row.clicks && row.conversions > 0 && row.attributedConversions === row.conversions
+        ? Number(((row.attributedConversions / row.clicks) * 100).toFixed(2)) : null,
+      averageCommission: row.conversions ? Number(((row.approvedRevenue + row.paidRevenue) / row.conversions).toFixed(2)) : null,
       pageCount: row.pages.size,
       evidenceState: row.conversions >= 5 ? 'proven' : row.clicks >= 20 ? 'learning' : 'unproven',
     }))

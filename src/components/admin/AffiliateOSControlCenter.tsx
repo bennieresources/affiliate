@@ -241,6 +241,38 @@ export const AffiliateOSControlCenter: React.FC = () => {
         ))}
       </div>
 
+      <section className="rounded-2xl border border-slate-800 bg-slate-950 p-5 space-y-4">
+        <div>
+          <h2 className="text-lg font-black text-white">Revenue by affiliate programme</h2>
+          <p className="mt-1 text-xs text-slate-400">Commission amounts include only approved or paid USD records. Merchant conversion rows do not prove distinct paying customers. No projections are included.</p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[1050px] text-xs text-slate-300">
+            <thead className="text-[10px] uppercase text-slate-500 border-b border-slate-800">
+              <tr><th className="py-2 text-left">Programme</th><th className="py-2 text-right">Qualified sessions</th><th className="py-2 text-right">CTA sessions*</th><th className="py-2 text-right">Outbound clicks</th><th className="py-2 text-right">Merchant conversion rows</th><th className="py-2 text-right">Approved USD</th><th className="py-2 text-right">Paid USD</th><th className="py-2 text-right">Distinct customers</th><th className="py-2 text-right">Active recurring USD</th><th className="py-2 text-right">Revenue / CTA session</th><th className="py-2 text-right">EPC</th><th className="py-2 text-right">Matched CVR</th></tr>
+            </thead>
+            <tbody>
+              {(data.intelligence.merchantEconomics || []).map((item: any) => <tr key={item.program} className="border-b border-slate-900">
+                <td className="py-2.5 font-semibold text-white">{item.name}</td>
+                <td className="py-2.5 text-right">Not measured</td>
+                <td className="py-2.5 text-right">{item.identifiedCtaSessions ?? '—'}</td>
+                <td className="py-2.5 text-right">{item.clicks}</td>
+                <td className="py-2.5 text-right">{item.conversions}</td>
+                <td className="py-2.5 text-right">${Number(item.approvedRevenue || 0).toFixed(2)}</td>
+                <td className="py-2.5 text-right">${Number(item.paidRevenue || 0).toFixed(2)}</td>
+                <td className="py-2.5 text-right">{item.paidReferredCustomers == null ? 'Unverified' : item.paidReferredCustomers}</td>
+                <td className="py-2.5 text-right">{item.activeRecurringValue == null ? 'Not reported' : '$' + Number(item.activeRecurringValue).toFixed(2)}</td>
+                <td className="py-2.5 text-right">{item.revenuePerIdentifiedCtaSession == null ? 'Unverified' : '$' + Number(item.revenuePerIdentifiedCtaSession).toFixed(4)}</td>
+                <td className="py-2.5 text-right">{item.epc == null ? 'Unverified' : '$' + Number(item.epc).toFixed(4)}</td>
+                <td className="py-2.5 text-right">{item.conversionRate == null ? 'Unverified' : Number(item.conversionRate).toFixed(2) + '%'}</td>
+              </tr>)}
+              {!data.intelligence.merchantEconomics?.length && <tr><td colSpan={12} className="py-5 text-center text-slate-500">No programme ledger data is available yet.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+        <p className="text-[10px] text-slate-500">*CTA sessions are unique first-party session IDs among observed outbound programme clicks, not qualified site sessions. Qualified sessions are not calculated yet. Customer count and recurring value remain unavailable unless merchant reports include those fields; matched conversion rate is shown only when reported conversions link back to recorded click IDs.</p>
+      </section>
+
       <div className="rounded-2xl border border-slate-800 bg-slate-950 p-5 space-y-4">
         <div>
           <h2 className="text-lg font-black text-white">Merchant monetization readiness</h2>
