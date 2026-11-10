@@ -208,6 +208,41 @@ pages.push({
   canonical:'https://resources.bennietay.com/pod-profit-calculator'
 });
 const STATIC_PAGES = {
+  '': {
+    heading:'Find the right tools to build, run and grow your business',
+    intro:'Independent research-led software comparisons, useful cost calculators and practical guides for service businesses, solo operators, online sellers and growing agencies. Start with the job you need done, compare alternatives and understand the real monthly commitment before subscribing.',
+    sections:[
+      ['Start with a business problem','If your website is generating enquiries but follow-up is inconsistent, compare CRM and automation software by the capabilities you actually need. If you are publishing a newsletter or selling digital products, choose an email platform built around your audience and customer lifecycle.'],
+      ['Compare software before you spend','Read the differences between HighLevel and Systeme.io for agency versus solo workflows, or Kit and beehiiv for creator email versus newsletter publishing. No single platform is universally best. Review product limits, implementation difficulty and recurring subscription costs.'],
+      ['Plan your monthly and annual subscriptions','Use our free interactive software stack calculator to estimate your recurring software budget. Enter your own prices, switch products on and off, and check what a year of subscriptions would cost before adding unnecessary tools.'],
+      ['Keep practical ecommerce resources','Our existing print-on-demand calculator and product fulfilment guides remain available for sellers comparing Printify, Printful and their own store costs. These resources are supporting guides rather than the entire site focus.'],
+      ['Understand how recommendations are funded','Some existing guide links may result in affiliate commissions. We clearly disclose commercial relationships. New software comparison links lead to the official websites without unapproved affiliate redirects. Reviews are research-led unless specifically marked as first-hand tests.']
+    ],
+    links:[['Compare business software','/compare'],['Software budget calculator','/stack-calculator'],['Browse software tools','/tools'],['Read our editorial disclosure','/affiliate-disclosure']]
+  },
+  'compare': {
+    heading:'Business software comparisons for real operating decisions',
+    intro:'Compare CRM, funnels, email marketing and print-on-demand fulfilment by use case, limitations and ongoing expense. Our published comparisons are research-led summaries rather than claims of hands-on testing.',
+    sections:[
+      ['HighLevel versus Systeme.io','HighLevel is worth evaluating for agencies managing multiple customer pipelines and workflows. Systeme.io may be more appropriate for solo operators who need a simpler funnel and email setup. Check implementation time, usage-based costs and the features in your required tier.'],
+      ['Kit versus beehiiv','Kit is oriented toward creator commerce and email automation. beehiiv targets newsletter publishers and audience growth. Your choice should depend on whether a newsletter is itself the product or email primarily supports other offers.'],
+      ['Printify versus Printful','A reliable print-on-demand comparison requires the exact product, manufacturing location, shipping destination, branding options and sample quality. Do not choose from headline base prices alone.'],
+      ['Our editorial standard','We do not claim to have tested platforms unless we can document that testing. Features and pricing may change after publication, so verify final costs with official merchants.']
+    ],
+    links:[['Open the interactive comparisons','/compare'],['Calculate software costs','/stack-calculator'],['Read our disclosures','/affiliate-disclosure']]
+  },
+  'business-software': {
+    heading:'Business software comparisons for independent teams',
+    intro:'Choose software based on business size, customer journey and the true cost of the tools.',
+    sections:[['Compare lead-generation tools','Evaluate CRM, funnel and automation requirements before selecting HighLevel, Systeme.io or an alternative.'],['Avoid unnecessary subscriptions','A subscription should have an owner and a measurable operational purpose. List your current subscriptions and remove overlapping tools where appropriate.']],
+    links:[['Browse the comparisons','/compare'],['Use the cost calculator','/stack-calculator']]
+  },
+  'stack-calculator': {
+    heading:'Free software stack cost calculator for small businesses',
+    intro:'Add your real subscription prices, choose the tools you expect to use, and calculate a monthly and yearly recurring commitment. All calculations happen in your browser; no sign-up is required.',
+    sections:[['Know your monthly software expenses','Include website platforms, CRM, email software, automation tools, ecommerce subscriptions and any miscellaneous recurring fees.'],['Include the overlooked costs','Seats, email sends, messaging, payment fees, tax and service usage charges may not appear in published base plan prices.'],['Compare annual impact','Multiply your true monthly commitment by twelve and review whether each subscription is delivering measurable value.']],
+    links:[['Open the calculator','/stack-calculator'],['Compare business software','/compare']]
+  },
   'pod-profit-calculator': {
     heading:'Free print-on-demand profit calculator: realistic contribution, fees and break-even',
     intro:'Model a print-on-demand order using real selling prices, buyer-paid shipping, production costs, seller delivery charges, marketplace transaction fees, payment processing, advertising and expected refund losses. This free interactive calculator runs in your browser without signup or payment, even when the website database is temporarily offline.',
@@ -340,8 +375,8 @@ function renderStaticLanding(page) {
   };
   const sections=data.sections.map(([h,p])=>'<section><h2>'+escapeHtml(h)+'</h2><p>'+escapeHtml(p)+'</p></section>').join('');
   const links=data.links.map(([text,url])=>'<a href="'+escapeHtml(url)+'">'+escapeHtml(text)+'</a>').join(' ');
-  const picture=page.path===''?'<img src="/images/editorial/field-guide-hero.jpg" alt="Print-on-demand seller comparing product and pricing options" width="760" height="460">':'';
-  return '<div data-static-page="true"><header><a href="/">Bennie Tay Resources</a> · <a href="/free-pod-resources">Free templates</a> · <a href="/toolkit">Operating kit</a> · <a href="/tools">Tools</a></header><main><article><p class="eyebrow">PRACTICAL SELLER RESOURCES</p><h1>'+escapeHtml(data.heading)+'</h1><p class="intro">'+escapeHtml(data.intro)+'</p>'+picture+sections+'<h2>Choose your next step</h2><p class="links">'+links+'</p><p class="disclaimer">Some linked programs have affiliate relationships. Educational material cannot guarantee earnings or sales. Check current provider terms and use actual supplier costs.</p></article></main></div>';
+  const picture=page.path===''?'<img src="/images/editorial/field-guide-hero.jpg" alt="Business owner comparing software costs and tools" width="760" height="460">':'';
+  return '<div data-static-page="true"><header><a href="/">Bennie Tay Resources</a> · <a href="/compare">Compare software</a> · <a href="/stack-calculator">Cost calculator</a> · <a href="/tools">Tool directory</a></header><main><article><p class="eyebrow">BUSINESS SOFTWARE DECISION GUIDES</p><h1>'+escapeHtml(data.heading)+'</h1><p class="intro">'+escapeHtml(data.intro)+'</p>'+picture+sections+'<h2>Choose your next step</h2><p class="links">'+links+'</p><p class="disclaimer">Some linked programs have affiliate relationships. Educational material cannot guarantee earnings or sales. Check current provider terms and use actual supplier costs.</p></article></main></div>';
 }
 const staticStyle='<style>[data-static-page]{font:16px/1.7 system-ui,sans-serif;color:#17253c;background:#fafbf9;min-height:100vh}[data-static-page] header{padding:20px max(20px,calc((100vw - 920px)/2));background:#fff;border-bottom:1px solid #e1e6ed}[data-static-page] a{color:#24558d}[data-static-page] main{max-width:920px;margin:auto;padding:40px 22px}[data-static-page] h1{font-size:clamp(32px,5vw,52px);line-height:1.15;margin:12px 0 20px}[data-static-page] h2{font-size:24px;line-height:1.3;margin:30px 0 10px}[data-static-page] img{max-width:100%;height:auto;border-radius:15px;margin:20px 0}[data-static-page] .eyebrow{font-size:12px;font-weight:800;letter-spacing:.14em;color:#36649a}[data-static-page] .intro{font-size:20px}[data-static-page] .links{display:flex;gap:12px;flex-wrap:wrap}[data-static-page] .links a{background:#e8eff8;border-radius:8px;padding:9px 13px;font-weight:700}[data-static-page] .disclaimer{margin-top:30px;border-top:1px solid #dce3ea;padding-top:18px;font-size:13px;color:#657183}</style>';
 
@@ -423,7 +458,7 @@ for (const page of pages) {
   console.log(`✓ Prerendered route: /${page.path} -> dist/${page.path}/index.html`);
 }
 
-const home = { path:'', title:'POD Pricing Tools & Free Templates | Bennie Tay', description:'Free print-on-demand profit calculators, product launch worksheets, tutorials and a complete seller operating kit.', ogImage:'https://resources.bennietay.com/og-image.png', canonical:'https://resources.bennietay.com/' };
+const home = { path:'', title:'Business Software Comparisons & Cost Tools | Bennie Tay Resources', description:'Compare CRM, email, website and ecommerce software by use case and monthly cost. Free calculators and practical business software guides.', ogImage:'https://resources.bennietay.com/og-image.png', canonical:'https://resources.bennietay.com/' };
 fs.writeFileSync(indexHtmlPath, injectMetadata(baseHtml, home), 'utf8');
 console.log('Pre-rendered semantic homepage HTML.');
 console.log(`Successfully generated ${generatedCount} prerendered route HTML files with custom SEO & OG metadata.`);
