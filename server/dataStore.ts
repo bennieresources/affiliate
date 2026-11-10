@@ -284,7 +284,22 @@ async function fetchRecentCommissionSnapshot(db: any, maxDocs: number) {
     const date = typeof raw?.toDate === 'function' ? raw.toDate() : new Date(raw || 0);
     return Number.isNaN(date.getTime()) ? 0 : date.getTime();
   };
-  const selected = [...docs.values()].sort((a, b) => getTime(b) - getTime(a)).slice(0, maxDocs);
+  // Different legacy document prefixes may represent the same merchant transaction.
+  // Prefer signed network evidence over owner-reviewed reports, then newer records.
+  const rank = (doc:any) => {
+    const row=doc.data() || {};
+    if(row.source==='network_webhook' && row.verificationStatus==='merchant_confirmed')return 3;
+    if(row.source==='merchant_report_csv' && row.verificationStatus==='merchant_verified')return 2;
+    return 1;
+  };
+  const unique=new Map<string,any>();
+  for(const doc of [...docs.values()].sort((a,b)=>rank(b)-rank(a)||getTime(b)-getTime(a))){
+    const row=doc.data()||{};
+    const transactionId=String(row.transactionId||'').trim();
+    const dedupeKey=transactionId?String(row.network||'unknown').toLowerCase()+'|'+transactionId:'doc|'+doc.id;
+    if(!unique.has(dedupeKey))unique.set(dedupeKey,doc);
+  }
+  const selected=[...unique.values()].sort((a,b)=>getTime(b)-getTime(a)).slice(0,maxDocs);
   return {
     docs: selected,
     forEach: (cb: (doc: any) => void) => selected.forEach(cb),

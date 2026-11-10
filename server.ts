@@ -1436,7 +1436,7 @@ export async function startServer() {
 
       if (secret) {
         const token = (req.headers['authorization'] || req.headers['x-impact-token'] || req.query.token || '').toString();
-        if (!token.includes(secret)) {
+        if (token !== secret && token !== 'Bearer ' + secret) {
           return res.status(401).json({ error: 'Invalid Impact signature' });
         }
       }
@@ -2079,80 +2079,130 @@ export async function startServer() {
     await serverDataStore.saveAdminSettings(db, { sequences: req.body });
     res.json({ success: true });
   });
+  // Manual commission entries can NEVER self-certify as merchant earnings.
   app.post('/api/commissions', requireDb, requireAdmin, async (req, res) => {
     try {
       const items = Array.isArray(req.body) ? req.body : [req.body];
-      for (const c of items) {
-        if (!c) continue;
-        const txId = (c.transactionId || c.id || `manual_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`).toString();
-        const source = c.source === 'network_webhook' || c.source === 'merchant_report_csv' ? c.source : 'manual_entry';
-        const independentlyVerified = source === 'network_webhook' || (source === 'merchant_report_csv' && c.verificationStatus === 'merchant_confirmed');
+      if (items.length < 1 || items.length > 100) return res.status(400).json({ error:'Provide 1–100 manual records.' });
+      for (const entry of items) {
+        if (!entry || !Number.isFinite(Number(entry.amount ?? entry.commission)) ||
+          Number(entry.amount ?? entry.commission) < 0) return res.status(400).json({ error:'Invalid commission amount.' });
+        const transactionId = String(entry.transactionId || entry.id || '').trim();
+        if (!transactionId || transactionId.length > 240) return res.status(400).json({ error:'Manual records need a stable transaction ID.' });
         await serverDataStore.recordCommission(db, {
-          transactionId: txId,
-          network: (c.network as any) || 'custom',
-          programSlug: (c.program || c.platform || 'custom').toString(),
-          amount: parseFloat(c.amount) || 0,
-          commission: parseFloat(c.commission || c.amount) || 0,
-          currency: (c.currency || 'USD').toString(),
-          status: independentlyVerified && ['pending','approved','paid','reversed'].includes(c.status) ? c.status : 'unverified',
-          source,
-          verificationStatus: independentlyVerified ? 'merchant_confirmed' : 'unverified',
-          clickId: c.clickId || '',
-          timestamp: new Date().toISOString()
+          transactionId, network:'manual', programSlug:String(entry.program || entry.platform || 'unknown').slice(0,120),
+          amount:Number(entry.amount ?? entry.commission), commission:Number(entry.amount ?? entry.commission),
+          currency:String(entry.currency || 'USD').toUpperCase().slice(0,3), status:'unverified',
+          merchantStatus:'unverified', source:'manual_entry', verificationStatus:'unverified',
+          verificationMethod:null, verificationEvidence:null, verifiedAt:null, verifiedBy:null,
+          timestamp:new Date().toISOString()
         });
       }
-      res.json({ success: true });
-    } catch(e: any) {
-      console.error('Failed to save commissions:', e);
-      res.status(500).json({ error: 'Failed to save commissions', details: e?.message });
-    }
+      return res.json({success:true,verification:'unverified_manual_records'});
+    }catch(error:any){console.error('Manual commission saving failed:',error);return res.status(500).json({error:'Could not save unverified commission records.'});}
   });
+
+  // CSV reports are a merchant's claim, not proof of actual earned commission.
+  // The API ignores client-supplied "merchant_confirmed" and approval flags.
   app.post('/api/commissions/import', requireDb, requireAdmin, async (req, res) => {
     try {
-      const items = Array.isArray(req.body?.entries) ? req.body.entries : [];
-      if (!items.length || items.length > 2000) return res.status(400).json({ error: 'Upload between 1 and 2,000 commission rows.' });
-      const allowedStatuses = new Set(['unverified', 'pending', 'approved', 'paid', 'reversed']);
-      for (const item of items) {
-        const transactionId = String(item?.transactionId || '').trim();
-        const program = String(item?.program || item?.platform || '').trim().toLowerCase();
-        const amount = Number(item?.commission ?? item?.amount);
-        const currency = String(item?.currency || 'USD').trim().toUpperCase();
-        const status = String(item?.status || 'unverified').trim().toLowerCase();
-        const dateValue = item?.date ? Date.parse(String(item.date)) : Date.now();
-        if (!transactionId || transactionId.length > 240 || !program || program.length > 120 || !Number.isFinite(amount) || amount < 0 || !/^[A-Z]{3}$/.test(currency) || !allowedStatuses.has(status) || !Number.isFinite(dateValue)) {
-          return res.status(400).json({ error: 'Each row needs a unique merchant transaction ID, program, nonnegative commission amount, three-letter currency, and valid status.' });
+      const entries = Array.isArray(req.body?.entries) ? req.body.entries : [];
+      if (entries.length < 1 || entries.length > 250) return res.status(400).json({error:'Import 1–250 records per batch.'});
+      const allowed = new Set(['unverified','pending','approved','paid','reversed']);
+      const cleaned:any[] = [];
+      for (const item of entries) {
+        const transactionId=String(item?.transactionId||'').trim();
+        const network=String(item?.network||'custom').toLowerCase().trim();
+        const program=String(item?.program||item?.platform||'').toLowerCase().trim();
+        const amount=Number(item?.commission??item?.amount);
+        const currency=String(item?.currency||'USD').toUpperCase().trim();
+        const merchantStatus=String(item?.merchantStatus||item?.status||'unverified').toLowerCase().trim();
+        const dateValue=item?.date?Date.parse(String(item.date)):Date.now();
+        if(!transactionId||transactionId.length>240||!network||!(/^[a-z0-9_-]{1,50}$/).test(network)||
+          !program||program.length>120||!Number.isFinite(amount)||amount<0||
+          !/^[A-Z]{3}$/.test(currency)||!allowed.has(merchantStatus)||!Number.isFinite(dateValue)){
+          return res.status(400).json({error:'Rows require merchant ID, program, network, valid nonnegative amount, currency, date and allowed status.'});
         }
-      }
-      for (const item of items) {
-        const transactionId = String(item.transactionId).trim();
-        const program = String(item.program || item.platform).trim().toLowerCase();
-        const network = String(item.network || 'custom').trim().toLowerCase();
-        const status = String(item.status || 'unverified').trim().toLowerCase();
-        const dateValue = item.date ? Date.parse(String(item.date)) : Date.now();
-        const merchantConfirmed = ['approved', 'paid', 'pending', 'reversed'].includes(status);
-        await serverDataStore.recordCommission(db, {
-          storageId: commissionDocumentId(network, transactionId),
-          transactionId,
-          network,
-          programSlug: program,
-          program,
-          platform: program,
-          amount: Number(item.commission ?? item.amount),
-          commission: Number(item.commission ?? item.amount),
-          currency: String(item.currency || 'USD').trim().toUpperCase(),
-          status,
-          source: 'merchant_report_csv',
-          sourceFile: String(item.sourceFile || '').slice(0, 160),
-          verificationStatus: merchantConfirmed ? 'merchant_confirmed' : 'unverified',
-          clickId: String(item.clickId || '').slice(0, 200),
-          timestamp: new Date(dateValue).toISOString(),
+        cleaned.push({
+          transactionId,network,program,amount,currency,merchantStatus,
+          timestamp:new Date(dateValue).toISOString(), sourceFile:String(item.sourceFile||'').replace(/[\r\n]/g,'').slice(0,160),
+          clickId:String(item.clickId||'').slice(0,200)
         });
       }
-      return res.json({ success: true, imported: items.length, verification: 'merchant_report_rows' });
-    } catch (e: any) {
-      console.error('Failed to import merchant commissions:', e);
-      return res.status(500).json({ error: 'Failed to import merchant commission report.' });
+      let imported=0,duplicates=0;
+      const now=new Date().toISOString();
+      const importDigest=crypto.createHash('sha256').update(JSON.stringify(cleaned)).digest('hex');
+      for(const item of cleaned){
+        const key=commissionDocumentId(item.network,item.transactionId);
+        const canonical=db.collection('commissions').doc(key);
+        // Earlier CSV code stored hashes with a second tx_ prefix.
+        const legacy=db.collection('commissions').doc('tx_'+key);
+        const inserted=await db.runTransaction(async (tx:any)=>{
+          const [current,older]=await Promise.all([tx.get(canonical),tx.get(legacy)]);
+          if(current.exists||older.exists)return false;
+          tx.create(canonical,{
+            id:key, transactionId:item.transactionId, network:item.network,
+            programSlug:item.program, program:item.program, platform:item.program,
+            amount:item.amount, commission:item.amount,currency:item.currency,
+            // Retain the original reported status for explicit verification.
+            merchantStatus:item.merchantStatus,status:'unverified',
+            source:'merchant_report_csv',verificationStatus:'merchant_reported',
+            verificationMethod:null,verificationEvidence:null,verifiedAt:null,verifiedBy:null,
+            sourceFile:item.sourceFile,sourceDigest:importDigest,importedAt:now,
+            clickId:item.clickId,timestamp:item.timestamp,createdAt:now
+          });
+          return true;
+        });
+        if(inserted)imported++;else duplicates++;
+      }
+      return res.json({success:true,imported,duplicates,verification:'merchant_reported_not_earned'});
+    }catch(error:any){console.error('Commission import failed:',error);return res.status(500).json({error:'Merchant report import failed.'});}
+  });
+
+  // Explicit, authenticated human reconciliation against the original merchant portal.
+  // We record the reviewer and evidence; this is NOT an automated network confirmation.
+  app.post('/api/commissions/verify', requireDb, requireAdmin, async (req, res) => {
+    const transactionId=String(req.body?.transactionId||'').trim();
+    const network=String(req.body?.network||'custom').toLowerCase().trim();
+    const evidence=String(req.body?.verificationEvidence||'').trim();
+    if(!transactionId||transactionId.length>240||!/^[a-z0-9_-]{1,50}$/.test(network)||
+      evidence.length<20||evidence.length>500){
+      return res.status(400).json({error:'Network, merchant transaction ID and a non-secret 20–500 character portal verification note are required.'});
     }
+    const reviewer=String((req as any).user?.email||'').trim().toLowerCase();
+    if(!reviewer)return res.status(403).json({error:'Authorized reviewer identity unavailable.'});
+    try {
+      const key=commissionDocumentId(network,transactionId);
+      const canonical=db.collection('commissions').doc(key);
+      const legacy=db.collection('commissions').doc('tx_'+key);
+      const reviewedAt=new Date().toISOString();
+      const outcome=await db.runTransaction(async(tx:any)=>{
+        const [current,old]=await Promise.all([tx.get(canonical),tx.get(legacy)]);
+        const chosen=current.exists?canonical:old.exists?legacy:null;
+        const snapshot=current.exists?current:old;
+        if(!chosen||!snapshot.exists)return {error:'The merchant report transaction was not found.'};
+        const row=snapshot.data()||{};
+        if(row.source!=='merchant_report_csv')return {error:'Only imported merchant reports may be reviewed here.'};
+        const merchantStatus=String(row.merchantStatus||row.status||'').toLowerCase();
+        if(!['approved','paid','pending','reversed'].includes(merchantStatus))return {error:'Merchant status is missing or unrecognised. Re-import an authentic merchant report.'};
+        const wasVerified=row.verificationStatus==='merchant_verified' && row.verificationMethod==='admin_review_of_merchant_portal';
+        const audit=db.collection('commission_review_audit').doc();
+        tx.update(chosen,{
+          status:merchantStatus, verificationStatus:'merchant_verified',
+          verificationMethod:'admin_review_of_merchant_portal',
+          verificationEvidence:evidence,verifiedBy:reviewer,verifiedAt:reviewedAt,
+          reviewedAt, updatedAt:reviewedAt
+        });
+        tx.set(audit,{
+          transactionId,network,sourceDocumentId:chosen.id,
+          reviewer,reviewedAt,priorVerificationStatus:row.verificationStatus||'unverified',
+          merchantStatus,evidence,action:wasVerified?'reverified':'first_review'
+        });
+        return {success:true,merchantStatus,verification:'owner_reviewed_merchant_report'};
+      });
+      if('error' in outcome)return res.status(409).json(outcome);
+      return res.json(outcome);
+    }catch(error:any){console.error('Commission review failed:',error);return res.status(500).json({error:'Could not complete merchant report review.'});}
   });
   app.patch(['/api/service-applications/:id', '/api/service-application-update'], requireAdmin, async (req, res) => {
     try {

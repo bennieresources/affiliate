@@ -341,7 +341,14 @@ export interface CommissionEntry {
   leadId?: string;
   reconciledAt?: string;
   source?: string;
-  verificationStatus?: 'unverified' | 'merchant_confirmed' | 'manual_projection';
+  verificationStatus?: 'unverified' | 'merchant_reported' | 'merchant_confirmed' | 'merchant_verified' | 'manual_projection';
+  merchantStatus?: CommissionStatus;
+  verificationMethod?: string | null;
+  verificationEvidence?: string | null;
+  verifiedBy?: string | null;
+  verifiedAt?: string | null;
+  sourceFile?: string;
+  sourceDigest?: string;
   rawPayload?: any;
   timestamp?: any;
 }

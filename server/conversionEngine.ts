@@ -263,15 +263,21 @@ export async function processConversion(
   // Keep legacy transactions when they genuinely belong to this same network.
   const legacyId = 'tx_' + transactionId;
   const legacyRef = /^[^/]{1,500}$/.test(legacyId) ? commissionsCollection.doc(legacyId) : null;
+  // Earlier CSV import used a second tx_ prefix; reconcile it rather than
+  // writing a duplicate network-confirmed commission for the same transaction.
+  const legacyCsvRef = commissionsCollection.doc('tx_' + commissionDocumentId(network, transactionId));
 
   return await db.runTransaction(async (transaction: any) => {
     const canonicalSnap = await transaction.get(canonicalRef);
     const legacySnap = legacyRef && legacyRef.id !== canonicalRef.id
       ? await transaction.get(legacyRef) : null;
+    const legacyCsvSnap = await transaction.get(legacyCsvRef);
     const useLegacy = !canonicalSnap.exists && !!legacySnap?.exists &&
       String(legacySnap.data()?.network || '').toLowerCase() === network;
-    const commissionDocRef = useLegacy ? legacyRef! : canonicalRef;
-    const commSnap = useLegacy ? legacySnap! : canonicalSnap;
+    const useLegacyCsv = !canonicalSnap.exists && !useLegacy && !!legacyCsvSnap?.exists &&
+      String(legacyCsvSnap.data()?.network || '').toLowerCase() === network;
+    const commissionDocRef = useLegacy ? legacyRef! : useLegacyCsv ? legacyCsvRef : canonicalRef;
+    const commSnap = useLegacy ? legacySnap! : useLegacyCsv ? legacyCsvSnap! : canonicalSnap;
 
     if (commSnap.exists) {
       const prevData = commSnap.data();

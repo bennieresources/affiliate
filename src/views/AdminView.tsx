@@ -91,11 +91,23 @@ function parseCommissionCsv(input: string): string[][] {
   return rows;
 }
 
+function isVerifiedCommissionEvidence(item: CommissionEntry): boolean {
+  const source = String(item.source || '').toLowerCase();
+  if(source === 'network_webhook') {
+    return item.verificationStatus === 'merchant_confirmed' || item.verificationStatus === 'merchant_verified';
+  }
+  if(source === 'merchant_report_csv') {
+    return item.verificationStatus === 'merchant_verified' &&
+      item.verificationMethod === 'admin_review_of_merchant_portal' &&
+      String(item.verificationEvidence || '').trim().length >= 20 &&
+      Boolean(item.verifiedBy) && Boolean(item.verifiedAt);
+  }
+  return false;
+}
 function isConfirmedCommission(item: CommissionEntry): boolean {
-  if (item.status !== 'approved' && item.status !== 'paid') return false;
-  if (item.verificationStatus === 'unverified' || item.verificationStatus === 'manual_projection' || item.source === 'manual_entry') return false;
-  if (!item.source && /^(?:CSV_TX_|TX_)/i.test(String(item.transactionId || item.id || ''))) return false;
-  return true;
+  return ['approved','paid'].includes(String(item.status || '').toLowerCase()) &&
+    String(item.currency || 'UNKNOWN').toUpperCase() === 'USD' &&
+    isVerifiedCommissionEvidence(item);
 }
 
 export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
@@ -275,9 +287,11 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
     const affiliateClicks = clickEvents.filter(c => c.isAffiliate).length;
     const leadsCaptured = leads.length;
     const confirmedCommissions = commissions.filter(isConfirmedCommission);
-    const pendingCommissions = commissions.filter(c => c.status === 'pending');
+    const pendingCommissions = commissions.filter(c => c.status === 'pending' && isVerifiedCommissionEvidence(c) && String(c.currency || 'UNKNOWN').toUpperCase() === 'USD');
+    const verifiedNonUsd = commissions.filter(c => ['approved','paid'].includes(c.status) && isVerifiedCommissionEvidence(c) && String(c.currency || 'UNKNOWN').toUpperCase() !== 'USD');
     const monthConfirmedCommissions = confirmedCommissions.filter(c => inCurrentMonth(c.date || c.timestamp));
     const monthPendingCommissions = pendingCommissions.filter(c => inCurrentMonth(c.date || c.timestamp));
+    const excludedCurrencies = [...new Set(verifiedNonUsd.map(c=>String(c.currency || '').toUpperCase()))].sort();
     const confirmedRevenue = confirmedCommissions.reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
     const pendingRevenue = pendingCommissions.reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
     const monthConfirmedRevenue = monthConfirmedCommissions.reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
@@ -309,6 +323,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
       conversions,
       confirmedRevenue,
       pendingRevenue,
+      excludedForeignCommissions: verifiedNonUsd.length,
+      excludedCurrencies,
       revenuePerAffiliateClick: affiliateClicks > 0 ? confirmedRevenue / affiliateClicks : 0,
       revenuePerLead: leadsCaptured > 0 ? confirmedRevenue / leadsCaptured : 0,
       topTools,
@@ -648,13 +664,27 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
     };
 
     try {
-      await adminDataService.importCommissions([entry]);
-      setCommissions([...commissions, entry].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()));
+      await adminDataService.saveCommissions([entry]);
+      await refreshData();
       setNewCommission({ ...newCommission, amount: '' });
       showToast('Entry saved as unverified. It will not count as earned commission.');
     } catch (err: any) {
       showToast(err?.message || 'Commission entry was not saved.', 'error');
     }
+  };
+
+  const handleReviewMerchantReport = async (entry: CommissionEntry) => {
+    if(entry.source !== 'merchant_report_csv' || !entry.transactionId) return;
+    const evidence=window.prompt('Verify this transaction in the actual merchant portal first. Enter a non-secret reference, review date and observed status (at least 20 characters):');
+    if(!evidence || evidence.trim().length < 20)return showToast('Evidence review was not completed.','error');
+    if(!window.confirm('Confirm you checked the original merchant portal for transaction '+entry.transactionId+' and that its reported status is accurate?'))return;
+    try {
+      await adminDataService.verifyMerchantCommission({
+        network:String(entry.network||'custom'),transactionId:entry.transactionId,verificationEvidence:evidence.trim()
+      });
+      await refreshData();
+      showToast('Merchant report reviewed. Audit record saved.');
+    }catch(error:any){showToast(error.message || 'Verification failed.','error');}
   };
 
   const handleCsvUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -701,19 +731,19 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
               amount, platform, program: platform.toLowerCase(), transactionId, currency,
               network,
               clickId: clickCol >= 0 ? String(cols[clickCol] || '').trim() : undefined,
-              status,
+              status: 'unverified',
+              merchantStatus: status,
               source: 'merchant_report_csv',
-              verificationStatus: ['approved','paid','pending','reversed'].includes(status) ? 'merchant_confirmed' : 'unverified',
+              verificationStatus: 'merchant_reported',
               rawPayload: { sourceFile },
             });
             known.add(dedupeKey);
           }
         });
         if (newEntries.length > 0) {
-          await adminDataService.importCommissions(newEntries);
-          const updated = [...commissions, ...newEntries].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-          setCommissions(updated);
-          showToast(`Imported ${newEntries.length} rows; only merchant-reported approved/paid rows count as confirmed commission.`);
+          const importResult=await adminDataService.importCommissions(newEntries);
+          await refreshData();
+          showToast(`Imported ${importResult.imported} merchant-reported rows; ${importResult.duplicates} duplicates ignored. Evidence review is required before revenue counts.`);
         } else showToast('No new valid transaction rows found.', 'info');
       } catch (err: any) {
         showToast(err?.message || 'Failed to parse CSV.', 'error');
@@ -2722,7 +2752,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                     Commission Tracker
                   </h1>
                   <p className="text-xs sm:text-sm text-slate-400">
-                    Reconcile merchant report rows. Only merchant-confirmed approved and paid entries count as earned commission.
+                    Review source reports against the merchant portal. Only verified USD approved and paid entries count as earned revenue.
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -2733,7 +2763,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                   </label>
                 </div>
               </div>
-              <p className="text-xs text-slate-500">CSV headers: date, commission amount, program, transaction ID, status, currency. Rows require stable transaction IDs; blank or unknown statuses remain unverified. Approved/paid status must come from the merchant report.</p>
+              <p className="text-xs text-slate-500">CSV headers: date, commission amount, program, transaction ID, status, currency. Imported rows are unverified until an administrator checks the matching transaction in the merchant portal. CSV status by itself never confirms a commission.</p>
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className="lg:col-span-2 p-6 bg-slate-900 border border-slate-800 rounded-2xl space-y-4">
@@ -2823,13 +2853,25 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                     </button>
                   </form>
                   
+                  <div className="pt-4 mt-4 border-t border-slate-800 space-y-2">
+                    <p className="text-xs font-semibold text-amber-200">Merchant report evidence review</p>
+                    <p className="text-[11px] text-slate-400">A report upload is not independent verification. Confirm each transaction and status in the real merchant portal before approving it. Only USD earnings contribute to targets.</p>
+                    {[...commissions].filter(c=>c.source==='merchant_report_csv' && !isVerifiedCommissionEvidence(c)).slice(0,15).map(c=>(
+                      <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-700 bg-slate-950 p-2" key={c.id+'-'+c.transactionId}>
+                        <span className="text-[11px] text-slate-300 min-w-0 break-all">{c.platform} · {c.transactionId} · {c.currency||'USD'} {Number(c.amount||0).toFixed(2)} · Reported: {c.merchantStatus||c.status}</span>
+                        <button type="button" onClick={()=>handleReviewMerchantReport(c)} className="shrink-0 rounded bg-amber-800 px-2 py-1 text-[11px] text-white">Review</button>
+                      </div>
+                    ))}
+                    {commissions.some(c=>c.source==='merchant_report_csv' && !isVerifiedCommissionEvidence(c)) && <p className="text-[11px] text-amber-200">Only the first 15 unreviewed records are displayed. Export or reload the ledger to inspect older items.</p>}
+                    <p className="text-[11px] text-slate-400">Foreign currency verified records excluded: {analyticsSummary.excludedForeignCommissions || 0}{analyticsSummary.excludedCurrencies?.length ? ' ('+analyticsSummary.excludedCurrencies.join(', ')+')':''}.</p>
+                  </div>
                   <div className="pt-4 mt-4 border-t border-slate-800">
                     <div className="text-xs font-semibold text-slate-400 mb-2">Recent Entries</div>
                     <div className="space-y-2 max-h-32 overflow-y-auto custom-scrollbar">
                       {[...commissions].reverse().slice(0, 5).map(c => (
                         <div key={c.id} className="flex justify-between items-center text-xs">
                           <span className="text-slate-300">{c.platform}</span>
-                          <span className="font-mono text-slate-300 font-bold">${(c.amount).toFixed(2)} · {isConfirmedCommission(c) ? c.status : 'unverified'}</span>
+                          <span className="font-mono text-slate-300 font-bold">{c.currency||'USD'} {Number(c.amount||0).toFixed(2)} · {isConfirmedCommission(c) ? c.status : (c.verificationStatus||'unverified')}</span>
                         </div>
                       ))}
                     </div>

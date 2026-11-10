@@ -1,10 +1,10 @@
 import crypto from 'node:crypto';
 
-/** Revenue can only be aggregated in a single currency. Legacy records without
- * a currency are interpreted as USD to preserve existing USD-reporting behavior. */
+/** Never assume an unknown historical currency is USD. Unlabeled records
+ * must be reconciled against their original merchant evidence first. */
 export const REPORTING_CURRENCY = 'USD' as const;
 export function commissionCurrency(row: any): string {
-  return String(row?.currency || REPORTING_CURRENCY).toUpperCase().trim();
+  return String(row?.currency || 'UNKNOWN').toUpperCase().trim();
 }
 export function isApprovedCommission(row: any): boolean {
   const status = String(row?.status || '').toLowerCase();

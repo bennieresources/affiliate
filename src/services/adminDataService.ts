@@ -277,13 +277,27 @@ class AdminDataService {
     await this.saveGuides(this.state.guides.filter(g => g.id !== id));
   }
   
-    public async saveCommissions(c: CommissionEntry[]): Promise<void> { await fetch('/api/commissions', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: JSON.stringify(c) }); }
-  public async importCommissions(entries: CommissionEntry[]): Promise<void> {
+    public async saveCommissions(c: CommissionEntry[]): Promise<void> {
+    const response=await fetch('/api/commissions',{
+      method:'POST',headers:{'Content-Type':'application/json',...(await getAuthHeaders())},
+      body:JSON.stringify(c)
+    });
+    if(!response.ok)throw new Error('Manual commission entry could not be saved.');
+  }
+  public async importCommissions(entries: CommissionEntry[]): Promise<{imported:number;duplicates:number}> {
     const response = await fetch('/api/commissions/import', {
       method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
       body: JSON.stringify({ entries }),
     });
-    if (!response.ok) throw new Error('The merchant report was not accepted. Check the report fields and admin access, then retry.');
+    if (!response.ok) throw new Error('Merchant report rejected. Ensure rows contain valid transaction IDs and dates, then retry.');
+    const result=await response.json();
+    return {imported:Number(result.imported||0),duplicates:Number(result.duplicates||0)};
+  }
+  public async verifyMerchantCommission(input:{network:string;transactionId:string;verificationEvidence:string}):Promise<void>{
+    const response=await fetch('/api/commissions/verify',{
+      method:'POST',headers:{'Content-Type':'application/json',...(await getAuthHeaders())},body:JSON.stringify(input)
+    });
+    if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(result.error||'Could not verify report row.');}
   }
   public async clearLeads(): Promise<void> { await fetch('/api/leads-clear', { method: 'POST', headers: { ...(await getAuthHeaders()) } }); }
   public async clearClickEvents(): Promise<void> { await fetch('/api/clicks-clear', { method: 'POST', headers: { ...(await getAuthHeaders()) } }); }
