@@ -7,15 +7,23 @@ export function commissionCurrency(row: any): string {
   return String(row?.currency || 'UNKNOWN').toUpperCase().trim();
 }
 export function isApprovedCommission(row: any): boolean {
-  const status = String(row?.status || '').toLowerCase();
-  const verification = String(row?.verificationStatus || '').toLowerCase();
-  const source = String(row?.source || '').toLowerCase();
-  const transactionId = String(row?.transactionId || row?.id || '');
-  if (verification === 'unverified' || verification === 'manual_projection' || source === 'manual_entry') return false;
-  // Legacy admin forms generated synthetic transaction IDs and marked rows
-  // approved. Without merchant evidence those rows cannot be reported as earned.
-  if (!source && /^(?:CSV_TX_|TX_)/i.test(transactionId)) return false;
-  return ['approved', 'paid'].includes(status);
+  const status=String(row?.status||'').toLowerCase().trim();
+  if(status!=='approved' && status!=='paid')return false;
+  const source=String(row?.source||'').toLowerCase().trim();
+  const verification=String(row?.verificationStatus||'').toLowerCase().trim();
+  if(source==='network_webhook'){
+    return verification==='merchant_confirmed' || verification==='merchant_verified';
+  }
+  if(source==='merchant_report_csv'){
+    // CSV statuses are claims until an authenticated admin checks the source portal.
+    return verification==='merchant_verified' &&
+      row?.verificationMethod==='admin_review_of_merchant_portal' &&
+      String(row?.verificationEvidence||'').trim().length>=20 &&
+      Boolean(String(row?.verifiedBy||'').trim()) &&
+      Boolean(String(row?.verifiedAt||'').trim());
+  }
+  // Manual rows and historical unknown-provenance records cannot become earnings.
+  return false;
 }
 export function reportableCommission(row: any): boolean {
   return isApprovedCommission(row) && commissionCurrency(row) === REPORTING_CURRENCY;
