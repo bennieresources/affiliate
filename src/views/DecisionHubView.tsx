@@ -26,7 +26,7 @@ export const DecisionHubView:React.FC<Props>=({mode='compare'})=>{
     .then(async r=>{if(!r.ok)throw new Error('Partner availability unavailable');return r.json();})
     .then(data=>{if(!active)return;
       const hl=data?.highlevel;
-      const highlevel=hl?.ready===true && typeof hl.url==='string' && /^https:\/\/(?:www\.)?gohighlevel\.com\//.test(hl.url)
+      const highlevel=hl?.ready===true && typeof hl.url==='string' && /^https:\/\/(?:(?:www|go)\.)?(?:gohighlevel\.com|highlevel\.com)\//i.test(hl.url)
         ? {url:hl.url,ready:true} : {url:'https://www.gohighlevel.com/',ready:false};
       setPrimaryLinks({highlevel,systeme:{url:systemeReferralUrl,ready:true}});
     }).catch(()=>{});
@@ -70,6 +70,7 @@ export const DecisionHubView:React.FC<Props>=({mode='compare'})=>{
  <div className="affiliate-comparison-heading"><p className="field-eyebrow">{selected.audience}</p><h2>{selected.title}</h2><p>{selected.intro}</p></div>
  <div className="affiliate-feature-grid affiliate-comparison-grid">{selected.choices.map(c=><article key={c.name} className="affiliate-feature-card"><p className="affiliate-kicker">Evaluate</p><h3>{c.name}</h3><div className="affiliate-review-item"><strong>Likely best for</strong><p>{c.best}</p></div><div className="affiliate-review-item"><strong>Probably not for</strong><p>{c.avoid}</p></div><div className="affiliate-review-item"><strong>Check before subscribing</strong><p>{c.notes}</p></div><div className="affiliate-review-item"><strong>Pricing approach</strong><p>{c.costs}</p></div><a className="affiliate-card-link" href={destination(c)} onClick={()=>trackReferral(c)} rel={usesReferral(c)?'sponsored nofollow noopener noreferrer':c.url.startsWith('http')?'noopener noreferrer':undefined} target={usesReferral(c)||c.url.startsWith('http')?'_blank':undefined}>{usesReferral(c)?'Visit via disclosed referral':c.url.startsWith('http')?'Visit official provider':'Read our provider guide'} <ArrowUpRight size={15}/></a></article>)}</div>
  <p className="affiliate-fineprint"><Info size={15}/> Research-led comparison; not a claim that these products were personally tested. Features, pricing and eligibility can change. The Systeme.io button uses the publisher-provided affiliate link and may generate a commission. HighLevel uses a direct customer referral URL only after an owner-confirmed campaign is configured; otherwise it links to the official product website. No hands-on testing or commission income is claimed.</p>
+ <section className="affiliate-download-capture"><LeadMagnetCTA resourceId="crm-decision-scorecard" resourceTitle="Free CRM Decision Scorecard" resourceSubtitle="An editable scorecard for comparing HighLevel, Systeme.io and your existing stack on lead ownership, usability, follow-up and total annual cost. Marketing email is optional." sourceArticle="highlevel-vs-systeme-io"/></section>
  <div className="affiliate-next"><div><p className="field-eyebrow">The next step</p><h2>Make sure the numbers work.</h2><p>Model monthly and annual software costs before adding another subscription.</p></div><a className="field-button" href="/stack-calculator">Open the software cost calculator <Calculator size={16}/></a></div>
  </main>;
 };
