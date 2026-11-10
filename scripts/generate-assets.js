@@ -316,7 +316,7 @@ const affiliatePdf = createSimplePdf(
     {
       heading: 'Part 3: EPC & Funnel Optimization',
       items: [
-        '[x] 7. Route 100% of outbound clicks through cloaked /go/:slug endpoints for attribution.',
+        '[x] 7. Record outbound clicks once; use redirects only when merchant terms allow.',
         '[x] 8. Trigger automated multi-step email nurture for lead magnet subscribers.',
         '[x] 9. Reconcile postback webhooks to measure exact Revenue Per Click (EPC).'
       ]
