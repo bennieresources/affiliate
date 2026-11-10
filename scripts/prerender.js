@@ -1,4 +1,5 @@
 import { buyingGuides } from '../src/data/buyingGuides.js';
+import { primaryComparisonDetails, primaryComparisonSources } from '../src/data/primaryComparisonGuide.js';
 import fs from 'fs';
 import path from 'path';
 
@@ -197,8 +198,8 @@ pages.push(
 );
 
 pages.push(
- { path:'compare', title:'Compare Business Software: CRM, Email & Fulfilment | Bennie Tay Resources', description:'Practical HighLevel vs Systeme.io comparison for CRM, funnels, email automation and lead management.', ogImage:'https://resources.bennietay.com/og-image.png', canonical:'https://resources.bennietay.com/compare' },
- { path:'business-software', title:'Business Software Comparison Hub | Bennie Tay Resources', description:'Practical comparisons of software for small-business lead generation, email marketing and ecommerce.', ogImage:'https://resources.bennietay.com/og-image.png', canonical:'https://resources.bennietay.com/business-software' },
+ { path:'compare', title:'HighLevel vs Systeme.io — CRM & Funnels', description:'Practical HighLevel vs Systeme.io comparison for CRM, funnels, email automation and lead management.', ogImage:'https://resources.bennietay.com/og-image.png', canonical:'https://resources.bennietay.com/compare' },
+ { path:'business-software', title:'Business Software Comparison Hub', description:'Choose between HighLevel and Systeme.io using real workflows and annual costs.', ogImage:'https://resources.bennietay.com/og-image.png', canonical:'https://resources.bennietay.com/compare', noindex:true },
  { path:'stack-calculator', title:'Free Business Software Stack Cost Calculator | Bennie Tay Resources', description:'Add your monthly software costs and calculate an annual subscription budget using an interactive calculator.', ogImage:'https://resources.bennietay.com/og-image.png', canonical:'https://resources.bennietay.com/stack-calculator' }
 );
 pages.push({
@@ -225,21 +226,16 @@ const STATIC_PAGES = {
     links:[['Compare business software','/compare'],['Software budget calculator','/stack-calculator'],['Browse software tools','/tools'],['Read our editorial disclosure','/affiliate-disclosure']]
   },
   'compare': {
-    heading:'Business software comparisons for real operating decisions',
-    intro:'Compare CRM, funnels, email marketing and print-on-demand fulfilment by use case, limitations and ongoing expense. Our published comparisons are research-led summaries rather than claims of hands-on testing.',
-    sections:[
-      ['HighLevel versus Systeme.io','HighLevel is worth evaluating for agencies managing multiple customer pipelines and workflows. Systeme.io may be more appropriate for solo operators who need a simpler funnel and email setup. Check implementation time, usage-based costs and the features in your required tier.'],
-      ['Enquiry follow-up essentials','A business needs lead ownership, customer permission controls and repeatable follow-up before paying for complicated CRM software.'],
-      ['Printify versus Printful','A reliable print-on-demand comparison requires the exact product, manufacturing location, shipping destination, branding options and sample quality. Do not choose from headline base prices alone.'],
-      ['Our editorial standard','We do not claim to have tested platforms unless we can document that testing. Features and pricing may change after publication, so verify final costs with official merchants.']
-    ],
-    links:[['Open the interactive comparisons','/compare'],['Calculate software costs','/stack-calculator'],['Read our disclosures','/affiliate-disclosure']]
+    heading:'HighLevel vs Systeme.io — CRM, funnels and automation',
+    intro:'Practical research-led comparison for service businesses, agencies and solo operators. Choose by lead ownership, funnels, real annual costs and workflow reliability.',
+    sections:primaryComparisonDetails.map(item=>[item.heading,item.body]),
+    links:[['Read HighLevel vs Systeme.io buying guide','/decisions/highlevel-vs-systeme-io'],['Calculate software costs','/stack-calculator'],['Affiliate disclosure','/affiliate-disclosure']]
   },
   'business-software': {
-    heading:'Business software comparisons for independent teams',
-    intro:'Choose software based on business size, customer journey and the true cost of the tools.',
-    sections:[['Compare lead-generation tools','Evaluate CRM, funnel and automation requirements before selecting HighLevel, Systeme.io or an alternative.'],['Avoid unnecessary subscriptions','A subscription should have an owner and a measurable operational purpose. List your current subscriptions and remove overlapping tools where appropriate.']],
-    links:[['Browse the comparisons','/compare'],['Use the cost calculator','/stack-calculator']]
+    heading:'Business software comparison',
+    intro:'Our primary software recommendations focus on HighLevel and Systeme.io. The main comparison lives at /compare.',
+    sections:primaryComparisonDetails.map(item=>[item.heading,item.body]),
+    links:[['Open the canonical comparison','/compare'],['Software buying guides','/decisions']]
   },
   'stack-calculator': {
     heading:'Free software stack cost calculator for small businesses',

@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buyingGuides } from '../src/data/buyingGuides.js';
+import { primaryComparisonDetails } from '../src/data/primaryComparisonGuide.js';
 import { validateHighLevelCustomerReferral, getPrimaryLinkState, SYSTEME_REFERRAL_URL } from '../server/primaryPartnerLinks.ts';
 
+assert.ok(primaryComparisonDetails.length>=6,'Primary comparison needs useful research sections');
+assert.ok(primaryComparisonDetails.map(item=>item.body).join(' ').split(/\s+/).length>700,'Primary comparison should have substantive decision guidance');
 const active=buyingGuides.filter(g=>g.slug!=='kit-vs-beehiiv');
 assert.equal(active.length,12,'Expected 12 primary-software buying guides');
 assert.equal(new Set(buyingGuides.map(g=>g.slug)).size,buyingGuides.length,'Duplicate article slug');

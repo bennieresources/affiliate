@@ -2366,3 +2366,12 @@ h1, h2, h3, h4, .font-display {
 .buyer-exercise p{font-size:1rem;line-height:1.7;color:#423e36}
 .buyer-exercise-note{font-size:.8rem!important;color:var(--muted)!important}
 .buyer-article .affiliate-download-capture,.buyer-article [data-lead-magnet]{margin-top:48px}
+
+.primary-comparison-research{border-top:1px solid var(--ink);padding:45px 0;margin-top:40px}
+.primary-comparison-research-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:26px}
+.primary-comparison-research-grid article{border-top:1px solid var(--line);padding:24px 0}
+.primary-comparison-research-grid h3{font-size:1.75rem;line-height:1.2;margin:10px 0 14px}
+.primary-comparison-research-grid p{font-size:1rem;color:#423f39;line-height:1.72;margin:0}
+.primary-comparison-sources{margin:22px 0;padding:18px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:16px;align-items:center;font:.78rem var(--font-ui)}
+.primary-comparison-sources a{color:var(--accent-dark);display:inline-flex;gap:6px;align-items:center}
+@media(max-width:780px){.primary-comparison-research-grid{grid-template-columns:1fr}}
