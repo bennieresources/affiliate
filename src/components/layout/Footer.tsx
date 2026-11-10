@@ -66,7 +66,6 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200">Business Software</h4>
             <ul className="space-y-2 text-xs">
               <li><a href="/compare?pair=highlevel-systeme" className="hover:text-white">HighLevel vs Systeme.io</a></li>
-              <li><a href="/compare?pair=kit-beehiiv" className="hover:text-white">Kit vs beehiiv</a></li>
               <li><a href="/compare?pair=pod-platforms" className="hover:text-white">Printify vs Printful</a></li>
               <li><a href="/tools" className="hover:text-white">Software Directory</a></li>
               <li><a href="/decisions" className="hover:text-white">Software Buying Guides</a></li>

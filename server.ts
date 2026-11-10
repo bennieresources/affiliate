@@ -2763,7 +2763,7 @@ export async function startServer() {
     // Keep core pages discoverable during transient Firestore outages.
     const organicArticles = db ? await publishedArticles(db).catch(() => []) : [];
     const staticRoutes = [
-      '/', '/learn', '/guides', '/decisions', '/compare', '/stack-calculator', ...buyingGuides.map(g => '/decisions/' + g.slug), '/tools', '/programs', '/services', '/toolkit', '/free-pod-resources', '/pod-profit-calculator', '/products',
+      '/', '/learn', '/guides', '/decisions', '/compare', '/stack-calculator', ...buyingGuides.filter(g => g.slug !== 'kit-vs-beehiiv').map(g => '/decisions/' + g.slug), '/tools', '/programs', '/services', '/toolkit', '/free-pod-resources', '/pod-profit-calculator', '/products',
       ...DIGITAL_PRODUCTS.map(product => '/products/' + product.slug),
       '/print-on-demand', '/ecommerce',
       '/creator-tools', '/website-tools', '/about', '/contact', 

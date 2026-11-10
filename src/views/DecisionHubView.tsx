@@ -1,6 +1,7 @@
-import React, {useEffect, useMemo, useState} from 'react';
+import React, {useMemo, useState} from 'react';
+import { trackingService } from '../services/trackingService';
 import { LeadMagnetCTA } from '../components/common/LeadMagnetCTA';
-import { ArrowRight, ArrowUpRight, Calculator, Check, ExternalLink, Info, RotateCcw } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Calculator, Info, RotateCcw } from 'lucide-react';
 import { SeoHead } from '../components/common/SeoHead';
 interface Props { onNavigate:(path:string)=>void; mode?: 'compare'|'calculator' }
 type Choice={name:string; slug?:string; url:string; best:string; avoid:string; notes:string; costs:string};
@@ -8,29 +9,19 @@ const pairs:{id:string; title:string; audience:string; intro:string; choices:Cho
 {id:'highlevel-systeme',title:'HighLevel vs Systeme.io',audience:'CRM, funnels and automation',intro:'Both can manage important parts of customer acquisition, but they target different levels of operational complexity. Consider the workflow you need to maintain before paying for more features.',choices:[
 {name:'HighLevel',slug:'highlevel',url:'https://www.gohighlevel.com/',best:'Agencies and teams managing several lead pipelines, workflows and client accounts.',avoid:'An independent seller who only needs a landing page and simple email sequence.',notes:'Review account limits, phone/email usage charges, onboarding effort and the current plan features.',costs:'Check Starter and Unlimited plan pricing directly with the merchant.'},
 {name:'Systeme.io',slug:'systeme-io',url:'https://systeme.io/',best:'Solo operators building a first funnel, email list, course or digital-product workflow.',avoid:'Teams requiring advanced agency-level client account operations.',notes:'Check automation rules, contacts, email limits, membership features and plan-specific restrictions.',costs:'Compare the free and paid tiers using current official prices.'}
-]},
-{id:'kit-beehiiv',title:'Kit vs beehiiv',audience:'Email marketing and creator businesses',intro:'The primary question is whether email supports your existing products and customers or whether the newsletter itself is the product.',choices:[
-{name:'Kit',slug:'kit',url:'https://kit.com/',best:'Creators selling digital products and managing segmented, automated email journeys.',avoid:'Publishers whose main objective is a media-style newsletter business.',notes:'Assess subscriber-based pricing, automation availability, commerce integrations and deliverability features.',costs:'Pricing changes with audience size and selected features.'},
-{name:'beehiiv',slug:'beehiiv',url:'https://www.beehiiv.com/',best:'Newsletter publishers who value growth tools, referral features and media monetisation.',avoid:'Small businesses that mainly need CRM functionality or operational lead management.',notes:'Compare subscriber limits, publication features and monetisation eligibility.',costs:'Pricing depends on subscribers and the relevant plan.'}
-]},
-{id:'pod-platforms',title:'Printify vs Printful',audience:'Print-on-demand fulfilment',intro:'Compare supplier coverage, fulfilment variability, branding options and the landed cost of each product. Order samples before making quality claims.',choices:[
-{name:'Printify',url:'/printify',best:'Sellers evaluating a wide supplier marketplace and product-provider combinations.',avoid:'Merchants expecting identical fulfilment experience across independent providers.',notes:'Check actual supplier, production location, shipping rate and the specific SKU.',costs:'Estimate landed cost per order, not just catalogue base price.'},
-{name:'Printful',url:'/printful',best:'Brands prioritising a more integrated production and branding workflow.',avoid:'Sellers making a decision solely from headline product prices.',notes:'Check eligible branding options, production location, fulfilment timing and total shipping.',costs:'Compare the same basket and delivery country with Printify.'}
+
 ]}];
 const currencies=['USD','MYR','SGD','GBP','EUR'];
 const defaults=[{id:'website',name:'Website or landing page',price:20,active:true},{id:'crm',name:'CRM / lead management',price:97,active:false},{id:'email',name:'Email marketing',price:30,active:true},{id:'automation',name:'Additional automation',price:20,active:false},{id:'store',name:'Ecommerce platform',price:39,active:false},{id:'misc',name:'Other subscriptions',price:15,active:false}];
 export const DecisionHubView:React.FC<Props>=({mode='compare'})=>{
- const [approvedPartners,setApprovedPartners]=useState<Record<string,boolean>>({});
- useEffect(()=>{
-   let active=true;
-   fetch('/api/public/partner-status',{headers:{Accept:'application/json'}})
-     .then(async response=>{if(!response.ok)throw Error('Partner status unavailable');return response.json();})
-     .then(body=>{if(!active)return;const status:Record<string,boolean>={};for(const item of Array.isArray(body?.programs)?body.programs:[]){if(typeof item?.slug==='string'&&item.active===true&&item.approvalVerified===true)status[item.slug]=true;}setApprovedPartners(status);})
-     .catch(()=>{if(active)setApprovedPartners({});});
-   return ()=>{active=false;};
- },[]);
- const destination=(choice:Choice)=>choice.slug&&approvedPartners[choice.slug]?'/go/'+encodeURIComponent(choice.slug)+'?pos=software-comparison&src=%2Fcompare&campaign=software-decision':choice.url;
- const usesReferral=(choice:Choice)=>Boolean(choice.slug&&approvedPartners[choice.slug]);
+ // Owner-supplied customer referral link. Keep systeme.io without www exactly as issued.
+ const systemeReferralUrl='https://systeme.io/?sa=sa0023338785d3aed46dc97caea2f27ba53731b15e';
+ const destination=(choice:Choice)=>choice.slug==='systeme-io'?systemeReferralUrl:choice.url;
+ const usesReferral=(choice:Choice)=>choice.slug==='systeme-io';
+ const trackReferral=(choice:Choice)=>{
+   if(!usesReferral(choice))return;
+   trackingService.trackAffiliateClick({toolSlug:'systeme-io',toolName:'Systeme.io',ctaPosition:'software-comparison',targetUrl:systemeReferralUrl,isAffiliate:true,pagePath:'/compare'});
+ };
  const downloadPlanner=()=>{
    const escape=(value:string|number)=>'"'+String(value).replace(/"/g,'""')+'"';
    const rows=[['Category','Monthly cost ('+currency+')','Included','Notes'],...items.map(item=>[item.name,String(item.price),item.active?'Yes':'No','Replace example with your provider quote']),['Other monthly costs',String(additional),'Yes','Usage charges, seats or add-ons'],['TOTAL MONTHLY',String(monthly),'','Illustrative estimate'],['TOTAL ANNUAL',String(monthly*12),'','No annual discounts assumed']];
@@ -40,11 +31,10 @@ export const DecisionHubView:React.FC<Props>=({mode='compare'})=>{
    const link=document.createElement('a');link.href=url;link.download='business-software-stack-budget.csv';document.body.appendChild(link);link.click();link.remove();
    window.setTimeout(()=>URL.revokeObjectURL(url),1000);
  };
- const [pair,setPair]=useState(new URLSearchParams(window.location.search).get('pair')||'highlevel-systeme');
  const [currency,setCurrency]=useState('USD');
  const [items,setItems]=useState(defaults);
  const [additional,setAdditional]=useState(0);
- const selected=pairs.find(p=>p.id===pair)||pairs[0];
+ const selected=pairs[0];
  const monthly=useMemo(()=>items.reduce((sum,item)=>sum+(item.active?item.price:0),0)+additional,[items,additional]);
  const changePrice=(id:string,value:number)=>setItems(prev=>prev.map(x=>x.id===id?{...x,price:Math.max(0,value||0)}:x));
  const toggle=(id:string)=>setItems(prev=>prev.map(x=>x.id===id?{...x,active:!x.active}:x));
@@ -57,12 +47,12 @@ export const DecisionHubView:React.FC<Props>=({mode='compare'})=>{
  <aside className="affiliate-panel affiliate-results"><p className="field-eyebrow">Your estimated commitment</p><h2>{currency} {monthly.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}<small> / month</small></h2><div className="affiliate-summary-line"><span>12-month cost if unchanged</span><strong>{currency} {(monthly*12).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></div><div className="affiliate-summary-line"><span>Active subscriptions</span><strong>{items.filter(x=>x.active).length}</strong></div><div className="affiliate-summary-line"><span>25% cost-reduction target</span><strong>{currency} {(monthly*.75).toFixed(2)} / mo</strong></div><p>Revisit every subscription after 30–60 days. Consolidation may be useful if tools genuinely overlap; not every all-in-one product is a better fit.</p><button type="button" className="affiliate-small-button" onClick={downloadPlanner}>Download this budget (CSV) <ArrowRight size={15}/></button><a href="/compare" className="field-button">Compare relevant software <ArrowRight size={16}/></a></aside></div>
  <section className="affiliate-learning"><h2>How to use the number</h2><div className="affiliate-feature-grid"><article><h3>Start with necessary functions</h3><p>Prioritise the website, lead response, payment and communication workflows that directly support customers.</p></article><article><h3>Check usage-based costs</h3><p>Email sends, seats, SMS and storage may add charges on top of advertised subscriptions.</p></article><article><h3>Compare before consolidating</h3><p>Write down the features you actually use before switching into an all-in-one platform.</p></article></div></section><section className="affiliate-download-capture"><LeadMagnetCTA resourceId="software-stack-planner" resourceTitle="Software Stack Planning Sheet (Free)" resourceSubtitle="An editable CSV template for reviewing recurring tools, monthly costs and the operational reason for each subscription. You may also export your current calculator inputs above without entering an email." sourceArticle="stack-calculator"/></section></main>;
  return <main className="affiliate-workspace">
- <SeoHead title="Business Software Comparisons: CRM, Email & POD | Bennie Tay Resources" description="Compare HighLevel, Systeme.io, Kit, beehiiv, Printify and Printful by use case, trade-offs and total business requirements." canonicalPath="/compare"/>
+ <SeoHead title="HighLevel vs Systeme.io: CRM & Funnels | Bennie Tay Resources" description="Practical HighLevel versus Systeme.io comparison for business lead capture, CRM, automation and funnels. Compare costs and implementation." canonicalPath="/compare"/>
  <div className="affiliate-intro"><p className="field-eyebrow">Software decision desk</p><h1>Choose for the job, not the sales pitch.</h1><p>Transparent research-led comparisons for small-business owners, independent creators and agencies. We explain who each option may suit and when to look elsewhere.</p></div>
- <div className="affiliate-tabs" role="group" aria-label="Select a comparison">{pairs.map(p=><button key={p.id} type="button" aria-pressed={selected.id===p.id} className={selected.id===p.id?'selected':''} onClick={()=>{setPair(p.id);window.history.replaceState({},'', '/compare?pair='+p.id)}}>{p.title}</button>)}</div>
+ <p className="affiliate-fineprint">Two primary software programmes: HighLevel for more advanced CRM and agency workflows; Systeme.io for accessible funnels and email operations.</p>
  <div className="affiliate-comparison-heading"><p className="field-eyebrow">{selected.audience}</p><h2>{selected.title}</h2><p>{selected.intro}</p></div>
- <div className="affiliate-feature-grid affiliate-comparison-grid">{selected.choices.map(c=><article key={c.name} className="affiliate-feature-card"><p className="affiliate-kicker">Evaluate</p><h3>{c.name}</h3><div className="affiliate-review-item"><strong>Likely best for</strong><p>{c.best}</p></div><div className="affiliate-review-item"><strong>Probably not for</strong><p>{c.avoid}</p></div><div className="affiliate-review-item"><strong>Check before subscribing</strong><p>{c.notes}</p></div><div className="affiliate-review-item"><strong>Pricing approach</strong><p>{c.costs}</p></div><a className="affiliate-card-link" href={destination(c)} rel={usesReferral(c)?'sponsored nofollow noopener noreferrer':c.url.startsWith('http')?'noopener noreferrer':undefined} target={usesReferral(c)||c.url.startsWith('http')?'_blank':undefined}>{usesReferral(c)?'Visit via disclosed referral':c.url.startsWith('http')?'Visit official provider':'Read our provider guide'} <ArrowUpRight size={15}/></a></article>)}</div>
- <p className="affiliate-fineprint"><Info size={15}/> Research-led comparison; not a claim that these products were personally tested. Features, pricing and eligibility can change. Only verified and approved partners route through disclosed affiliate tracking; unapproved partners link directly to official websites. Existing provider guides may include disclosed affiliate links.</p>
+ <div className="affiliate-feature-grid affiliate-comparison-grid">{selected.choices.map(c=><article key={c.name} className="affiliate-feature-card"><p className="affiliate-kicker">Evaluate</p><h3>{c.name}</h3><div className="affiliate-review-item"><strong>Likely best for</strong><p>{c.best}</p></div><div className="affiliate-review-item"><strong>Probably not for</strong><p>{c.avoid}</p></div><div className="affiliate-review-item"><strong>Check before subscribing</strong><p>{c.notes}</p></div><div className="affiliate-review-item"><strong>Pricing approach</strong><p>{c.costs}</p></div><a className="affiliate-card-link" href={destination(c)} onClick={()=>trackReferral(c)} rel={usesReferral(c)?'sponsored nofollow noopener noreferrer':c.url.startsWith('http')?'noopener noreferrer':undefined} target={usesReferral(c)||c.url.startsWith('http')?'_blank':undefined}>{usesReferral(c)?'Visit via disclosed referral':c.url.startsWith('http')?'Visit official provider':'Read our provider guide'} <ArrowUpRight size={15}/></a></article>)}</div>
+ <p className="affiliate-fineprint"><Info size={15}/> Research-led comparison; not a claim that these products were personally tested. Features, pricing and eligibility can change. The Systeme.io button uses the publisher-provided affiliate link and may generate a commission. The HighLevel button currently links directly to the official product website; its customer referral URL remains unverified. No hands-on testing or commission income is claimed.</p>
  <div className="affiliate-next"><div><p className="field-eyebrow">The next step</p><h2>Make sure the numbers work.</h2><p>Model monthly and annual software costs before adding another subscription.</p></div><a className="field-button" href="/stack-calculator">Open the software cost calculator <Calculator size={16}/></a></div>
  </main>;
 };

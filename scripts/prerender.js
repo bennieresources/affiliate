@@ -197,7 +197,7 @@ pages.push(
 );
 
 pages.push(
- { path:'compare', title:'Compare Business Software: CRM, Email & Fulfilment | Bennie Tay Resources', description:'Independent research-led comparisons for HighLevel versus Systeme.io, Kit versus beehiiv, and Printify versus Printful.', ogImage:'https://resources.bennietay.com/og-image.png', canonical:'https://resources.bennietay.com/compare' },
+ { path:'compare', title:'Compare Business Software: CRM, Email & Fulfilment | Bennie Tay Resources', description:'Practical HighLevel vs Systeme.io comparison for CRM, funnels, email automation and lead management.', ogImage:'https://resources.bennietay.com/og-image.png', canonical:'https://resources.bennietay.com/compare' },
  { path:'business-software', title:'Business Software Comparison Hub | Bennie Tay Resources', description:'Practical comparisons of software for small-business lead generation, email marketing and ecommerce.', ogImage:'https://resources.bennietay.com/og-image.png', canonical:'https://resources.bennietay.com/business-software' },
  { path:'stack-calculator', title:'Free Business Software Stack Cost Calculator | Bennie Tay Resources', description:'Add your monthly software costs and calculate an annual subscription budget using an interactive calculator.', ogImage:'https://resources.bennietay.com/og-image.png', canonical:'https://resources.bennietay.com/stack-calculator' }
 );
@@ -210,14 +210,14 @@ pages.push({
 });
 // Individually crawlable commercial decision pages
 pages.push({path:'decisions',title:'Business Software Buying Guides | Bennie Tay Resources',description:'Research-led CRM, funnel, email and small-business follow-up guides with practical decision criteria.',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/decisions'});
-pages.push(...buyingGuides.map(g=>({path:'decisions/'+g.slug,title:g.title+' | Bennie Tay Resources',description:g.description,ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/decisions/'+g.slug})));
+pages.push(...buyingGuides.map(g=>({path:'decisions/'+g.slug,title:g.title+' | Bennie Tay Resources',description:g.description,ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/decisions/'+g.slug,noindex:g.slug==='kit-vs-beehiiv'})));
 const STATIC_PAGES = {
   '': {
     heading:'Find the right tools to build, run and grow your business',
     intro:'Independent research-led software comparisons, useful cost calculators and practical guides for service businesses, solo operators, online sellers and growing agencies. Start with the job you need done, compare alternatives and understand the real monthly commitment before subscribing.',
     sections:[
       ['Start with a business problem','If your website is generating enquiries but follow-up is inconsistent, compare CRM and automation software by the capabilities you actually need. If you are publishing a newsletter or selling digital products, choose an email platform built around your audience and customer lifecycle.'],
-      ['Compare software before you spend','Read the differences between HighLevel and Systeme.io for agency versus solo workflows, or Kit and beehiiv for creator email versus newsletter publishing. No single platform is universally best. Review product limits, implementation difficulty and recurring subscription costs.'],
+      ['Compare software before you spend','Read the differences between HighLevel and Systeme.io for agency versus solo workflows. Review product limits, implementation difficulty and recurring subscription costs before committing.'],
       ['Plan your monthly and annual subscriptions','Use our free interactive software stack calculator to estimate your recurring software budget. Enter your own prices, switch products on and off, and check what a year of subscriptions would cost before adding unnecessary tools.'],
       ['Keep practical ecommerce resources','Our existing print-on-demand calculator and product fulfilment guides remain available for sellers comparing Printify, Printful and their own store costs. These resources are supporting guides rather than the entire site focus.'],
       ['Understand how recommendations are funded','Some existing guide links may result in affiliate commissions. We clearly disclose commercial relationships. New software comparison links lead to the official websites without unapproved affiliate redirects. Reviews are research-led unless specifically marked as first-hand tests.']
@@ -229,7 +229,7 @@ const STATIC_PAGES = {
     intro:'Compare CRM, funnels, email marketing and print-on-demand fulfilment by use case, limitations and ongoing expense. Our published comparisons are research-led summaries rather than claims of hands-on testing.',
     sections:[
       ['HighLevel versus Systeme.io','HighLevel is worth evaluating for agencies managing multiple customer pipelines and workflows. Systeme.io may be more appropriate for solo operators who need a simpler funnel and email setup. Check implementation time, usage-based costs and the features in your required tier.'],
-      ['Kit versus beehiiv','Kit is oriented toward creator commerce and email automation. beehiiv targets newsletter publishers and audience growth. Your choice should depend on whether a newsletter is itself the product or email primarily supports other offers.'],
+      ['Enquiry follow-up essentials','A business needs lead ownership, customer permission controls and repeatable follow-up before paying for complicated CRM software.'],
       ['Printify versus Printful','A reliable print-on-demand comparison requires the exact product, manufacturing location, shipping destination, branding options and sample quality. Do not choose from headline base prices alone.'],
       ['Our editorial standard','We do not claim to have tested platforms unless we can document that testing. Features and pricing may change after publication, so verify final costs with official merchants.']
     ],
@@ -380,7 +380,7 @@ function renderStaticLanding(page) {
     return '<div data-static-page="true"><header><a href="/">Bennie Tay Resources</a> · <a href="/decisions">Buying guides</a> · <a href="/compare">Compare software</a></header><main><article><p class="eyebrow">'+escapeHtml(guide.category)+' · RESEARCH-LED</p><h1>'+escapeHtml(guide.title)+'</h1><p class="intro">'+escapeHtml(guide.lead)+'</p>'+sections+'<h2>Before you subscribe</h2><ul>'+checks+'</ul><h2>Primary references</h2><ul>'+sources+'</ul><p>Prices, features and eligibility may change. Research-led guidance; personal product testing is not claimed.</p><p><a href="/compare?pair='+escapeHtml(guide.pair)+'">Compare the alternatives</a> · <a href="/stack-calculator">Calculate cost</a> · <a href="/affiliate-disclosure">Disclosure</a></p></article></main></div>';
   }
   if(page.path==='decisions'){
-    const rows=buyingGuides.map(g=>'<section><h2><a href="/decisions/'+escapeHtml(g.slug)+'">'+escapeHtml(g.title)+'</a></h2><p>'+escapeHtml(g.description)+'</p></section>').join('');
+    const rows=buyingGuides.filter(g=>g.slug!=='kit-vs-beehiiv').map(g=>'<section><h2><a href="/decisions/'+escapeHtml(g.slug)+'">'+escapeHtml(g.title)+'</a></h2><p>'+escapeHtml(g.description)+'</p></section>').join('');
     return '<div data-static-page="true"><header><a href="/">Bennie Tay Resources</a> · <a href="/compare">Software comparisons</a></header><main><article><h1>Business software buying guides</h1><p class="intro">Research-led CRM, email and software decision frameworks for small businesses.</p>'+rows+'</article></main></div>';
   }
   const data=STATIC_PAGES[page.path] || {
