@@ -5,6 +5,9 @@
       "maxDuration": 120,
       "includeFiles": "{dist/**,server.ts,server/**,src/**}"
     },
+    "api/admin/verify.ts": {
+      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
+    },
     "api/go/[slug].ts": {
       "includeFiles": "{dist/**,server.ts,server/**,src/**}"
     },
