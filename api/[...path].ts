@@ -1,43 +1,22 @@
 import { startServer } from '../server.ts';
+import { normalizeVercelGenericApiPath } from '../server/vercelGenericApiPath.ts';
 
 let appPromise: ReturnType<typeof startServer> | undefined;
 
 /**
- * Vercel's catch-all API function can expose the matched segments through
- * req.query.path while presenting a rewritten req.url to the function.
- * Rebuild the Express URL so server routes such as /api/admin/verify match
- * regardless of which representation Vercel supplies.
+ * The Vercel rewrite for unmatched nested /api paths calls /api/__dispatch;
+ * restore the canonical Express URL before forwarding the request.
  */
-function normalizedPath(req: any) {
-  const rawPath = req.query?.path;
-  const segments = (Array.isArray(rawPath) ? rawPath : rawPath ? [rawPath] : [])
-    .flatMap((value: any) => String(value).split('/'))
-    .map((value: string) => value.trim())
-    .filter(Boolean);
-
-  if (segments[0] === 'api') segments.shift();
-
-  const original = typeof req.url === 'string' ? req.url : '';
-  const originalPath = original.split('?')[0] || '/';
-  const query = original.includes('?') ? original.slice(original.indexOf('?')) : '';
-  const routePath = segments.length
-    ? '/api/' + segments.map((value: string) => encodeURIComponent(value)).join('/')
-    : originalPath === '/api' || originalPath.startsWith('/api/')
-      ? originalPath
-      : '/api/' + originalPath.replace(/^\/+/, '');
-
-  return routePath + query;
-}
-
 export default async function handler(req: any, res: any) {
   try {
-    if (req.url?.split('?')[0] === '/api/health') {
+    const route = normalizeVercelGenericApiPath(req);
+    if (!route) return res.status(404).json({ error: 'Unknown API route' });
+    if (route.split('?')[0] === '/api/health') {
       return res.status(200).json({ status: 'ok', time: new Date().toISOString() });
     }
-    req.url = normalizedPath(req);
+    req.url = route;
     appPromise ??= startServer();
-    const app = await appPromise;
-    return app(req, res);
+    return (await appPromise)(req, res);
   } catch (error) {
     console.error('[Vercel] Express handler initialization failed:', error);
     return res.status(500).json({ error: 'Internal server error' });
