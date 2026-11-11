@@ -1,22 +1,11 @@
 import { startServer } from '../../server.ts';
+import { normalizeVercelScopedApiPath } from '../../server/vercelScopedApiPath.ts';
 
 let appPromise: ReturnType<typeof startServer> | undefined;
 
-function normalizedPath(req: any) {
-  const raw = req.query?.path;
-  const segments = (Array.isArray(raw) ? raw : raw ? [raw] : [])
-    .map((value: any) => String(value))
-    .filter(Boolean);
-  if (segments[0] === 'affiliate-os') segments.shift();
-  const suffix = segments.map((value: string) => encodeURIComponent(value)).join('/');
-  const original = typeof req.url === 'string' ? req.url : '';
-  const query = original.includes('?') ? original.slice(original.indexOf('?')) : '';
-  return '/api/affiliate-os/' + suffix + query;
-}
-
 export default async function handler(req: any, res: any) {
   try {
-    req.url = normalizedPath(req);
+    req.url = normalizeVercelScopedApiPath(req, 'affiliate-os');
     appPromise ??= startServer();
     return (await appPromise)(req, res);
   } catch (error) {
