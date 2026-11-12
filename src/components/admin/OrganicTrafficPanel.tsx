@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { getAuthHeaders } from '../../services/adminDataService';
 import type { OrganicArticle } from '../../types/organic';
 import { GrowthIntelligencePanel } from './GrowthIntelligencePanel';
+import { EditorialPlanningPanel } from './EditorialPlanningPanel';
 
 const inputStyle = 'w-full rounded-lg border border-slate-300 bg-white p-3 text-slate-900';
 const buttonStyle = 'rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50';
@@ -21,6 +22,8 @@ export function OrganicTrafficPanel() {
   const [editor,setEditor] = useState<OrganicArticle|null>(null);
   const [reviewed,setReviewed] = useState(false);
   const [sourceText,setSourceText] = useState('');
+  const [previewHtml,setPreviewHtml] = useState('');
+  const [fileError,setFileError] = useState('');
   const refresh = async () => setData(await request('overview'));
   const act = async (fn:()=>Promise<unknown>, message:string) => {
     setBusy(true);setError('');setNotice('');
@@ -29,15 +32,68 @@ export function OrganicTrafficPanel() {
     finally {setBusy(false);}
   };
   useEffect(() => {let active=true; request('overview').then(d=>{if(active)setData(d);}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[]);
-  const edit = (a:OrganicArticle) => {setEditor({...a});setReviewed(false);setSourceText(a.sources.map(s=>`${s.label} | ${s.url}`).join('\n'));};
+  const edit = (a:OrganicArticle) => {
+    setEditor({...a});setReviewed(false);setPreviewHtml('');setFileError('');
+    setSourceText(a.sources.map(s=>`${s.label} | ${s.url}`).join('\n'));
+  };
   const articles:OrganicArticle[] = data?.articles || [];
   const dailyCap = Math.max(1,Math.min(5,Number(data?.config?.maxPerDay)||2));
   const approved = articles.filter(a=>a.status==='approved');
   const live = articles.filter(a=>a.status==='published');
+  const parseSources = () => sourceText.split('\n').filter(s=>s.trim()).map(line=>{
+    const i=line.indexOf('|');if(i<0)throw new Error('Each source needs a label | HTTPS URL.');
+    return {label:line.slice(0,i).trim(),url:line.slice(i+1).trim()};
+  });
+  const uploadFile = async (file?:File) => {
+    if(!file)return;
+    setFileError('');
+    if(file.size>150000){setFileError('Maximum file size is 150 KB.');return;}
+    if(!/\.(md|markdown|txt|json)$/i.test(file.name)){setFileError('Upload a Markdown, TXT, or JSON article file.');return;}
+    try{
+      const text=await file.text();
+      const existing=editor||newArticle();
+      if(file.name.toLowerCase().endsWith('.json')){
+        const parsed=JSON.parse(text);
+        if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw new Error('JSON must contain a single article object.');
+        const fields=['title','description','keyword','slug','body','program','coverImage'];
+        const imported:any={...existing};
+        for(const key of fields)if(typeof parsed[key]==='string')imported[key]=parsed[key];
+        if(Array.isArray(parsed.sources)){
+          const sources=parsed.sources.filter((v:any)=>v&&typeof v.label==='string'&&typeof v.url==='string').slice(0,12);
+          setSourceText(sources.map((v:any)=>v.label+' | '+v.url).join('\n'));
+        }
+        imported.status='draft';imported.revision=0;imported.publishedAt=undefined;
+        setEditor(imported);
+      }else{
+        const firstHeading=text.match(/^#\s+(.+)$/m)?.[1]?.trim();
+        const title=firstHeading||existing.title||file.name.replace(/\.(md|markdown|txt)$/i,'').replace(/[-_]+/g,' ');
+        const slug=title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,100);
+        const opening=text.replace(/^#\s+.+$/m,'').split(/\n\s*\n/).map(x=>x.trim()).find(x=>x&&!x.startsWith('##'))||'';
+        setEditor({...existing,title,slug:existing.revision?existing.slug:slug,
+          description:existing.description||opening.replace(/\s+/g,' ').slice(0,200),
+          keyword:existing.keyword||title,body:text});
+      }
+      setReviewed(false);setPreviewHtml('');
+    }catch(e:any){setFileError(e?.message||'Unable to import the file.');}
+  };
+  const preview = async () => {
+    if(!editor)throw new Error('Create or open a draft first.');
+    const result=await request('preview',{...editor,sources:parseSources()});
+    setPreviewHtml(String(result.html||''));
+  };
+  const publishNow=async()=>{
+    if(!editor||!reviewed)throw new Error('Review the article and check the editorial confirmation.');
+    const sources=parseSources();
+    // Save before publishing, so the version checked by the server is current.
+    const saved=await request('article',{...editor,sources,
+      status:editor.status==='published'?'published':'draft',reviewed});
+    const result=await request('publish-now',{slug:saved.article.slug,revision:saved.article.revision,reviewed:true});
+    setEditor(null);setPreviewHtml('');return result;
+  };
   const save = async (status:OrganicArticle['status']) => {
     if (!editor) return;
-    const sources = sourceText.split('\n').filter(s=>s.trim()).map(line=>{const i=line.indexOf('|');if(i<0)throw new Error('Each source needs a label | HTTPS URL.');return {label:line.slice(0,i).trim(),url:line.slice(i+1).trim()};});
-    await request('article',{...editor,status,sources,reviewed});setEditor(null);
+    const result=await request('article',{...editor,status,sources:parseSources(),reviewed});
+    setEditor(result.article);setPreviewHtml('');
   };
   const exportDrafts = () => {
     const blob = new Blob([JSON.stringify(data.distribution,null,2)],{type:'application/json'});
@@ -51,6 +107,7 @@ export function OrganicTrafficPanel() {
       <a href="/learn" target="_blank" rel="noreferrer" className="mt-4 inline-block text-indigo-200 underline">Open the public playbook library ↗</a>
     </div>
     <GrowthIntelligencePanel />
+    <EditorialPlanningPanel onEdit={edit} onChange={refresh}/>
     {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">{error}</p>}
     {notice && <p role="status" className="rounded-xl bg-green-50 p-4 text-green-800">{notice}</p>}
     {!data ? <button className={buttonStyle} disabled={busy} onClick={()=>act(refresh,'Loaded.')}>Load engine</button> : <>
@@ -59,8 +116,16 @@ export function OrganicTrafficPanel() {
         <button disabled={busy} className={buttonStyle} onClick={()=>act(()=>request('install',{}),data.config.installedAt ? 'Commercial content pack synced. New approved articles were added to the queue without changing existing articles.' : 'Starter pack activated. The first article is published and the remaining playbooks are scheduled.')}>{data.config.installedAt?'Sync commercial content pack':'Activate launch content pack'}</button>
         <button disabled={busy} className={buttonStyle} onClick={()=>act(()=>request('settings',{enabled:!data.config.enabled,siteUrl:data.config.siteUrl || 'https://resources.bennietay.com/'}),'Publishing setting saved.')}>{data.config.enabled?'Pause publishing':'Resume publishing'}</button>
         <button disabled={busy} className={buttonStyle} onClick={()=>act(async()=>{const result=await request('run',{});if(result.publishing.state==='paused')throw new Error('Publishing is paused. Search data refreshed; resume publishing to release due articles.');},`Check completed. Up to ${dailyCap} due article${dailyCap===1?'':'s'} may publish per UTC day; see the run log below.`)}>Run publishing + search check</button>
-        <button disabled={busy} className={buttonStyle} onClick={()=>edit(newArticle())}>New draft</button>
+        <button disabled={busy} className={buttonStyle} onClick={()=>edit(newArticle())}>Write / upload article</button>
       </div>
+      <label className="flex flex-wrap items-center gap-2 text-sm">Maximum approved posts published by the daily scheduler
+        <select className="rounded-lg border bg-white px-3 py-2" disabled={busy}
+          value={dailyCap} onChange={e=>act(()=>request('settings',{
+            enabled:!!data.config.enabled,siteUrl:data.config.siteUrl||'https://resources.bennietay.com/',
+            maxPerDay:Number(e.target.value)}),'Daily publishing cap saved.')}>
+          {[1,2,3,4,5].map(n=><option key={n} value={n}>{n} per day</option>)}
+        </select>
+      </label>
       <p className="text-sm text-slate-500">No emails are sent by this engine. Social captions are drafts only. Only approved, due content is published. Pausing stops new publishing, not existing pages. Sync the content pack after deployments to add new commercial playbooks without overwriting your editorial work.</p>
       <div className="rounded-xl border bg-white p-5">
         <h3 className="font-bold">Search Console: {data.search?.isLiveGsc?'Connected':'Setup required / not yet checked'}</h3>
@@ -76,7 +141,12 @@ export function OrganicTrafficPanel() {
       </div>
       {editor && <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 space-y-4">
         <h3 className="text-xl font-bold">{editor.revision?'Edit playbook':'New playbook'}</h3>
-        <p className="text-sm">Use original, useful content and verify sources. Plain text supports ## section headings and - list items. Published edits go live on save.</p>
+        <p className="text-sm">Write or import a Markdown, TXT or JSON article. Verify original research, sourcing, and your rights before publishing.</p>
+        <label className="block text-sm">Import an article (.md, .txt, .json; 150 KB max)
+          <input type="file" accept=".md,.markdown,.txt,.json" className={inputStyle}
+            onChange={e=>{void uploadFile(e.target.files?.[0]);e.currentTarget.value='';}}/>
+        </label>
+        {fileError&&<p role="alert" className="text-sm text-red-700">{fileError}</p>}
         {(['slug','title','description','keyword'] as const).map(key=><label key={key} className="block text-sm capitalize">{key}<input className={inputStyle} value={editor[key]} disabled={key==='slug' && editor.revision>0} onChange={e=>setEditor({...editor,[key]:e.target.value})}/></label>)}
         <label className="block text-sm">Resource destination<select className={inputStyle} value={editor.program} onChange={e=>setEditor({...editor,program:e.target.value as OrganicArticle['program']})}><option>printify</option><option>printful</option><option>shopify</option><option>leadpages</option><option>hostinger</option><option>bluehost</option><option>everbee</option><option>erank</option></select></label>
         <label className="block text-sm">Publish at (UTC)<input type="datetime-local" className={inputStyle} value={editor.publishAt.slice(0,16)} onChange={e=>setEditor({...editor,publishAt:e.target.value ? `${e.target.value}:00.000Z` : ''})}/></label>
@@ -85,13 +155,20 @@ export function OrganicTrafficPanel() {
           <span className="text-xs text-slate-500">Use a first-party image already hosted by the site; confirm you own rights and that it accurately matches the article. Drafts will never appear in Pinterest RSS.</span>
         </label>
         <label className="block text-sm">Article body<textarea rows={18} className={inputStyle} value={editor.body} onChange={e=>setEditor({...editor,body:e.target.value})}/></label>
+        <p className="text-xs text-slate-500">Words: {editor.body.trim().split(/\s+/).filter(Boolean).length}. Scheduled or immediate publication requires at least 300 words, 3 H2 sections, sources and editorial confirmation.</p>
         <label className="block text-sm">Sources (one per line: label | HTTPS URL)<textarea rows={3} className={inputStyle} value={sourceText} onChange={e=>setSourceText(e.target.value)}/></label>
         <label className="flex items-start gap-3 text-sm"><input type="checkbox" checked={reviewed} onChange={e=>setReviewed(e.target.checked)}/><span>I reviewed usefulness, factual accuracy, source support, and rights. There are no fabricated tests, testimonials, or earnings promises.</span></label>
         <div className="flex flex-wrap gap-3">
+          <button disabled={busy} className="rounded-lg border border-slate-300 px-4 py-2 text-sm" onClick={()=>act(preview,'Preview generated below.')} >Preview article</button>
           {editor.status!=='published' && <button disabled={busy} className={buttonStyle} onClick={()=>act(()=>save('draft'),'Draft saved; it will not publish until approved.')}>Save draft</button>}
           <button disabled={busy || !reviewed} className={buttonStyle} onClick={()=>act(()=>save(editor.status==='published'?'published':'approved'),'Reviewed article saved.')}>{editor.status==='published'?'Save reviewed live update':'Approve and schedule'}</button>
-          <button disabled={busy} className="p-2 underline" onClick={()=>setEditor(null)}>Cancel</button>
+          {editor.status!=='published'&&<button disabled={busy||!reviewed} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" onClick={()=>act(publishNow,'Reviewed article published. Its canonical URL is live and eligible for sitemap inclusion.')}>Publish now</button>}
+          <button disabled={busy} className="p-2 underline" onClick={()=>{setEditor(null);setPreviewHtml('');}}>Close editor</button>
         </div>
+        {previewHtml&&<div className="space-y-2"><h4 className="font-bold">Sandboxed article preview</h4>
+          <p className="text-xs text-slate-500">Preview is private and does not publish or execute scripts.</p>
+          <iframe title="Article preview" sandbox="" srcDoc={previewHtml} className="h-[620px] w-full rounded-xl border bg-white"/>
+        </div>}
       </div>}
       <div className="rounded-xl border bg-white p-5"><h3 className="mb-4 font-bold">Publishing queue</h3>{articles.length===0 && <p>Activate the starter pack or add a draft to begin.</p>}
         {articles.map(a=><div key={a.slug} className="flex flex-wrap items-center justify-between gap-3 border-t py-4"><div><strong>{a.title}</strong><p className="text-xs text-slate-500">{a.status} · Due {new Date(a.publishAt).toLocaleString()} · Revision {a.revision}</p>{a.status==='published' && <a className="text-sm text-indigo-600 underline" href={`/learn/${a.slug}`} target="_blank" rel="noreferrer">View live article</a>}</div><button disabled={busy} className="text-sm font-bold text-indigo-600" onClick={()=>edit(a)}>Edit / review</button></div>)}

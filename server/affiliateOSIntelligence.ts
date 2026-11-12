@@ -691,8 +691,14 @@ export async function generateAIDraftForQueueItem(db: any, id: string, control: 
   const payload = await response.json();
   const raw = extractGeminiText(payload);
   const parsed = safeJsonFromModel(raw);
-  const slug = contentSlug(query);
+  const requestedSlug=String(brief.slug||'').trim();
+  const slug=/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(requestedSlug)&&requestedSlug.length<=100
+    ?requestedSlug:contentSlug(query);
   const officialUrl = researchPack.programEvidence?.standardUrl;
+  const suppliedSources=Array.isArray(researchPack.officialSources)?
+    researchPack.officialSources.filter((row:any)=>row&&
+      typeof row.label==='string'&&row.label.trim().length>0&&
+      typeof row.url==='string'&&/^https:\/\/[^\s]+$/.test(row.url)).slice(0,12):[];
   const article = {
     slug,
     title: String(parsed.title || brief.suggestedTitle || query).slice(0, 100),
@@ -700,7 +706,7 @@ export async function generateAIDraftForQueueItem(db: any, id: string, control: 
     keyword: String(parsed.keyword || query).slice(0, 150),
     body: String(parsed.body || ''),
     program: program || 'printify',
-    sources: officialUrl ? [{ label: (researchPack.programEvidence?.name || program || 'Official source') + ' official site', url: officialUrl }] : [],
+    sources: suppliedSources.length?suppliedSources:officialUrl ? [{ label: (researchPack.programEvidence?.name || program || 'Official source') + ' official site', url: officialUrl }] : [],
     status: 'draft',
     publishAt: new Date(Date.now() + 86400000).toISOString(),
     updatedAt: nowIso(),

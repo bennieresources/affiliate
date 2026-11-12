@@ -28,11 +28,12 @@ import {
 import { getLiveSearchConsoleData, generateContentBrief, generatePinterestPins } from './server/trafficEngine.ts';
 import { serverDataStore } from './server/dataStore.ts';
 import { builtGuideRoutes } from './server/seoRoutes.ts';
-import { installOrganicPack, saveOrganicArticle, runOrganicEngine, organicOverview, organicSettings, publishedArticles, renderOrganicPage, renderOrganicFeed, validSlug } from './server/organicEngine.ts';
+import { installOrganicPack, saveOrganicArticle, publishOrganicArticleNow, runOrganicEngine, organicOverview, organicSettings, publishedArticles, renderOrganicPage, renderOrganicFeed, validSlug, validateArticle } from './server/organicEngine.ts';
 import { evaluateAffiliateOS, getAffiliateOSOverview, getAffiliateOSPublicConfig, runAffiliateOSCycle, updateAffiliateOSFeatureMode, updateAffiliateOSKillSwitch } from './server/affiliateOS.ts';
 import { generateAIDraftForQueueItem, recordAICitationObservation, updateAffiliateOSWorkItem } from './server/affiliateOSIntelligence.ts';
 import { getTrafficAutopilotOverview, runTrafficAutopilot, updateTrafficAutopilotConfig } from './server/trafficAutopilot.ts';
 import { getGrowthDiagnostics } from './server/growthIntelligence.ts';
+import { getEditorialPlanningOverview, queueEditorialBriefs, setEditorialPlanningSettings, createManualEditorialPlan } from './server/editorialPlanning.ts';
 import { getDigitalProduct, DIGITAL_PRODUCTS } from './src/data/digitalProducts.ts';
 import { getMiniProductFiles } from './server/miniProductAssets.ts';
 const isVercelRuntime = process.env.VERCEL === '1';
@@ -2849,6 +2850,52 @@ export async function startServer() {
       return res.status(503).json({error:'Growth diagnostics are temporarily unavailable.'});
     }
   });
+  // Editorial content planner: research briefs only; all routes require an admin.
+  app.get('/api/editorial-topics',requireDb,requireAdmin,async (_req,res)=>{
+    try {res.set('Cache-Control','private, no-store').json(await getEditorialPlanningOverview(db));}
+    catch(e){res.status(503).json({error:'Editorial topic planning is unavailable.'});}
+  });
+  app.post('/api/editorial-briefs',requireDb,requireAdmin,async (req:any,res)=>{
+    try{
+      const result=await queueEditorialBriefs(db,req.body?.ids,req.user?.email||'admin');
+      res.status(201).json(result);
+    }catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.post('/api/editorial-manual-plan',requireDb,requireAdmin,async(req:any,res)=>{
+    try{
+      res.status(201).json(await createManualEditorialPlan(db,req.body,req.user?.email||'admin'));
+    }catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.post('/api/editorial-settings',requireDb,requireAdmin,async(req,res)=>{
+    try{
+      const input=req.body||{};
+      if(input.planningEnabled!==undefined&&typeof input.planningEnabled!=='boolean')
+        throw new Error('planningEnabled must be a boolean.');
+      if(input.maxBriefsPerBatch!==undefined&&(!Number.isInteger(input.maxBriefsPerBatch)||
+        input.maxBriefsPerBatch<1||input.maxBriefsPerBatch>20))
+        throw new Error('Batch limit must be between 1 and 20.');
+      res.json(await setEditorialPlanningSettings(db,input));
+    }catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  // Sandboxed client preview: returns rendered HTML only, never publishes.
+  app.post('/api/organic-preview',requireDb,requireAdmin,async(req,res)=>{
+    try{
+      const article=req.body;
+      if(!validSlug(article?.slug))throw new Error('Set a valid slug before previewing.');
+      if(typeof article?.body!=='string'||article.body.length>50000)throw new Error('Invalid body');
+      if(typeof article?.title!=='string'||article.title.length>100)throw new Error('Invalid title');
+      if(typeof article?.description!=='string'||article.description.length>200)throw new Error('Invalid description');
+      const preview={...article,publishedAt:article.publishedAt||new Date().toISOString(),
+        updatedAt:article.updatedAt||new Date().toISOString(),
+        sources:Array.isArray(article.sources)?article.sources.slice(0,12):[]};
+      res.set('Cache-Control','private, no-store').json({html:renderOrganicPage([],preview)});
+    }catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.post('/api/organic-publish-now',requireDb,requireAdmin,async(req:any,res)=>{
+    try{
+      res.json(await publishOrganicArticleNow(db,req.body,req.user?.email||'admin'));
+    }catch(e){res.status(400).json({error:(e as Error).message});}
+  });
   app.get('/api/organic-overview', requireDb, requireAdmin, async (_req, res) => {
     try { res.set('Cache-Control','no-store').json(await organicOverview(db)); }
     catch { res.status(503).json({error:'Could not load the organic engine. Retry shortly.'}); }
@@ -2867,11 +2914,13 @@ export async function startServer() {
     catch (e) { res.status(400).json({error:(e as Error).message}); }
   });
   app.post('/api/organic-settings', requireDb, requireAdmin, async (req,res) => {
-    const {enabled,siteUrl} = req.body || {};
-    if (typeof enabled !== 'boolean' || !['https://resources.bennietay.com/','sc-domain:bennietay.com','sc-domain:resources.bennietay.com'].includes(siteUrl)) {
+    const {enabled,siteUrl,maxPerDay} = req.body || {};
+    if (typeof enabled !== 'boolean' ||
+      (maxPerDay!==undefined&&(!Number.isInteger(maxPerDay)||maxPerDay<1||maxPerDay>5)) ||
+      !['https://resources.bennietay.com/','sc-domain:bennietay.com','sc-domain:resources.bennietay.com'].includes(siteUrl)) {
       res.status(400).json({error:'Choose a valid property and publishing state.'}); return;
     }
-    try { await organicSettings(db).set({enabled,siteUrl},{merge:true}); res.json({success:true}); }
+    try { await organicSettings(db).set({enabled,siteUrl,...(maxPerDay===undefined?{}:{maxPerDay})},{merge:true}); res.json({success:true}); }
     catch { res.status(503).json({error:'Settings were not saved. Retry.'}); }
   });
   const organicRun = async (_req:express.Request,res:express.Response) => {

@@ -109,6 +109,35 @@ export async function saveOrganicArticle(db: Firestore, input: any) {
   });
 }
 
+/**
+ * Manual Publish Now is a distinct, explicit administrator action. It does not
+ * bypass editorial review, a revision conflict, or an operator's article data.
+ * It does not change the automated scheduler cap or an admin pause state.
+ */
+export async function publishOrganicArticleNow(db:Firestore,input:any,actor:string) {
+  if(!validSlug(input?.slug)||input?.reviewed!==true)
+    throw new Error('Choose a valid article and confirm its editorial review.');
+  const ref=articlesRef(db).doc(input.slug);
+  return db.runTransaction(async tx=>{
+    const snap=await tx.get(ref);
+    if(!snap.exists)throw new Error('Save the article before publishing.');
+    const article=snap.data() as OrganicArticle;
+    if(article.status==='published')throw new Error('This article is already published.');
+    if(Number(input.revision)!==article.revision)
+      throw new Error('Article was edited after you loaded it. Reload before publishing.');
+    validateArticle({...article,status:'approved'});
+    const at=new Date().toISOString();
+    tx.update(ref,{status:'published',publishedAt:at,updatedAt:at,revision:article.revision+1});
+    tx.set(db.collection('organic_distribution').doc(article.slug),{
+      title:article.title,articleSlug:article.slug,status:'draft',createdAt:at,
+      caption:article.description+' Read: '+ORGANIC_ORIGIN+'/learn/'+article.slug,
+      source:'manual_editorial_publication',publishedBy:actor
+    },{merge:true});
+    return {slug:article.slug,publishedAt:at,revision:article.revision+1,
+      url:ORGANIC_ORIGIN+'/learn/'+article.slug};
+  });
+}
+
 export async function publishDueArticles(db: Firestore, now = new Date()) {
   const day = now.toISOString().slice(0, 10);
   const runRef = db.collection('organic_runs').doc(day);
