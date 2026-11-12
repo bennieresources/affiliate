@@ -17,6 +17,8 @@ export const CookieConsent: React.FC<{ onNavigate: (path: string) => void }> = (
     setIsVisible(false);
     
     trackingService.initAnalytics();
+    // Initial page was not tracked before consent; capture it after opt-in.
+    trackingService.trackPageView(window.location.pathname);
   };
 
   const declineCookies = () => {

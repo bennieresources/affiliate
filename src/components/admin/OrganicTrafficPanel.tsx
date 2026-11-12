@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { getAuthHeaders } from '../../services/adminDataService';
 import type { OrganicArticle } from '../../types/organic';
+import { GrowthIntelligencePanel } from './GrowthIntelligencePanel';
 
 const inputStyle = 'w-full rounded-lg border border-slate-300 bg-white p-3 text-slate-900';
 const buttonStyle = 'rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50';
@@ -49,6 +50,7 @@ export function OrganicTrafficPanel() {
       <p className="mt-3 text-sm text-slate-300">Publish approved playbooks automatically, keep search discovery current, and use real search data to decide what to improve. Traffic and sales are not guaranteed.</p>
       <a href="/learn" target="_blank" rel="noreferrer" className="mt-4 inline-block text-indigo-200 underline">Open the public playbook library ↗</a>
     </div>
+    <GrowthIntelligencePanel />
     {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">{error}</p>}
     {notice && <p role="status" className="rounded-xl bg-green-50 p-4 text-green-800">{notice}</p>}
     {!data ? <button className={buttonStyle} disabled={busy} onClick={()=>act(refresh,'Loaded.')}>Load engine</button> : <>

@@ -32,6 +32,7 @@ import { installOrganicPack, saveOrganicArticle, runOrganicEngine, organicOvervi
 import { evaluateAffiliateOS, getAffiliateOSOverview, getAffiliateOSPublicConfig, runAffiliateOSCycle, updateAffiliateOSFeatureMode, updateAffiliateOSKillSwitch } from './server/affiliateOS.ts';
 import { generateAIDraftForQueueItem, recordAICitationObservation, updateAffiliateOSWorkItem } from './server/affiliateOSIntelligence.ts';
 import { getTrafficAutopilotOverview, runTrafficAutopilot, updateTrafficAutopilotConfig } from './server/trafficAutopilot.ts';
+import { getGrowthDiagnostics } from './server/growthIntelligence.ts';
 import { getDigitalProduct, DIGITAL_PRODUCTS } from './src/data/digitalProducts.ts';
 import { getMiniProductFiles } from './server/miniProductAssets.ts';
 const isVercelRuntime = process.env.VERCEL === '1';
@@ -2840,6 +2841,14 @@ export async function startServer() {
   });
 
   // Organic publishing is deliberately separate from email delivery.
+  app.get('/api/growth-intelligence/overview', requireDb, requireAdmin, async (_req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    try { return res.json(await getGrowthDiagnostics(db)); }
+    catch (error: any) {
+      console.error('[Growth Intelligence] Overview failed:', error);
+      return res.status(503).json({error:'Growth diagnostics are temporarily unavailable.'});
+    }
+  });
   app.get('/api/organic-overview', requireDb, requireAdmin, async (_req, res) => {
     try { res.set('Cache-Control','no-store').json(await organicOverview(db)); }
     catch { res.status(503).json({error:'Could not load the organic engine. Retry shortly.'}); }

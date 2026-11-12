@@ -90,7 +90,10 @@ class TrackingService {
     try {
       if (!pagePath || pagePath.toLowerCase().startsWith('/admin')) return;
       const consent = typeof window !== 'undefined' ? localStorage.getItem('cookie-consent') : null;
-      if (typeof window !== 'undefined' && typeof window.gtag === 'function' && consent === 'accepted') {
+      // Match the explicit cookie preference on standalone Learn pages.
+      // Do not write first-party pageview records when analytics was declined.
+      if (consent !== 'accepted') return;
+      if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
         const settings = adminDataService.getSettings();
         const gaId = settings.ga4MeasurementId || window.GA_MEASUREMENT_ID || import.meta.env.VITE_GA_MEASUREMENT_ID;
         if (gaId) {
