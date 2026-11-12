@@ -59,7 +59,7 @@ export function rankEditorialTopics(input:{articles?:any[];queue?:any[];search?:
     return priority(a.status)-priority(b.status)||b.score-a.score;
   });
 }
-async function snapshot(db:Firestore) {
+async function snapshot(db:Firestore): Promise<{articles:any[];queue:any[];search:any;settings:any}> {
   const [articles,queue,search,settings]=await Promise.all([
     db.collection('organic_articles').limit(350).get(),
     db.collection('affiliate_os_content_queue').limit(350).get(),
