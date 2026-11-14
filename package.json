@@ -14,6 +14,12 @@
     "test:organic-engine": "tsx scripts/test-organic-engine.ts",
     "test:launch": "node --import tsx scripts/test-affiliate-launch.ts && node --import tsx scripts/test-monetization-integrity.ts && node --import tsx scripts/test-vercel-api-routing.ts && node --import tsx scripts/test-vercel-nested-api-routing.ts && node --import tsx scripts/test-growth-intelligence.ts && node --import tsx scripts/test-editorial-content.ts"
   },
+  "allowScripts": {
+    "@firebase/util": false,
+    "@google/genai": false,
+    "esbuild": true,
+    "protobufjs": false
+  },
   "dependencies": {
     "@google/genai": "^2.4.0",
     "@tailwindcss/vite": "^4.1.14",
