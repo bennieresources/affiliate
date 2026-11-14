@@ -33,12 +33,8 @@ import { getGuideBySlug as getBuiltInGuide, getCaseStudyBySlug } from './data/gu
 import { getProgramConfig } from './services/programService';
 import { trackingService } from './services/trackingService';
 import { Shield } from 'lucide-react';
-import { initializeApp } from 'firebase/app';
 import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged } from 'firebase/auth';
-import firebaseConfig from '../firebase-applet-config.json';
-
-const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
+import { auth } from './services/firebaseClient';
 
 const AdminAuth = ({ children }: { children: React.ReactNode }) => {
   const [isAuthenticated, setIsAuthenticated] = React.useState(false);
