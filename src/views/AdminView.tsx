@@ -1,4 +1,4 @@
-import { auth } from '../App';
+import { auth } from '../services/firebaseClient';
 import React, { lazy, Suspense, useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
