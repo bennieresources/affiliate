@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { gsap } from 'gsap';
 import { Header } from './components/layout/Header';
@@ -20,7 +20,7 @@ import { TermsOfServiceView } from './views/TermsOfServiceView';
 import { CookiePolicyView } from './views/CookiePolicyView';
 import { SitemapView } from './views/SitemapView';
 import { NotFoundView } from './views/NotFoundView';
-import { AdminView } from './views/AdminView';
+const AdminView = lazy(() => import('./views/AdminView').then(({ AdminView }) => ({ default: AdminView })));
 import { ProgramLandingPageView } from './views/ProgramLandingPageView';
 import { ToolsDirectoryView } from './views/ToolsDirectoryView';
 import { ServicesView } from './views/ServicesView';
@@ -202,7 +202,7 @@ export default function App() {
     // 0. Admin Portal
     if (path === '/admin') {
       
-      return <AdminAuth><AdminView onNavigate={navigate} /></AdminAuth>;
+      return <AdminAuth><Suspense fallback={<div role="status" className="min-h-screen bg-slate-900 text-slate-300 flex items-center justify-center">Loading admin control center…</div>}><AdminView onNavigate={navigate} /></Suspense></AdminAuth>;
     }
 
     // 1. Home
