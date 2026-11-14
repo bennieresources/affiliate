@@ -13,9 +13,6 @@ export async function getLiveSearchConsoleData(siteUrlOverride?: string): Promis
   serviceAccountEmail?: string;
   siteUrl: string;
   opportunities: TrafficOpportunity[];
-  period?: {startDate:string;endDate:string};
-  totals?: {clicks:number;impressions:number;ctr:number;position:number} | null;
-  pages?: Array<{page:string;clicks:number;impressions:number;ctr:number;position:number}>;
   message?: string;
 }> {
   const targetSiteUrl = (
@@ -64,48 +61,12 @@ export async function getLiveSearchConsoleData(siteUrlOverride?: string): Promis
           // A domain property may include the main blog and other subdomains.
           // Never attribute their traffic to the resources app.
           dimensionFilterGroups: [{groupType:'and',filters:[{dimension:'page',operator:'includingRegex',expression:'^https://resources\\.bennietay\\.com/'}]}],
-          rowLimit: 200,
+          rowLimit: 50,
           startRow: 0
         }
       }, {timeout: 15000, retry: false});
 
       const rows = response.data.rows || [];
-
-      // Separate site totals from query/page rows. Summing only the top
-      // queries understates impressions/clicks because GSC omits some queries.
-      // If either optional query fails, report the metric as unavailable.
-      const scopedFilters = [{groupType:'and' as const,filters:[
-        {dimension:'page' as const,operator:'includingRegex' as const,
-          expression:'^https://resources\\.bennietay\\.com/'}
-      ]}];
-      const reportArgs = {siteUrl:targetSiteUrl,requestBody:{
-        startDate:startDateStr,endDate:endDateStr,dimensionFilterGroups:scopedFilters
-      }};
-      const [totalResult,pageResult] = await Promise.allSettled([
-        searchconsole.searchanalytics.query({...reportArgs,requestBody:{
-          ...reportArgs.requestBody,dimensions:[] as string[],rowLimit:1
-        }},{timeout:15000,retry:false}),
-        searchconsole.searchanalytics.query({...reportArgs,requestBody:{
-          ...reportArgs.requestBody,dimensions:['page'],rowLimit:100
-        }},{timeout:15000,retry:false})
-      ]);
-      const totalRow: any = totalResult.status==='fulfilled'
-        ? totalResult.value.data.rows?.[0] : null;
-      const totals = totalRow ? {
-        clicks:Number(totalRow.clicks||0), impressions:Number(totalRow.impressions||0),
-        ctr:Number((Number(totalRow.ctr||0)*100).toFixed(2)),
-        position:Number(Number(totalRow.position||0).toFixed(1))
-      } : null;
-      const pages = pageResult.status==='fulfilled'
-        ? (pageResult.value.data.rows||[]).map((row:any)=>({
-          page:String(row.keys?.[0]||''),clicks:Number(row.clicks||0),
-          impressions:Number(row.impressions||0),
-          ctr:Number((Number(row.ctr||0)*100).toFixed(2)),
-          position:Number(Number(row.position||0).toFixed(1))
-        })).filter(row=>row.page.startsWith('https://resources.bennietay.com/'))
-        : [];
-      const period={startDate:startDateStr,endDate:endDateStr};
-
 
       if (rows.length > 0) {
         const liveOpportunities: TrafficOpportunity[] = rows.map((row: any) => {
@@ -160,11 +121,10 @@ export async function getLiveSearchConsoleData(siteUrlOverride?: string): Promis
           source: 'google_search_console_api',
           siteUrl: targetSiteUrl,
           opportunities: liveOpportunities,
-          period, totals, pages,
           serviceAccountEmail: clientEmail
         };
       }
-      return {isLiveGsc:true, source:'google_search_console_api', siteUrl:targetSiteUrl, opportunities:[], period, totals, pages, serviceAccountEmail:clientEmail, message:'Connected. No query data for this property in the reporting window yet. Search Console data is delayed; zero rows is not an error.'};
+      return {isLiveGsc:true, source:'google_search_console_api', siteUrl:targetSiteUrl, opportunities:[], serviceAccountEmail:clientEmail, message:'Connected. No query data for this property in the reporting window yet. Search Console data is delayed; zero rows is not an error.'};
     } catch (gscErr: any) {
       const code = Number(gscErr.code || gscErr.response?.status || 0);
       return {isLiveGsc:false, source:'connection_error', siteUrl:targetSiteUrl, opportunities:[], serviceAccountEmail:clientEmail,
@@ -305,8 +265,8 @@ export function generatePinterestPins(): PinterestPin[] {
         id: `pin-${slug}-checklist`,
         title: 'Step-by-Step Printify Store Launch Checklist (Free PDF)',
         pinTitle: 'Step-by-Step Printify Store Launch Checklist (Free PDF)',
-        description: 'Thinking of starting a Print on Demand business in 2026? Follow this tested 10-step launch blueprint to pick winning products, avoid low-quality print providers, and price for profit. Click to download the free PDF guide!',
-        pinDescription: 'Thinking of starting a Print on Demand business in 2026? Follow this tested 10-step launch blueprint to pick winning products, avoid low-quality print providers, and price for profit. Click to download the free PDF guide!',
+        description: 'Planning a print-on-demand store? Use this checklist to compare products, print providers, and pricing before you launch. Download the free guide.',
+        pinDescription: 'Planning a print-on-demand store? Use this checklist to compare products, print providers, and pricing before you launch. Download the free guide.',
         format: 'CHECKLIST_CARD',
         target: `/print-on-demand/printify-tutorial`,
         boardCategory: 'Print on Demand Business Tips',
@@ -323,8 +283,8 @@ export function generatePinterestPins(): PinterestPin[] {
     } else if (slug === 'shopify') {
       pins.push({
         id: `pin-${slug}-margin`,
-        title: 'How to Price Etsy & Shopify Products for 40%+ Profit Margins',
-        pinTitle: 'How to Price Etsy & Shopify Products for 40%+ Profit Margins',
+        title: 'How to Price Etsy & Shopify Products After Fees',
+        pinTitle: 'How to Price Etsy & Shopify Products After Fees',
         description: 'Stop losing money to hidden listing, transaction, and shipping fees. Use our free Ecommerce Pricing Matrix to calculate your exact net take-home profit before listing your first product.',
         pinDescription: 'Stop losing money to hidden listing, transaction, and shipping fees. Use our free Ecommerce Pricing Matrix to calculate your exact net take-home profit before listing your first product.',
         format: 'SPLIT_COMPARISON',
@@ -332,8 +292,8 @@ export function generatePinterestPins(): PinterestPin[] {
         boardCategory: 'Ecommerce Selling & Marketing',
         boardName: 'Ecommerce Selling & Marketing',
         destinationUrl: `/ecommerce/etsy-pricing-strategy`,
-        overlayText: 'Amateur Pricing ($3 profit) vs Smart Pricing ($14.50 profit)',
-        visualHook: 'Comparison chart showing: "Amateur Pricing ($3 profit) vs Smart Pricing ($14.50 profit)" with high contrast callout.',
+        overlayText: 'See What You Keep After Fees and Costs',
+        visualHook: 'A clear comparison chart showing how listing, transaction, payment, shipping, and supplier costs affect take-home profit.',
         colorPalette: ['#10B981', '#0F172A', '#F1F5F9', '#6366F1'],
         tags: ['#shopify', '#etsytips', '#ecommercetips', '#pricingstrategy', '#sidehustle'],
         aspectRatio: '2:3',
@@ -343,17 +303,17 @@ export function generatePinterestPins(): PinterestPin[] {
     } else if (slug === 'leadpages') {
       pins.push({
         id: `pin-${slug}-cro`,
-        title: 'High-Converting Landing Page Blueprint for Affiliate Sites',
-        pinTitle: 'High-Converting Landing Page Blueprint for Affiliate Sites',
-        description: 'Discover the 5 essential above-the-fold elements that double opt-in rates and boost affiliate click-throughs without being spammy. Download free wireframe template.',
-        pinDescription: 'Discover the 5 essential above-the-fold elements that double opt-in rates and boost affiliate click-throughs without being spammy. Download free wireframe template.',
+        title: 'Landing Page Layout Blueprint for Affiliate Sites',
+        pinTitle: 'Landing Page Layout Blueprint for Affiliate Sites',
+        description: 'Explore five above-the-fold layout ideas for landing pages, with a wireframe template you can adapt to your offer.',
+        pinDescription: 'Explore five above-the-fold layout ideas for landing pages, with a wireframe template you can adapt to your offer.',
         format: 'BENTO_GRID',
         target: `/leadpages`,
         boardCategory: 'Online Marketing & Conversion',
         boardName: 'Online Marketing & Conversion',
         destinationUrl: `/leadpages`,
-        overlayText: '5 Wireframe Secrets of 20%+ Conversion Landing Pages',
-        visualHook: 'Modern UI wireframe breakdown with floating badges and conversion rate badges.',
+        overlayText: 'Five Landing Page Layout Ideas',
+        visualHook: 'A modern UI wireframe breakdown highlighting headline, benefits, visual, form, and privacy statement.',
         colorPalette: ['#6366F1', '#1E293B', '#FFFFFF', '#38BDF8'],
         tags: ['#leadpages', '#cro', '#digitalmarketing', '#affiliatemarketing', '#landingpages'],
         aspectRatio: '2:3',
