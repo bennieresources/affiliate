@@ -2,15 +2,22 @@ import type { AffiliateOSMode, AffiliateOSOverview } from '../types/affiliateOS'
 import { getAuthHeaders } from './adminDataService';
 
 async function request(path: string, init: RequestInit = {}) {
-  const headers = {
-    'Content-Type': 'application/json',
-    ...(await getAuthHeaders()),
-    ...(init.headers || {}),
-  };
   const timeoutMs = path.endsWith('/overview') ? 25000 : 90000;
+  const timeoutMessage = 'Affiliate OS timed out after ' + Math.round(timeoutMs / 1000) + ' seconds. Check authentication, database connectivity or function logs.';
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new Error(timeoutMessage));
+    }, timeoutMs);
+  });
   try {
+    const headers = {
+      'Content-Type': 'application/json',
+      ...(await Promise.race([getAuthHeaders(), timeoutPromise])),
+      ...(init.headers || {}),
+    };
     const response = await fetch(path, { ...init, headers, signal: controller.signal, cache: 'no-store' });
     const contentType = response.headers.get('content-type') || '';
     const body = contentType.includes('application/json')
@@ -29,12 +36,12 @@ async function request(path: string, init: RequestInit = {}) {
     }
     return body;
   } catch (error: any) {
-    if (error?.name === 'AbortError') {
-      throw new Error('Affiliate OS timed out after ' + Math.round(timeoutMs / 1000) + ' seconds. Check database connectivity or function logs.');
+    if (error?.name === 'AbortError' || error?.message === timeoutMessage) {
+      throw new Error(timeoutMessage);
     }
     throw error;
   } finally {
-    clearTimeout(timer);
+    if (timer) clearTimeout(timer);
   }
 }
 
