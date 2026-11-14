@@ -299,16 +299,16 @@ const STATIC_PAGES = {
   links:[['All products','/products'],['Free launch mini-kit','/free-pod-resources'],['Complete $79 kit','/toolkit']]
  },
   '': {
-    heading: 'Free print-on-demand profit calculators and practical launch guides',
-    intro: 'Build your print-on-demand business with decisions you can document. Check manufacturing, shipping, marketplace charges and advertising before treating revenue as profit. Start with a real editable free calculator, then choose a provider and launch your product carefully.',
+    heading: 'Better tools. Clearer decisions. Less wasted money.',
+    intro: 'Find software that fits the way you actually run your business. Compare trade-offs, understand monthly costs and choose your next tool with confidence.',
     sections: [
-      ['Price for contribution, not just revenue','Selling price minus production, seller-paid shipping, transaction charges, ads and a refund allowance is the amount available to support your operations. A low supplier price alone does not guarantee a profitable order. Work from real quotations and the current fee schedules for your marketplace.'],
-      ['Compare fulfilment with evidence','Printify and Printful have different product options, print networks and delivery capabilities. Compare supplier geography, variations, available stock, print samples, shipment costs and defect replacement terms before choosing a provider.'],
-      ['Use an achievable first-week plan','Clarify who you are selling to, what makes your product different, and why someone would buy it. Check artwork dimensions, order a sample where practical and test the listing before spending on advertising. The free seven-day plan helps track those decisions.'],
-      ['Promote without mistaking engagement for sales','Prepare useful Pinterest content around buyer problems and use a tracking worksheet to distinguish impressions, visits, subscriptions and completed purchases. An effective Pin is not necessarily a profitable marketing channel.'],
-      ['Only pay for tools when necessary','You can learn with free resources first. The $79 operating kit provides a wider set of editable business workbooks, whereas software tools solve specific needs such as fulfilment, website infrastructure and lead capture. They are optional.']
+      ['Start with the business problem','Choose a practical system for website leads, follow-up and appointment booking, or compare automation, ecommerce and email tools based on your workflow.'],
+      ['Understand total monthly cost','Add subscription fees, necessary add-ons, setup, payment processing and any usage charges. Compare first-year cost and ongoing commitment before you subscribe.'],
+      ['Compare strengths and limitations','Review what each option does well, where it adds complexity, and which feature limits matter for your team. Start from provider information and distinguish research from firsthand testing.'],
+      ['Use the calculators and guides','Use the monthly stack calculator to model your software budget. Read decision guides for CRM, automation, lead capture, websites and ecommerce.'],
+      ['Keep relevant creator tools available','Print-on-demand and ecommerce calculators remain available for business owners who need them.']
     ],
-    links: [['Get the free profit calculator','/free-pod-resources'],['Explore complete $79 kit','/toolkit'],['Read the POD guide','/print-on-demand'],['Compare tools','/tools'],['Request implementation review','/services']]
+    links: [['Compare software','/compare'],['Calculate monthly costs','/stack-calculator'],['Browse buying guides','/decisions'],['Explore the tool directory','/tools'],['Read practical guides','/guides'],['POD profit calculator','/pod-profit-calculator']]
   },
   'free-pod-resources': {
     heading: 'Free POD profit calculator, seven-day launch plan and Pinterest starter',
@@ -470,7 +470,7 @@ for (const page of pages) {
   console.log(`✓ Prerendered route: /${page.path} -> dist/${page.path}/index.html`);
 }
 
-const home = { path:'', title:'Business Software Comparisons & Cost Tools | Bennie Tay Resources', description:'Compare CRM, email, website and ecommerce software by use case and monthly cost. Free calculators and practical business software guides.', ogImage:'https://resources.bennietay.com/og-image.png', canonical:'https://resources.bennietay.com/' };
+const home = { path:'', title:'Business Software Comparisons & Cost Tools | Bennie Tay Resources', description:'Clear comparisons and practical cost calculators for small-business CRM, website, email marketing, automation, ecommerce and print-on-demand software.', ogImage:'https://resources.bennietay.com/og-image.png', canonical:'https://resources.bennietay.com/' };
 fs.writeFileSync(indexHtmlPath, injectMetadata(baseHtml, home), 'utf8');
 console.log('Pre-rendered semantic homepage HTML.');
 console.log(`Successfully generated ${generatedCount} prerendered route HTML files with custom SEO & OG metadata.`);
