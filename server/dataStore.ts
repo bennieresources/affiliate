@@ -62,8 +62,8 @@ const DEFAULT_LEAD_MAGNETS = [
   {
     id: 'affiliate-conversion-toolkit',
     title: 'Affiliate Conversion Rate Optimization Blueprint',
-    tagline: '5 wireframes and copy templates that double opt-in and click-through rates',
-    description: 'High-converting above-the-fold layout frameworks, FTC-compliant disclosure placements, and contextual comparison matrices.',
+    tagline: 'Five wireframes and copy templates for planning landing pages',
+    description: 'Above-the-fold layout frameworks, affiliate disclosure placement examples, and contextual comparison matrices.',
     badge: 'TOOLKIT',
     format: 'PDF & Swipe File',
     pages: 18,
@@ -204,15 +204,15 @@ const DEFAULT_SEQUENCES = [
         delayDays: 0,
         stepType: 'lead_magnet_delivery',
         subject: 'Your Affiliate Conversion Blueprint is here',
-        emailContent: `<p>Hi {{name}},</p><p>Here is your copy of the <strong>Affiliate Conversion Rate Optimization Blueprint</strong>:</p><p style="margin: 24px 0;"><a href="{{download_url}}" style="display:inline-block;padding:12px 24px;background-color:#4f46e5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:700;">Download Blueprint (PDF)</a></p><p>Check Section 2 for the exact above-the-fold wireframe that doubled our opt-in rates.</p><p>Bennie Tay</p>`,
+        emailContent: `<p>Hi {{name}},</p><p>Here is your copy of the <strong>Affiliate Conversion Rate Optimization Blueprint</strong>:</p><p style="margin: 24px 0;"><a href="{{download_url}}" style="display:inline-block;padding:12px 24px;background-color:#4f46e5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:700;">Download Blueprint (PDF)</a></p><p>Check Section 2 for an above-the-fold wireframe you can adapt to your offer.</p><p>Bennie Tay</p>`,
         ctaLabel: 'Download Blueprint',
         affiliateProgram: 'leadpages'
       },
       {
         delayDays: 2,
         stepType: 'education',
-        subject: '5 Above-The-Fold Elements of 20%+ Opt-in Pages',
-        emailContent: `<p>Hi {{name}},</p><p>Most landing pages fail because visitors cannot tell what they are getting in the first 3 seconds.</p><p>Every winning squeeze page requires:</p><ul><li>Direct outcome-oriented H1 headline</li><li>3 high-contrast benefit bullet points</li><li>Visual mockup asset display</li><li>Single-field email capture form</li><li>Clear, reassuring privacy statement</li></ul><p>We build our high-converting lead pages using Leadpages for rapid publishing and fast mobile load times:</p><p style="margin: 24px 0;"><a href="{{affiliate_url}}" style="display:inline-block;padding:12px 24px;background-color:#4f46e5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:700;">Test Leadpages Free for 14 Days</a></p><p>Bennie Tay</p>`,
+        subject: 'Five Above-the-Fold Elements to Consider',
+        emailContent: `<p>Hi {{name}},</p><p>Visitors should be able to understand what a landing page offers and what happens after they submit the form.</p><p>Elements to consider include:</p><ul><li>A clear, outcome-oriented H1 headline</li><li>Three concise benefit points</li><li>A relevant product or service visual</li><li>An email capture form with only necessary fields</li><li>A clear privacy statement</li></ul><p>Leadpages is one option for publishing landing pages. Compare its current features and pricing with your needs:</p><p style="margin: 24px 0;"><a href="{{affiliate_url}}" style="display:inline-block;padding:12px 24px;background-color:#4f46e5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:700;">View Leadpages Offer</a></p><p>Bennie Tay</p>`,
         ctaLabel: 'Try Leadpages Free',
         affiliateProgram: 'leadpages'
       },
