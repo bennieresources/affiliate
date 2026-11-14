@@ -13,6 +13,9 @@ export async function getLiveSearchConsoleData(siteUrlOverride?: string): Promis
   serviceAccountEmail?: string;
   siteUrl: string;
   opportunities: TrafficOpportunity[];
+  period?: {startDate:string;endDate:string};
+  totals?: {clicks:number;impressions:number;ctr:number;position:number} | null;
+  pages?: Array<{page:string;clicks:number;impressions:number;ctr:number;position:number}>;
   message?: string;
 }> {
   const targetSiteUrl = (
@@ -61,12 +64,48 @@ export async function getLiveSearchConsoleData(siteUrlOverride?: string): Promis
           // A domain property may include the main blog and other subdomains.
           // Never attribute their traffic to the resources app.
           dimensionFilterGroups: [{groupType:'and',filters:[{dimension:'page',operator:'includingRegex',expression:'^https://resources\\.bennietay\\.com/'}]}],
-          rowLimit: 50,
+          rowLimit: 200,
           startRow: 0
         }
       }, {timeout: 15000, retry: false});
 
       const rows = response.data.rows || [];
+
+      // Separate site totals from query/page rows. Summing only the top
+      // queries understates impressions/clicks because GSC omits some queries.
+      // If either optional query fails, report the metric as unavailable.
+      const scopedFilters = [{groupType:'and' as const,filters:[
+        {dimension:'page' as const,operator:'includingRegex' as const,
+          expression:'^https://resources\\.bennietay\\.com/'}
+      ]}];
+      const reportArgs = {siteUrl:targetSiteUrl,requestBody:{
+        startDate:startDateStr,endDate:endDateStr,dimensionFilterGroups:scopedFilters
+      }};
+      const [totalResult,pageResult] = await Promise.allSettled([
+        searchconsole.searchanalytics.query({...reportArgs,requestBody:{
+          ...reportArgs.requestBody,dimensions:[] as string[],rowLimit:1
+        }},{timeout:15000,retry:false}),
+        searchconsole.searchanalytics.query({...reportArgs,requestBody:{
+          ...reportArgs.requestBody,dimensions:['page'],rowLimit:100
+        }},{timeout:15000,retry:false})
+      ]);
+      const totalRow: any = totalResult.status==='fulfilled'
+        ? totalResult.value.data.rows?.[0] : null;
+      const totals = totalRow ? {
+        clicks:Number(totalRow.clicks||0), impressions:Number(totalRow.impressions||0),
+        ctr:Number((Number(totalRow.ctr||0)*100).toFixed(2)),
+        position:Number(Number(totalRow.position||0).toFixed(1))
+      } : null;
+      const pages = pageResult.status==='fulfilled'
+        ? (pageResult.value.data.rows||[]).map((row:any)=>({
+          page:String(row.keys?.[0]||''),clicks:Number(row.clicks||0),
+          impressions:Number(row.impressions||0),
+          ctr:Number((Number(row.ctr||0)*100).toFixed(2)),
+          position:Number(Number(row.position||0).toFixed(1))
+        })).filter(row=>row.page.startsWith('https://resources.bennietay.com/'))
+        : [];
+      const period={startDate:startDateStr,endDate:endDateStr};
+
 
       if (rows.length > 0) {
         const liveOpportunities: TrafficOpportunity[] = rows.map((row: any) => {
@@ -121,10 +160,11 @@ export async function getLiveSearchConsoleData(siteUrlOverride?: string): Promis
           source: 'google_search_console_api',
           siteUrl: targetSiteUrl,
           opportunities: liveOpportunities,
+          period, totals, pages,
           serviceAccountEmail: clientEmail
         };
       }
-      return {isLiveGsc:true, source:'google_search_console_api', siteUrl:targetSiteUrl, opportunities:[], serviceAccountEmail:clientEmail, message:'Connected. No query data for this property in the reporting window yet. Search Console data is delayed; zero rows is not an error.'};
+      return {isLiveGsc:true, source:'google_search_console_api', siteUrl:targetSiteUrl, opportunities:[], period, totals, pages, serviceAccountEmail:clientEmail, message:'Connected. No query data for this property in the reporting window yet. Search Console data is delayed; zero rows is not an error.'};
     } catch (gscErr: any) {
       const code = Number(gscErr.code || gscErr.response?.status || 0);
       return {isLiveGsc:false, source:'connection_error', siteUrl:targetSiteUrl, opportunities:[], serviceAccountEmail:clientEmail,
