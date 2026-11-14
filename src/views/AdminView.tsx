@@ -1,10 +1,5 @@
-import { SequenceEditorModal } from '../components/admin/SequenceEditorModal';
-import { AutomatedAffiliateHub } from '../components/admin/AutomatedAffiliateHub';
-import { OrganicTrafficPanel } from '../components/admin/OrganicTrafficPanel';
-import { AffiliateOSControlCenter } from '../components/admin/AffiliateOSControlCenter';
-import { TrafficAutopilotPanel } from '../components/admin/TrafficAutopilotPanel';
-import { auth } from '../App';
-import React, { useState, useEffect, useMemo } from 'react';
+import { auth } from '../services/firebaseClient';
+import React, { lazy, Suspense, useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   LayoutDashboard,
@@ -60,6 +55,14 @@ import { LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip 
 import { SeoHead } from '../components/common/SeoHead';
 import { getAllPrograms } from '../services/programService';
 import { Mail, Users, Compass } from 'lucide-react';
+
+const SequenceEditorModal = lazy(() => import('../components/admin/SequenceEditorModal').then(({ SequenceEditorModal }) => ({ default: SequenceEditorModal })));
+const AutomatedAffiliateHub = lazy(() => import('../components/admin/AutomatedAffiliateHub').then(({ AutomatedAffiliateHub }) => ({ default: AutomatedAffiliateHub })));
+const OrganicTrafficPanel = lazy(() => import('../components/admin/OrganicTrafficPanel').then(({ OrganicTrafficPanel }) => ({ default: OrganicTrafficPanel })));
+const AffiliateOSControlCenter = lazy(() => import('../components/admin/AffiliateOSControlCenter').then(({ AffiliateOSControlCenter }) => ({ default: AffiliateOSControlCenter })));
+const TrafficAutopilotPanel = lazy(() => import('../components/admin/TrafficAutopilotPanel').then(({ TrafficAutopilotPanel }) => ({ default: TrafficAutopilotPanel })));
+
+const AdminPanelLoading = () => <div role="status" className="p-6 text-sm text-slate-400">Loading panel…</div>;
 
 interface AdminViewProps {
   onNavigate: (path: string) => void;
@@ -1298,18 +1301,20 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
           {/* =====================================================================
               TAB: AUTOMATED AFFILIATE ENGINE HUB
               ===================================================================== */}
-          {activeTab === 'affiliate-os' && <AffiliateOSControlCenter />}
-          {activeTab === 'organic' && <OrganicTrafficPanel />}
+          {activeTab === 'affiliate-os' && <Suspense fallback={<AdminPanelLoading />}><AffiliateOSControlCenter /></Suspense>}
+          {activeTab === 'organic' && <Suspense fallback={<AdminPanelLoading />}><OrganicTrafficPanel /></Suspense>}
           {activeTab === 'automated' && (
-            <AutomatedAffiliateHub
-              tools={tools}
-              clickEvents={clickEvents}
-              commissions={commissions}
-              sequences={sequences}
-              leads={leads}
-              onRefreshData={refreshData}
-              showToast={showToast}
-            />
+            <Suspense fallback={<AdminPanelLoading />}>
+              <AutomatedAffiliateHub
+                tools={tools}
+                clickEvents={clickEvents}
+                commissions={commissions}
+                sequences={sequences}
+                leads={leads}
+                onRefreshData={refreshData}
+                showToast={showToast}
+              />
+            </Suspense>
           )}
           
           {/* =====================================================================
@@ -2572,7 +2577,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                 </div>
               </div>
 
-              <TrafficAutopilotPanel />
+              <Suspense fallback={<AdminPanelLoading />}><TrafficAutopilotPanel /></Suspense>
 
               <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
                 <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl">
@@ -4233,6 +4238,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
       </AnimatePresence>
 
       {isSequenceModalOpen && editingSequence && (
+        <Suspense fallback={<AdminPanelLoading />}>
         <SequenceEditorModal
           sequence={editingSequence}
           isOpen={isSequenceModalOpen}
@@ -4249,6 +4255,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
             showToast('Sequence saved!');
           }}
         />
+        </Suspense>
       )}
     </div>
   );
