@@ -470,7 +470,7 @@ for (const page of pages) {
   console.log(`✓ Prerendered route: /${page.path} -> dist/${page.path}/index.html`);
 }
 
-const home = { path:'', title:'Business Software Comparisons & Cost Tools | Bennie Tay Resources', description:'Compare CRM, email, website and ecommerce software by use case and monthly cost. Free calculators and practical business software guides.', ogImage:'https://resources.bennietay.com/og-image.png', canonical:'https://resources.bennietay.com/' };
+const home = { path:'', title:'Business Software Comparisons & Cost Tools | Bennie Tay Resources', description:'Clear comparisons and practical cost calculators for small-business CRM, website, email marketing, automation, ecommerce and print-on-demand software.', ogImage:'https://resources.bennietay.com/og-image.png', canonical:'https://resources.bennietay.com/' };
 fs.writeFileSync(indexHtmlPath, injectMetadata(baseHtml, home), 'utf8');
 console.log('Pre-rendered semantic homepage HTML.');
 console.log(`Successfully generated ${generatedCount} prerendered route HTML files with custom SEO & OG metadata.`);
