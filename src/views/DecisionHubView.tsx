@@ -38,7 +38,7 @@ export const DecisionHubView:React.FC<Props>=({mode='compare'})=>{
  const trackReferral=(choice:Choice)=>{
    if(!usesReferral(choice))return;
    const target=destination(choice);
-   trackingService.trackAffiliateClick({toolSlug:choice.slug||'',toolName:choice.name,ctaPosition:'software-comparison',targetUrl:target,isAffiliate:true,pagePath:'/compare'});
+   trackingService.trackAffiliateClick({toolSlug:choice.slug||'',toolName:choice.name,ctaPosition:'software-comparison',targetUrl:target,isAffiliate:true,pagePath:'/compare',metadata:{comparisonId:selected.id,comparisonTitle:selected.title,comparisonOption:choice.slug||choice.name}});
  };
  const downloadPlanner=()=>{
    const escape=(value:string|number)=>'"'+String(value).replace(/"/g,'""')+'"';
