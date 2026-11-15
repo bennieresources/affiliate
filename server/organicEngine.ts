@@ -260,14 +260,20 @@ export function renderOrganicPage(articles: OrganicArticle[], article?: OrganicA
   const title = article?.title || 'Online business launch playbooks and practical worksheets';
   const description = article?.description || 'Practical worksheets for demand research, Etsy SEO, fulfilment, storefronts, lead capture, and website infrastructure.';
   const url = `${ORGANIC_ORIGIN}/learn${article ? `/${article.slug}` : ''}`;
-  const toolHref = article && /^(printify|printful|shopify|everbee|erank)$/.test(article.program)
-    ? '/pod-profit-calculator' : '/stack-calculator';
-  const toolLabel = toolHref === '/pod-profit-calculator'
-    ? 'Calculate your actual product margin' : 'Compare your software stack costs';
+  const usesPODMarginCalculator = article && /^(printify|printful)$/.test(article.program);
+  const isShopifyArticle = article?.program === 'shopify';
+  const toolHref = usesPODMarginCalculator ? '/pod-profit-calculator' : '/stack-calculator';
+  const toolLabel = usesPODMarginCalculator
+    ? 'Calculate your actual product margin'
+    : isShopifyArticle ? 'Compare store subscription costs' : 'Compare your software stack costs';
+  const calculatorTitle = isShopifyArticle ? 'Compare recurring store costs' : 'Calculate before you subscribe';
+  const calculatorDescription = isShopifyArticle
+    ? 'Estimate recurring platform, domain, and app subscriptions. Add Shopify transaction fees, gateway processing, fulfilment, and shipping separately using current provider rates.'
+    : 'Use a free decision tool first. Compare the actual cost for your situation, then evaluate the provider.';
   const body = article ? `<p class="eyebrow">LAUNCH PLAYBOOK · BENNIE TAY RESOURCES</p><h1>${escape(title)}</h1><p class="intro">${escape(description)}</p><p class="meta">By Bennie Tay Resources editorial · Published ${escape(article.publishedAt?.slice(0,10))} · Updated ${escape(article.updatedAt.slice(0,10))}</p>
     <aside>Some linked resources contain affiliate links. We may earn a commission if you buy through them, at no extra cost to you. These worksheets are educational; they do not imply firsthand product testing. <a href="/affiliate-disclosure">Full disclosure</a>.</aside>
     <article>${renderBody(article.body)}</article><h2>Sources and further reading</h2><ul>${article.sources.map(s => `<li><a href="${escape(s.url)}" rel="noopener noreferrer">${escape(s.label)}</a></li>`).join('')}</ul>
-    <section class="cta"><h2>Calculate before you subscribe</h2><p>Use a free decision tool first. Compare the actual cost for your situation, then evaluate the provider.</p><a href="${toolHref}?utm_source=playbook&amp;utm_medium=internal&amp;utm_content=${escape(article.slug)}">${toolLabel} →</a></section>
+    <section class="cta"><h2>${escape(calculatorTitle)}</h2><p>${escape(calculatorDescription)}</p><a href="${toolHref}?utm_source=playbook&amp;utm_medium=internal&amp;utm_content=${escape(article.slug)}">${escape(toolLabel)} →</a></section>
     <section class="cta"><h2>Turn the worksheet into a next step</h2><p>Compare the resource, review current terms, and check whether it fits your needs before signing up.</p><a href="/go/${escape(article.program)}?pos=organic_playbook&amp;utm_medium=internal&amp;utm_content=${escape(article.slug)}">Explore ${escape(article.program)} →</a></section>
     <section class="cta"><h2>Prefer done-for-you execution?</h2><p>Get a fixed-scope website, landing-page, ecommerce, or SEO implementation sprint from Bennie Tay.</p><a href="/services?utm_source=organic_playbook&amp;utm_medium=internal&amp;utm_content=${escape(article.slug)}">Work with Bennie →</a></section>
     <h2>Continue your launch plan</h2><ul class="cards">${relatedArticles(article, articles).map(articleLink).join('')}</ul>`
