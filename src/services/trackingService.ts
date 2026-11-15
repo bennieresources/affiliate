@@ -158,6 +158,7 @@ class TrackingService {
     targetUrl: string;
     isAffiliate: boolean;
     pagePath?: string;
+    metadata?: Record<string, any>;
   }): void {
     this.trackEvent({
       eventType: 'affiliate_click',
