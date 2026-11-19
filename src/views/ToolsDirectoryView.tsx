@@ -19,6 +19,8 @@ import {
 import { trackingService } from '../services/trackingService';
 import { affiliateOSPublicService } from '../services/affiliateOSPublicService';
 import { PartnerOpportunities } from '../components/common/PartnerOpportunities';
+import { HostingerReferralLink } from '../components/common/HostingerReferralLink';
+import { HOSTINGER_REFERRAL_ACTIVE } from '../config/hostingerReferral';
 
 const launchStack = [
   ['printify', 'Printify', 'Create and fulfil products without holding inventory.'],
@@ -52,6 +54,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
     { id: 'print-on-demand', label: 'Print on Demand' },
     { id: 'ecommerce', label: 'Marketplace & Storefront' },
     { id: 'creator-tools', label: 'Design & Visuals' },
+    { id: 'website-tools', label: 'Website & Hosting' },
   ];
 
   const filteredPrograms = allPrograms.filter((prog) => {
@@ -150,6 +153,20 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
         </div>
       </section>
 
+      <section className="py-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-labelledby="hosting-directory-feature">
+        <div className="rounded-3xl border border-indigo-200 bg-indigo-50/70 p-7 sm:p-10 flex flex-col md:flex-row md:items-center md:justify-between gap-7">
+          <div className="max-w-2xl">
+            <p className="text-xs uppercase tracking-widest font-bold text-indigo-700">Hosting & website tools · Partner resource</p>
+            <h2 id="hosting-directory-feature" className="text-2xl sm:text-3xl font-black text-slate-900 mt-3">Explore Hostinger hosting options</h2>
+            <p className="text-sm text-slate-600 leading-relaxed mt-3">Review web, cloud and VPS hosting plus the AI website builder. Compare requirements, limitations, and renewal terms before paying.</p>
+            <p className="text-xs text-slate-500 mt-4">{HOSTINGER_REFERRAL_ACTIVE ? 'Affiliate disclosure: Purchases through this link may earn us a commission at no additional cost to you.' : 'Official provider link; referral not configured.'}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 md:justify-end">
+            <a href="/hostinger" className="inline-flex items-center rounded-xl border border-indigo-200 bg-white px-5 py-3 text-sm font-bold text-indigo-900 hover:bg-indigo-100">Read the guide</a>
+            <HostingerReferralLink placement="tools-hostinger-feature" className="inline-flex items-center gap-2 rounded-xl bg-indigo-700 px-5 py-3 text-sm font-bold text-white hover:bg-indigo-800">See current plans</HostingerReferralLink>
+          </div>
+        </div>
+      </section>
       {/* Official merchant links unless verified referrals exist. */}
       <PartnerOpportunities />
 

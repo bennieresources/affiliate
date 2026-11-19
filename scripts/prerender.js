@@ -58,6 +58,14 @@ const pages = [
     canonical: 'https://resources.bennietay.com/namecheap'
   },
 
+  {
+    path: 'hostinger',
+    title: 'Hostinger Hosting & Website Builder: Which Plan Fits? | Bennie Tay Resources',
+    description: 'Compare Hostinger web hosting, cloud hosting, VPS and website builder options with practical advice on renewal costs and suitability.',
+    ogImage: 'https://resources.bennietay.com/og-image.png',
+    canonical: 'https://resources.bennietay.com/hostinger'
+  },
+
   // 2. Main Directory & Hub Pages
   {
     path: 'tools',
