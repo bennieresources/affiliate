@@ -1,3 +1,26 @@
+type VercelAffiliateRequest = { url?: string; query?: { slug?: unknown } };
+
+/** Keep the public path authoritative even when Vercel rewrites to a function. */
+export function normalizeVercelAffiliateRedirect(
+  req: VercelAffiliateRequest,
+  expectedPrefix?: 'go' | 'r',
+): string | null {
+  const original = req.url || '';
+  const [pathname, ...searchParts] = original.split('?');
+  const direct = pathname.match(/^\/(?:api\/)?(go|r)\/([a-z0-9_-]{1,120})\/?$/i);
+  const placeholder = pathname.match(/^\/api\/(go|r)\/\[slug\]$/);
+  const prefix = direct?.[1].toLowerCase() || placeholder?.[1];
+  const slug = direct?.[2] ?? (placeholder ? req.query?.slug : undefined);
+  if (!prefix || (expectedPrefix && prefix !== expectedPrefix) || typeof slug !== 'string' ||
+      !/^[a-z0-9_-]{1,120}$/i.test(slug)) return null;
+
+  const params = new URLSearchParams(searchParts.join('?'));
+  params.delete('__api_route');
+  params.delete('slug');
+  const query = params.toString();
+  return `/${prefix}/${slug}${query ? '?' + query : ''}`;
+}
+
 /**
  * Vercel's Vite function router only dispatches the first segment of the
  * generic /api/[...path].ts function. The fallback rewrite in vercel.json
@@ -8,13 +31,15 @@
  */
 export function normalizeVercelGenericApiPath(req: {
   url?: string;
-  query?: { path?: unknown; __api_route?: unknown };
+  query?: { path?: unknown; __api_route?: unknown; slug?: unknown };
 }): string | null {
   const original = typeof req.url === 'string' ? req.url : '';
   const queryIndex = original.indexOf('?');
   const pathname = queryIndex >= 0 ? original.slice(0, queryIndex) : original;
   const search = queryIndex >= 0 ? original.slice(queryIndex + 1) : '';
   const params = new URLSearchParams(search);
+  const affiliate = normalizeVercelAffiliateRedirect(req);
+  if (affiliate) return affiliate;
 
   // Vercel can preserve the PUBLIC source URL in req.url after rewriting it
   // to an API function. The API route itself works, but blindly rejecting the
@@ -27,6 +52,7 @@ export function normalizeVercelGenericApiPath(req: {
     '/feed.xml': '/api/organic-feed',
     '/pinterest-feed.xml': '/api/pinterest-feed',
     '/indexnow-key.txt': '/api/indexnow-key',
+    '/unsubscribe': '/api/unsubscribe',
   };
   const aliasTarget = publicAliases[pathname];
   if (aliasTarget) {
@@ -74,7 +100,8 @@ export function normalizeVercelGenericApiPath(req: {
       if (encodedSegments[0] === '__dispatch') return null;
       params.delete('__api_route');
       const remaining = params.toString();
-      return '/api/' + encodedSegments.join('/') + (remaining ? '?' + remaining : '');
+      const apiPath = '/api/' + encodedSegments.join('/') + (remaining ? '?' + remaining : '');
+      return normalizeVercelAffiliateRedirect({ url: apiPath }) || apiPath;
     } catch {
       return null;
     }
@@ -95,5 +122,6 @@ export function normalizeVercelGenericApiPath(req: {
   if (segments[0] === 'api') segments.shift();
   if (!segments.length) return null;
   const suffix = segments.map((part: string) => encodeURIComponent(part)).join('/');
-  return '/api/' + suffix + (search ? '?' + search : '');
+  const apiPath = '/api/' + suffix + (search ? '?' + search : '');
+  return normalizeVercelAffiliateRedirect({ url: apiPath }) || apiPath;
 }

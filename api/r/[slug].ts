@@ -1,15 +1,13 @@
 import { startServer } from '../../server.ts';
+import { normalizeVercelAffiliateRedirect } from '../../server/vercelGenericApiPath.ts';
 
 let appPromise: ReturnType<typeof startServer> | undefined;
 
 export default async function handler(req: any, res: any) {
   try {
-    const slug = String(req.query?.slug || '').trim();
-    if (!slug) return res.status(400).json({ error: 'Missing affiliate slug' });
-    const query = typeof req.url === 'string' && req.url.includes('?')
-      ? req.url.slice(req.url.indexOf('?'))
-      : '';
-    req.url = `/r/${encodeURIComponent(slug)}${query}`;
+    const route = normalizeVercelAffiliateRedirect(req, 'r');
+    if (!route) return res.status(400).json({ error: 'Invalid affiliate link' });
+    req.url = route;
     appPromise ??= startServer();
     return (await appPromise)(req, res);
   } catch (error) {

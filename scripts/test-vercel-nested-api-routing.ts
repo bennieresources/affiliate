@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
-import { normalizeVercelGenericApiPath } from '../server/vercelGenericApiPath.ts';
+import { normalizeVercelAffiliateRedirect, normalizeVercelGenericApiPath } from '../server/vercelGenericApiPath.ts';
 
 const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
 assert.ok(config.rewrites.some((entry: any) =>
@@ -38,6 +38,13 @@ const samples: Array<{
   { url: '/pinterest-feed.xml', expected: '/api/pinterest-feed' },
   { url: '/indexnow-key.txt', expected: '/api/indexnow-key' },
   { url: '/download/pod-checklist?grant=abc', expected: '/api/download/pod-checklist?grant=abc' },
+  { url: '/go/hostinger', expected: '/go/hostinger' },
+  { url: '/go/printify?pos=hero&utm_source=email&slug=wrong', expected: '/go/printify?pos=hero&utm_source=email' },
+  { url: '/r/shopify?pos=card', expected: '/r/shopify?pos=card' },
+  { url: '/api/go/printify?pos=card', expected: '/go/printify?pos=card' },
+  { url: '/api/__dispatch?__api_route=r%2Fshopify&pos=card', expected: '/r/shopify?pos=card' },
+  { url: '/unsubscribe?token=example', expected: '/api/unsubscribe?token=example' },
+  { url: '/go/printify/extra', expected: null },
   { url: '/random-public-route', expected: null },
   { url: '/api/__dispatch', expected: null },
   { url: '/api/__dispatch?__api_route=..%2Fadmin', expected: null },
@@ -47,4 +54,8 @@ const samples: Array<{
 for (const { url, query, expected } of samples) {
   assert.equal(normalizeVercelGenericApiPath({ url, query },), expected, url);
 }
+assert.equal(normalizeVercelAffiliateRedirect({ url: '/go/printify?pos=card' }, 'go'), '/go/printify?pos=card');
+assert.equal(normalizeVercelAffiliateRedirect({ url: '/api/r/[slug]?pos=footer', query: { slug: 'shopify' } }, 'r'), '/r/shopify?pos=footer');
+assert.equal(normalizeVercelAffiliateRedirect({ url: '/go/printify', query: { slug: 'wrong' } }, 'go'), '/go/printify');
+assert.equal(normalizeVercelAffiliateRedirect({ url: '/api/r/[slug]', query: { slug: '../admin' } }, 'r'), null);
 console.log(`Vercel nested API fallback tests passed (${samples.length} cases)`);
