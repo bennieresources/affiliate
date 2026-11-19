@@ -20,11 +20,49 @@
       utmContent: params.get('utm_content') || '',
       utmTerm: params.get('utm_term') || ''
     };
+    try {
+      var sessionId = sessionStorage.getItem('session_id');
+      if (!sessionId) {
+        sessionId = 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+        sessionStorage.setItem('session_id', sessionId);
+      }
+      payload.sessionId = sessionId;
+      payload.landingPage = sessionStorage.getItem('landing_page') || path;
+      sessionStorage.setItem('landing_page', payload.landingPage);
+      var referrer = document.referrer ? new URL(document.referrer) : null;
+      var referrerHost = referrer && referrer.hostname.replace(/^www\./, '');
+      var firstSource = payload.utmSource || (referrerHost === location.hostname
+        ? 'internal' : referrerHost || 'direct');
+      if (!payload.utmSource && /^google\./i.test(firstSource)) firstSource = 'google';
+      payload.trafficSource = sessionStorage.getItem('traffic_source') || firstSource;
+      sessionStorage.setItem('traffic_source', payload.trafficSource);
+      ['source', 'medium', 'campaign', 'content', 'term'].forEach(function (key) {
+        var field = 'utm' + key.charAt(0).toUpperCase() + key.slice(1);
+        var storageKey = 'bt_utm_' + key;
+        payload[field] = sessionStorage.getItem(storageKey) || payload[field];
+        if (payload[field]) sessionStorage.setItem(storageKey, payload[field]);
+      });
+    } catch (_) { /* Storage can be unavailable. */ }
     fetch('/api/track-pageview', {
       method: 'POST', credentials: 'same-origin', keepalive: true,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     }).catch(function () { /* Analytics must never interrupt reading. */ });
+    fetch('/api/public-settings', { credentials: 'same-origin' })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (data) {
+        var id = data && data.settings && data.settings.ga4MeasurementId;
+        if (!id || !/^G-[A-Z0-9]+$/i.test(id) || readConsent() !== 'accepted' || window.gtag) return;
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () { window.dataLayer.push(arguments); };
+        window.gtag('js', new Date());
+        window.gtag('config', id, { send_page_view: false });
+        window.gtag('event', 'page_view', { page_path: path });
+        var tag = document.createElement('script');
+        tag.async = true;
+        tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+        document.head.appendChild(tag);
+      }).catch(function () { /* Analytics must never interrupt reading. */ });
   }
   function choice() {
     var node = document.createElement('aside');

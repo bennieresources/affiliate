@@ -37,8 +37,26 @@ export const DecisionHubView:React.FC<Props>=({mode='compare'})=>{
  const usesReferral=(choice:Choice)=>choice.slug==='systeme-io'||(choice.slug==='highlevel'&&primaryLinks.highlevel.ready);
  const trackReferral=(choice:Choice)=>{
    if(!usesReferral(choice))return;
-   const target=destination(choice);
-   trackingService.trackAffiliateClick({toolSlug:choice.slug||'',toolName:choice.name,ctaPosition:'software-comparison',targetUrl:target,isAffiliate:true,pagePath:'/compare',metadata:{comparisonId:selected.id,comparisonTitle:selected.title,comparisonOption:choice.slug||choice.name}});
+   const referrer = document.referrer ? new URL(document.referrer) : null;
+   const sourceGuide = referrer?.origin === window.location.origin && referrer.pathname.startsWith('/decisions/')
+     ? referrer.pathname
+     : '';
+   trackingService.trackAffiliateClick({
+     toolSlug: choice.slug || '',
+     toolName: choice.name,
+     ctaPosition: sourceGuide === '/decisions/agency-crm-migration-checklist'
+       ? 'software-comparison-from-crm-migration-checklist'
+       : 'software-comparison',
+     targetUrl: destination(choice),
+     isAffiliate: true,
+     pagePath: '/compare',
+     metadata: {
+       comparisonId: selected.id,
+       comparisonTitle: selected.title,
+       comparisonOption: choice.slug || choice.name,
+       sourceGuide,
+     },
+   });
  };
  const downloadPlanner=()=>{
    const escape=(value:string|number)=>'"'+String(value).replace(/"/g,'""')+'"';

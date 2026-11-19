@@ -45,6 +45,7 @@ class TrackingService {
    */
   public initAnalytics(): void {
     if (typeof window === 'undefined') return;
+    if (window.location.pathname.toLowerCase().startsWith('/admin')) return;
     this.initAffiliateLinkAttribution();
     const consent = localStorage.getItem('cookie-consent');
     if (consent !== 'accepted') return; // Do not load if not accepted
@@ -52,7 +53,7 @@ class TrackingService {
     // Consolidate analytics config
     const settings = adminDataService.getSettings();
     const gaId = settings.ga4MeasurementId || window.GA_MEASUREMENT_ID || import.meta.env.VITE_GA_MEASUREMENT_ID;
-    if (gaId && !window.gtag) {
+    if (gaId && /^G-[A-Z0-9]+$/i.test(gaId) && !window.gtag) {
       // Inject GA4 script
       const script = document.createElement('script');
       script.src = `https://www.googletagmanager.com/gtag/js?id=${gaId}`;
@@ -62,7 +63,7 @@ class TrackingService {
       window.dataLayer = window.dataLayer || [];
       window.gtag = function() { window.dataLayer.push(arguments); };
       window.gtag('js', new Date());
-      window.gtag('config', gaId, { page_path: window.location.pathname });
+      window.gtag('config', gaId, { send_page_view: false });
     }
     // Initialize Pinterest if configured
     const pintagId = settings.pinterestTagId || import.meta.env.VITE_PINTEREST_TAG_ID;
@@ -94,13 +95,7 @@ class TrackingService {
       // Do not write first-party pageview records when analytics was declined.
       if (consent !== 'accepted') return;
       if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
-        const settings = adminDataService.getSettings();
-        const gaId = settings.ga4MeasurementId || window.GA_MEASUREMENT_ID || import.meta.env.VITE_GA_MEASUREMENT_ID;
-        if (gaId) {
-          window.gtag('config', gaId, {
-            page_path: pagePath,
-          });
-        }
+        window.gtag('event', 'page_view', { page_path: pagePath });
       }
       adminDataService.recordPageView(pagePath);
     } catch (e) {
@@ -163,6 +158,24 @@ class TrackingService {
     this.trackEvent({
       eventType: 'affiliate_click',
       ...params
+    });
+  }
+
+  public trackComparisonOpen(guideSlug: string, targetUrl: string): void {
+    this.sendToGA4('comparison_open', {
+      guide_slug: guideSlug,
+      page_path: window.location.pathname,
+      cta_position: 'buying-guide',
+      target_url: targetUrl,
+      transport_type: 'beacon',
+    });
+  }
+
+  public trackResourceSignup(resourceId: string, sourceArticle?: string): void {
+    this.sendToGA4('generate_lead', {
+      resource_id: resourceId,
+      source_article: sourceArticle || '',
+      page_path: window.location.pathname,
     });
   }
 

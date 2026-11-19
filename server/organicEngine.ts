@@ -238,7 +238,7 @@ export function renderBody(body: string) {
   flushParagraph();flushList();
   return html.join('\n');
 }
-const articleLink = (a: OrganicArticle) => `<li><a href="/learn/${escape(a.slug)}?utm_source=internal&utm_medium=related_content&utm_campaign=traffic_autopilot_v2">${escape(a.title)}</a><p>${escape(a.description)}</p></li>`;
+const articleLink = (a: OrganicArticle) => `<li><a href="/learn/${escape(a.slug)}">${escape(a.title)}</a><p>${escape(a.description)}</p></li>`;
 const relatedTokens = (value: string) => new Set(value.toLowerCase().split(/[^a-z0-9]+/).filter(token => token.length >= 4 && !['with','from','that','this','your','best','guide','review'].includes(token)));
 const relatedArticles = (article: OrganicArticle, articles: OrganicArticle[]) => {
   const sourceTokens = relatedTokens(String(article.keyword || article.title || ''));

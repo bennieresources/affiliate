@@ -373,7 +373,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
       .filter((entry) => entry.date && isPublicView(entry.item)) as Array<{ item: any; date: Date }>;
     const clicks = clickEvents
       .map((item) => ({ item, date: inWindow(item) }))
-      .filter((entry) => entry.date && !isLikelyBot(entry.item)) as Array<{ item: any; date: Date }>;
+      .filter((entry) => entry.date && isPublicView(entry.item)) as Array<{ item: any; date: Date }>;
     const affiliateClicks = clicks.filter(({ item }) => !!item.isAffiliate);
     const capturedLeads = leads
       .map((item) => ({ item, date: inWindow(item) }))
@@ -908,6 +908,31 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
     adminDataService.saveSettings(settings)
       .then(() => showToast('Site settings updated successfully!'))
       .catch((error: any) => showToast(error?.message || 'Could not save site settings.', 'error'));
+  };
+
+  const handleSaveAnalyticsSettings = async () => {
+    try {
+      const saved = {
+        ga4MeasurementId: (settings.ga4MeasurementId || '').trim().toUpperCase(),
+        googleSearchConsoleCode: (settings.googleSearchConsoleCode || '').trim(),
+      };
+      if (saved.ga4MeasurementId && !/^G-[A-Z0-9]{5,20}$/.test(saved.ga4MeasurementId)) {
+        throw new Error('Enter a GA4 web stream Measurement ID beginning with G-.');
+      }
+      if (saved.googleSearchConsoleCode && !/^[A-Za-z0-9_-]{20,200}$/.test(saved.googleSearchConsoleCode)) {
+        throw new Error('Enter the verification token or leave the field blank.');
+      }
+      const response = await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
+        body: JSON.stringify(saved),
+      });
+      if (!response.ok) throw new Error('Could not save analytics settings.');
+      setSettings(current => ({ ...current, ...saved }));
+      showToast('Analytics settings saved.');
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Could not save analytics settings.', 'error');
+    }
   };
 
   const configuredOffers = settings.serviceOffers || [];
@@ -2593,7 +2618,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                 <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl">
                   <div className="text-slate-400 text-xs font-semibold mb-1">Affiliate clicks (7d)</div>
                   <div className="text-2xl font-bold text-white">{trafficSummary.affiliateClicks}</div>
-                  <div className="text-xs text-slate-500 mt-1">Authoritative /go and /r redirects</div>
+                  <div className="text-xs text-slate-500 mt-1">Recorded redirects and direct partner clicks</div>
                 </div>
                 <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl">
                   <div className="text-slate-400 text-xs font-semibold mb-1">Leads captured (7d)</div>
@@ -2723,7 +2748,9 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                         <tr key={click.clickId || index} className="border-b border-slate-800/70 text-slate-300 align-top">
                           <td className="py-2.5 pr-3 whitespace-nowrap">{click._date.toLocaleString()}</td>
                           <td className="py-2.5 pr-3 font-bold text-sky-300">{click._source}</td>
-                          <td className="py-2.5 pr-3 max-w-[240px] truncate font-mono text-[11px]" title={click._sourcePage}>{click._sourcePage}</td>
+                          <td className="py-2.5 pr-3 max-w-[240px] font-mono text-[11px]">
+                            <div className="truncate" title={click._sourcePage}>{click._sourcePage}</div>
+                          </td>
                           <td className="py-2.5 pr-3">
                             <div className="font-bold text-white">{click.toolName || click.toolSlug || 'Affiliate link'}</div>
                             <div className="text-[10px] text-slate-500 font-mono">{click.clickId || ''}</div>
@@ -3180,6 +3207,9 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                       <input type="text" placeholder="verification string" className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white font-mono" value={settings.googleSearchConsoleCode || ''} onChange={(e) => setSettings({ ...settings, googleSearchConsoleCode: e.target.value })} />
                     </div>
                   </div>
+                  <button type="button" onClick={handleSaveAnalyticsSettings} className="px-4 py-2 rounded-xl bg-indigo-600 text-sm font-semibold text-white hover:bg-indigo-500">
+                    Save GA4 and Search Console settings
+                  </button>
                 </div>
 
                 

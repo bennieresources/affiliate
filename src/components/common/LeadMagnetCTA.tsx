@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { Mail, User, CheckCircle2, ArrowRight, Lock, FileText } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { trackingService } from '../../services/trackingService';
 
 interface LeadMagnetCTAProps {
   resourceId: string;
@@ -57,6 +58,7 @@ export const LeadMagnetCTA: React.FC<LeadMagnetCTAProps> = ({
 
       const data = await response.json().catch(() => ({}));
       if (response.ok) {
+        trackingService.trackResourceSignup(resourceId, sourceArticle);
         setSuccessMessage(data.message || 'Your guide is ready.');
         setDownloadUrl(typeof data.downloadUrl === 'string' ? data.downloadUrl : '');
         setEmailStatus(typeof data.deliveryEmailStatus === 'string' ? data.deliveryEmailStatus : '');

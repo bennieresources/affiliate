@@ -55,8 +55,9 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     // 2. Standard Meta
     setMetaTag('name', 'description', fullDescription);
     setMetaTag('name', 'author', authorName);
-    if (settings.googleSearchConsoleCode) {
-      setMetaTag('name', 'google-site-verification', settings.googleSearchConsoleCode);
+    const verificationToken = settings.googleSearchConsoleCode?.trim();
+    if (verificationToken && /^[A-Za-z0-9_-]{20,200}$/.test(verificationToken)) {
+      setMetaTag('name', 'google-site-verification', verificationToken);
     }
 
     
@@ -155,7 +156,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     return () => {
       // cleanup schema on unmount if needed
     };
-  }, [fullTitle, fullDescription, canonicalUrl, ogType, publishedTime, modifiedTime, authorName, schemaJson]);
+  }, [fullTitle, fullDescription, canonicalUrl, ogType, publishedTime, modifiedTime, authorName, schemaJson, noindex, settings.googleSearchConsoleCode]);
 
   return null;
 };
