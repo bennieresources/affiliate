@@ -74,6 +74,7 @@ export const AffiliateDisclosureView: React.FC<AffiliateDisclosureViewProps> = (
           <p>
             <strong>Printify Referral Program:</strong> Bennie Tay participates in the Printify referral program. When visitors register an account or subscribe to Printify Premium through our links, we may receive a commission based on their partner terms.
           </p>
+          <p><strong>Hostinger referral:</strong> Hostinger links on this site may contain an owner-provided referral code. If you purchase through them, Bennie Tay may earn compensation. Any savings, commission eligibility, pricing, renewal rates and plan benefits are determined by Hostinger, not this website.</p>
         </section>
 
         <section className="space-y-4">
