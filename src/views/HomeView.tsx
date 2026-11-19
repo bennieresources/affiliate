@@ -2,6 +2,8 @@ import React from 'react';
 import { ArrowRight, ArrowUpRight, CheckCircle2, Calculator, GitCompareArrows, MousePointerClick, Search, ShieldCheck } from 'lucide-react';
 import { SeoHead } from '../components/common/SeoHead';
 import { siteConfig } from '../config/siteConfig';
+import { HostingerReferralLink } from '../components/common/HostingerReferralLink';
+import { HOSTINGER_REFERRAL_ACTIVE } from '../config/hostingerReferral';
 
 interface Props { onNavigate: (path: string) => void }
 const paths = [
@@ -29,6 +31,23 @@ export const HomeView: React.FC<Props> = ({onNavigate}) => {
    <section className="field-pathways">
      <div className="field-section-heading"><div><p className="field-eyebrow">Start with the problem</p><h2>What are you trying to solve?</h2></div><p>A good software purchase starts with an outcome, not a product shortlist.</p></div>
      <div className="field-path-list">{paths.map(p=><a key={p.n} href={p.to} className="field-path-row"><span className="field-path-number">{p.n}</span><div><h3>{p.title}</h3><p>{p.description}</p></div><span className="field-path-link">{p.label} <ArrowUpRight size={16}/></span></a>)}</div>
+   </section>
+   <section aria-labelledby="hosting-feature" className="mt-14 mx-auto max-w-[1200px] px-5 sm:px-8">
+     <div className="relative overflow-hidden rounded-[2rem] bg-[#291861] px-7 py-9 sm:px-10 sm:py-12 text-white grid lg:grid-cols-[1.3fr_0.7fr] gap-8 items-center">
+       <div className="relative z-10">
+         <p className="text-xs uppercase tracking-[0.18em] font-bold text-violet-200">Featured hosting partner</p>
+         <h2 id="hosting-feature" className="mt-3 text-2xl sm:text-3xl font-black leading-tight">Planning a website? Compare Hostinger before you buy.</h2>
+         <p className="mt-4 text-sm sm:text-base text-indigo-100 leading-relaxed max-w-2xl">Explore web hosting, cloud hosting, VPS and AI site building. Learn which option suits your workload and what to verify about renewal prices.</p>
+         <div className="mt-6 flex flex-wrap gap-3">
+           <a href="/hostinger" className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-indigo-950 hover:bg-indigo-50">Read hosting guide <ArrowRight size={16}/></a>
+           <HostingerReferralLink placement="home-hostinger-feature" className="inline-flex items-center gap-2 rounded-xl border border-white/35 px-5 py-3 text-sm font-bold text-white hover:bg-white/10">See Hostinger plans</HostingerReferralLink>
+         </div>
+         <p className="mt-5 text-xs text-indigo-200">{HOSTINGER_REFERRAL_ACTIVE ? 'Affiliate link: We may earn a commission when you purchase, at no extra cost to you.' : 'Official Hostinger link; referral not configured.'} <a href="/affiliate-disclosure" className="underline">Disclosure</a></p>
+       </div>
+       <div className="relative z-10 grid grid-cols-2 gap-3">
+         {['Web hosting','Cloud hosting','VPS hosting','AI site builder'].map(item=><div key={item} className="rounded-xl border border-white/20 bg-white/10 p-5 text-sm font-bold text-indigo-50">{item}</div>)}
+       </div>
+     </div>
    </section>
    <section className="field-tools">
      <div className="field-section-heading"><div><p className="field-eyebrow">Make a better buying decision</p><h2>Compare before you subscribe.</h2></div><p>Understand which option fits a beginner, a small business or an agency, and why.</p></div>
