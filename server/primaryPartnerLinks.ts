@@ -1,3 +1,5 @@
+import { resolveHostingerLink, type HostingerReferralOverride } from '../src/config/hostingerLink.ts';
+
 /** Primary merchant links are direct URLs, not cloaked redirects.
  * HighLevel campaign URLs are only active after owner-supplied confirmation.
  * Systeme.io uses the affiliate ID already supplied by the site owner.
@@ -26,15 +28,19 @@ export function validateHighLevelCustomerReferral(url:unknown): {valid:boolean; 
    return {valid:false,reason:'A tracked customer URL must include its actual affiliate/referral ID.'};
  return {valid:true};
 }
-export type PrimaryLinkState={highlevel:{url:string;ready:boolean;message:string};systeme:{url:string;ready:boolean;message:string}};
+export type PrimaryLinkState={highlevel:{url:string;ready:boolean;message:string};systeme:{url:string;ready:boolean;message:string};hostinger:ReturnType<typeof resolveHostingerLink>};
 export async function getPrimaryLinkState(db:any):Promise<PrimaryLinkState> {
  let setup:any={};let hasAdminOverride=false;
+ let hostingerOverride: HostingerReferralOverride | undefined;
+ let hostingerSettingsRead = false;
  try{
    if(db){
      const snap=await db.collection('admin_settings').doc('public').get();
      const settings=snap.exists?snap.data()?.settings||{}:{};
      hasAdminOverride=Object.prototype.hasOwnProperty.call(settings,'primaryHighLevelReferral');
      setup=settings.primaryHighLevelReferral||{};
+     hostingerOverride = settings.primaryHostingerReferral;
+     hostingerSettingsRead = true;
    }
  }catch{ /* No DB override: use the owner-confirmed static link. */ }
  const url=String(setup.url||'').trim();
@@ -49,6 +55,7 @@ export async function getPrimaryLinkState(db:any):Promise<PrimaryLinkState> {
      :ownerDefault?'Owner-confirmed referral URL; merchant attribution not independently verified'
      :'Admin paused the HighLevel referral or its campaign settings require review'
   },
+  hostinger: resolveHostingerLink(hostingerOverride, hostingerSettingsRead ? process.env.VITE_HOSTINGER_REFERRAL_URL : ''),
   systeme:{url:SYSTEME_REFERRAL_URL,ready:true,message:'Owner-confirmed referral URL; merchant attribution must be checked in affiliate dashboard'}
  };
 }

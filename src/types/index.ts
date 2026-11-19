@@ -197,7 +197,7 @@ export interface SearchResult {
 }
 
 export interface ClickTrackingEvent {
-  eventType?: 'affiliate_click' | 'service_click' | 'lead_submit' | 'lead_download' | 'article_to_program_click' | 'program_to_program_click' | 'program_to_article_click' | 'cloaked_redirect';
+  eventType?: 'affiliate_click' | 'outbound_click' | 'service_click' | 'lead_submit' | 'lead_download' | 'article_to_program_click' | 'program_to_program_click' | 'program_to_article_click' | 'cloaked_redirect';
   clickId?: string;
   subid?: string;
   toolSlug: string;
@@ -585,6 +585,7 @@ export interface PinterestPin {
 }
 
 export interface SiteSettings {
+  primaryHostingerReferral?: { enabled: boolean; url: string };
   // Identity & SEO
   siteName: string;
   siteUrl: string;

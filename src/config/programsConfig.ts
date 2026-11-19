@@ -1,6 +1,47 @@
 import type { ProgramConfig } from '../types/index.ts';
 
 export const programsRegistry: Record<string, ProgramConfig> = {
+  hostinger: {
+    slug: 'hostinger',
+    name: 'Hostinger',
+    category: 'Website & Hosting',
+    categorySlug: 'website-tools',
+    tagline: 'Compare web hosting, cloud hosting, VPS and website building.',
+    description: 'Hosting and site building for small businesses and growing websites.',
+    bestFor: 'Website owners comparing setup effort, resource limits and renewal costs.',
+    standardUrl: 'https://www.hostinger.com/my',
+    isAffiliate: false,
+    pricingSummary: 'Check the full prepaid cost and the renewal rate for the plan you choose.',
+    headline: 'Choose a Hostinger plan for your website',
+    heroSubhead: 'Compare the workload, operating costs and maintenance duties for each option.',
+    primaryCtaText: 'See current plans',
+    secondaryCtaText: 'Compare hosting providers',
+    secondaryCtaPath: '/learn/hostinger-vs-bluehost-small-business-site',
+    benefits: [
+      { title: 'Compare hosting by workload', description: 'Choose the right resources for your site.', icon: 'Server' },
+      { title: 'Check the renewal cost', description: 'Include the renewal term and recurring extras in your budget.', icon: 'CheckCircle2' },
+    ],
+    audience: [],
+    workflowSteps: [],
+    features: [],
+    useCases: [],
+    recommendation: {
+      whyRecommended: 'One provider offers several hosting models to compare.',
+      whoShouldUse: ['Small businesses choosing hosting for a new or growing site'],
+      whoMayNotNeed: ['Teams that require a specific hosting environment'],
+      workflowFit: 'Match the plan to your workload, skills and budget.',
+    },
+    relatedPrograms: ['bluehost', 'namecheap'],
+    relatedArticles: ['learn/hostinger-vs-bluehost-small-business-site'],
+    faqs: [],
+    seo: {
+      title: 'Hostinger Hosting & Website Builder: Which Plan Fits?',
+      metaDescription: 'Compare Hostinger hosting options and check setup, resource limits and renewal costs before buying.',
+      h1: 'Choose a Hostinger plan for your website',
+      keywords: ['Hostinger hosting', 'hosting renewal cost'],
+    },
+    finalCta: { title: 'Compare current plans', description: 'Confirm pricing and inclusions with Hostinger.', buttonText: 'See current plans' },
+  },
   printify: {
     slug: 'printify',
     network: 'impact',

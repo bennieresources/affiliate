@@ -55,6 +55,7 @@ import { LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip 
 import { SeoHead } from '../components/common/SeoHead';
 import { getAllPrograms } from '../services/programService';
 import { Mail, Users, Compass } from 'lucide-react';
+import { HostingerReferralSettings } from '../components/admin/HostingerReferralSettings';
 
 const SequenceEditorModal = lazy(() => import('../components/admin/SequenceEditorModal').then(({ SequenceEditorModal }) => ({ default: SequenceEditorModal })));
 const AutomatedAffiliateHub = lazy(() => import('../components/admin/AutomatedAffiliateHub').then(({ AutomatedAffiliateHub }) => ({ default: AutomatedAffiliateHub })));
@@ -1876,6 +1877,9 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                   <span>Add New Partner Tool</span>
                 </button>
               </div>
+
+              <HostingerReferralSettings value={settings.primaryHostingerReferral}
+                onSaved={value => setSettings(current => ({ ...current, primaryHostingerReferral: value }))} />
 
               <div className="p-5 bg-indigo-950/30 border border-indigo-800/60 rounded-2xl space-y-3">
                 <div>

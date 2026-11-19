@@ -279,6 +279,7 @@ export const AutomatedAffiliateHub: React.FC<AutomatedAffiliateHubProps> = ({
 
   // Filtered Programs list
   const programSlugs = Object.keys(programsRegistry).filter(slug => {
+    if (slug === 'hostinger') return false;
     const p = programsRegistry[slug];
     const q = linkSearch.toLowerCase().trim();
     if (!q) return true;

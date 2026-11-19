@@ -14,6 +14,7 @@ export const SitemapView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
     { name: 'Ecommerce Tools', path: '/ecommerce' },
     { name: 'Creator Tools', path: '/creator-tools' },
     { name: 'Website Tools', path: '/website-tools' },
+    { name: 'Hostinger Hosting Guide', path: '/hostinger' },
     { name: 'All Guides', path: '/guides' },
     { name: 'About', path: '/about' },
     { name: 'Contact', path: '/contact' },

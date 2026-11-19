@@ -1,5 +1,6 @@
 import { buyingGuides } from '../src/data/buyingGuides.js';
 import { primaryComparisonDetails, primaryComparisonSources } from '../src/data/primaryComparisonGuide.js';
+import { hostingerPlans, hostingerChecks } from '../src/data/hostingerGuide.js';
 import fs from 'fs';
 import path from 'path';
 
@@ -221,6 +222,18 @@ pages.push({
 pages.push({path:'decisions',title:'Business Software Buying Guides | Bennie Tay Resources',description:'HighLevel, Systeme.io, CRM and lead-management buying guides with practical decision criteria.',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/decisions'});
 pages.push(...buyingGuides.map(g=>({path:'decisions/'+g.slug,title:g.title,description:g.description,ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/decisions/'+g.slug,noindex:g.slug==='kit-vs-beehiiv'})));
 const STATIC_PAGES = {
+  hostinger: {
+    heading: 'Hostinger Hosting & Website Builder: Which Plan Fits?',
+    intro: 'Compare the workload, operating costs and maintenance duties for web hosting, cloud, VPS and the website builder.',
+    sections: [
+      ...hostingerPlans.map(plan => [plan.title, plan.audience + '. ' + plan.detail]),
+      ['Check the full cost before buying', hostingerChecks.join(' ')],
+    ],
+    links: [
+      ...hostingerPlans.map(plan => ['Check ' + plan.title.toLowerCase() + ' details', plan.url]),
+      ['Compare Hostinger and Bluehost', '/learn/hostinger-vs-bluehost-small-business-site'],
+    ],
+  },
   '': {
     heading:'Find the right tools to build, run and grow your business',
     intro:'Independent research-led software comparisons, useful cost calculators and practical guides for service businesses, solo operators, online sellers and growing agencies. Start with the job you need done, compare alternatives and understand the real monthly commitment before subscribing.',

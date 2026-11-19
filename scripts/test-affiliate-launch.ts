@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buyingGuides } from '../src/data/buyingGuides.js';
 import { primaryComparisonDetails } from '../src/data/primaryComparisonGuide.js';
+import { resolveHostingerLink, validatedHostingerUrl } from '../src/config/hostingerLink.ts';
+import { resolveOutboundClick } from '../server/affiliateEngine.ts';
 import { validateHighLevelCustomerReferral, getPrimaryLinkState, SYSTEME_REFERRAL_URL } from '../server/primaryPartnerLinks.ts';
 
 assert.ok(primaryComparisonDetails.length>=6,'Primary comparison needs useful research sections');
@@ -41,6 +43,18 @@ const paused=await getPrimaryLinkState({
  collection:()=>({doc:()=>({get:async()=>({exists:true,data:()=>({settings:{primaryHighLevelReferral:{url:'',enabled:false,evidence:''}}})})})})
 });
 assert.equal(paused.highlevel.ready,false,'An explicit administrator pause must take priority.');
+const hostingerEnv = 'https://www.hostinger.com/my?REFERRALCODE=DEFAULT';
+const hostingerAdmin = 'https://www.hostinger.com/my?REFERRALCODE=OWNER';
+assert.equal(resolveHostingerLink(undefined, hostingerEnv).url, hostingerEnv);
+assert.equal(resolveHostingerLink({ enabled: true, url: hostingerAdmin }, hostingerEnv).url, hostingerAdmin);
+assert.equal(resolveHostingerLink({ enabled: true, url: '' }, hostingerEnv).source, 'environment');
+assert.equal(resolveHostingerLink({ enabled: false, url: hostingerAdmin }, hostingerEnv).ready, false);
+assert.equal(resolveHostingerLink({ enabled: true, url: 'https://example.com/?REFERRALCODE=OWNER' }, hostingerEnv).ready, false);
+assert.equal(validatedHostingerUrl('https://www.hostinger.com/my?REFERRALCODE=A&REFERRALCODE=B'), '');
+assert.equal(validatedHostingerUrl('https://user:pass@www.hostinger.com/my?REFERRALCODE=A'), '');
+const legacyHostinger = await resolveOutboundClick('hostinger', {}, {}, null, null);
+assert.equal(legacyHostinger.redirectUrl, '/hostinger');
+assert.equal(legacyHostinger.isAffiliate, false);
 const rendered=readFileSync('src/views/DecisionHubView.tsx','utf8');
 assert.match(rendered,/crm-decision-scorecard/,'Comparison page must offer a relevant worksheet');
 assert.ok(!rendered.includes("id:'kit-beehiiv'"),'Paused merchant must not be in primary comparison');

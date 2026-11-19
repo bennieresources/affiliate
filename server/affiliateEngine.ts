@@ -1,11 +1,13 @@
 import crypto from 'crypto';
 import { programsRegistry } from '../src/config/programsConfig.ts';
 import { serverDataStore } from './dataStore.ts';
+import { resolveHostingerLink, type HostingerReferralOverride } from '../src/config/hostingerLink.ts';
 
 type AffiliateSettingsSnapshot = {
   expiresAt: number;
   tools: Record<string, any>;
   affiliateUrls: Record<string, string>;
+  hostingerReferral?: HostingerReferralOverride;
 };
 
 // Cache per Firestore client. Never reuse another database's affiliate destinations.
@@ -23,6 +25,7 @@ async function getAffiliateSettingsSnapshot(db: any): Promise<AffiliateSettingsS
       expiresAt: Date.now() + 60_000,
       tools: publicData.tools || {},
       affiliateUrls: publicData.settings?.affiliateUrls || {},
+      hostingerReferral: publicData.settings?.primaryHostingerReferral,
     };
     affiliateSettingsCache.set(db, snapshot);
     return snapshot;
@@ -215,6 +218,18 @@ export async function getAffiliateProgramRuntimeStatus(db: any): Promise<Affilia
     const builtIn: any = programsRegistry[slug];
     const override: any = customTools[slug] || {};
     const merged: any = { ...(builtIn || {}), ...override };
+    if (slug === 'hostinger' && builtIn) {
+      const link = resolveHostingerLink(snapshot?.hostingerReferral, snapshot ? process.env.VITE_HOSTINGER_REFERRAL_URL : '');
+      result.push({
+        slug, name: builtIn.name, category: builtIn.categorySlug,
+        isAffiliate: true, isConfigured: link.ready,
+        affiliateUrl: link.ready ? link.url : null, configSource: link.source,
+        approvalStatus: link.paused ? 'paused' : 'unverified',
+        network: 'custom', trackingParam: '',
+        bestFor: builtIn.bestFor, pricingSummary: builtIn.pricingSummary,
+      });
+      continue;
+    }
     if (merged.isAffiliate === false) continue;
 
     let affiliateUrl: string | null = null;
@@ -278,6 +293,11 @@ export async function resolveOutboundClick(
   FieldValue: any
 ): Promise<OutboundClickResult> {
   const cleanSlug = (slug || '').toLowerCase().trim();
+  // Give legacy links a useful destination without proxying the direct referral.
+  if (cleanSlug === 'hostinger') {
+    return { clickId: '', redirectUrl: '/hostinger', isAffiliate: false, toolSlug: cleanSlug,
+      toolName: 'Hostinger', network: 'custom', trackingParam: '' };
+  }
   const prog = programsRegistry[cleanSlug];
   let storedTool: any = null;
 

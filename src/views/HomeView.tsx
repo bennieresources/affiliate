@@ -3,7 +3,7 @@ import { ArrowRight, ArrowUpRight, CheckCircle2, Calculator, GitCompareArrows, M
 import { SeoHead } from '../components/common/SeoHead';
 import { siteConfig } from '../config/siteConfig';
 import { HostingerReferralLink } from '../components/common/HostingerReferralLink';
-import { HOSTINGER_REFERRAL_ACTIVE } from '../config/hostingerReferral';
+import { useHostingerLink } from '../config/hostingerReferral';
 
 interface Props { onNavigate: (path: string) => void }
 const paths = [
@@ -12,6 +12,7 @@ const paths = [
   {n:'03', title:'Sell products online', description:'Evaluate storefronts, fulfilment and email tools with realistic costs.', to:'/compare?goal=ecommerce', label:'Explore ecommerce stacks'},
 ];
 export const HomeView: React.FC<Props> = ({onNavigate}) => {
+ const { ready } = useHostingerLink();
  const go=(path:string)=>{ if(path.includes('?')){window.location.href=path;return;} onNavigate(path); };
  return <div className="field-guide-page affiliate-home">
    <SeoHead title="Business Software Comparisons & Cost Tools | Bennie Tay Resources" canonicalPath="/" />
@@ -42,7 +43,7 @@ export const HomeView: React.FC<Props> = ({onNavigate}) => {
            <a href="/hostinger" className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-indigo-950 hover:bg-indigo-50">Read hosting guide <ArrowRight size={16}/></a>
            <HostingerReferralLink placement="home-hostinger-feature" className="inline-flex items-center gap-2 rounded-xl border border-white/35 px-5 py-3 text-sm font-bold text-white hover:bg-white/10">See Hostinger plans</HostingerReferralLink>
          </div>
-         <p className="mt-5 text-xs text-indigo-200">{HOSTINGER_REFERRAL_ACTIVE ? 'Affiliate link: We may earn a commission when you purchase, at no extra cost to you.' : 'Official Hostinger link; referral not configured.'} <a href="/affiliate-disclosure" className="underline">Disclosure</a></p>
+         <p className="mt-5 text-xs text-indigo-200">{ready ? 'Affiliate link: We may earn a commission when you purchase, at no extra cost to you.' : 'Official Hostinger link; referral not configured.'} <a href="/affiliate-disclosure" className="underline">Disclosure</a></p>
        </div>
        <div className="relative z-10 grid grid-cols-2 gap-3">
          {['Web hosting','Cloud hosting','VPS hosting','AI site builder'].map(item=><div key={item} className="rounded-xl border border-white/20 bg-white/10 p-5 text-sm font-bold text-indigo-50">{item}</div>)}
