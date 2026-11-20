@@ -1,13 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const filePath = path.join(
-  process.cwd(),
-  'dist',
-  'decisions',
-  'agency-crm-migration-checklist',
-  'index.html',
-);
+const filePath = path.join(process.cwd(), 'dist', 'decisions', 'agency-crm-migration-checklist', 'index.html');
 
 if (!fs.existsSync(filePath)) {
   throw new Error('Missing prerendered agency CRM migration checklist page.');
