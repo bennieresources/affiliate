@@ -40,6 +40,19 @@ replaceMeta('property', 'og:description', description);
 replaceMeta('name', 'twitter:title', title);
 replaceMeta('name', 'twitter:description', description);
 
+const schemaPattern = new RegExp('<script type="application/ld\\+json">([\\s\\S]*?)</script>', 'i');
+const schemaMatch = html.match(schemaPattern);
+if (!schemaMatch) {
+  throw new Error('Missing structured data in prerendered agency CRM checklist.');
+}
+const schema = JSON.parse(schemaMatch[1]);
+const schemaItems = Array.isArray(schema) ? schema : [schema];
+for (const item of schemaItems) {
+  const types = Array.isArray(item?.['@type']) ? item['@type'] : [item?.['@type']];
+  if (types.includes('Article')) item.description = description;
+}
+html = html.replace(schemaPattern, `<script type="application/ld+json">${JSON.stringify(schema)}</script>`);
+
 const relatedGuides = `
 <section aria-labelledby="related-agency-crm-guides">
   <h2 id="related-agency-crm-guides">Related agency CRM guides</h2>
@@ -58,4 +71,4 @@ if (!html.includes(articleEnd)) {
 html = html.replace(articleEnd, relatedGuides + articleEnd);
 
 fs.writeFileSync(filePath, html);
-console.log('Updated agency CRM checklist metadata and static related links.');
+console.log('Updated agency CRM checklist metadata, structured data and static related links.');
