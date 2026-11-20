@@ -33,7 +33,7 @@ function replaceMeta(attribute, key, content) {
 const title = 'Agency CRM Migration Checklist | Bennie Tay Resources';
 const description = 'Use this agency CRM migration checklist to map customer data, permissions, integrations, consent, testing and rollback before changing systems.';
 
-html = html.replace(/<title>[^<]*<\\/title>/i, `<title>${escapeHtml(title)}</title>`);
+html = html.replace(new RegExp('<title>[^<]*</title>', 'i'), `<title>${escapeHtml(title)}</title>`);
 replaceMeta('name', 'description', description);
 replaceMeta('property', 'og:title', title);
 replaceMeta('property', 'og:description', description);
