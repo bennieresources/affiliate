@@ -79,20 +79,6 @@ export const BuyingGuidesView: React.FC<{ slug?: string }> = ({ slug }) => {
             <p>Features, pricing and eligibility can change. Use these primary sources to confirm the current position. Content is a research-led decision framework and does not claim first-hand testing.</p>
             {guide.sources.map(([name, url]) => <p key={url}><a href={url} target="_blank" rel="noopener noreferrer">{name} <ArrowUpRight size={14} /></a></p>)}
           </section>
-          {isMigrationGuide && (
-            <section className="buyer-bottom">
-              <h2>Related agency CRM guides</h2>
-              <p>Continue with selection, cost planning and the lead-response workflow before choosing a migration date.</p>
-              <div className="affiliate-feature-grid">
-                {relatedGuides.map((g: any) => (
-                  <a key={g.slug} className="affiliate-feature-card" href={'/decisions/' + g.slug}>
-                    <span className="affiliate-kicker">{g.category}</span><h3>{g.title}</h3><p>{g.description}</p>
-                    <span className="affiliate-card-link">Read the guide <ArrowRight size={15} /></span>
-                  </a>
-                ))}
-              </div>
-            </section>
-          )}
           {guide.slug !== 'kit-vs-beehiiv' && (
             guide.slug === 'agency-crm-migration-checklist'
               ? <LeadMagnetCTA resourceId="crm-decision-scorecard" resourceTitle="Free CRM Migration Readiness Scorecard" resourceSubtitle="Use the editable scorecard to compare data, permissions, consent, rollback and lead ownership before committing to a migration. Marketing emails are optional." sourceArticle={guide.slug} />
@@ -114,8 +100,8 @@ export const BuyingGuidesView: React.FC<{ slug?: string }> = ({ slug }) => {
         <div className="affiliate-feature-grid">
           {relatedGuides.map((g: any) => (
             <a key={g.slug} className="affiliate-feature-card" href={'/decisions/' + g.slug}>
-              <span className="affiliate-kicker">{g.category}</span><h3>{g.title}</h3>
-              <span className="affiliate-card-link">Read <ArrowRight size={15} /></span>
+              <span className="affiliate-kicker">{g.category}</span><h3>{g.title}</h3><p>{g.description}</p>
+              <span className="affiliate-card-link">Read the guide <ArrowRight size={15} /></span>
             </a>
           ))}
         </div>
