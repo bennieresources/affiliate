@@ -56,6 +56,7 @@ export const ServicesView: React.FC<ServicesViewProps> = () => {
   useEffect(() => {
     const assign = async () => {
       try {
+        if(localStorage.getItem('cookie-consent')!=='accepted')return;
         let visitorId = localStorage.getItem('bt_visitor_id');
         if (!visitorId) { visitorId = crypto.randomUUID(); localStorage.setItem('bt_visitor_id', visitorId); }
         const response = await fetch('/api/experiments-active?page=/services');
@@ -77,7 +78,7 @@ export const ServicesView: React.FC<ServicesViewProps> = () => {
     setSelectedService(service);
     const targetUrl = `/services?service=${service}#apply`;
     trackingService.trackServiceClick({ servicePrompt: service, targetUrl, ctaPosition: 'services-offer-card' });
-    if (experimentAssignment) fetch('/api/experiment-event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...experimentAssignment, event: 'cta_click', page: '/services' }) }).catch(() => undefined);
+    if (experimentAssignment && localStorage.getItem('cookie-consent')==='accepted') fetch('/api/experiment-event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...experimentAssignment, event: 'cta_click', page: '/services' }) }).catch(() => undefined);
     window.setTimeout(() => document.getElementById('apply')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
   };
 
