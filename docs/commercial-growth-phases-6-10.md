@@ -19,3 +19,11 @@ Admin monthly UTC reporting, verified live Stripe order recognition, exclusion o
 
 ## Admin and verification
 Admin > Organic Traffic > Owned asset growth studio. Nine authenticated API endpoints use existing database/admin guards and Vercel generic routing. Scheduled release watch is off until explicitly enabled. Test suite includes fixture releases, duplicate handling, two digital product files/entitlements, profit reconciliation and route guards. Run npm run lint, npm run build and relevant existing regression suites. Verify authenticated preview, source network access, Stripe test mode, actual delivery, cron authentication, Firestore data, SEO routes and reporting before release. GitHub CI previously failed with unavailable logs and Vercel reported an account-level deployment block. No production merge or deployment until verification passes.
+
+
+## Follow-up integration: reviewed research intake and financial provenance
+- Launch Watch now registers reviewed release signals directly as commercial research candidates. It preserves the original release URL, version, date and notes into the content brief. Registration does not assert demand, affiliate approval or permission to publish.
+- Stored competitor and affiliate SERP results can be reviewed directly in the growth workspace. The owner must provide original notes, and affiliate discoveries require a separately confirmed official programme URL. Duplicate review transactions are prevented. Competitor intake never invents volume or difficulty.
+- Commercial readiness now requires fresh positive volume and competitor evidence for the same market; existing GSC page coverage still leads to review rather than duplication.
+- Weekly revenue, monthly contribution and growth diagnostics share live Stripe session ID and integer-cent validation. Missing IDs and test-mode rows are excluded. Weekly reporting and growth diagnostics use actual Firestore reads rather than local development fallback. Capped and unavailable data must not be interpreted as complete reporting.
+- New fixture tests cover review rejection, official offer URL confirmation, market alignment, source retention and exclusion of missing/test order IDs. Full repository CI and authenticated end-to-end verification remain required.
