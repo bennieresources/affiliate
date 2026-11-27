@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { premiumBreakEven,providerCost,bookRoyalty,digitalPrice } from '../src/lib/commercialCalculatorMath.ts';
+import { premiumBreakEven,providerCost,bookRoyalty,digitalPrice,marketplaceCost,adBreakEven } from '../src/lib/commercialCalculatorMath.ts';
 assert.deepEqual(premiumBreakEven(29,10,8,30),{saving:2,net:31,breakEven:15});
 assert.equal(premiumBreakEven(29,8,10,30).breakEven,null);
 assert.equal(premiumBreakEven(0,8,8,0).breakEven,0);
@@ -10,4 +10,9 @@ assert.equal(bookRoyalty(10,150,2,0,1).gross,10);
 assert.equal(digitalPrice(50,0.5,10,500,50),11.5/.9);
 assert.equal(digitalPrice(50,0.5,100,500,50),null);
 assert.equal(digitalPrice(50,0.5,10,500,0),null);
+assert.equal(marketplaceCost(2000,50,10,0.5,0),225);
+assert.equal(marketplaceCost(2000,50,3,0.3,39),114);
+assert.equal(adBreakEven(30,18,2,0.3).maxCpa,12);
+assert.equal(adBreakEven(30,18,2,0.3).breakEvenRoas,2.5);
+assert.equal(adBreakEven(10,12,0,0.3).estimatedCpa,null);
 console.log('Commercial calculator math tests passed');
