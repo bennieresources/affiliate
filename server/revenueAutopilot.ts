@@ -4,8 +4,8 @@ import { TOOLKIT_COPY_VAULT_DOWNLOADS } from './toolkitCopyVault.ts';
 import { createZipArchive } from './toolkitZip.ts';
 import { buildToolkitWorkbook } from './toolkitWorkbook.ts';
 import { allGuides } from '../src/data/guidesData.ts';
-import { reportableCommission, summarizeCommissionLedger } from './monetizationIntegrity.ts';
-import { serverDataStore } from './dataStore.ts';
+import { reportableCommission, summarizeCommissionLedger, approvedUsdAmount, isLiveCheckoutOrder, validGrossCents } from './monetizationIntegrity.ts';
+import { fetchRecentCommissionSnapshot } from './dataStore.ts';
 import { getDigitalProduct } from '../src/data/digitalProducts.ts';
 
 export const REVENUE_PRODUCT = {
@@ -313,9 +313,9 @@ function parseDate(row: any): number {
   return Number.isNaN(d.getTime()) ? 0 : d.getTime();
 }
 export function calculateWeeklyRevenueMetrics(orders: any[], commissions: any[], clicks: any[], startMs: number, endMs: number) {
-  const paid = orders.filter((order) => order.livemode!==false && !String(order.id||'').startsWith('cs_test_') && (order.productId === REVENUE_PRODUCT.id || !!getDigitalProduct(order.productId)) && order.status === 'paid' &&
-    order.currency === 'USD' && parseDate(order) >= startMs && parseDate(order) < endMs);
-  const reversed = orders.filter((order) => order.livemode!==false && !String(order.id||'').startsWith('cs_test_') && ['refunded', 'disputed'].includes(order.status) &&
+  const paid = orders.filter((order) => isLiveCheckoutOrder(order) && (order.productId === REVENUE_PRODUCT.id || !!getDigitalProduct(order.productId)) && order.status === 'paid' &&
+    order.currency === 'USD' && validGrossCents(order.grossAmountCents) && parseDate(order) >= startMs && parseDate(order) < endMs);
+  const reversed = orders.filter((order) => isLiveCheckoutOrder(order) && ['refunded', 'disputed'].includes(order.status) &&
     parseDate(order) >= startMs && parseDate(order) < endMs);
   const includedCommissions = commissions.filter((item) => reportableCommission(item) &&
     parseDate(item) >= startMs && parseDate(item) < endMs);
@@ -323,8 +323,8 @@ export function calculateWeeklyRevenueMetrics(orders: any[], commissions: any[],
   const ledger = summarizeCommissionLedger(currencyExclusions);
   const productSales = paid.length;
   const productGrossUsd = Number((paid.reduce((sum, row) => sum + Number(row.grossAmountCents || 0), 0) / 100).toFixed(2));
-  const affiliateApprovedUsd = Number(includedCommissions.reduce((sum, row) => sum + Number(row.amount || row.commission || 0), 0).toFixed(2));
-  const affiliatePaidUsd = Number(includedCommissions.filter((r) => r.status === 'paid').reduce((sum, r) => sum + Number(r.amount || r.commission || 0), 0).toFixed(2));
+  const affiliateApprovedUsd = Number(includedCommissions.reduce((sum, row) => sum + approvedUsdAmount(row), 0).toFixed(2));
+  const affiliatePaidUsd = Number(includedCommissions.filter((r) => r.status === 'paid').reduce((sum, r) => sum + approvedUsdAmount(r), 0).toFixed(2));
   const trafficBySource = new Map<string, { orders: number; revenueUsd: number }>();
   for (const row of paid) {
     const key = String(row.source || 'direct').toLowerCase();
@@ -351,12 +351,14 @@ export function calculateWeeklyRevenueMetrics(orders: any[], commissions: any[],
 export async function generateWeeklyRevenueReport(db: any, now = new Date()) {
   if (!db) throw new Error('Database unavailable');
   const endMs = now.getTime(), startMs = endMs - 7 * 86400000;
-  const [snap, dataset] = await Promise.all([
+  const [snap, commissions, clicks] = await Promise.all([
     db.collection('revenue_orders').limit(1000).get(),
-    serverDataStore.getDecisionEngineData(db),
+    fetchRecentCommissionSnapshot(db,1000),
+    db.collection('tracking_clicks').orderBy('serverTimestamp','desc').limit(2000).get(),
   ]);
-  const metrics = calculateWeeklyRevenueMetrics(snap.docs.map((doc: any) => ({ id: doc.id, ...doc.data() })),
-    dataset.commissions || [], dataset.clicks || [], startMs, endMs);
+  const metrics = {...calculateWeeklyRevenueMetrics(snap.docs.map((doc: any) => ({ ...doc.data(), id: doc.id })),
+    commissions.docs.map((d:any)=>d.data()), clicks.docs.map((d:any)=>d.data()), startMs, endMs),
+    sampleCapped: snap.size>=1000||commissions.capped||clicks.size>=2000};
   const periodKey = now.toISOString().slice(0, 10);
   await db.collection('revenue_autopilot_reports').doc(periodKey).set({ ...metrics, updatedAt: now.toISOString() });
   return metrics;
