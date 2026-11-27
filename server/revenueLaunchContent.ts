@@ -1,0 +1,36 @@
+import type {OrganicArticle} from '../src/types/organic.ts';
+type Seed=Pick<OrganicArticle,'slug'|'title'|'description'|'keyword'|'program'|'body'|'sources'>;
+export const revenueLaunchContent:Seed[]=[
+{slug:'book-publishing-break-even-budget',title:'Book publishing break-even budget: calculate the copies you need to sell',description:'Build a paperback publishing budget, compare per-copy royalty scenarios and calculate break-even before paying for editing, design or advertising.',keyword:'book publishing break even calculator',program:'owned-kdp',sources:[{label:'KDP paperback royalty',url:'https://kdp.amazon.com/en_US/help/topic/G201834330'},{label:'KDP printing cost and royalty calculator',url:'https://kdp.amazon.com/en_US/royalty-calculator'},{label:'KDP print book pricing',url:'https://kdp.amazon.com/en_US/help/topic/G8BKPU9AGVZSF9QF'}],body:`A book can have a positive royalty on each copy and still lose money overall. Start with two separate questions: how much remains from a single sale, and how many sales are required to recover the money spent preparing the book? Keep the calculations in one currency and confirm the relevant marketplace and print format before committing to a price.
+
+## Build the fixed publishing budget
+List editing, cover design, formatting, proof copies, permissions and other one-off costs. Distinguish a quoted cost from one already paid. A hypothetical book might require USD 150 for editing, USD 80 for a cover and USD 70 for other preparation, making a USD 300 fixed launch budget. These are illustrative inputs, not supplier quotations or recommended spending levels. Record your own time separately if you want to measure economic return.
+
+## Calculate contribution per copy
+The KDP paperback royalty depends on the marketplace and qualifying list price, and printing cost is deducted from the royalty calculation. Use the official calculator for the actual rate and print cost. In an illustrative scenario, a USD 15 list price at a 60 percent rate and USD 4.50 printing cost produces USD 4.50 before other per-copy costs. If another USD 0.50 is allocated to variable expenses, the remaining contribution is USD 4 per copy.
+
+## Find the break-even sales volume
+Divide the fixed budget by positive contribution per copy and round up to a whole copy. In the scenario above, USD 300 divided by USD 4 gives 75 copies. At 30 copies, the remaining unrecovered budget is USD 180. At 100 copies, contribution above the fixed budget is USD 100 before tax and any omitted expenses. These are scenario results, not expected sales. If contribution is zero or negative, there is no finite break-even volume.
+
+## Compare three demand scenarios
+Create low, base and high sales scenarios, then calculate the contribution under each. Keep costs consistent when comparing prices unless the change actually affects printing or another fee. Do not assume demand stays constant when price changes. Check marketplace minimum pricing and distribution rules before publishing. An expensive print specification should be justified by reader needs.
+
+## Decide when to invest further
+Before paying for ads, record the maximum amount you can spend to acquire one order without making it unprofitable. Track units sold, refunds or adjustments, royalties and advertising expenses monthly. Use the free royalty calculator to check a single scenario. If you need to compare several formats, retain source evidence and maintain a complete release budget, the editable publishing planner brings those tasks into one workbook. Review assumptions after every material change; the workbook does not promise sales.`},
+{slug:'digital-product-demand-validation',title:'How to validate digital product demand before creating a paid download',description:'Use buyer-problem evidence, competing offers, simple pricing scenarios and a small launch test to decide whether a digital product deserves your time.',keyword:'how to validate digital product demand',program:'owned-digital',sources:[{label:'Etsy seller fee information',url:'https://help.etsy.com/hc/en-us/articles/115014483627-What-are-the-Fees-and-Taxes-for-Selling-on-Etsy'},{label:'Stripe payment pricing',url:'https://stripe.com/pricing'},{label:'Etsy seller policy',url:'https://www.etsy.com/legal/sellers/'}],body:`The first question is not which template to create. It is whether a specific buyer has a recurring problem that an editable download can solve more conveniently than a free alternative. Validation separates evidence of a problem, evidence of willingness to pay and the economics of delivery. A popular keyword alone proves none of those things.
+
+## Specify the buyer and the decision
+Write down one buyer, one task and one measurable outcome. For example, an independent seller preparing a first digital download might need to calculate a sustainable price before paying for listings or promotion. This is narrower than a generic business planner. Record the current workaround, what makes it slow or confusing and what a useful product must help the buyer accomplish. Do not invent interviews or testimonials.
+
+## Compare real competing offers
+Inspect relevant public product pages and free tools. Record the observed date, advertised price, file format, what is included and what the buyer must still do manually. A competitor that solves the problem well may mean you should choose a narrower audience rather than duplicate the listing. Avoid copying protected text or templates. Search estimates can help assess discovery potential, but a search does not necessarily represent a purchase.
+
+## Test the economics before making the file
+Suppose a hypothetical download sells for USD 19, with a combined variable fee assumption of 10 percent and USD 0.50 in other per-sale cost. Contribution before fixed costs and taxes is USD 16.60. With USD 100 in fixed preparation costs, seven sales are needed to recover the illustrative budget. Replace these assumptions with your actual platform and payment fee schedule, including fixed processing charges, refunds and relevant currency costs. Etsy and Stripe publish current fee information; the example is not a universal fee rate.
+
+## Launch a small useful version
+Create one complete deliverable that solves the stated task. Show a realistic sample, explain supported file formats, specify what is included and make delivery clear. A small product that saves a buyer time is preferable to an enormous bundle of repetitive pages. Check formulas, permissions, accessibility and file opening before making the offer public. Do not collect payment for files that cannot be delivered.
+
+## Measure the funnel and choose the next step
+Track qualified visits, clicks to the product, checkout starts and verified purchases separately. If nobody reaches the page, improve relevant discovery. If visitors click but do not purchase, examine the offer, sample, price and checkout journey before buying traffic. A few clicks or sales are not enough to prove reliable conversion. The free pricing calculator helps model economics; the editable launch planner helps retain buyer evidence, price scenarios, release tasks and measured results. Continue only when the next experiment has a clear question, a cost limit and a way to judge its outcome.`}
+];

@@ -33,6 +33,7 @@ import { evaluateAffiliateOS, getAffiliateOSOverview, getAffiliateOSPublicConfig
 import { generateAIDraftForQueueItem, recordAICitationObservation, updateAffiliateOSWorkItem } from './server/affiliateOSIntelligence.ts';
 import { getTrafficAutopilotOverview, runTrafficAutopilot, updateTrafficAutopilotConfig } from './server/trafficAutopilot.ts';
 import { getGrowthDiagnostics } from './server/growthIntelligence.ts';
+import {getCommercialExecution,runCommercialExecution,setCommercialExecution} from './server/commercialExecution.ts';
 import {getXPublishingStatus,publishReviewedX} from './server/socialPublishing.ts';
 import {getKeywordResearchStatus,setKeywordResearchSettings,runKeywordResearch,getSerpResearchStatus,setSerpResearchSettings,runSerpResearch} from './server/keywordResearchAutomation.ts';
 import {getGrowthBlueprint,queueBlueprintBatch} from './server/growthBlueprint.ts';
@@ -2931,6 +2932,15 @@ export async function startServer() {
   app.post('/api/commercial-growth/delivery-reconcile',requireDb,requireAdmin,async(req:any,res)=>{
     try{res.json(await reconcileDelivery(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
   });
+  app.get('/api/commercial-growth/execution',requireDb,requireAdmin,async(_req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await getCommercialExecution(db));}catch{res.status(503).json({error:'Commercial execution data unavailable.'});}
+  });
+  app.post('/api/commercial-growth/execution-run',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await runCommercialExecution(db,req.user?.email||'admin'));}catch{res.status(503).json({error:'Execution unavailable.'});}
+  });
+  app.post('/api/commercial-growth/execution-settings',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await setCommercialExecution(db,req.body,req.user?.email||'admin'));}catch{res.status(400).json({error:'Invalid execution settings.'});}
+  });
   app.get('/api/commercial-growth/readiness',requireDb,requireAdmin,async(_req,res)=>{
     try{
       const checks=await Promise.allSettled([db.collection('commercial_growth').doc('keyword-settings').get(),getEffectiveSmtpConfig(db),getEffectiveWebhookSecrets(db),getAffiliateProgramRuntimeStatus(db),getPinterestStatus(),getXPublishingStatus(),db.collection('organic_config').doc('search').get()]);
@@ -3042,6 +3052,8 @@ export async function startServer() {
   app.post('/api/organic-install', requireDb, requireAdmin, async (_req, res) => {
     try {
       const result = await installOrganicPack(db);
+      let commercialExecution=null;
+      try{commercialExecution=await runCommercialExecution(db,'organic-scheduler');}catch{console.warn('[Commercial execution] Internal cycle unavailable.');}
       const runResult = await runOrganicEngine(db);
       const notification = await notifyPublishedOrganicContent(db, runResult);
       res.json({...result, result: {...runResult, notification}});
@@ -3082,7 +3094,7 @@ export async function startServer() {
       try{keywordResearch=await runKeywordResearch(db,'scheduler');}catch(e){console.warn('[Keyword research] Scheduled scan unavailable.');}
       let serpResearch=null;
       try{serpResearch=await runSerpResearch(db,'scheduler');}catch(e){console.warn('[SERP research] Scheduled scan unavailable.');}
-      res.set('Cache-Control','no-store').json({...runResult, notification, trafficAutopilot, launchWatch,keywordResearch,serpResearch});
+      res.set('Cache-Control','no-store').json({...runResult, notification, trafficAutopilot, launchWatch,keywordResearch,serpResearch,commercialExecution});
     }
     catch { res.status(503).json({error:'Publishing check failed. No duplicate articles will be created when retrying.'}); }
   };
