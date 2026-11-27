@@ -110,7 +110,7 @@ export function EditorialPlanningPanel({onEdit,onChange}:{
           <label className="text-sm">Target search query<input className={field} maxLength={150} value={manual.query} onChange={e=>setManual({...manual,query:e.target.value})}/></label>
           <label className="text-sm">Related resource
             <select className={field} value={manual.program} onChange={e=>setManual({...manual,program:e.target.value as OrganicArticle['program']})}>
-              {['printify','printful','shopify','leadpages','hostinger','bluehost','everbee','erank'].map(p=><option key={p}>{p}</option>)}
+              {['printify','printful','shopify','leadpages','hostinger','bluehost','everbee','erank','owned-kdp','owned-digital'].map(p=><option key={p}>{p}</option>)}
             </select>
           </label>
         </div>
