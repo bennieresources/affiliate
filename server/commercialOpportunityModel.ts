@@ -57,3 +57,13 @@ export function scoreOpportunity(c:Candidate,evidence:KeywordEvidence[],search:a
  return {...c,score,components,status,reasons,merchantStatus:program?.approvalStatus||'unverified',merchantConfigured:program?.isConfigured===true,
  evidence:matching,gsc:impressions===null?null:{impressions,checkedAt:search.checkedAt,period:search.period||null,pages:existingPages},freshEvidenceCount:fresh.length};
 }
+
+export function validateCandidate(input:any):Candidate{
+ const slug=str(input?.slug,80),title=str(input?.title,100),query=str(input?.query,150),program=str(input?.program,40);
+ if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||title.length<15||query.length<3)throw new Error('Provide a lower-case slug, title and focused query.');
+ if(!['printify','printful','shopify','leadpages','hostinger','bluehost','everbee','erank'].includes(program))throw new Error('Select a supported editorial program.');
+ if(!['transactional','commercial','informational'].includes(input.intent)||![1,2,3].includes(input.effort))throw new Error('Select intent and effort.');
+ const format=str(input.format,50);
+ if(!format)throw new Error('Provide the proposed content format.');
+ return {id:'custom_'+slug,slug,title,query,program,intent:input.intent,format,effort:input.effort,destination:'/'+program};
+}
