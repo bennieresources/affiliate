@@ -33,6 +33,7 @@ import { evaluateAffiliateOS, getAffiliateOSOverview, getAffiliateOSPublicConfig
 import { generateAIDraftForQueueItem, recordAICitationObservation, updateAffiliateOSWorkItem } from './server/affiliateOSIntelligence.ts';
 import { getTrafficAutopilotOverview, runTrafficAutopilot, updateTrafficAutopilotConfig } from './server/trafficAutopilot.ts';
 import { getGrowthDiagnostics } from './server/growthIntelligence.ts';
+import {getKeywordResearchStatus,setKeywordResearchSettings,runKeywordResearch} from './server/keywordResearchAutomation.ts';
 import {getGrowthBlueprint,queueBlueprintBatch} from './server/growthBlueprint.ts';
 import {getLaunchWatch,setLaunchWatch,runLaunchWatch} from './server/launchWatch.ts';
 import {getProfitability,saveProfitCosts} from './server/growthProfitability.ts';
@@ -2855,6 +2856,15 @@ export async function startServer() {
     }
   });
   // Owned asset growth workspace. Every route requires authenticated admin access.
+  app.get('/api/commercial-growth/keywords',requireDb,requireAdmin,async(_req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await getKeywordResearchStatus(db));}catch(e){res.status(503).json({error:'Keyword automation status unavailable.'});}
+  });
+  app.post('/api/commercial-growth/keyword-settings',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await setKeywordResearchSettings(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.post('/api/commercial-growth/keyword-run',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await runKeywordResearch(db,req.user?.email||'admin'));}catch(e){res.status(503).json({error:'Keyword research unavailable.'});}
+  });
   app.get('/api/commercial-growth/blueprint',requireDb,requireAdmin,async(_req,res)=>{
     try{res.set('Cache-Control','private, no-store').json(await getGrowthBlueprint(db));}catch(e){console.error('[Growth blueprint]',e);res.status(503).json({error:'Blueprint unavailable.'});}
   });
@@ -2988,7 +2998,9 @@ export async function startServer() {
       }
       let launchWatch=null;
       try{launchWatch=await runLaunchWatch(db,'scheduler');}catch(e){console.warn('[Launch watch] Scheduled scan unavailable.');}
-      res.set('Cache-Control','no-store').json({...runResult, notification, trafficAutopilot, launchWatch});
+      let keywordResearch=null;
+      try{keywordResearch=await runKeywordResearch(db,'scheduler');}catch(e){console.warn('[Keyword research] Scheduled scan unavailable.');}
+      res.set('Cache-Control','no-store').json({...runResult, notification, trafficAutopilot, launchWatch,keywordResearch});
     }
     catch { res.status(503).json({error:'Publishing check failed. No duplicate articles will be created when retrying.'}); }
   };
