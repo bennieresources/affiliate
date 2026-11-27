@@ -1,4 +1,4 @@
-import {approvedUsdAmount,reportableCommission} from './monetizationIntegrity.ts';
+import {approvedUsdAmount,reportableCommission,isLiveCheckoutOrder,validGrossCents} from './monetizationIntegrity.ts';
 import {fetchRecentCommissionSnapshot} from './dataStore.ts';
 import {getDigitalProduct} from '../src/data/digitalProducts.ts';
 import {REVENUE_PRODUCT} from './revenueAutopilot.ts';
@@ -21,17 +21,17 @@ export function validateCostRecord(input:any):CostRecord{
  return {period,costs,source,reviewed:input.reviewed};
 }
 function eventTime(row:any){const raw=row?.createdAt||row?.serverTimestamp||row?.timestamp||row?.date;const d=raw?.toDate?raw.toDate():new Date(raw||0);return d.getTime();}
-const liveOrder=(r:any)=>typeof r?.id==='string'&&r.id.startsWith('cs_live_')&&r.livemode!==false;
+const liveOrder=isLiveCheckoutOrder;
 const money=(v:any)=>typeof v==='number'&&Number.isFinite(v)&&v>=0?v:null;
 export function buildProfitability(period:string,orders:any[],commissions:any[],costRecord:CostRecord|null,capped:boolean,now=new Date()){
  const {start,end}=monthRange(period),inPeriod=(r:any)=>eventTime(r)>=start&&eventTime(r)<end&&eventTime(r)<=now.getTime();
  const inMonth=orders.filter(inPeriod),live=inMonth.filter(liveOrder);
- const valid=live.filter(r=>r.status==='paid'&&r.currency==='USD'&&(r.productId===REVENUE_PRODUCT.id||!!getDigitalProduct(r.productId))&&money(r.grossAmountCents)!==null);
+ const valid=live.filter(r=>r.status==='paid'&&r.currency==='USD'&&(r.productId===REVENUE_PRODUCT.id||!!getDigitalProduct(r.productId))&&validGrossCents(r.grossAmountCents));
  const eligibleCommissions=commissions.filter(r=>inPeriod(r)&&reportableCommission(r));
  const approved=round(eligibleCommissions.reduce((n,r)=>n+approvedUsdAmount(r),0));
  const paid=round(eligibleCommissions.filter(r=>r.status==='paid').reduce((n,r)=>n+approvedUsdAmount(r),0));
  const gross=round(valid.reduce((n,r)=>n+r.grossAmountCents/100,0));
- const subtotalKnown=valid.every(r=>money(r.subtotalAmountCents)!==null&&r.subtotalAmountCents<=r.grossAmountCents);
+ const subtotalKnown=valid.every(r=>validGrossCents(r.subtotalAmountCents)&&r.subtotalAmountCents<=r.grossAmountCents);
  const netOfSalesTax=subtotalKnown?round(valid.reduce((n,r)=>n+r.subtotalAmountCents/100,0)):null;
  const costs=costRecord?round(categories.reduce((n,k)=>n+costRecord.costs[k],0)):null;
  const reversed=live.filter(r=>['refunded','disputed'].includes(r.status)).length;
