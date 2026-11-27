@@ -36,7 +36,9 @@ import { getGrowthDiagnostics } from './server/growthIntelligence.ts';
 import {getXPublishingStatus,publishReviewedX} from './server/socialPublishing.ts';
 import {getKeywordResearchStatus,setKeywordResearchSettings,runKeywordResearch,getSerpResearchStatus,setSerpResearchSettings,runSerpResearch} from './server/keywordResearchAutomation.ts';
 import {getGrowthBlueprint,queueBlueprintBatch} from './server/growthBlueprint.ts';
-import {explicitMarketingConsent,validSchedulerSecret,claimRun,releaseRun,claimDelivery,finishDelivery} from './server/operationalGuards.ts';
+import {explicitMarketingConsent,validSchedulerSecret,claimRun,releaseRun,claimDelivery,finishDelivery,deliveryRef} from './server/operationalGuards.ts';
+import {getDeliveryReconciliation,reconcileDelivery} from './server/deliveryReconciliation.ts';
+import {startFunnelExperiment,pauseFunnelExperiment,getActiveFunnel,recordFunnelEvent,getFunnelExperiments} from './server/funnelExperiments.ts';
 import {getPinterestStatus,publishReviewedPin} from './server/pinterestPublishing.ts';
 import {reviewSerpSignal,registerReleaseCandidate} from './server/researchIntake.ts';
 import {getLaunchWatch,setLaunchWatch,runLaunchWatch} from './server/launchWatch.ts';
@@ -2437,7 +2439,7 @@ export async function startServer() {
           continue;
         }
 
-        let deliveryClaim:any=null;
+        let deliveryClaim:any=null, smtpAccepted=false;
         try {
           const unsubscribeUrl = `${publicBase}/unsubscribe?token=${lead.unsubscribeToken || leadId}`;
           
@@ -2476,7 +2478,8 @@ export async function startServer() {
           const latestLead=(await leadDocRef.get()).data();
           if(!explicitMarketingConsent(latestLead)||latestLead.status!=='subscribed'||latestLead.email!==lead.email||(await dbRef.collection('suppressions').doc(lead.email).get()).exists){await leadDocRef.update({processingLockedUntil:null});continue;}
           deliveryClaim=await claimDelivery(dbRef,'sequence:'+leadId+':'+sequence.id+':'+stepIndex,lead.email);
-          if(!deliveryClaim){await leadDocRef.update({processingLockedUntil:null,emailDeliveryState:'reconciliation_required'});continue;}
+          if(!deliveryClaim){const recorded=(await deliveryRef(dbRef,'sequence:'+leadId+':'+sequence.id+':'+stepIndex,lead.email).get()).data();
+            await dbRef.runTransaction(async(tx:any)=>{const current=(await tx.get(leadDocRef)).data();if(!current||current.sequenceId!==sequence.id||(current.currentStep||0)!==stepIndex||current.email!==lead.email)return;tx.update(leadDocRef,{processingLockedUntil:null,emailDeliveryState:recorded?.status==='smtp_accepted'?'smtp_accepted':'reconciliation_required',...(recorded?.status==='smtp_accepted'&&explicitMarketingConsent(current)?{lastSentStep:stepIndex}:{nextSendAt:new Date(Date.now()+86400000).toISOString()})});});continue;}
           const sentInfo=await transporter.sendMail({
             from: smtp.from,
             to: lead.email,
@@ -2485,6 +2488,7 @@ export async function startServer() {
           });
           if(!Array.isArray(sentInfo.accepted)||!sentInfo.accepted.length)throw Error('SMTP did not confirm acceptance.');
           await finishDelivery(deliveryClaim,true);
+          smtpAccepted=true;
           processedCount++;
 
           const nextStepIndex = stepIndex + 1;
@@ -2517,7 +2521,7 @@ export async function startServer() {
           }
         } catch (mailErr) {
           console.error('Sequence delivery or persistence failed; reconcile claim before retry.');
-          if(deliveryClaim)await finishDelivery(deliveryClaim,false).catch(()=>{});
+          if(deliveryClaim&&!smtpAccepted)await finishDelivery(deliveryClaim,false).catch(()=>{});
           // A durable delivery claim prevents duplicate sends after ambiguous failures.
           await leadDocRef.update({
             processingLockedUntil: null,
@@ -2905,6 +2909,27 @@ export async function startServer() {
   });
   app.post('/api/commercial-growth/pinterest-publish',requireDb,requireAdmin,async(req:any,res)=>{
     try{res.json(await publishReviewedPin(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.get('/api/funnel-experiments/active',async(req,res)=>{
+    try{res.set('Cache-Control','no-store').json(await getActiveFunnel(db,String(req.query.page||'')));}catch{res.status(503).json({experiment:null});}
+  });
+  app.post('/api/funnel-experiments/event',requireDb,async(req,res)=>{
+    try{res.json(await recordFunnelEvent(db,req.body));}catch{res.status(400).json({error:'Experiment event unavailable or invalid.'});}
+  });
+  app.get('/api/commercial-growth/experiments',requireDb,requireAdmin,async(_req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await getFunnelExperiments(db));}catch{res.status(503).json({error:'Experiment reports unavailable.'});}
+  });
+  app.post('/api/commercial-growth/experiment-start',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await startFunnelExperiment(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.post('/api/commercial-growth/experiment-pause',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await pauseFunnelExperiment(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.get('/api/commercial-growth/delivery',requireDb,requireAdmin,async(_req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await getDeliveryReconciliation(db));}catch{res.status(503).json({error:'Delivery reconciliation unavailable.'});}
+  });
+  app.post('/api/commercial-growth/delivery-reconcile',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await reconcileDelivery(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
   });
   app.get('/api/commercial-growth/readiness',requireDb,requireAdmin,async(_req,res)=>{
     try{
