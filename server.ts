@@ -33,7 +33,8 @@ import { evaluateAffiliateOS, getAffiliateOSOverview, getAffiliateOSPublicConfig
 import { generateAIDraftForQueueItem, recordAICitationObservation, updateAffiliateOSWorkItem } from './server/affiliateOSIntelligence.ts';
 import { getTrafficAutopilotOverview, runTrafficAutopilot, updateTrafficAutopilotConfig } from './server/trafficAutopilot.ts';
 import { getGrowthDiagnostics } from './server/growthIntelligence.ts';
-import {getKeywordResearchStatus,setKeywordResearchSettings,runKeywordResearch} from './server/keywordResearchAutomation.ts';
+import {getXPublishingStatus,publishReviewedX} from './server/socialPublishing.ts';
+import {getKeywordResearchStatus,setKeywordResearchSettings,runKeywordResearch,getSerpResearchStatus,setSerpResearchSettings,runSerpResearch} from './server/keywordResearchAutomation.ts';
 import {getGrowthBlueprint,queueBlueprintBatch} from './server/growthBlueprint.ts';
 import {getLaunchWatch,setLaunchWatch,runLaunchWatch} from './server/launchWatch.ts';
 import {getProfitability,saveProfitCosts} from './server/growthProfitability.ts';
@@ -2865,6 +2866,21 @@ export async function startServer() {
   app.post('/api/commercial-growth/keyword-run',requireDb,requireAdmin,async(req:any,res)=>{
     try{res.json(await runKeywordResearch(db,req.user?.email||'admin'));}catch(e){res.status(503).json({error:'Keyword research unavailable.'});}
   });
+  app.get('/api/commercial-growth/serp',requireDb,requireAdmin,async(_req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await getSerpResearchStatus(db));}catch(e){res.status(503).json({error:'SERP research status unavailable.'});}
+  });
+  app.post('/api/commercial-growth/serp-settings',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await setSerpResearchSettings(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.post('/api/commercial-growth/serp-run',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await runSerpResearch(db,req.user?.email||'admin',req.body));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.get('/api/commercial-growth/x-status',requireDb,requireAdmin,async(_req,res)=>{
+    res.set('Cache-Control','private, no-store').json(await getXPublishingStatus());
+  });
+  app.post('/api/commercial-growth/x-publish',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await publishReviewedX(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
   app.get('/api/commercial-growth/blueprint',requireDb,requireAdmin,async(_req,res)=>{
     try{res.set('Cache-Control','private, no-store').json(await getGrowthBlueprint(db));}catch(e){console.error('[Growth blueprint]',e);res.status(503).json({error:'Blueprint unavailable.'});}
   });
@@ -2881,7 +2897,7 @@ export async function startServer() {
     try{res.json(await setLaunchWatch(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
   });
   app.get('/api/commercial-growth/distribution',requireDb,requireAdmin,async(_req,res)=>{
-    try{res.set('Cache-Control','private, no-store').json(await getTrafficAutopilotOverview(db));}catch(e){res.status(503).json({error:'Distribution overview unavailable.'});}
+    try{res.set('Cache-Control','private, no-store').json({...await getTrafficAutopilotOverview(db),xPublishing:await getXPublishingStatus()});}catch(e){res.status(503).json({error:'Distribution overview unavailable.'});}
   });
   app.post('/api/commercial-growth/distribution-run',requireDb,requireAdmin,async(req:any,res)=>{
     try{res.json(await runTrafficAutopilot(db,{actor:req.user?.email||'admin',version:'all',refreshSearch:true}));}catch(e){res.status(503).json({error:'SEO and distribution review unavailable.'});}
@@ -3000,7 +3016,9 @@ export async function startServer() {
       try{launchWatch=await runLaunchWatch(db,'scheduler');}catch(e){console.warn('[Launch watch] Scheduled scan unavailable.');}
       let keywordResearch=null;
       try{keywordResearch=await runKeywordResearch(db,'scheduler');}catch(e){console.warn('[Keyword research] Scheduled scan unavailable.');}
-      res.set('Cache-Control','no-store').json({...runResult, notification, trafficAutopilot, launchWatch,keywordResearch});
+      let serpResearch=null;
+      try{serpResearch=await runSerpResearch(db,'scheduler');}catch(e){console.warn('[SERP research] Scheduled scan unavailable.');}
+      res.set('Cache-Control','no-store').json({...runResult, notification, trafficAutopilot, launchWatch,keywordResearch,serpResearch});
     }
     catch { res.status(503).json({error:'Publishing check failed. No duplicate articles will be created when retrying.'}); }
   };
