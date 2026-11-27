@@ -632,7 +632,7 @@ export async function runTrafficAutopilotV2(db: any, options: { actor?: string }
     epc: row.affiliateClicks ? Number((row.revenue / row.affiliateClicks).toFixed(4)) : 0,
     rpv: row.pageviews ? Number((row.revenue / row.pageviews).toFixed(4)) : 0,
     action:
-      row.conversions >= 3 && row.revenue > 0 ? 'scale'
+      !capped && row.conversions >= 3 && row.revenue > 0 ? 'review_scale_candidate'
       : row.affiliateClicks >= 30 && row.conversions === 0 ? 'fix_conversion'
       : row.affiliateClicks >= 10 ? 'learn'
       : 'observe',
