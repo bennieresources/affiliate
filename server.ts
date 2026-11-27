@@ -33,6 +33,7 @@ import { evaluateAffiliateOS, getAffiliateOSOverview, getAffiliateOSPublicConfig
 import { generateAIDraftForQueueItem, recordAICitationObservation, updateAffiliateOSWorkItem } from './server/affiliateOSIntelligence.ts';
 import { getTrafficAutopilotOverview, runTrafficAutopilot, updateTrafficAutopilotConfig } from './server/trafficAutopilot.ts';
 import { getGrowthDiagnostics } from './server/growthIntelligence.ts';
+import { getCommercialOpportunityOverview, importCommercialEvidence, saveCommercialOffer, saveCommercialCandidate, queueCommercialOpportunity } from './server/commercialOpportunityEngine.ts';
 import { getEditorialPlanningOverview, queueEditorialBriefs, setEditorialPlanningSettings, createManualEditorialPlan } from './server/editorialPlanning.ts';
 import { getDigitalProduct, DIGITAL_PRODUCTS } from './src/data/digitalProducts.ts';
 import { getMiniProductFiles } from './server/miniProductAssets.ts';
@@ -2850,6 +2851,23 @@ export async function startServer() {
       return res.status(503).json({error:'Growth diagnostics are temporarily unavailable.'});
     }
   });
+  // Commercial intelligence: authenticated research and reviewed briefs only.
+  app.get('/api/commercial-opportunities/overview',requireDb,requireAdmin,async (_req,res)=>{
+    try {res.set('Cache-Control','private, no-store').json(await getCommercialOpportunityOverview(db));}
+    catch(e){console.error('[Commercial research]',e);res.status(503).json({error:'Commercial research is temporarily unavailable.'});}
+  });
+  app.post('/api/commercial-opportunities/evidence',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.status(201).json(await importCommercialEvidence(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.post('/api/commercial-opportunities/offer',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.status(201).json(await saveCommercialOffer(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.post('/api/commercial-opportunities/candidate',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.status(201).json(await saveCommercialCandidate(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.post('/api/commercial-opportunities/queue',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.status(201).json(await queueCommercialOpportunity(db,req.body?.id,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
   // Editorial content planner: research briefs only; all routes require an admin.
   app.get('/api/editorial-topics',requireDb,requireAdmin,async (_req,res)=>{
     try {res.set('Cache-Control','private, no-store').json(await getEditorialPlanningOverview(db));}
@@ -2972,7 +2990,7 @@ export async function startServer() {
     // Keep core pages discoverable during transient Firestore outages.
     const organicArticles = db ? await publishedArticles(db).catch(() => []) : [];
     const staticRoutes = [
-      '/', '/learn', '/guides', '/decisions', '/compare', '/stack-calculator', ...buyingGuides.filter(g => g.slug !== 'kit-vs-beehiiv').map(g => '/decisions/' + g.slug), '/tools', '/programs', '/services', '/toolkit', '/free-pod-resources', '/pod-profit-calculator', '/calculators', '/printify-premium-calculator', '/pod-provider-cost-calculator', '/kdp-royalty-calculator', '/digital-product-pricing-calculator', '/products',
+      '/', '/learn', '/guides', '/decisions', '/compare', '/stack-calculator', ...buyingGuides.filter(g => g.slug !== 'kit-vs-beehiiv').map(g => '/decisions/' + g.slug), '/tools', '/programs', '/services', '/toolkit', '/free-pod-resources', '/pod-profit-calculator', '/calculators', '/printify-premium-calculator', '/pod-provider-cost-calculator', '/kdp-royalty-calculator', '/digital-product-pricing-calculator', '/etsy-vs-shopify-cost-calculator', '/advertising-break-even-calculator', '/products',
       ...DIGITAL_PRODUCTS.map(product => '/products/' + product.slug),
       '/print-on-demand', '/ecommerce',
       '/creator-tools', '/website-tools', '/about', '/contact', 
