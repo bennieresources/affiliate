@@ -4,10 +4,13 @@ import {getCommercialOpportunityOverview,queueCommercialOpportunity} from './com
 import {getGrowthDiagnostics} from './growthIntelligence.ts';
 import {claimRun,releaseRun} from './operationalGuards.ts';
 import {checkoutReady} from './revenueAutopilot.ts';
-export function selectRevenueWork(rows:any[],coverageCapped:boolean,checkout:boolean){
+export function selectRevenueWork(rows:any[],coverageCapped:boolean,checkout:boolean,recurringPrograms:ReadonlySet<string>=new Set()){
  if(coverageCapped)return [];
- return rows.filter(r=>r.status==='ready_for_brief'&&(!String(r.program).startsWith('owned-')||checkout))
- .sort((a,b)=>Number(String(b.program).startsWith('owned-'))-Number(String(a.program).startsWith('owned-'))||b.score-a.score||String(a.id).localeCompare(String(b.id))).slice(0,2);
+ const ready=rows.filter(r=>r.status==='ready_for_brief');
+ const owned=ready.filter(r=>String(r.program).startsWith('owned-')&&checkout).sort((a,b)=>b.score-a.score||String(a.id).localeCompare(String(b.id)));
+ const affiliate=ready.filter(r=>!String(r.program).startsWith('owned-')).sort((a,b)=>Number(recurringPrograms.has(b.program))-Number(recurringPrograms.has(a.program))||b.score-a.score||String(a.id).localeCompare(String(b.id)));
+ // Reserve one slot for each revenue stream when both are eligible. Never promote an unverified offer.
+ return [affiliate[0],owned[0],...affiliate.slice(1),...owned.slice(1)].filter(Boolean).slice(0,2);
 }
 export async function installRevenueLaunchContent(db:any,now=new Date()){
  return db.runTransaction(async(tx:any)=>{
@@ -37,7 +40,9 @@ export async function runCommercialExecution(db:any,actor:string,now=new Date())
   await ref.create({status:'running',startedAt:now.toISOString(),actor});
   const launch=await installRevenueLaunchContent(db,now);
   const overview=await getCommercialOpportunityOverview(db);
-  const candidates=control?.killSwitches?.contentGeneration===true?[]:selectRevenueWork(overview.rows,overview.limits.coverageCapped,checkoutReady(db));
+  const contracts=await db.collection('affiliate_contract_terms').limit(100).get();
+  const recurring=new Set<string>(contracts.docs.filter((d:any)=>d.data()?.confirmed===true&&['subscription_recurring','usage_recurring'].includes(d.data()?.model)).map((d:any)=>String(d.id)));
+  const candidates=control?.killSwitches?.contentGeneration===true?[]:selectRevenueWork(overview.rows,overview.limits.coverageCapped,checkoutReady(db),recurring);
   const actions=[];
   for(const row of candidates){try{await queueCommercialOpportunity(db,row.id,actor);actions.push({id:row.id,title:row.title,status:'queued'});}catch{actions.push({id:row.id,title:row.title,status:'blocked',reason:'Evidence or duplicate coverage changed; review the opportunity.'});}}
   const result={status:'complete',startedAt:now.toISOString(),completedAt:new Date().toISOString(),actor,launch,actions,summary:overview.summary,note:'No additional paid provider calls, automatic affiliate approval, public social posting or unreviewed AI publication.'};
@@ -47,6 +52,6 @@ export async function runCommercialExecution(db:any,actor:string,now=new Date())
 }
 export async function getCommercialExecution(db:any){
  const [diagnostics,overview,runs,settings,organic]=await Promise.all([getGrowthDiagnostics(db),getCommercialOpportunityOverview(db),db.collection('commercial_execution_runs').orderBy('startedAt','desc').limit(7).get(),db.collection('commercial_growth').doc('execution-settings').get(),organicSettings(db).get()]);
- return {enabled:settings.data()?.enabled!==false,organicEnabled:organic.data()?.enabled===true,diagnostics,summary:overview.summary,limits:overview.limits,priorities:overview.rows.slice(0,12).map(r=>({id:r.id,title:r.title,status:r.status,score:r.score,reasons:r.reasons})),runs:runs.docs.map((d:any)=>({id:d.id,...d.data()})),note:'Revenue-first execution: one bounded internal cycle daily, maximum two validated briefs. Observed data are sampled; unavailable sources remain unknown. No new paid provider calls or external publishing.'};
+ return {enabled:settings.data()?.enabled!==false,organicEnabled:organic.data()?.enabled===true,diagnostics,summary:overview.summary,limits:overview.limits,priorities:overview.rows.slice(0,12).map(r=>({id:r.id,title:r.title,status:r.status,score:r.score,reasons:r.reasons})),runs:runs.docs.map((d:any)=>({id:d.id,...d.data()})),note:'Dual revenue execution: one bounded cycle daily, maximum two validated briefs; recurring affiliate and owned products share priority. Observed data are sampled; unavailable sources remain unknown. No new paid provider calls or external publishing.'};
 }
 export async function setCommercialExecution(db:any,input:any,actor:string){if(typeof input?.enabled!=='boolean')throw Error('Specify execution status.');await db.collection('commercial_growth').doc('execution-settings').set({enabled:input.enabled,updatedAt:new Date().toISOString(),updatedBy:actor},{merge:true});return {enabled:input.enabled};}

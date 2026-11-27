@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {normalizePortfolioSlug,summarizeAffiliateMonths,validateAffiliateContract,affiliatePortfolio} from '../server/affiliatePortfolio.ts';
+import {selectRevenueWork} from '../server/commercialExecution.ts';
+const date='2026-11-12T12:00:00Z',now=new Date('2026-11-28T00:00:00Z');
+const signed={source:'network_webhook',verificationStatus:'merchant_confirmed',currency:'USD',timestamp:date,status:'approved',amount:10,program:'Systeme.io'};
+const ledger=summarizeAffiliateMonths([signed,{...signed,status:'paid',amount:20},{...signed,currency:'EUR',amount:200},{...signed,status:'pending',amount:50},{...signed,source:'manual',amount:1000},{...signed,timestamp:'2027-01-01'}],now);
+assert.equal(ledger.byProgram.systeme.approvedUsd,30);assert.equal(ledger.byProgram.systeme.paidUsd,20);assert.equal(ledger.monthly[5].transactions,2);assert.equal(ledger.excluded,3);
+assert.equal(normalizePortfolioSlug('GoHighLevel'),'highlevel');assert.equal(normalizePortfolioSlug('ConvertKit'),'kit');
+assert.throws(()=>validateAffiliateContract({slug:'printify',confirmed:false}));assert.throws(()=>validateAffiliateContract({slug:'printify',confirmed:true,model:'usage_recurring',lifetime:true,durationMonths:12,evidence:'Actual agreement reference 2026'}));
+assert.equal(validateAffiliateContract({slug:'printify',confirmed:true,model:'usage_recurring',durationMonths:12,evidence:'Actual agreement reference 2026'}).durationMonths,12);
+const rows=[{id:'a',program:'shopify',status:'ready_for_brief',score:95},{id:'b',program:'owned-kdp',status:'ready_for_brief',score:70},{id:'c',program:'printify',status:'ready_for_brief',score:60},{id:'d',program:'leadpages',status:'research_required',score:100}];
+assert.deepEqual(selectRevenueWork(rows,false,true,new Set(['printify','leadpages'])).map(r=>r.id),['c','b']);
+assert.deepEqual(selectRevenueWork(rows,false,false,new Set(['printify'])).map(r=>r.id),['c','a']);
+assert.equal(new Set(affiliatePortfolio.map(p=>p.slug)).size,affiliatePortfolio.length);
+console.log('PASS recurring affiliate portfolio, verified commission history, contract validation and dual revenue prioritisation.');

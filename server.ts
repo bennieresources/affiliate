@@ -34,6 +34,7 @@ import { generateAIDraftForQueueItem, recordAICitationObservation, updateAffilia
 import { getTrafficAutopilotOverview, runTrafficAutopilot, updateTrafficAutopilotConfig } from './server/trafficAutopilot.ts';
 import { getGrowthDiagnostics } from './server/growthIntelligence.ts';
 import {getCommercialExecution,runCommercialExecution,setCommercialExecution} from './server/commercialExecution.ts';
+import {getAffiliatePortfolio,saveAffiliateContract} from './server/affiliatePortfolio.ts';
 import {getXPublishingStatus,publishReviewedX} from './server/socialPublishing.ts';
 import {getKeywordResearchStatus,setKeywordResearchSettings,runKeywordResearch,getSerpResearchStatus,setSerpResearchSettings,runSerpResearch} from './server/keywordResearchAutomation.ts';
 import {getGrowthBlueprint,queueBlueprintBatch} from './server/growthBlueprint.ts';
@@ -2931,6 +2932,12 @@ export async function startServer() {
   });
   app.post('/api/commercial-growth/delivery-reconcile',requireDb,requireAdmin,async(req:any,res)=>{
     try{res.json(await reconcileDelivery(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.get('/api/commercial-growth/affiliate-portfolio',requireDb,requireAdmin,async(_req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await getAffiliatePortfolio(db));}catch{res.status(503).json({error:'Affiliate portfolio unavailable.'});}
+  });
+  app.post('/api/commercial-growth/affiliate-contract',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await saveAffiliateContract(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
   });
   app.get('/api/commercial-growth/execution',requireDb,requireAdmin,async(_req,res)=>{
     try{res.set('Cache-Control','private, no-store').json(await getCommercialExecution(db));}catch{res.status(503).json({error:'Commercial execution data unavailable.'});}
