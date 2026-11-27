@@ -21,9 +21,9 @@ export async function releaseRun(db:any,claim:any){
 }
 // Durable claim before an irreversible external delivery. Ambiguous failures
 // must be reconciled manually, never retried automatically.
+export function deliveryRef(db:any,scope:string,recipient:string){return db.collection('marketing_delivery_claims').doc(crypto.createHash('sha256').update(scope+'|'+recipient.trim().toLowerCase()).digest('hex'));}
 export async function claimDelivery(db:any,scope:string,recipient:string){
- const id=crypto.createHash('sha256').update(scope+'|'+recipient.trim().toLowerCase()).digest('hex');
- const ref=db.collection('marketing_delivery_claims').doc(id);
+ const ref=deliveryRef(db,scope,recipient);
  const created=await db.runTransaction(async(tx:any)=>{const old=await tx.get(ref);if(old.exists)return false;tx.create(ref,{scope,status:'submitting',startedAt:new Date().toISOString()});return true;});
  return created?ref:null;
 }
