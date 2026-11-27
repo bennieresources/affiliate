@@ -42,6 +42,9 @@ export function scoreOpportunity(c:Candidate,evidence:KeywordEvidence[],search:a
  const existingPages=[...new Set<string>(gscRows.map((r:any)=>String(r.page||'')).filter(Boolean))];
  const demand=fresh.some(e=>e.volume!==null&&e.volume>0)||(impressions!==null&&impressions>0);
  const competitor=fresh.some(e=>e.competitors.length>0);
+ // Do not combine demand in one market with a competitor gap in another.
+ const validatedMarkets=[...new Set(fresh.filter(e=>e.volume!==null&&e.volume>0).map(e=>e.market))].filter(m=>fresh.some(e=>e.market===m&&e.competitors.length>0));
+ const aligned=validatedMarkets.length>0;
  const owned=['owned-kdp','owned-digital'].includes(c.program);
  const approved=owned?program?.ownedCheckoutReady===true:program?.isConfigured===true&&program?.approvalStatus==='approved'&&!!String(program.verificationEvidence||'').trim();
  const blocked=program?.approvalStatus==='paused'||program?.approvalStatus==='rejected';
@@ -60,10 +63,11 @@ export function scoreOpportunity(c:Candidate,evidence:KeywordEvidence[],search:a
  if(existingPages.length)reasons.push('Search Console already associates this query with an existing URL; review that page first.');
  if(!demand)reasons.push('Fresh positive demand evidence missing.');
  if(!competitor)reasons.push('Fresh competitor gap research missing.');
+ if(demand&&competitor&&!aligned&&!existingPages.length)reasons.push('Demand and competitor evidence must describe the same market.');
  if(!approved&&c.program)reasons.push(owned?'Owned product checkout is not configured.':blocked?'Affiliate program paused or rejected.':'Merchant approval evidence and valid referral configuration required.');
- const status=c.covered||existingPages.length?'review_existing':blocked?'blocked':demand&&competitor&&approved?'ready_for_brief':'research_required';
+ const status=c.covered||existingPages.length?'review_existing':blocked?'blocked':aligned&&approved?'ready_for_brief':'research_required';
  return {...c,score,components,status,reasons,merchantStatus:owned?(approved?'owned_checkout_ready':'owned_checkout_unavailable'):program?.approvalStatus||'unverified',merchantConfigured:owned?approved:program?.isConfigured===true,
- evidence:matching,gsc:impressions===null?null:{impressions,checkedAt:search.checkedAt,period:search.period||null,pages:existingPages},freshEvidenceCount:fresh.length};
+ validatedMarkets,evidence:matching,gsc:impressions===null?null:{impressions,checkedAt:search.checkedAt,period:search.period||null,pages:existingPages},freshEvidenceCount:fresh.length};
 }
 
 export function validateCandidate(input:any):Candidate{
