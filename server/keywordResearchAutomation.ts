@@ -42,7 +42,7 @@ export async function runKeywordResearch(db:any,actor:string,fetcher:typeof fetc
  if(!configured()||settings?.enabled!==true)return {skipped:true,reason:'Keyword provider not configured or paid research disabled.'};
  const market=settings.market as Market;if(!Object.prototype.hasOwnProperty.call(marketCodes,market))throw Error('Invalid keyword market.');
  const overview=await getCommercialOpportunityOverview(db);
- const queries=[...new Set<string>(overview.rows.filter(r=>r.status!=='blocked'&&!r.evidence.some(e=>e.market===market&&e.source==='DataForSEO Labs keyword overview'&&now.getTime()-Date.parse(e.observedAt)<=30*86400000)).map(r=>key(r.query)))].filter(q=>q.length<=80&&q.split(' ').length<=10).slice(0,20);
+ const queries=[...new Set<string>(overview.rows.filter(r=>r.status==='research_required'&&!r.evidence.some(e=>e.market===market&&e.volume!==null&&now.getTime()-Date.parse(e.observedAt)>=0&&now.getTime()-Date.parse(e.observedAt)<=30*86400000)).sort((a,b)=>b.score-a.score).map(r=>key(r.query)))].filter(q=>q.length<=80&&q.split(' ').length<=10).slice(0,20);
  if(!queries.length)return {skipped:true,reason:'No eligible keyword refresh.'};
  const lease=db.collection('commercial_growth').doc('keyword-last-run');
  const claimed=await db.runTransaction(async(tx:any)=>{const previous=(await tx.get(lease)).data();if(previous?.checkedAt&&now.getTime()-Date.parse(previous.checkedAt)<7*86400000)return false;tx.set(lease,{checkedAt:now.toISOString(),actor,market,status:'running',requested:queries.length});return true;});
@@ -76,7 +76,7 @@ export function parseSerpSignals(payload:any,query:string,market:Market,now=new 
 }
 export async function getSerpResearchStatus(db:any){
  const [settings,latest]=await Promise.all([db.collection('commercial_growth').doc('serp-settings').get(),db.collection('commercial_growth').doc('serp-last-run').get()]);
- return {configured:configured(),enabled:settings.data()?.enabled===true,market:settings.data()?.market||'US',lastRun:latest.data()||null,candidates:(await getCommercialOpportunityOverview(db)).rows.filter(r=>r.status!=='blocked').map(r=>({id:r.id,query:r.query})),limit:1,note:'Separate opt-in for one paid search-results request per seven days. Rotates affiliate discovery and competitive research. Results are not verified offers or established content gaps.'};
+ return {configured:configured(),enabled:settings.data()?.enabled===true,market:settings.data()?.market||'US',lastRun:latest.data()||null,candidates:(await getCommercialOpportunityOverview(db)).rows.filter(r=>r.status==='research_required'&&r.query.length<=80&&r.query.split(' ').length<=10).map(r=>({id:r.id,query:r.query})),limit:1,note:'Separate opt-in for one paid search-results request per seven days. Rotates affiliate discovery and competitive research. Results are not verified offers or established content gaps.'};
 }
 export async function setSerpResearchSettings(db:any,input:any,actor:string){
  if(typeof input?.enabled!=='boolean'||!Object.prototype.hasOwnProperty.call(marketCodes,input.market))throw Error('Choose a supported market and enabled status.');
@@ -90,10 +90,10 @@ export async function runSerpResearch(db:any,actor:string,input:any={},fetcher:t
  const market=settings.market as Market;if(!Object.prototype.hasOwnProperty.call(marketCodes,market))throw Error('Invalid market.');
  const week=Math.floor(now.getTime()/(7*86400000));
  const overview=await getCommercialOpportunityOverview(db);
- const candidates=overview.rows.filter(r=>r.status!=='blocked'&&r.query.length<=80&&r.query.split(' ').length<=10);
+ const candidates=overview.rows.filter(r=>r.status==='research_required'&&r.query.length<=80&&r.query.split(' ').length<=10).sort((a,b)=>{const priority=(r:typeof a)=>r.evidence.some(e=>e.market===market&&e.volume!==null&&e.volume>0&&now.getTime()-Date.parse(e.observedAt)>=0&&now.getTime()-Date.parse(e.observedAt)<=90*86400000)&&!r.evidence.some(e=>e.market===market&&e.competitors.length>0&&now.getTime()-Date.parse(e.observedAt)>=0&&now.getTime()-Date.parse(e.observedAt)<=90*86400000)?100:0;return priority(b)-priority(a)||b.score-a.score;});
  const mode=actor==='scheduler'?(week%2===0?'affiliate':'competitor'):input.mode;
  if(!['affiliate','competitor'].includes(mode))throw Error('Select affiliate or competitor discovery.');
- const query=mode==='affiliate'?affiliateQueries[Math.floor(week/2)%affiliateQueries.length]:(actor==='scheduler'?candidates[week%Math.max(1,candidates.length)]?.query:candidates.find(c=>c.id===input.id)?.query);
+ const query=mode==='affiliate'?affiliateQueries[Math.floor(week/2)%affiliateQueries.length]:(actor==='scheduler'?candidates[0]?.query:candidates.find(c=>c.id===input.id)?.query);
  if(!query)return {skipped:true,reason:'No eligible research query.'};
  const lease=db.collection('commercial_growth').doc('serp-last-run');
  const claimed=await db.runTransaction(async(tx:any)=>{const previous=(await tx.get(lease)).data();if(previous?.checkedAt&&now.getTime()-Date.parse(previous.checkedAt)<7*86400000)return false;tx.set(lease,{checkedAt:now.toISOString(),actor,market,mode,query,status:'running'});return true;});
