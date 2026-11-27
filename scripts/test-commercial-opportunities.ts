@@ -7,6 +7,8 @@ const c=validateCandidate({slug:'example-topic',title:'An original commercial de
 const base={query:'buyer query',market:'US',source:'Example test source',sourceUrl:'https://example.com/source',observedAt:'2026-11-26',volume:300,difficulty:12,cpcUsd:2,competitors:[{url:'https://example.org/competitor',gap:'Missing original comparative evidence'}]};
 const e=validateKeyword(base,now);
 const p={isConfigured:true,approvalStatus:'approved',verificationEvidence:'Test fixture, not actual merchant approval'};
+assert.equal(scoreOpportunity({...c,program:'owned-kdp'},[e],null,{ownedCheckoutReady:true},now).status,'ready_for_brief');
+assert.equal(scoreOpportunity({...c,program:'owned-kdp'},[e],null,{ownedCheckoutReady:false},now).status,'research_required');
 assert.equal(scoreOpportunity(c,[],null,null,now).status,'research_required');
 assert.equal(scoreOpportunity(c,[e],null,p,now).status,'ready_for_brief');
 assert.equal(scoreOpportunity(c,[e],null,{...p,verificationEvidence:''},now).status,'research_required');
