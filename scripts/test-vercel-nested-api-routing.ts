@@ -63,3 +63,26 @@ assert.equal(normalizeVercelAffiliateRedirect({ url: '/api/r/[slug]?pos=footer',
 assert.equal(normalizeVercelAffiliateRedirect({ url: '/go/printify', query: { slug: 'wrong' } }, 'go'), '/go/printify');
 assert.equal(normalizeVercelAffiliateRedirect({ url: '/api/r/[slug]', query: { slug: '../admin' } }, 'r'), null);
 console.log(`Vercel nested API fallback tests passed (${samples.length} cases)`);
+
+assert.deepEqual(Object.keys(config.functions),['api/[...path].ts'],'Only one serverless application bundle should be compiled');
+for (const [source,destination] of [['/go/:slug','/api/__dispatch?__api_route=go/:slug'],['/r/:slug','/api/__dispatch?__api_route=r/:slug'],['/download/:assetId','/api/__dispatch?__api_route=download/:assetId']]) {
+  assert.ok(config.rewrites.some((r:any)=>r.source===source&&r.destination===destination),source);
+}
+for(const [url,expected] of [
+ ['/api/__dispatch?__api_route=admin%2Fverify','/api/admin/verify'],
+ ['/api/__dispatch?__api_route=affiliate-os%2Foverview','/api/affiliate-os/overview'],
+ ['/api/__dispatch?__api_route=affiliate-os%2Fpublic-config','/api/affiliate-os/public-config'],
+ ['/api/__dispatch?__api_route=affiliate-os%2Fmerchants%2Fprintify%2Fapproval','/api/affiliate-os/merchants/printify/approval'],
+ ['/api/__dispatch?__api_route=traffic-autopilot%2Foverview','/api/traffic-autopilot/overview'],
+ ['/api/__dispatch?__api_route=traffic-autopilot%2Frun','/api/traffic-autopilot/run'],
+ ['/api/__dispatch?__api_route=traffic-autopilot%2Fsettings','/api/traffic-autopilot/settings'],
+ ['/api/__dispatch?__api_route=go%2Fprintify&pos=hero','/go/printify?pos=hero'],
+ ['/api/__dispatch?__api_route=r%2Fshopify','/r/shopify'],
+ ['/api/__dispatch?__api_route=download%2Fpod-checklist&grant=abc','/api/download/pod-checklist?grant=abc'],
+ ['/api/unsubscribe?token=example','/api/unsubscribe?token=example'],
+ ['/api/organic-cron','/api/organic-cron'],
+ ['/api/scheduler','/api/scheduler'],
+ ['/api/__dispatch?__api_route=funnel-experiments%2Fevent','/api/funnel-experiments/event'],
+ ['/api/__dispatch?__api_route=revenue%2Fstripe-webhook','/api/revenue/stripe-webhook']
+])assert.equal(normalizeVercelGenericApiPath({url}),expected,url);
+console.log('Consolidated API dispatch tests passed (15 additional cases).');

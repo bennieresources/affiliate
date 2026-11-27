@@ -4,46 +4,6 @@
     "api/[...path].ts": {
       "maxDuration": 120,
       "includeFiles": "{dist/**,server.ts,server/**,src/**}"
-    },
-    "api/admin/verify.ts": {
-      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
-    },
-    "api/go/[slug].ts": {
-      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
-    },
-    "api/r/[slug].ts": {
-      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
-    },
-    "api/unsubscribe.ts": {
-      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
-    },
-    "api/affiliate-os/[...path].ts": {
-      "maxDuration": 120,
-      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
-    },
-    "api/traffic-autopilot/[...path].ts": {
-      "maxDuration": 120,
-      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
-    },
-    "api/affiliate-os/overview.ts": {
-      "maxDuration": 120,
-      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
-    },
-    "api/affiliate-os/public-config.ts": {
-      "maxDuration": 120,
-      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
-    },
-    "api/traffic-autopilot/overview.ts": {
-      "maxDuration": 120,
-      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
-    },
-    "api/traffic-autopilot/run.ts": {
-      "maxDuration": 120,
-      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
-    },
-    "api/traffic-autopilot/settings.ts": {
-      "maxDuration": 120,
-      "includeFiles": "{dist/**,server.ts,server/**,src/**}"
     }
   },
   "rewrites": [
@@ -73,15 +33,15 @@
     },
     {
       "source": "/go/:slug",
-      "destination": "/api/go/:slug"
+      "destination": "/api/__dispatch?__api_route=go/:slug"
     },
     {
       "source": "/r/:slug",
-      "destination": "/api/r/:slug"
+      "destination": "/api/__dispatch?__api_route=r/:slug"
     },
     {
       "source": "/download/:assetId",
-      "destination": "/api/download/:assetId"
+      "destination": "/api/__dispatch?__api_route=download/:assetId"
     },
     {
       "source": "/unsubscribe",
