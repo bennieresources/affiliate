@@ -15,6 +15,7 @@ export function isApprovedCommission(row: any): boolean {
     return verification==='merchant_confirmed' || verification==='merchant_verified';
   }
   if(source==='merchant_report_csv'){
+    if(row.pendingMerchantStatus||row.reportConflict===true)return false;
     // CSV statuses are claims until an authenticated admin checks the source portal.
     return verification==='merchant_verified' &&
       row?.verificationMethod==='admin_review_of_merchant_portal' &&
@@ -67,4 +68,15 @@ export function isLiveCheckoutOrder(row:any):boolean {
 }
 export function validGrossCents(value:unknown):value is number {
   return typeof value==='number'&&Number.isSafeInteger(value)&&value>=0;
+}
+
+/** New merchant reports can update status only after explicit review.
+ * Signed network records and immutable financial mismatches are never overwritten. */
+export function commissionReportUpdate(existing:any,incoming:any):'duplicate'|'review'|'conflict'|'ignore'{
+ if(existing?.source!=='merchant_report_csv')return 'ignore';
+ const normalize=(v:any)=>String(v||'').trim().toLowerCase().replace(/[^a-z0-9]/g,'');
+ if(normalize(existing.programSlug||existing.program||existing.platform)!==normalize(incoming.program)||Number(existing.amount??existing.commission)!==incoming.amount||String(existing.currency||'').toUpperCase()!==incoming.currency)return 'conflict';
+ const reported=String(existing.merchantStatus||existing.status||'unverified').toLowerCase();
+ if(existing.pendingMerchantStatus===incoming.merchantStatus||reported===incoming.merchantStatus)return 'duplicate';
+ return 'review';
 }

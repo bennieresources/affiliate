@@ -65,7 +65,17 @@ export async function getAffiliatePortfolio(db:any){
   return {...p,linked,approvalEvidenced:!!approval,contract,recurringVerifiedTerms:!!recurring,metrics:metrics?metrics.byProgram[p.slug]||{approvedUsd:0,paidUsd:0,transactions:0,months:metrics.monthly.map(m=>({period:m.period,approvedUsd:0,paidUsd:0,transactions:0}))}:null,nextAction,
     campaignUrl:'https://resources.bennietay.com'+p.path+'?utm_source=organic_social&utm_medium=referral&utm_campaign=affiliate_portfolio_'+p.slug};
  });
- return {rows,metrics,ledgerCapped:ledger?ledger.capped:true,note:'Public programme terms observed 2026-11-27 UTC (28 November Malaysia time) are research leads, not your contract or an earnings estimate. Direct primary links may be active without independently verified merchant attribution. Do not count renewals or projected MRR without transaction-level renewal evidence.'};
+ const reviewQueue=ledger?ledger.docs.map((d:any)=>d.data()).filter((r:any)=>r.source==='merchant_report_csv'&&(r.pendingMerchantStatus||r.reportConflict===true)).slice(0,50).map((r:any)=>({transactionId:r.transactionId,network:r.network,program:r.programSlug||r.program,amount:r.amount,currency:r.currency,priorStatus:r.merchantStatus||r.status,reportedStatus:r.pendingMerchantStatus||null,reportDigest:r.pendingReportDigest||null,conflict:r.reportConflict===true})):null;
+ const campaignCopy:Record<string,string>={
+  highlevel:'A CRM subscription is only worthwhile if it fixes a real workflow problem. Compare HighLevel’s complete costs, usage fees and implementation requirements before choosing.',
+  systeme:'Building your first sales funnel? Compare free and paid Systeme.io plans against the pages, contacts and automation you actually need.',
+  printify:'Will a Printify paid plan actually reduce your costs? Enter your supplier quotes and monthly orders in this free break-even calculator.',
+  leadpages:'Before paying for another landing-page tool, compare your workflow requirements and the value of qualified leads.',
+  kit:'Compare newsletter and email platform costs, audience workflows and limitations before choosing a paid plan.',
+  beehiiv:'Choosing a newsletter platform? Compare publishing workflows, pricing requirements and alternatives before committing.'
+ };
+ const campaigns=rows.filter(p=>campaignCopy[p.slug]).map(p=>({slug:p.slug,name:p.name,linked:p.linked,approvalEvidenced:p.approvalEvidenced,copy:campaignCopy[p.slug],destination:'https://resources.bennietay.com'+p.path,links:['pinterest','x','email'].map(channel=>({channel,url:'https://resources.bennietay.com'+p.path+'?utm_source='+channel+'&utm_medium='+(channel==='email'?'newsletter':'organic_social')+'&utm_campaign=affiliate_portfolio_'+p.slug})),disclosure:'The linked guide may contain affiliate links. We may earn a commission at no extra cost to you.'}));
+ return {rows,metrics,reviewQueue,campaigns,ledgerCapped:ledger?ledger.capped:true,note:'Public programme terms observed 2026-11-27 UTC (28 November Malaysia time) are research leads, not your contract or an earnings estimate. Direct primary links may be active without independently verified merchant attribution. Do not count renewals or projected MRR without transaction-level renewal evidence.'};
 }
 export async function saveAffiliateContract(db:any,input:any,actor:string){const value=validateAffiliateContract(input);await db.collection('affiliate_contract_terms').doc(value.slug).set({...value,reviewedBy:actor,reviewedAt:new Date().toISOString()});return {slug:value.slug};}
 

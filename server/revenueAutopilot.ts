@@ -7,6 +7,7 @@ import { allGuides } from '../src/data/guidesData.ts';
 import { reportableCommission, summarizeCommissionLedger, approvedUsdAmount, isLiveCheckoutOrder, validGrossCents } from './monetizationIntegrity.ts';
 import { fetchRecentCommissionSnapshot } from './dataStore.ts';
 import { getDigitalProduct } from '../src/data/digitalProducts.ts';
+import {getMiniProductFiles,MINI_PRODUCT_IDS} from './miniProductAssets.ts';
 
 export const REVENUE_PRODUCT = {
   id: 'pod-operating-kit',
@@ -368,4 +369,22 @@ export async function generateWeeklyRevenueReport(db: any, now = new Date()) {
   const periodKey = now.toISOString().slice(0, 10);
   await db.collection('revenue_autopilot_reports').doc(periodKey).set({ ...metrics, updatedAt: now.toISOString() });
   return metrics;
+}
+
+/** Read-only live provider connectivity and local fulfilment asset checks.
+ * Never creates Checkout Sessions, payment intents, orders or customer messages. */
+export async function runPaymentDiagnostic(db:any){
+ const control=(await db.collection('affiliate_os').doc('control').get()).data();
+ const configured=checkoutReady(db);const paused=control?.killSwitches?.maintenanceMode===true||control?.killSwitches?.externalRequests===true;
+ let providerStatus='not_configured',livemode:boolean|null=null;
+ if(configured&&paused)providerStatus='paused';
+ else if(configured){try{const balance=await stripeCall('balance');livemode=typeof balance.livemode==='boolean'?balance.livemode:null;providerStatus=balance.object==='balance'&&livemode!==null?'authenticated':'unexpected_response';}catch{providerStatus='unavailable';}}
+ const products=[REVENUE_PRODUCT.id,...MINI_PRODUCT_IDS].map(id=>{
+  try{const p=id===REVENUE_PRODUCT.id?{workbook:createToolkitWorkbook(),bundle:createCompleteToolkitArchive(),fileNames:TOOLKIT_DOWNLOAD_FILE_NAMES}:getMiniProductFiles(id);
+   const zip=(b:Buffer)=>Buffer.isBuffer(b)&&b.length>30&&b.readUInt32LE(0)===0x04034b50&&b.readUInt32LE(b.length-22)===0x06054b50;
+   return {id,assetCheck:zip(p.workbook)&&zip(p.bundle),fileCount:p.fileNames.length};
+  }catch{return {id,assetCheck:false,fileCount:0};}
+ });
+ const result={checkedAt:new Date().toISOString(),configured,providerStatus,livemode,products,webhookSecretConfigured:!!process.env.STRIPE_WEBHOOK_SECRET,note:'Read-only Stripe balance authentication and local archive structure only. No payment, webhook delivery, customer download or actual sale is proven. Use Stripe sandbox for the full purchase/refund journey.'};
+ await db.collection('commercial_growth').doc('payment-check').set(result);return result;
 }

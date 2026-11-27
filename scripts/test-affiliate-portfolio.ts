@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {commissionReportUpdate,reportableCommission} from '../server/monetizationIntegrity.ts';
+import {readFileSync} from 'node:fs';
 import {normalizePortfolioSlug,summarizeAffiliateMonths,validateAffiliateContract,affiliatePortfolio} from '../server/affiliatePortfolio.ts';
 import {selectRevenueWork} from '../server/commercialExecution.ts';
 const date='2026-11-12T12:00:00Z',now=new Date('2026-11-28T00:00:00Z');
@@ -13,3 +15,17 @@ assert.deepEqual(selectRevenueWork(rows,false,true,new Set(['printify','leadpage
 assert.deepEqual(selectRevenueWork(rows,false,false,new Set(['printify'])).map(r=>r.id),['c','a']);
 assert.equal(new Set(affiliatePortfolio.map(p=>p.slug)).size,affiliatePortfolio.length);
 console.log('PASS recurring affiliate portfolio, verified commission history, contract validation and dual revenue prioritisation.');
+
+const csv={source:'merchant_report_csv',verificationStatus:'merchant_verified',verificationMethod:'admin_review_of_merchant_portal',verificationEvidence:'Actual merchant statement reference',verifiedBy:'reviewer',verifiedAt:date,merchantStatus:'approved',status:'approved',program:'printify',currency:'USD',amount:10};
+assert.equal(commissionReportUpdate(csv,{program:'printify',currency:'USD',amount:10,merchantStatus:'paid'}),'review');
+assert.equal(commissionReportUpdate(csv,{program:'printify',currency:'EUR',amount:10,merchantStatus:'paid'}),'conflict');
+assert.equal(commissionReportUpdate({...csv,source:'network_webhook'},{program:'printify',currency:'USD',amount:10,merchantStatus:'paid'}),'ignore');
+assert.equal(reportableCommission({...csv,pendingMerchantStatus:'reversed'}),false);
+assert.equal(reportableCommission({...csv,reportConflict:true}),false);
+const source=readFileSync(new URL('../server.ts',import.meta.url),'utf8');
+const cron=source.slice(source.indexOf('const organicRun ='),source.indexOf("app.post('/api/organic-run'"));
+assert.match(cron,/let commercialExecution=null/);
+assert.match(cron,/runCommercialExecution\(db,'organic-scheduler'\)/);
+assert.match(cron,/claimRun\(db,'organic-cron'/);
+assert.match(source,/'\/api\/commercial-growth\/payment-check',requireDb,requireAdmin/);
+console.log('PASS merchant status reconciliation, protected payment diagnostic and organic scheduler integration.');

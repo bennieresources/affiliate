@@ -14,7 +14,7 @@ import { programsRegistry } from './src/config/programsConfig.ts';
 import { allGuides, caseStudiesList } from './src/data/guidesData.ts';
 import { getAffiliateProgramRuntimeStatus, invalidateAffiliateSettingsCache, resolveOutboundClick, validateProductionAffiliateUrl, validateProductionSecret } from './server/affiliateEngine.ts';
 import { normalizeNetworkPayload, processConversion } from './server/conversionEngine.ts';
-import { commissionDocumentId } from './server/monetizationIntegrity.ts';
+import { commissionDocumentId, commissionReportUpdate } from './server/monetizationIntegrity.ts';
 import { generateDecisionReport } from './server/decisionEngine.ts';
 import { FREE_POD_KITS, FREE_POD_NURTURE_SEQUENCES, getFreePodKitArchive, isFreePodKit } from './server/freePodKits.ts';
 import { enqueueLeadKitDelivery, processLeadKitDelivery, processLeadKitQueue, getLeadDeliveryHealth, nextLeadStepInterval } from './server/leadDeliveryQueue.ts';
@@ -23,7 +23,7 @@ import {
   verifyStripeSignature, processStripeRevenueEvent, TOOLKIT_COMPLETE_FILES,
   TOOLKIT_ARCHIVE_NAME, TOOLKIT_WORKBOOK_NAME, TOOLKIT_DOWNLOAD_FILE_NAMES,
   createToolkitWorkbook, createCompleteToolkitArchive, TOOLKIT_PUBLIC_PREVIEW_CSV,
-  pinterestFeed, generateWeeklyRevenueReport, REVENUE_PRODUCT, getPurchasedProduct
+  pinterestFeed, generateWeeklyRevenueReport, REVENUE_PRODUCT, getPurchasedProduct, runPaymentDiagnostic
 } from './server/revenueAutopilot.ts';
 import { getLiveSearchConsoleData, generateContentBrief, generatePinterestPins } from './server/trafficEngine.ts';
 import { serverDataStore } from './server/dataStore.ts';
@@ -2144,7 +2144,7 @@ export async function startServer() {
           clickId:String(item.clickId||'').slice(0,200)
         });
       }
-      let imported=0,duplicates=0;
+      let imported=0,duplicates=0,updatesPending=0,conflicts=0;
       const now=new Date().toISOString();
       const importDigest=crypto.createHash('sha256').update(JSON.stringify(cleaned)).digest('hex');
       for(const item of cleaned){
@@ -2154,7 +2154,19 @@ export async function startServer() {
         const legacy=db.collection('commissions').doc('tx_'+key);
         const inserted=await db.runTransaction(async (tx:any)=>{
           const [current,older]=await Promise.all([tx.get(canonical),tx.get(legacy)]);
-          if(current.exists||older.exists)return false;
+          if(current.exists||older.exists){
+            const found=current.exists?current:older,chosen=current.exists?canonical:legacy;
+            const change=commissionReportUpdate(found.data(),item);
+            if(change==='review'){
+              tx.update(chosen,{pendingMerchantStatus:item.merchantStatus,pendingReportDigest:importDigest,pendingReportAt:now,updatedAt:now});
+              return 'review';
+            }
+            if(change==='conflict'){
+              tx.update(chosen,{reportConflict:true,conflictReportedAt:now,updatedAt:now});
+              return 'conflict';
+            }
+            return 'duplicate';
+          }
           tx.create(canonical,{
             id:key, transactionId:item.transactionId, network:item.network,
             programSlug:item.program, program:item.program, platform:item.program,
@@ -2166,11 +2178,11 @@ export async function startServer() {
             sourceFile:item.sourceFile,sourceDigest:importDigest,importedAt:now,
             clickId:item.clickId,date:item.timestamp,timestamp:item.timestamp,createdAt:now
           });
-          return true;
+          return 'inserted';
         });
-        if(inserted)imported++;else duplicates++;
+        if(inserted==='inserted')imported++;else if(inserted==='review')updatesPending++;else if(inserted==='conflict')conflicts++;else duplicates++;
       }
-      return res.json({success:true,imported,duplicates,verification:'merchant_reported_not_earned'});
+      return res.json({success:true,imported,duplicates,updatesPending,conflicts,verification:'merchant_reported_not_earned'});
     }catch(error:any){console.error('Commission import failed:',error);return res.status(500).json({error:'Merchant report import failed.'});}
   });
 
@@ -2198,12 +2210,14 @@ export async function startServer() {
         if(!chosen||!snapshot.exists)return {error:'The merchant report transaction was not found.'};
         const row=snapshot.data()||{};
         if(row.source!=='merchant_report_csv')return {error:'Only imported merchant reports may be reviewed here.'};
-        const merchantStatus=String(row.merchantStatus||row.status||'').toLowerCase();
+        if(row.reportConflict===true)return {error:'Conflicting financial terms; reconcile the original merchant transaction before counting this commission.'};
+        if(row.pendingMerchantStatus&&(req.body?.expectedMerchantStatus!==row.pendingMerchantStatus||req.body?.expectedReportDigest!==row.pendingReportDigest))return {error:'A newer merchant report needs review in Recurring affiliate revenue. Reload and confirm the exact reported status.'};
+        const merchantStatus=String(row.pendingMerchantStatus||row.merchantStatus||row.status||'').toLowerCase();
         if(!['approved','paid','pending','reversed'].includes(merchantStatus))return {error:'Merchant status is missing or unrecognised. Re-import an authentic merchant report.'};
         const wasVerified=row.verificationStatus==='merchant_verified' && row.verificationMethod==='admin_review_of_merchant_portal';
         const audit=db.collection('commission_review_audit').doc();
         tx.update(chosen,{
-          status:merchantStatus, verificationStatus:'merchant_verified',
+          status:merchantStatus, merchantStatus,pendingMerchantStatus:null,pendingReportDigest:null, verificationStatus:'merchant_verified',
           verificationMethod:'admin_review_of_merchant_portal',
           verificationEvidence:evidence,verifiedBy:reviewer,verifiedAt:reviewedAt,
           reviewedAt, updatedAt:reviewedAt
@@ -2211,7 +2225,7 @@ export async function startServer() {
         tx.set(audit,{
           transactionId,network,sourceDocumentId:chosen.id,
           reviewer,reviewedAt,priorVerificationStatus:row.verificationStatus||'unverified',
-          merchantStatus,evidence,action:wasVerified?'reverified':'first_review'
+          merchantStatus,evidence,priorMerchantStatus:row.merchantStatus||row.status||'unknown',reviewedReportDigest:row.pendingReportDigest||row.sourceDigest||null,action:wasVerified?'reverified':'first_review'
         });
         return {success:true,merchantStatus,verification:'owner_reviewed_merchant_report'};
       });
@@ -2948,12 +2962,15 @@ export async function startServer() {
   app.post('/api/commercial-growth/execution-settings',requireDb,requireAdmin,async(req:any,res)=>{
     try{res.json(await setCommercialExecution(db,req.body,req.user?.email||'admin'));}catch{res.status(400).json({error:'Invalid execution settings.'});}
   });
+  app.post('/api/commercial-growth/payment-check',requireDb,requireAdmin,async(_req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await runPaymentDiagnostic(db));}catch{res.status(503).json({error:'Payment diagnostic unavailable.'});}
+  });
   app.get('/api/commercial-growth/readiness',requireDb,requireAdmin,async(_req,res)=>{
     try{
-      const checks=await Promise.allSettled([db.collection('commercial_growth').doc('keyword-settings').get(),getEffectiveSmtpConfig(db),getEffectiveWebhookSecrets(db),getAffiliateProgramRuntimeStatus(db),getPinterestStatus(),getXPublishingStatus(),db.collection('organic_config').doc('search').get()]);
+      const checks=await Promise.allSettled([db.collection('commercial_growth').doc('keyword-settings').get(),getEffectiveSmtpConfig(db),getEffectiveWebhookSecrets(db),getAffiliateProgramRuntimeStatus(db),getPinterestStatus(),getXPublishingStatus(),db.collection('organic_config').doc('search').get(),db.collection('commercial_growth').doc('payment-check').get(),db.collection('automation_health').doc('organic-cron').get()]);
       const value=(i:number):any=>checks[i].status==='fulfilled'?(checks[i] as PromiseFulfilledResult<any>).value:null;
       const search=value(6)?.data(),programs=value(3);
-      res.set('Cache-Control','private, no-store').json({checkedAt:new Date().toISOString(),database:checks[0].status==='fulfilled',stripeConfigured:checkoutReady(db),stripeLiveModeConfigured: /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY||''),smtpConfigured:value(1)?.isConfigured===true,cronConfigured:!!process.env.CRON_SECRET,schedulerConfigured:!!(value(2)?.schedulerSecret||process.env.CRON_SECRET),keywordConfigured:!!(process.env.DATAFORSEO_LOGIN&&process.env.DATAFORSEO_PASSWORD),keywordEnabled:value(0)?.data()?.enabled===true,pinterest:value(4),x:value(5),affiliateApproved:Array.isArray(programs)?programs.filter((p:any)=>p.isConfigured&&p.approvalStatus==='approved'&&!!p.verificationEvidence).length:null,searchConsoleConnected:search?.isLiveGsc===true&&search?.source==='google_search_console_api',searchCheckedAt:search?.checkedAt||null,note:'Configuration and database read checks only. They do not prove provider authentication, payment delivery, email delivery or scheduled execution.'});
+      res.set('Cache-Control','private, no-store').json({checkedAt:new Date().toISOString(),database:checks[0].status==='fulfilled',stripeConfigured:checkoutReady(db),stripeLiveModeConfigured: /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY||''),smtpConfigured:value(1)?.isConfigured===true,cronConfigured:!!process.env.CRON_SECRET,schedulerConfigured:!!(value(2)?.schedulerSecret||process.env.CRON_SECRET),keywordConfigured:!!(process.env.DATAFORSEO_LOGIN&&process.env.DATAFORSEO_PASSWORD),keywordEnabled:value(0)?.data()?.enabled===true,pinterest:value(4),x:value(5),affiliateApproved:Array.isArray(programs)?programs.filter((p:any)=>p.isConfigured&&p.approvalStatus==='approved'&&!!p.verificationEvidence).length:null,searchConsoleConnected:search?.isLiveGsc===true&&search?.source==='google_search_console_api',searchCheckedAt:search?.checkedAt||null,paymentCheck:value(7)?.data()||null,organicHeartbeat:value(8)?.data()||null,note:'Configuration and database read checks only. They do not prove provider authentication, payment delivery, email delivery or scheduled execution.'});
     }catch{res.status(503).json({error:'Readiness check unavailable.'});}
   });
   app.get('/api/commercial-growth/x-status',requireDb,requireAdmin,async(_req,res)=>{
@@ -3059,8 +3076,6 @@ export async function startServer() {
   app.post('/api/organic-install', requireDb, requireAdmin, async (_req, res) => {
     try {
       const result = await installOrganicPack(db);
-      let commercialExecution=null;
-      try{commercialExecution=await runCommercialExecution(db,'organic-scheduler');}catch{console.warn('[Commercial execution] Internal cycle unavailable.');}
       const runResult = await runOrganicEngine(db);
       const notification = await notifyPublishedOrganicContent(db, runResult);
       res.json({...result, result: {...runResult, notification}});
@@ -3082,7 +3097,15 @@ export async function startServer() {
     catch { res.status(503).json({error:'Settings were not saved. Retry.'}); }
   });
   const organicRun = async (_req:express.Request,res:express.Response) => {
+    let lease:any=null;
+    const heartbeat=db.collection('automation_health').doc('organic-cron');
+    const startedAt=new Date().toISOString();
     try {
+      lease=await claimRun(db,'organic-cron',5*60000);
+      if(!lease)return res.status(409).json({error:'Organic cycle already running.'});
+      await heartbeat.set({state:'running',startedAt},{merge:true});
+      let commercialExecution=null;
+      try{commercialExecution=await runCommercialExecution(db,'organic-scheduler');}catch{console.warn('[Commercial execution] Internal cycle unavailable.');}
       const runResult = await runOrganicEngine(db);
       const notification = await notifyPublishedOrganicContent(db, runResult);
       let trafficAutopilot = null;
@@ -3101,9 +3124,11 @@ export async function startServer() {
       try{keywordResearch=await runKeywordResearch(db,'scheduler');}catch(e){console.warn('[Keyword research] Scheduled scan unavailable.');}
       let serpResearch=null;
       try{serpResearch=await runSerpResearch(db,'scheduler');}catch(e){console.warn('[SERP research] Scheduled scan unavailable.');}
+      await heartbeat.set({state:'complete',startedAt,completedAt:new Date().toISOString(),publishingState:runResult.publishing.state,published:runResult.publishing.published,commercialState:commercialExecution?.status||'unavailable',searchConnected:runResult.search?.isLiveGsc===true,trafficCompleted:trafficAutopilot!==null,launchCompleted:launchWatch!==null,keywordCompleted:keywordResearch!==null,serpCompleted:serpResearch!==null},{merge:true});
       res.set('Cache-Control','no-store').json({...runResult, notification, trafficAutopilot, launchWatch,keywordResearch,serpResearch,commercialExecution});
     }
-    catch { res.status(503).json({error:'Publishing check failed. No duplicate articles will be created when retrying.'}); }
+    catch { if(lease)await heartbeat.set({state:'failed',startedAt,completedAt:new Date().toISOString()},{merge:true}).catch(()=>{});res.status(503).json({error:'Publishing check failed. No duplicate articles will be created when retrying.'}); }
+    finally{if(lease)await releaseRun(db,lease).catch(()=>{});}
   };
   app.post('/api/organic-run',requireDb,requireAdmin,organicRun);
   app.get('/api/organic-cron',requireDb,(req,res,next) => {
