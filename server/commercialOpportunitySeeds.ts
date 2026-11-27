@@ -1,4 +1,4 @@
-import type {Candidate,Offer} from './commercialOpportunityModel.ts';
+import type {Candidate,Offer,KeywordEvidence} from './commercialOpportunityModel.ts';
 // Public provider pages were discovered 2026-11-27. Account eligibility/commission is not asserted.
 export const offerSeeds:Offer[]=[
  {slug:'printify',name:'Printify',url:'https://printify.com/affiliate/',category:'POD',observedAt:'2026-11-27',notes:'Official affiliate program page. Check current terms and account approval.'},
@@ -7,6 +7,8 @@ export const offerSeeds:Offer[]=[
  {slug:'beehiiv',name:'beehiiv',url:'https://www.beehiiv.com/partners/affiliate',category:'Email publishing',observedAt:'2026-11-27',notes:'Official partner page. Review the current contract before promotion.'}
 ];
 export const commercialSeeds:Candidate[]=[
+ {id:'kdp-royalty',slug:'kdp-royalty-calculator',title:'KDP print royalty calculator',query:'kdp royalty calculator',program:'',intent:'informational',format:'calculator',effort:1,destination:'/kdp-royalty-calculator',covered:true},
+ {id:'digital-pricing',slug:'digital-product-pricing-calculator',title:'Digital product pricing calculator',query:'digital product pricing calculator',program:'',intent:'commercial',format:'calculator',effort:1,destination:'/digital-product-pricing-calculator',covered:true},
  {id:'premium-plan',slug:'printify-premium-calculator',title:'Printify Premium break-even calculator',query:'printify premium worth it',program:'printify',intent:'commercial',format:'calculator',effort:1,destination:'/printify-premium-calculator',covered:true},
  {id:'provider-compare',slug:'pod-provider-cost-calculator',title:'POD provider cost comparison',query:'print on demand cost comparison',program:'printify',intent:'commercial',format:'calculator',effort:1,destination:'/pod-provider-cost-calculator',covered:true},
  {id:'pod-profit',slug:'pod-profit-calculator',title:'POD and Etsy profit calculator',query:'print on demand profit calculator',program:'printify',intent:'commercial',format:'calculator',effort:1,destination:'/pod-profit-calculator',covered:true},
@@ -22,3 +24,14 @@ export const competitorSeeds=[
  {query:'etsy fee calculator',url:'https://soldmath.com/',observedAt:'2026-11-27',note:'Country-specific Etsy calculators and POD use cases exist; examine regional data and exports before claiming a gap.'},
  {query:'kdp royalty calculator',url:'https://sellkithub.com/',observedAt:'2026-11-27',note:'A multi-marketplace calculator directory includes KDP; validate actual buyer needs instead of duplicating generic tools.'}
 ];
+
+const sourceUrl='https://app.openseo.so/p/2bb8c577-4a39-4feb-bb38-7434f3638b41/keywords';
+// OpenSEO returned five rows from 27 requested US keywords on 2026-11-27.
+// Missing rows/fields remain unknown, not zero. Metrics are provider estimates.
+export const keywordSeeds:KeywordEvidence[]=[
+ ['kdp royalty calculator',880,1,null],
+ ['print on demand profit calculator',20,0,1.38],
+ ['digital product pricing calculator',10,null,null],
+ ['print on demand cost comparison',10,null,null],
+ ['printify premium worth it',10,34,null]
+].map(([query,volume,difficulty,cpcUsd])=>({query:String(query),volume:volume as number,difficulty:difficulty as number|null,cpcUsd:cpcUsd as number|null,source:'OpenSEO keyword metrics',sourceUrl,market:'US',observedAt:'2026-11-27',competitors:[],notes:'US national estimate; not observed website traffic.'}));
