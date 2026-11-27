@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { getAuthHeaders } from '../../services/adminDataService';
 import type { OrganicArticle } from '../../types/organic';
 import { GrowthIntelligencePanel } from './GrowthIntelligencePanel';
+import { CommercialGrowthPanel } from './CommercialGrowthPanel';
 import { CommercialOpportunityPanel } from './CommercialOpportunityPanel';
 import { EditorialPlanningPanel } from './EditorialPlanningPanel';
 
@@ -109,6 +110,7 @@ export function OrganicTrafficPanel() {
     </div>
     <GrowthIntelligencePanel />
     <CommercialOpportunityPanel onChange={refresh}/>
+    <CommercialGrowthPanel onChange={refresh}/>
     <EditorialPlanningPanel onEdit={edit} onChange={refresh}/>
     {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">{error}</p>}
     {notice && <p role="status" className="rounded-xl bg-green-50 p-4 text-green-800">{notice}</p>}
