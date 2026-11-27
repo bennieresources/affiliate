@@ -27,6 +27,8 @@ export async function setLaunchWatch(db:any,input:any,actor:string){
  await db.collection('commercial_growth').doc('launch-settings').set({enabled:input.enabled,updatedBy:actor,updatedAt:new Date().toISOString()},{merge:true});return {enabled:input.enabled};
 }
 export async function runLaunchWatch(db:any,actor:string,fetcher:typeof fetch=fetch,now=new Date()){
+ const control=(await db.collection('affiliate_os').doc('control').get()).data();
+ if(control?.killSwitches?.externalRequests===true||control?.killSwitches?.maintenanceMode===true)return {skipped:true,reason:'External requests or maintenance kill switch enabled.'};
  const config=(await db.collection('commercial_growth').doc('launch-settings').get()).data();
  if(actor==='scheduler'&&config?.enabled!==true)return {skipped:true,reason:'Launch monitoring disabled'};
  const last=(await db.collection('commercial_growth').doc('launch-last-run').get()).data();
