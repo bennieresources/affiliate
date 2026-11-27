@@ -1,5 +1,5 @@
 import {approvedUsdAmount,reportableCommission} from './monetizationIntegrity.ts';
-import {serverDataStore} from './dataStore.ts';
+import {fetchRecentCommissionSnapshot} from './dataStore.ts';
 import {getDigitalProduct} from '../src/data/digitalProducts.ts';
 import {REVENUE_PRODUCT} from './revenueAutopilot.ts';
 
@@ -36,7 +36,7 @@ export function buildProfitability(period:string,orders:any[],commissions:any[],
  const costs=costRecord?round(categories.reduce((n,k)=>n+costRecord.costs[k],0)):null;
  const reversed=live.filter(r=>['refunded','disputed'].includes(r.status)).length;
  const foreign=commissions.filter(r=>inPeriod(r)&&!reportableCommission(r)&&['paid','approved'].includes(String(r.status))).length;
- const complete=!!costRecord?.reviewed&&!capped&&subtotalKnown&&foreign===0&&live.filter(r=>r.status==='paid').length===valid.length&&end<=now.getTime();
+ const complete=!!costRecord?.reviewed&&!capped&&subtotalKnown&&foreign===0&&live.filter(r=>r.status==='paid').length===valid.length&&end<=now.getTime()&&costRecord.period===period;
  const contribution=complete&&costs!==null&&netOfSalesTax!==null?round(netOfSalesTax+approved-costs):null;
  const products=new Map<string,{id:string;orders:number;grossUsd:number}>();
  for(const r of valid){const p=products.get(r.productId)||{id:r.productId,orders:0,grossUsd:0};p.orders++;p.grossUsd=round(p.grossUsd+r.grossAmountCents/100);products.set(r.productId,p);}
@@ -45,9 +45,9 @@ export function buildProfitability(period:string,orders:any[],commissions:any[],
   note:'Reviewed operating contribution is a limited owner-reconciled management metric, not audited accounting net profit or cash flow. Refunded/disputed orders are excluded in full; record additional refund-related costs only. Costs are USD, and prior-period reversals must be reconciled manually.'};
 }
 export async function getProfitability(db:any,period:string){
- monthRange(period);const [orders,data,cost]=await Promise.all([db.collection('revenue_orders').limit(1000).get(),serverDataStore.getDecisionEngineData(db),db.collection('commercial_cost_periods').doc(period).get()]);
+ monthRange(period);const [orders,data,cost]=await Promise.all([db.collection('revenue_orders').limit(1000).get(),fetchRecentCommissionSnapshot(db,1000),db.collection('commercial_cost_periods').doc(period).get()]);
  const record=cost.exists?validateCostRecord(cost.data()):null;
- return buildProfitability(period,orders.docs.map((d:any)=>({...d.data(),id:d.id})),data.commissions||[],record,orders.size>=1000||(data.commissions||[]).length>=1000);
+ return buildProfitability(period,orders.docs.map((d:any)=>({...d.data(),id:d.id})),data.docs.map((d:any)=>d.data()),record,orders.size>=1000||data.capped);
 }
 export async function saveProfitCosts(db:any,input:any,actor:string){
  const record=validateCostRecord(input);
