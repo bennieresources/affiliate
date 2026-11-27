@@ -12,7 +12,7 @@
     "start": "NODE_ENV=production node dist/server.cjs",
     "test:affiliate-os": "tsx scripts/test-affiliate-os.ts",
     "test:organic-engine": "tsx scripts/test-organic-engine.ts",
-    "test:launch": "node --import tsx scripts/test-affiliate-launch.ts && node --import tsx scripts/test-monetization-integrity.ts && node --import tsx scripts/test-vercel-api-routing.ts && node --import tsx scripts/test-vercel-nested-api-routing.ts && node --import tsx scripts/test-growth-intelligence.ts && node --import tsx scripts/test-editorial-content.ts && node --import tsx scripts/test-commercial-calculators.ts && node --import tsx scripts/test-commercial-opportunities.ts && node --import tsx scripts/test-commercial-growth.ts"
+    "test:launch": "node --import tsx scripts/test-affiliate-launch.ts && node --import tsx scripts/test-monetization-integrity.ts && node --import tsx scripts/test-vercel-api-routing.ts && node --import tsx scripts/test-vercel-nested-api-routing.ts && node --import tsx scripts/test-growth-intelligence.ts && node --import tsx scripts/test-editorial-content.ts && node --import tsx scripts/test-commercial-calculators.ts && node --import tsx scripts/test-commercial-opportunities.ts && node --import tsx scripts/test-commercial-growth.ts && node --import tsx scripts/test-commercial-activation.ts"
   },
   "allowScripts": {
     "@firebase/util": false,
