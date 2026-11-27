@@ -24,7 +24,9 @@ const growth=buildGrowthDiagnostics({
   commissions:[{timestamp:at,status:'approved',amount:12,currency:'USD',source:'network_webhook',verificationStatus:'merchant_verified'},
     {timestamp:at,status:'pending',amount:40,currency:'USD'},
     {timestamp:at,status:'approved',amount:60,currency:'EUR',source:'network_webhook',verificationStatus:'merchant_verified'}],
-  orders:[{createdAt:at,status:'paid',currency:'USD',grossAmountCents:7900},
+  orders:[{id:'cs_live_fixture',livemode:true,createdAt:at,status:'paid',currency:'USD',grossAmountCents:7900},
+    {createdAt:at,status:'paid',currency:'USD',grossAmountCents:999999},
+    {id:'cs_test_fixture',livemode:false,createdAt:at,status:'paid',currency:'USD',grossAmountCents:999999},
     {createdAt:at,status:'refunded',currency:'USD',grossAmountCents:7900}],
   programs:[{isConfigured:true,approvalStatus:'unverified'}]
 });

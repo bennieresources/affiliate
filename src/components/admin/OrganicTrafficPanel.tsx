@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { getAuthHeaders } from '../../services/adminDataService';
 import type { OrganicArticle } from '../../types/organic';
 import { GrowthIntelligencePanel } from './GrowthIntelligencePanel';
+import { CommercialGrowthPanel } from './CommercialGrowthPanel';
+import { CommercialOpportunityPanel } from './CommercialOpportunityPanel';
 import { EditorialPlanningPanel } from './EditorialPlanningPanel';
 
 const inputStyle = 'w-full rounded-lg border border-slate-300 bg-white p-3 text-slate-900';
@@ -107,6 +109,8 @@ export function OrganicTrafficPanel() {
       <a href="/learn" target="_blank" rel="noreferrer" className="mt-4 inline-block text-indigo-200 underline">Open the public playbook library ↗</a>
     </div>
     <GrowthIntelligencePanel />
+    <CommercialOpportunityPanel onChange={refresh}/>
+    <CommercialGrowthPanel onChange={refresh}/>
     <EditorialPlanningPanel onEdit={edit} onChange={refresh}/>
     {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">{error}</p>}
     {notice && <p role="status" className="rounded-xl bg-green-50 p-4 text-green-800">{notice}</p>}
@@ -148,7 +152,7 @@ export function OrganicTrafficPanel() {
         </label>
         {fileError&&<p role="alert" className="text-sm text-red-700">{fileError}</p>}
         {(['slug','title','description','keyword'] as const).map(key=><label key={key} className="block text-sm capitalize">{key}<input className={inputStyle} value={editor[key]} disabled={key==='slug' && editor.revision>0} onChange={e=>setEditor({...editor,[key]:e.target.value})}/></label>)}
-        <label className="block text-sm">Resource destination<select className={inputStyle} value={editor.program} onChange={e=>setEditor({...editor,program:e.target.value as OrganicArticle['program']})}><option>printify</option><option>printful</option><option>shopify</option><option>leadpages</option><option>hostinger</option><option>bluehost</option><option>everbee</option><option>erank</option></select></label>
+        <label className="block text-sm">Resource destination<select className={inputStyle} value={editor.program} onChange={e=>setEditor({...editor,program:e.target.value as OrganicArticle['program']})}><option>printify</option><option>printful</option><option>shopify</option><option>leadpages</option><option>hostinger</option><option>bluehost</option><option>everbee</option><option>erank</option><option>owned-kdp</option><option>owned-digital</option></select></label>
         <label className="block text-sm">Publish at (UTC)<input type="datetime-local" className={inputStyle} value={editor.publishAt.slice(0,16)} onChange={e=>setEditor({...editor,publishAt:e.target.value ? `${e.target.value}:00.000Z` : ''})}/></label>
         <label className="block text-sm">Approved cover image for RSS/Pinterest (optional)
           <input className={inputStyle} value={editor.coverImage || ''} placeholder="/images/editorial/approved-pin.jpg" onChange={e=>setEditor({...editor,coverImage:e.target.value})}/>

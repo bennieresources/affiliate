@@ -217,7 +217,37 @@ const qa: Record<string,Rows>={
   ['30','Scale or stop','0','0','0','0','0','=F5-G5','=IFERROR(D5/C5,0)','Require actual positive contribution',''],
  ]
 };
+const kdp:Record<string,Rows>={
+ '01-royalty-scenarios.csv':[['Scenario','List price','Royalty rate decimal','Print cost','Other variable cost','Royalty','Contribution','Units','Total contribution'],['DEMO only','14.99','0.6','4.5','0.5','=B2*C2-D2','=F2-E2','50','=G2*H2'],['Your scenario','','','','','=B3*C3-D3','=F3-E3','','=G3*H3']],
+ '02-book-budget.csv':[['Expense','Estimated USD','Actual USD','Source','Notes'],['Editing','','','',''],['Cover','','','',''],['Proof copies','','','',''],['Marketing','','','',''],['Other','','','',''],['Total','=SUM(B2:B6)','=SUM(C2:C6)','','']],
+ '03-break-even.csv':[['Scenario','Fixed budget','Contribution per copy','Units to recover cost','Notes'],['DEMO only','200','4','=IF(C2>0,ROUNDUP(B2/C2,0),"Not attainable")','Before taxes'],['Your book','','','=IF(C3>0,ROUNDUP(B3/C3,0),"Not attainable")','']],
+ '04-marketplace-evidence.csv':[['Marketplace','Format','Rate source URL','Printing quote','Checked date','Currency','Notes'],['US','Paperback','https://kdp.amazon.com/en_US/help/topic/G201834330','','','USD','Check actual applicable tier'],['Your market','','','','','','']],
+ '05-release-readiness.csv':[['Check','Owner','Evidence','Status'],...['Verify manuscript rights','Check trim and bleed','Review cover and metadata','Check print proof','Confirm marketplace pricing','Check distribution eligibility','Verify author details','Review publication preview'].map(x=>[x,'','','NOT STARTED'])],
+ '06-monthly-performance.csv':[['Month','Units','Royalties received','Variable cost','Fixed cost','Contribution','Notes'],['Your month','','','','','=C2-D2-E2','Use reconciled currency and actual receipts']]
+};
+const digital:Record<string,Rows>={
+ '01-buyer-evidence.csv':[['Buyer problem','Source URL','Observed date','Existing alternative','Gap','Next validation step'],['Your buyer hypothesis','','','','','Interview or test the offer; record what would disprove the hypothesis']],
+ '02-price-model.csv':[['Scenario','Expected units','Fixed costs','Variable per sale','Fee rate decimal','Target contribution','Required price'],['DEMO only','50','50','0.5','0.1','500','=IF(AND(B2>0,E2<1),(D2+(C2+F2)/B2)/(1-E2),"Not attainable")'],['Your product','','','','','','=IF(AND(B3>0,E3<1),(D3+(C3+F3)/B3)/(1-E3),"Not attainable")']],
+ '03-price-scenarios.csv':[['Scenario','Price','Units','Variable per sale','Fee rate decimal','Fixed cost','Gross','Contribution'],['DEMO only','19','20','0.5','0.1','50','=B2*C2','=G2-C2*D2-G2*E2-F2'],['Your product','','','','','','=B3*C3','=G3-C3*D3-G3*E3-F3']],
+ '04-launch-checks.csv':[['Task','Evidence','Owner','Status'],...['Validate a buyer problem','Create usable sample','Review licensing','Test mobile product page','Test checkout and delivery','Confirm refund policy','Check support contact','Record launch decision'].map(x=>[x,'','','NOT STARTED'])],
+ '05-funnel-metrics.csv':[['Period','Qualified visits','Checkout attempts','Paid orders','Refunded orders','Gross','Visit-to-order rate','Notes'],['Your period','','','','','','=IFERROR(D2/B2,0)','Match period and attribution']],
+ '06-decision-review.csv':[['Date','Hypothesis','Observed result','Costs','Decision','Next test'],['','','','','HOLD','Collect genuine evidence before scaling']]
+};
 const guides:Record<string,{title:string;intro:string;sections:[string,string][]}>={
+ 'kdp-publishing-planner':{title:'KDP Publishing Economics Manual',intro:'Use the six worksheets to compare genuine marketplace terms and plan a release. Examples are hypothetical, not current KDP fees.',sections:[
+ ['1. Royalty scenarios','Check KDP’s current royalty tiers, format, market and printing quote. Enter the rate as a decimal, subtract print cost and separately model any additional variable cost. Do not assume a paperback rate applies to expanded distribution or another format.'],
+ ['2. Book budget','Include editing, artwork, proofs and marketing costs. Preserve supplier invoices and work in one currency. Separate author labour and taxes if you want a broader profitability calculation.'],
+ ['3. Break-even','Divide fixed costs by positive contribution per copy and round up. If contribution is zero or negative, additional sales do not recover the initial budget.'],
+ ['4. Evidence register','Record the official fee source, date, marketplace and format. Verify minimum list price and distribution rules before setting prices.'],
+ ['5. Release checklist','Inspect the actual proof, verify rights and metadata, and test the product preview. Resolve material issues before release.'],
+ ['6. Monthly review','Reconcile royalty reports and actual expenses. Do not mix currencies, estimate earnings from rank alone or treat a sample sale as proof of repeatable demand.']]},
+ 'digital-product-launch-planner':{title:'Digital Product Launch Manual',intro:'Use the six worksheets to choose a specific customer problem, test pricing and measure actual sales. All examples are illustrative.',sections:[
+ ['1. Buyer evidence','Document specific problems and current alternatives from genuine customer research. Avoid treating search volume or likes as proof of purchase intent.'],
+ ['2. Price model','Enter fixed expenses, variable costs, expected units and the applicable fee rate as a decimal. Check the required price against what the buyer receives.'],
+ ['3. Scenarios','Compare low, base and high sales cases using realistic costs. Include applicable payment charges and reserve for refunds; avoid misleading revenue claims.'],
+ ['4. Launch checks','Test a sample download and checkout in an authorized test environment. Verify content rights, support details, payment and delivery before publishing.'],
+ ['5. Funnel review','Record qualified visits and paid orders over the same window. Treat conversion as provisional until the sample is meaningful; distinguish refunds from sales.'],
+ ['6. Decision review','Record the hypothesis, observed result, expense and next action. Change one factor at a time and stop spending if the evidence does not support expansion.']]},
  'etsy-pod-pricing-pack':{
   title:'Etsy & POD Pricing Decision Manual',
   intro:'Use this decision pack before setting a selling price, running a discount or buying ads. Work in one currency per scenario. All example figures are illustrative and can be wrong for your location, tax status, payment provider, fulfilment partner and marketplace. Replace the examples with evidence before listing an item.',
@@ -266,6 +296,8 @@ function guideHtml(id:string):string {
  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escapeHtml(g.title)+'</title><style>body{font:16px/1.7 system-ui,sans-serif;max-width:820px;margin:36px auto;padding:22px;color:#20304a}h1{font-size:36px;line-height:1.2}h2{font-size:23px;margin-top:34px}p{margin:12px 0 18px}section{border-top:1px solid #d7dfeb}aside{padding:18px;background:#edf3fb;border-left:4px solid #304e86}</style></head><body><small>BENNIE TAY RESOURCES · CUSTOMER EDITION</small><h1>'+escapeHtml(g.title)+'</h1><aside>'+escapeHtml(g.intro)+'</aside>'+sections+'<p><small>Original educational templates. Examples are hypothetical. Verify current marketplace policies, supplier fees, taxes, design rights and local requirements. Not legal, tax or financial advice.</small></p></body></html>';
 }
 const SHEETS: Record<string,Record<string,Rows>> = {
+ 'kdp-publishing-planner':kdp,
+ 'digital-product-launch-planner':digital,
  'etsy-pod-pricing-pack':pricing,
  'pod-pinterest-conversion-pack':pin,
  'pod-first-launch-qa-pack':qa,

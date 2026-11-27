@@ -49,13 +49,13 @@ export function validateArticle(a: OrganicArticle) {
   if (a.coverImage && !/^\/(?:images\/[a-z0-9/_-]+\.(?:png|jpg|jpeg|webp)|og-[a-z0-9-]+\.png)$/i.test(a.coverImage)) throw new Error('Cover image must be an approved first-party asset under /images/ or /og-*.png.');
   if (typeof a.body !== 'string' || a.body.length > 50000) throw new Error('Article body is missing or too long.');
   if (!['draft', 'approved', 'published'].includes(a.status)) throw new Error('Invalid publication status.');
-  if (!['printify', 'printful', 'shopify', 'leadpages', 'hostinger', 'bluehost', 'everbee', 'erank'].includes(a.program)) throw new Error('Choose a supported resource.');
+  if (!['printify', 'printful', 'shopify', 'leadpages', 'hostinger', 'bluehost', 'everbee', 'erank', 'owned-kdp', 'owned-digital'].includes(a.program)) throw new Error('Choose a supported resource.');
   if (!Array.isArray(a.sources) || a.sources.length > 12 || a.sources.some(s => !s || typeof s.label !== 'string' || !s.label.trim() || s.label.length > 200 || typeof s.url !== 'string' || s.url.length > 2048 || !/^https:\/\/[^\s]+$/.test(s.url))) throw new Error('Sources need labels and HTTPS URLs.');
   for (const s of a.sources) { const url = new URL(s.url); if (url.username || url.password) throw new Error('Source URLs cannot contain credentials.'); }
   if (!Number.isFinite(Date.parse(a.publishAt))) throw new Error('Choose a valid publication date.');
   if (a.status !== 'draft') {
     if (a.body.trim().split(/\s+/).length < 300 || (a.body.match(/^## /gm) || []).length < 3) throw new Error('Before approval, provide at least 300 words and three section headings. Length alone does not establish quality.');
-    if (!a.sources.length || /\b(TODO|lorem ipsum|insert affiliate|placeholder)\b/i.test(a.body)) throw new Error('Before approval, add sources and remove placeholders.');
+    if (!a.sources.length || /\b(TODO|lorem ipsum|insert affiliate|placeholder)\b|\[VERIFY:/i.test(a.body)) throw new Error('Before approval, add sources and remove placeholders.');
   }
 }
 
@@ -262,18 +262,19 @@ export function renderOrganicPage(articles: OrganicArticle[], article?: OrganicA
   const url = `${ORGANIC_ORIGIN}/learn${article ? `/${article.slug}` : ''}`;
   const usesPODMarginCalculator = article && /^(printify|printful)$/.test(article.program);
   const isShopifyArticle = article?.program === 'shopify';
-  const toolHref = usesPODMarginCalculator ? '/pod-profit-calculator' : '/stack-calculator';
-  const toolLabel = usesPODMarginCalculator
+  const ownedKdp=article?.program==='owned-kdp',ownedDigital=article?.program==='owned-digital';
+  const toolHref = ownedKdp?'/kdp-royalty-calculator':ownedDigital?'/digital-product-pricing-calculator':usesPODMarginCalculator ? '/pod-profit-calculator' : '/stack-calculator';
+  const toolLabel = ownedKdp?'Calculate print royalties':ownedDigital?'Calculate your selling price':usesPODMarginCalculator
     ? 'Calculate your actual product margin'
     : isShopifyArticle ? 'Compare store subscription costs' : 'Compare your software stack costs';
-  const calculatorTitle = isShopifyArticle ? 'Compare recurring store costs' : 'Calculate before you subscribe';
+  const calculatorTitle = ownedKdp||ownedDigital?'Check your economics':isShopifyArticle ? 'Compare recurring store costs' : 'Calculate before you subscribe';
   const calculatorDescription = isShopifyArticle
     ? 'Estimate recurring platform, domain, and app subscriptions. Add Shopify transaction fees, gateway processing, fulfilment, and shipping separately using current provider rates.'
     : 'Use a free decision tool first. Compare the actual cost for your situation, then evaluate the provider.';
-  const partnerHref = article?.program === 'hostinger'
+  const partnerHref = ownedKdp?'/products/kdp-publishing-planner?utm_source=playbook&amp;utm_campaign=kdp_content':ownedDigital?'/products/digital-product-launch-planner?utm_source=playbook&amp;utm_campaign=digital_content':article?.program === 'hostinger'
     ? '/hostinger'
     : article ? `/go/${escape(article.program)}?pos=organic_playbook&amp;utm_medium=internal&amp;utm_content=${escape(article.slug)}` : '';
-  const partnerLabel = article?.program === 'hostinger' ? 'Compare Hostinger hosting plans' : `Explore ${escape(article?.program || '')}`;
+  const partnerLabel = ownedKdp?'Explore the KDP publishing planner':ownedDigital?'Explore the digital product launch planner':article?.program === 'hostinger' ? 'Compare Hostinger hosting plans' : `Explore ${escape(article?.program || '')}`;
   const body = article ? `<p class="eyebrow">LAUNCH PLAYBOOK · BENNIE TAY RESOURCES</p><h1>${escape(title)}</h1><p class="intro">${escape(description)}</p><p class="meta">By Bennie Tay Resources editorial · Published ${escape(article.publishedAt?.slice(0,10))} · Updated ${escape(article.updatedAt.slice(0,10))}</p>
     <aside>Some linked resources contain affiliate links. We may earn a commission if you buy through them, at no extra cost to you. These worksheets are educational; they do not imply firsthand product testing. <a href="/affiliate-disclosure">Full disclosure</a>.</aside>
     <article>${renderBody(article.body)}</article><h2>Sources and further reading</h2><ul>${article.sources.map(s => `<li><a href="${escape(s.url)}" rel="noopener noreferrer">${escape(s.label)}</a></li>`).join('')}</ul>

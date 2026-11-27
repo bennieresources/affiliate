@@ -15,6 +15,10 @@ const samples: Array<{
 }> = [
   { url: '/api/health', expected: '/api/health' },
   { url: '/api/revenue/weekly', expected: '/api/revenue/weekly' },
+  { url: '/api/__dispatch?__api_route=commercial-opportunities%2Foverview', expected: '/api/commercial-opportunities/overview' },
+  { url: '/api/commercial-opportunities/evidence', expected: '/api/commercial-opportunities/evidence' },
+  { url: '/api/__dispatch?__api_route=commercial-growth%2Fprofit&period=2026-10', expected: '/api/commercial-growth/profit?period=2026-10' },
+  { url: '/api/commercial-growth/launch-run', expected: '/api/commercial-growth/launch-run' },
   { url: '/api/revenue/weekly?path=other', query: { path: 'other' }, expected: '/api/revenue/weekly?path=other' },
   { url: '/api/__dispatch?__api_route=revenue%2Fweekly', expected: '/api/revenue/weekly' },
   { url: '/api/__dispatch?__api_route=revenue%2Fstatus&productId=kit', expected: '/api/revenue/status?productId=kit' },

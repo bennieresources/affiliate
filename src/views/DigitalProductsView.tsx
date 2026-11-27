@@ -22,7 +22,7 @@ export const DigitalProductsView: React.FC<Navigation> = ({onNavigate}) => {
  useEffect(()=>{let active=true;fetch('/api/revenue/status',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{if(active)setCheckoutReady(data?.checkoutReady===true)}).catch(()=>{if(active)setCheckoutReady(false)});return()=>{active=false};},[]);
  return (
  <div className="min-h-screen bg-slate-50 pb-20">
-  <SeoHead title="POD & Etsy Seller Workbooks, Launch Kits and Pricing Tools | Bennie Tay" description="Compare free POD starter workbooks, $29 Etsy pricing pack, $39 Pinterest system, $49 launch QA pack and complete $79 operating kit. Authentic editable files and clear pricing." canonicalPath="/products"/>
+  <SeoHead title="Business, POD & Publishing Workbooks and Pricing Tools | Bennie Tay" description="Compare editable business, POD, digital-product and KDP workbooks from $19, with free tools and clear one-time prices." canonicalPath="/products"/>
   <section className="bg-[#101d35] text-white px-5 py-16 sm:py-20">
    <div className="max-w-6xl mx-auto">
     <p className="text-sky-300 text-xs uppercase tracking-[.2em] font-bold">Editable resources · one-time pricing · no income promises</p>
@@ -36,9 +36,9 @@ export const DigitalProductsView: React.FC<Navigation> = ({onNavigate}) => {
   </section>
   {checkoutReady!==true&&<div className="max-w-6xl mx-auto px-5 pt-7"><div className="bg-amber-50 border border-amber-200 text-amber-950 rounded-xl p-5"><p className="font-bold">{checkoutReady===null?"Checking payment availability…":"Secure checkout is currently offline."}</p><p className="text-sm mt-1">Browse the product details now. Until payment setup is confirmed, the free browser calculator still works without a database or email.</p><a href="/pod-profit-calculator" className="inline-block text-sm font-bold underline mt-2">Open free calculator →</a></div></div>}
   <section id="digital-products" className="max-w-6xl mx-auto px-5 py-12">
-   <div className="flex flex-wrap justify-between items-end gap-4"><div><p className="text-xs uppercase tracking-widest text-indigo-700 font-bold">Product catalog</p><h2 className="text-3xl font-black mt-2 text-slate-900">Free tools and four paid products, without overlapping subscriptions.</h2></div><p className="text-slate-600 text-sm max-w-sm">All paid products are one-time USD purchases. Smaller workbooks are task-specific; the flagship is the broader operating system.</p></div>
+   <div className="flex flex-wrap justify-between items-end gap-4"><div><p className="text-xs uppercase tracking-widest text-indigo-700 font-bold">Product catalog</p><h2 className="text-3xl font-black mt-2 text-slate-900">Free tools and six paid products, without overlapping subscriptions.</h2></div><p className="text-slate-600 text-sm max-w-sm">All paid products are one-time USD purchases. Smaller workbooks are task-specific; the flagship is the broader operating system.</p></div>
    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-8">
-    {common.map((item,idx)=><article key={item.title} className={'flex flex-col rounded-3xl bg-white border p-6 shadow-sm '+(idx===5?'border-indigo-400 ring-1 ring-indigo-100':'border-slate-200')}>
+    {common.map((item)=><article key={item.title} className={'flex flex-col rounded-3xl bg-white border p-6 shadow-sm '+(item.link==='/toolkit'?'border-indigo-400 ring-1 ring-indigo-100':'border-slate-200')}>
       <div className="flex justify-between gap-3 items-start"><span className="text-xs font-bold uppercase text-indigo-700">{item.tag}</span><FileSpreadsheet size={20} className="text-indigo-500"/></div>
       <h3 className="text-xl font-black text-slate-900 mt-5">{item.title}</h3>
       <p className="text-sm text-slate-600 mt-3 flex-1">{item.subtitle}</p>
@@ -46,7 +46,7 @@ export const DigitalProductsView: React.FC<Navigation> = ({onNavigate}) => {
     </article>)}
    </div>
    <div className="mt-8 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950">
-    <strong>Choose carefully:</strong> the free kits are fully usable on their own. The $29–$49 packs are narrower task systems with independently editable sheets; the $79 pack covers a wider operating workflow. There is no guaranteed income, no recurring subscription and no requirement to buy multiple packs.
+    <strong>Choose carefully:</strong> the free kits are fully usable on their own. The $19–$49 packs are narrower task systems with independently editable sheets; the $79 pack covers a wider operating workflow. There is no guaranteed income, no recurring subscription and no requirement to buy multiple packs.
    </div>
   </section>
   <section className="max-w-6xl mx-auto px-5 pb-8">
@@ -58,6 +58,8 @@ export const DigitalProductsView: React.FC<Navigation> = ({onNavigate}) => {
       <tr className="border-t"><td className="p-4">What does one order really earn?</td><td className="p-4">Free profit starter → $29 pricing pack</td><td className="p-4">Model fees, discounts and ad break-even.</td></tr>
       <tr className="border-t"><td className="p-4">My Pins get impressions but few orders.</td><td className="p-4">$39 Pinterest system</td><td className="p-4">Link creative decisions with destination and purchase data.</td></tr>
       <tr className="border-t"><td className="p-4">I am about to launch my first product.</td><td className="p-4">$49 launch QA system</td><td className="p-4">Verify suppliers, rights, listing, order and support.</td></tr>
+      <tr className="border-t"><td className="p-4">I am publishing a book.</td><td className="p-4">Free KDP calculator → $19 publishing planner</td><td className="p-4">Model print royalties, budget and release checks.</td></tr>
+      <tr className="border-t"><td className="p-4">I am launching a digital download.</td><td className="p-4">Free pricing calculator → $19 launch planner</td><td className="p-4">Test pricing, buyer evidence and conversion.</td></tr>
       <tr className="border-t"><td className="p-4">I need to manage the full business.</td><td className="p-4">$79 complete toolkit</td><td className="p-4">Coordinate pricing, research, creative and operations.</td></tr>
      </tbody>
     </table>
@@ -120,7 +122,7 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
  const href=(name:string)=>'/api/revenue/download?session_id='+encodeURIComponent(receipt?.sessionId||'')+'&file='+encodeURIComponent(name);
  return (
  <div className="bg-slate-50 min-h-screen pb-20">
-  <SeoHead title={product.name+' | Editable POD Seller Workbook | Bennie Tay'} description={product.description} canonicalPath={'/products/'+product.slug}/>
+  <SeoHead title={product.name+' | Editable Business Workbook | Bennie Tay'} description={product.description} canonicalPath={'/products/'+product.slug}/>
   <section className="bg-[#101d35] text-white px-5 py-16">
    <div className="max-w-6xl mx-auto">
     <button onClick={()=>onNavigate('/products')} className="text-sky-200 text-sm hover:text-white">← All digital products</button>
@@ -152,7 +154,7 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
         {checkout==='cancelled'&&<p className="text-xs text-slate-500">Payment was cancelled.</p>}
         {error&&<p role="alert" className="text-rose-700 text-sm">{error}</p>}
         <div className="flex gap-2 text-xs text-slate-500"><ShieldCheck size={17}/> Secure Stripe-hosted checkout when enabled. Downloads are gated to the purchased product.</div>
-        <button onClick={()=>onNavigate("/pod-profit-calculator")} className="block text-sm font-bold text-indigo-700 underline">Use the free calculator without signing up</button>
+        <button onClick={()=>onNavigate(product.id==='kdp-publishing-planner'?'/kdp-royalty-calculator':product.id==='digital-product-launch-planner'?'/digital-product-pricing-calculator':'/pod-profit-calculator')} className="block text-sm font-bold text-indigo-700 underline">Use the relevant free calculator without signing up</button>
         <button onClick={()=>onNavigate('/free-pod-resources')} className="block text-sm font-bold text-indigo-700 underline">Explore the free downloadable kits</button>
        </div>
       )}
@@ -171,11 +173,11 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
       <li>Follow the included operating manual, reviewing formula outputs, quality checks and applicable policies.</li>
       <li>Decide on a specific next step; review results after real orders or qualified traffic.</li>
      </ol>
-     <p className="text-sm text-slate-500 mt-7">Every product is designed for planning and execution, not the promise of a sale or passive income. The $79 kit is an alternative for sellers wanting the broader, integrated operating system.</p>
+     <p className="text-sm text-slate-500 mt-7">Every product is designed for planning and execution, not the promise of a sale or passive income. The $79 kit is an alternative for POD sellers wanting the broader integrated operating system; the publishing and digital-product planners are separate workflows.</p>
     </div>
     <div className="bg-indigo-50 border border-indigo-100 rounded-3xl p-7 flex flex-col">
      <p className="text-xs uppercase text-indigo-700 font-bold">Compare before buying</p>
-     <h3 className="text-2xl font-black text-slate-900 mt-3">Need the complete 24-sheet system?</h3>
+     <h3 className="text-2xl font-black text-slate-900 mt-3">Need the complete POD 24-sheet system?</h3>
      <p className="text-sm text-slate-600 mt-3 flex-1">The $79 flagship combines a larger set of pricing, supplier, listing, Pinterest and operations sheets. Choose one solution to your actual task before buying several overlapping packs.</p>
      <button onClick={()=>onNavigate('/toolkit')} className="mt-5 px-5 py-3 rounded-xl bg-slate-900 text-white font-bold text-sm">Compare the flagship <ArrowRight size={16} className="inline"/></button>
     </div>

@@ -4,8 +4,8 @@ import { TOOLKIT_COPY_VAULT_DOWNLOADS } from './toolkitCopyVault.ts';
 import { createZipArchive } from './toolkitZip.ts';
 import { buildToolkitWorkbook } from './toolkitWorkbook.ts';
 import { allGuides } from '../src/data/guidesData.ts';
-import { reportableCommission, summarizeCommissionLedger } from './monetizationIntegrity.ts';
-import { serverDataStore } from './dataStore.ts';
+import { reportableCommission, summarizeCommissionLedger, approvedUsdAmount, isLiveCheckoutOrder, validGrossCents } from './monetizationIntegrity.ts';
+import { fetchRecentCommissionSnapshot } from './dataStore.ts';
 import { getDigitalProduct } from '../src/data/digitalProducts.ts';
 
 export const REVENUE_PRODUCT = {
@@ -125,8 +125,10 @@ export async function recordToolkitOrder(db: any, session: any) {
   if (!/^cs_(test_|live_)[a-zA-Z0-9_]{12,200}$/.test(id) || !product) throw new Error('Unverified order');
   const ref = db.collection('revenue_orders').doc(id);
   const paymentIntent = session.payment_intent;
+  const pi=typeof paymentIntent==='string'?paymentIntent:String(paymentIntent?.id||'');
   await db.runTransaction(async (tx: any) => {
     const existing = await tx.get(ref);
+    if(pi&& (await tx.get(db.collection('revenue_payment_reversals').doc(pi))).exists)throw Error('Payment reversal recorded.');
     if (existing.exists && ['refunded', 'disputed', 'cancelled'].includes(String(existing.data()?.status))) {
       throw new Error('Order not eligible for delivery');
     }
@@ -135,6 +137,8 @@ export async function recordToolkitOrder(db: any, session: any) {
       status: 'paid',
       currency: 'USD',
       grossAmountCents: Number(session.amount_total),
+      subtotalAmountCents: typeof session.amount_subtotal==='number'?session.amount_subtotal:null,
+      livemode: session.livemode===true && id.startsWith('cs_live_'),
       paymentIntent: typeof paymentIntent === 'string' ? paymentIntent : String(paymentIntent?.id || ''),
       source: String(session.metadata?.source || 'direct'),
       campaign: String(session.metadata?.campaign || ''),
@@ -169,10 +173,14 @@ export async function processStripeRevenueEvent(db: any, event: any) {
     if ((type === 'checkout.session.completed' || type === 'checkout.session.async_payment_succeeded') && getPurchasedProduct(obj)) {
       const ref = db.collection('revenue_orders').doc(obj.id);
       const old = await tx.get(ref);
-      if (!old.exists || !['refunded', 'disputed'].includes(String(old.data()?.status))) {
+      const pi=typeof obj.payment_intent==='string'?obj.payment_intent:String(obj.payment_intent?.id||'');
+      const reversal=pi?(await tx.get(db.collection('revenue_payment_reversals').doc(pi))).data():null;
+      if (!old.exists || !['refunded', 'disputed','cancelled'].includes(String(old.data()?.status))) {
         tx.set(ref, {
-          productId: String(obj.metadata.productId), status: 'paid', currency: 'USD',
+          productId: String(obj.metadata.productId), status: reversal?.status||'paid', currency: 'USD',
           grossAmountCents: Number(obj.amount_total),
+          subtotalAmountCents: typeof obj.amount_subtotal==='number'?obj.amount_subtotal:null,
+          livemode: obj.livemode===true && String(obj.id).startsWith('cs_live_'),
           paymentIntent: typeof obj.payment_intent === 'string' ? obj.payment_intent : String(obj.payment_intent?.id || ''),
           source: String(obj.metadata?.source || 'direct'),
           campaign: String(obj.metadata?.campaign || ''),
@@ -186,8 +194,10 @@ export async function processStripeRevenueEvent(db: any, event: any) {
       // outside this transaction in the route if necessary; do not guess a buyer.
       const paymentIntent = String(obj.payment_intent || '');
       if (paymentIntent) {
-        const orders = await db.collection('revenue_orders').where('paymentIntent', '==', paymentIntent).limit(10).get();
-        for (const order of orders.docs) tx.update(order.ref, { status: type === 'charge.refunded' ? 'refunded' : 'disputed', updatedAt: new Date().toISOString() });
+        const orders = await tx.get(db.collection('revenue_orders').where('paymentIntent', '==', paymentIntent).limit(10));
+        const status=type==='charge.refunded'?'refunded':'disputed';
+        tx.set(db.collection('revenue_payment_reversals').doc(paymentIntent),{status,eventId:event.id,recordedAt:new Date().toISOString()},{merge:true});
+        for (const order of orders.docs) tx.update(order.ref, {status, updatedAt: new Date().toISOString()});
       }
     }
     tx.set(marker, { type, recordedAt: new Date().toISOString() });
@@ -309,9 +319,9 @@ function parseDate(row: any): number {
   return Number.isNaN(d.getTime()) ? 0 : d.getTime();
 }
 export function calculateWeeklyRevenueMetrics(orders: any[], commissions: any[], clicks: any[], startMs: number, endMs: number) {
-  const paid = orders.filter((order) => (order.productId === REVENUE_PRODUCT.id || !!getDigitalProduct(order.productId)) && order.status === 'paid' &&
-    order.currency === 'USD' && parseDate(order) >= startMs && parseDate(order) < endMs);
-  const reversed = orders.filter((order) => ['refunded', 'disputed'].includes(order.status) &&
+  const paid = orders.filter((order) => isLiveCheckoutOrder(order) && (order.productId === REVENUE_PRODUCT.id || !!getDigitalProduct(order.productId)) && order.status === 'paid' &&
+    order.currency === 'USD' && validGrossCents(order.grossAmountCents) && parseDate(order) >= startMs && parseDate(order) < endMs);
+  const reversed = orders.filter((order) => isLiveCheckoutOrder(order) && ['refunded', 'disputed'].includes(order.status) &&
     parseDate(order) >= startMs && parseDate(order) < endMs);
   const includedCommissions = commissions.filter((item) => reportableCommission(item) &&
     parseDate(item) >= startMs && parseDate(item) < endMs);
@@ -319,8 +329,8 @@ export function calculateWeeklyRevenueMetrics(orders: any[], commissions: any[],
   const ledger = summarizeCommissionLedger(currencyExclusions);
   const productSales = paid.length;
   const productGrossUsd = Number((paid.reduce((sum, row) => sum + Number(row.grossAmountCents || 0), 0) / 100).toFixed(2));
-  const affiliateApprovedUsd = Number(includedCommissions.reduce((sum, row) => sum + Number(row.amount || row.commission || 0), 0).toFixed(2));
-  const affiliatePaidUsd = Number(includedCommissions.filter((r) => r.status === 'paid').reduce((sum, r) => sum + Number(r.amount || r.commission || 0), 0).toFixed(2));
+  const affiliateApprovedUsd = Number(includedCommissions.reduce((sum, row) => sum + approvedUsdAmount(row), 0).toFixed(2));
+  const affiliatePaidUsd = Number(includedCommissions.filter((r) => r.status === 'paid').reduce((sum, r) => sum + approvedUsdAmount(r), 0).toFixed(2));
   const trafficBySource = new Map<string, { orders: number; revenueUsd: number }>();
   for (const row of paid) {
     const key = String(row.source || 'direct').toLowerCase();
@@ -347,12 +357,14 @@ export function calculateWeeklyRevenueMetrics(orders: any[], commissions: any[],
 export async function generateWeeklyRevenueReport(db: any, now = new Date()) {
   if (!db) throw new Error('Database unavailable');
   const endMs = now.getTime(), startMs = endMs - 7 * 86400000;
-  const [snap, dataset] = await Promise.all([
+  const [snap, commissions, clicks] = await Promise.all([
     db.collection('revenue_orders').limit(1000).get(),
-    serverDataStore.getDecisionEngineData(db),
+    fetchRecentCommissionSnapshot(db,1000),
+    db.collection('tracking_clicks').orderBy('serverTimestamp','desc').limit(2000).get(),
   ]);
-  const metrics = calculateWeeklyRevenueMetrics(snap.docs.map((doc: any) => ({ id: doc.id, ...doc.data() })),
-    dataset.commissions || [], dataset.clicks || [], startMs, endMs);
+  const metrics = {...calculateWeeklyRevenueMetrics(snap.docs.map((doc: any) => ({ ...doc.data(), id: doc.id })),
+    commissions.docs.map((d:any)=>d.data()), clicks.docs.map((d:any)=>d.data()), startMs, endMs),
+    sampleCapped: snap.size>=1000||commissions.capped||clicks.size>=2000};
   const periodKey = now.toISOString().slice(0, 10);
   await db.collection('revenue_autopilot_reports').doc(periodKey).set({ ...metrics, updatedAt: now.toISOString() });
   return metrics;

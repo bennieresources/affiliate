@@ -1,6 +1,6 @@
-import { serverDataStore } from './dataStore.ts';
+import { fetchRecentCommissionSnapshot } from './dataStore.ts';
 import { getAffiliateProgramRuntimeStatus } from './affiliateEngine.ts';
-import { reportableCommission } from './monetizationIntegrity.ts';
+import { reportableCommission, approvedUsdAmount, isLiveCheckoutOrder, validGrossCents } from './monetizationIntegrity.ts';
 import { checkoutReady } from './revenueAutopilot.ts';
 
 const nowMs = (v: Date) => v.getTime();
@@ -39,11 +39,11 @@ export function buildGrowthDiagnostics(arg: {
   const clicks = (arg.clicks || []).filter(v => recent(v) && !isBot(v) && v.isAffiliate !== false);
   const approved = (arg.commissions || []).filter(v => recent(v) && reportableCommission(v));
   const paidOrders = (arg.orders || []).filter(v => recent(v) &&
-    lower(v.status) === 'paid' && lower(v.currency) === 'usd' &&
-    Number.isFinite(Number(v.grossAmountCents)));
-  const approvedUsd = cash(approved.reduce((a,v) => a + num(v.amount ?? v.commission),0));
+    lower(v.status) === 'paid' && isLiveCheckoutOrder(v) && lower(v.currency) === 'usd' &&
+    validGrossCents(v.grossAmountCents));
+  const approvedUsd = cash(approved.reduce((a,v) => a + approvedUsdAmount(v),0));
   const paidUsd = cash(approved.filter(v => lower(v.status) === 'paid')
-    .reduce((a,v) => a + num(v.amount ?? v.commission),0));
+    .reduce((a,v) => a + approvedUsdAmount(v),0));
   const grossUsd = cash(paidOrders.reduce((a,v) => a + num(v.grossAmountCents)/100,0));
   const programs = arg.programs || [];
   const configuredPrograms = programs.filter(p=>p.isConfigured).length;
@@ -52,7 +52,7 @@ export function buildGrowthDiagnostics(arg: {
   const search = arg.search || null, connected = search?.isLiveGsc === true &&
     search?.source === 'google_search_console_api';
   const stale = !search?.checkedAt || !Number.isFinite(Date.parse(search.checkedAt)) ||
-    nowMs(now)-Date.parse(search.checkedAt) > 7 * 86400000;
+    Date.parse(search.checkedAt)>nowMs(now) || nowMs(now)-Date.parse(search.checkedAt) > 7 * 86400000;
 
   const top = new Map<string,{path:string;pageviews:number;organicPageviews:number;affiliateClicks:number}>();
   const row = (path:string) => {
@@ -112,17 +112,18 @@ export function buildGrowthDiagnostics(arg: {
 export async function getGrowthDiagnostics(db: any) {
   const [searchResult,dataResult,ordersResult,programsResult] = await Promise.allSettled([
     db.collection('organic_config').doc('search').get(),
-    serverDataStore.getDecisionEngineData(db),
+    Promise.all([db.collection('tracking_pageviews').orderBy('serverTimestamp','desc').limit(3000).get(),db.collection('tracking_clicks').orderBy('serverTimestamp','desc').limit(2000).get(),fetchRecentCommissionSnapshot(db,1000)]).then(([p,c,m])=>({pageviews:p.docs.map((d:any)=>d.data()),clicks:c.docs.map((d:any)=>d.data()),commissions:m.docs.map((d:any)=>d.data()),commissionSampleCapped:m.capped})),
     db.collection('revenue_orders').limit(500).get(),
     getAffiliateProgramRuntimeStatus(db)
   ]);
   const search = searchResult.status==='fulfilled' && searchResult.value.exists ? searchResult.value.data():null;
   const data = dataResult.status==='fulfilled' ? dataResult.value : {pageviews:[],clicks:[],commissions:[]};
-  const orders = ordersResult.status==='fulfilled'?ordersResult.value.docs.map((d:any)=>({id:d.id,...d.data()})):[];
+  const orders = ordersResult.status==='fulfilled'?ordersResult.value.docs.map((d:any)=>({...d.data(),id:d.id})):[];
   const programs = programsResult.status==='fulfilled'?programsResult.value:[];
   return {
     ...buildGrowthDiagnostics({search,pageviews:data.pageviews,clicks:data.clicks,commissions:data.commissions,
       orders,programs,checkoutConfigured:checkoutReady(db)}),
+    commissionSampleCapped:dataResult.status==='fulfilled'?dataResult.value.commissionSampleCapped:true,
     availability:{searchSnapshot:searchResult.status==='fulfilled',eventData:dataResult.status==='fulfilled',
       orders:ordersResult.status==='fulfilled',merchantConfig:programsResult.status==='fulfilled'}
   };

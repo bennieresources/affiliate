@@ -27,6 +27,8 @@ export const DIGITAL_PRODUCTS: readonly DigitalProduct[] = [
     sheets: 8,
     bullets: ['8-sheet Excel execution workbook', '35-point launch quality checklist', 'Supplier sample acceptance scorecard', 'Customer support and risk response templates'],
   },
+  {id:'kdp-publishing-planner',slug:'kdp-publishing-planner',name:'KDP Publishing Economics Planner',priceCents:1900,tagline:'Plan a book around real printing costs and royalty assumptions.',description:'Six editable worksheets for royalty scenarios, book budget, break-even volume, marketplace evidence, release readiness and monthly performance.',audience:'Independent authors planning paperback and hardcover releases.',sheets:6,bullets:['Six-sheet Excel workbook','Royalty and break-even formulas','Marketplace-specific evidence register','Release checklist and performance tracking']},
+  {id:'digital-product-launch-planner',slug:'digital-product-launch-planner',name:'Digital Product Launch Planner',priceCents:1900,tagline:'Validate a digital product before spending on launch.',description:'Six editable worksheets covering buyer evidence, product economics, price scenarios, launch tasks, funnel metrics and decision reviews.',audience:'Independent creators preparing their first downloadable product.',sheets:6,bullets:['Six-sheet Excel workbook','Price and contribution scenarios','Buyer evidence and launch checklist','Funnel metrics with formulas']},
 ] as const;
 export const getDigitalProduct = (id: string) => DIGITAL_PRODUCTS.find(p => p.id === id);
 export const getDigitalProductBySlug = (slug: string) => DIGITAL_PRODUCTS.find(p => p.slug === slug);

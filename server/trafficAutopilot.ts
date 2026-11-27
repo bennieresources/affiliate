@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
+import { reportableCommission, approvedUsdAmount } from './monetizationIntegrity.ts';
 import { generateContentBrief, getLiveSearchConsoleData } from './trafficEngine.ts';
 import { getAffiliateProgramRuntimeStatus } from './affiliateEngine.ts';
-import { serverDataStore } from './dataStore.ts';
+import { fetchRecentCommissionSnapshot } from './dataStore.ts';
 import { publishedArticles } from './organicEngine.ts';
 
 type TrafficAutopilotConfig = {
@@ -260,13 +261,16 @@ export async function runTrafficAutopilotV1(db: any, options: { actor?: string; 
     getAffiliateProgramRuntimeStatus(db),
     publishedArticles(db).catch(() => []),
   ]);
-  const activePrograms = runtimePrograms.filter((item) => item.isConfigured);
+  const activePrograms = runtimePrograms.filter((item) => item.isConfigured && item.approvalStatus==='approved' && !!String(item.verificationEvidence||'').trim());
+  const checkedAt=Date.parse(search?.checkedAt||'');
+  const validSearch=search?.isLiveGsc===true&&search?.source==='google_search_console_api'&&Number.isFinite(checkedAt)&&Date.now()>=checkedAt&&Date.now()-checkedAt<=7*86400000;
   const actions: any[] = [];
 
-  for (const item of Array.isArray(search?.opportunities) ? search.opportunities : []) {
+  for (const item of validSearch && Array.isArray(search?.opportunities) ? search.opportunities : []) {
     const impressions = Number(item.impressions || 0);
     if (impressions < config.minImpressions) continue;
-    const actionType = classifySeoAction(item);
+    const suggestedAction = classifySeoAction(item);
+    const actionType = suggestedAction==='content_expansion' && item.page ? 'refresh_existing' : suggestedAction;
     if (actionType === 'monitor' && impressions < config.minImpressions * 4) continue;
     const priorityScore = seoPriority(item, actionType);
     const page = cleanPath(item.page);
@@ -340,7 +344,8 @@ export async function runTrafficAutopilotV1(db: any, options: { actor?: string; 
     if (
       config.autoCreateContentBriefs &&
       program &&
-      ['content_expansion', 'commercial_gap'].includes(action.actionType)
+      action.source==='gsc' && validSearch &&
+      action.actionType==='content_expansion'
     ) {
       if (await createContentBriefFromAction(db, action, program)) materializedContent++;
     } else if (
@@ -356,9 +361,9 @@ export async function runTrafficAutopilotV1(db: any, options: { actor?: string; 
     version: 1,
     skipped: false,
     actor,
-    gscConnected: !!search?.isLiveGsc,
+    gscConnected: validSearch,
     searchSource: search?.source || 'unknown',
-    measuredQueries: Array.isArray(search?.opportunities) ? search.opportunities.length : 0,
+    measuredQueries: validSearch && Array.isArray(search?.opportunities) ? search.opportunities.length : 0,
     actionsQueued: selected.length,
     contentBriefsCreated: materializedContent,
     refreshTasksCreated: materializedRefresh,
@@ -377,11 +382,11 @@ function eventDate(item: any) {
 }
 
 function confirmedCommission(item: any) {
-  return ['approved', 'paid', 'confirmed', 'locked'].includes(normalize(item?.status));
+  return reportableCommission(item);
 }
 
 function amount(item: any) {
-  return Number(item?.amount || item?.commission || item?.revenue || 0) || 0;
+  return approvedUsdAmount(item);
 }
 
 function pageKey(item: any) {
@@ -417,7 +422,7 @@ async function createDistributionAssets(db: any, articles: any[], pagePerformanc
       const perf = pagePerformance.get(path) || { clicks: 0, conversions: 0, revenue: 0 };
       const publishedAt = article.publishedAt ? Date.parse(article.publishedAt) : 0;
       const recency = publishedAt ? Math.max(0, 30 - Math.floor((Date.now() - publishedAt) / 86400000)) : 0;
-      const score = perf.revenue * 20 + perf.conversions * 10 + perf.clicks * 2 + recency;
+      const score = perf.revenue * 20 + perf.conversions * 10 + (perf.affiliateClicks || 0) * 2 + recency;
       return { article, path, perf, score };
     })
     .sort((a, b) => b.score - a.score)
@@ -544,14 +549,22 @@ export async function runTrafficAutopilotV2(db: any, options: { actor?: string }
     return { version: 2, skipped: true, reason: 'Traffic Autopilot V2 is disabled.', generatedAt: nowIso() };
   }
 
-  const [dataset, articles] = await Promise.all([
-    serverDataStore.getDecisionEngineData(db),
-    publishedArticles(db).catch(() => []),
+  // Do not substitute local development data for unavailable Firestore metrics.
+  const [clicksSnap,commSnap,viewsSnap,articles] = await Promise.all([
+    db.collection('tracking_clicks').orderBy('serverTimestamp','desc').limit(2000).get(),
+    fetchRecentCommissionSnapshot(db,1000),
+    db.collection('tracking_pageviews').orderBy('serverTimestamp','desc').limit(3000).get(),
+    publishedArticles(db),
   ]);
+  const dataset={clicks:clicksSnap.docs.map((d:any)=>d.data()),commissions:commSnap.docs.map((d:any)=>d.data()),pageviews:viewsSnap.docs.map((d:any)=>d.data())};
+  const capped=clicksSnap.size>=2000||viewsSnap.size>=3000||commSnap.capped;
 
-  const clicks = (dataset.clicks || []).filter((item: any) => item?.isAffiliate !== false);
-  const commissions = (dataset.commissions || []).filter(confirmedCommission);
-  const pageviews = dataset.pageviews || [];
+  const from=Date.now()-28*86400000;
+  const recent=(item:any)=>{const d=eventDate(item);return !!d&&d.getTime()>=from&&d.getTime()<=Date.now();};
+  const human=(item:any)=>!/bot|crawl|spider|headless|lighthouse|pagespeed|monitor|curl|wget|postman/i.test(String(item?.userAgent||''));
+  const clicks = (dataset.clicks || []).filter((item: any) => item?.isAffiliate !== false && recent(item) && human(item));
+  const commissions = (dataset.commissions || []).filter((item:any)=>confirmedCommission(item)&&recent(item));
+  const pageviews = (dataset.pageviews || []).filter((item:any)=>recent(item)&&human(item)&&!/^\/(admin|api)(\/|$)/.test(pageKey(item)));
   const commissionByClick = new Map<string, number>();
   for (const item of commissions) {
     const key = String(item?.clickId || item?.subId || item?.subid || '');
@@ -603,7 +616,7 @@ export async function runTrafficAutopilotV2(db: any, options: { actor?: string }
     epc: row.affiliateClicks ? Number((row.revenue / row.affiliateClicks).toFixed(4)) : 0,
     rpv: row.pageviews ? Number((row.revenue / row.pageviews).toFixed(4)) : 0,
     action:
-      row.conversions >= 3 && row.revenue > 0 ? 'scale'
+      !capped && row.conversions >= 3 && row.revenue > 0 ? 'review_scale_candidate'
       : row.affiliateClicks >= 30 && row.conversions === 0 ? 'fix_conversion'
       : row.affiliateClicks >= 10 ? 'learn'
       : 'observe',
@@ -619,7 +632,7 @@ export async function runTrafficAutopilotV2(db: any, options: { actor?: string }
     epc: row.affiliateClicks ? Number((row.revenue / row.affiliateClicks).toFixed(4)) : 0,
     rpv: row.pageviews ? Number((row.revenue / row.pageviews).toFixed(4)) : 0,
     action:
-      row.conversions >= 3 && row.revenue > 0 ? 'scale'
+      !capped && row.conversions >= 3 && row.revenue > 0 ? 'review_scale_candidate'
       : row.affiliateClicks >= 30 && row.conversions === 0 ? 'fix_conversion'
       : row.affiliateClicks >= 10 ? 'learn'
       : 'observe',
@@ -627,7 +640,8 @@ export async function runTrafficAutopilotV2(db: any, options: { actor?: string }
 
   const performancePayload = {
     generatedAt: nowIso(),
-    methodology: 'Measured first-party pageviews and affiliate clicks joined to confirmed commissions by click/sub ID. No revenue forecast is generated.',
+    capped,
+    methodology: 'Sampled 28-day first-party pageviews and affiliate clicks joined only to verified USD commissions by click/sub ID. Scale candidates require profitability and owner review. No revenue forecast is generated.',
     pages: pages.slice(0, 50),
     sources: sources.slice(0, 30),
   };
@@ -670,6 +684,7 @@ export async function runTrafficAutopilotV2(db: any, options: { actor?: string }
     version: 2,
     skipped: false,
     actor,
+    capped,
     measuredPages: pages.length,
     measuredSources: sources.length,
     distributionAssetsCreated: distribution.created,

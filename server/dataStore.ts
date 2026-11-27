@@ -265,7 +265,7 @@ const DEFAULT_SEQUENCES = [
 
 // Fetch legacy timestamp-only records alongside modern server-created entries.
 // Firestore orderBy excludes documents without the indexed field.
-async function fetchRecentCommissionSnapshot(db: any, maxDocs: number) {
+export async function fetchRecentCommissionSnapshot(db: any, maxDocs: number) {
   const queries = await Promise.allSettled([
     db.collection('commissions').orderBy('createdAt', 'desc').limit(maxDocs).get(),
     db.collection('commissions').orderBy('timestamp', 'desc').limit(maxDocs).get(),
@@ -302,6 +302,7 @@ async function fetchRecentCommissionSnapshot(db: any, maxDocs: number) {
   const selected=[...unique.values()].sort((a,b)=>getTime(b)-getTime(a)).slice(0,maxDocs);
   return {
     docs: selected,
+    capped: queries.some(q=>q.status==='rejected'||q.value.docs.length>=maxDocs)||unique.size>maxDocs,
     forEach: (cb: (doc: any) => void) => selected.forEach(cb),
   };
 }
