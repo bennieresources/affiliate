@@ -87,6 +87,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
 
       <AffiliateDisclosureNotice />
 
+      <section className="max-w-7xl mx-auto px-4 py-5"><a href="/calculators" className="block rounded-xl border border-indigo-200 bg-indigo-50 p-4 font-bold text-indigo-900">Explore free business calculators — compare supplier costs, pricing and royalties →</a></section>
       {/* Directory Hero */}
       <section className="tools-directory-hero py-12 sm:py-16 bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 text-center max-w-3xl">
