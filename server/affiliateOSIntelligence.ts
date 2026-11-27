@@ -446,7 +446,7 @@ const queueCollections: Record<string, string> = {
   refresh: 'affiliate_os_refresh_queue',
 };
 
-const supportedOrganicPrograms = new Set(['printify', 'printful', 'shopify', 'leadpages', 'hostinger', 'bluehost', 'everbee', 'erank', 'owned-kdp', 'owned-digital']);
+const supportedOrganicPrograms = new Set(['printify', 'printful', 'shopify', 'leadpages', 'hostinger', 'bluehost', 'everbee', 'erank', 'owned-kdp', 'owned-digital','highlevel','systeme-io']);
 
 export async function updateAffiliateOSWorkItem(
   db: any,

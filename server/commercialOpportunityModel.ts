@@ -45,7 +45,7 @@ export function scoreOpportunity(c:Candidate,evidence:KeywordEvidence[],search:a
  // Do not combine demand in one market with a competitor gap in another.
  const validatedMarkets=[...new Set(fresh.filter(e=>e.volume!==null&&e.volume>0).map(e=>e.market))].filter(m=>fresh.some(e=>e.market===m&&e.competitors.length>0));
  const aligned=validatedMarkets.length>0;
- const owned=['owned-kdp','owned-digital'].includes(c.program);
+ const owned=['owned-kdp','owned-digital','highlevel','systeme-io'].includes(c.program);
  const approved=owned?program?.ownedCheckoutReady===true:program?.isConfigured===true&&program?.approvalStatus==='approved'&&!!String(program.verificationEvidence||'').trim();
  const blocked=program?.approvalStatus==='paused'||program?.approvalStatus==='rejected';
  // Volume and difficulty contribute bounded heuristic points; missing data receives no inferred values.
@@ -77,5 +77,5 @@ export function validateCandidate(input:any):Candidate{
  if(!['transactional','commercial','informational'].includes(input.intent)||![1,2,3].includes(input.effort))throw new Error('Select intent and effort.');
  const format=str(input.format,50);
  if(!format)throw new Error('Provide the proposed content format.');
- return {id:'custom_'+slug,slug,title,query,program,intent:input.intent,format,effort:input.effort,destination:program==='owned-kdp'?'/products/kdp-publishing-planner':program==='owned-digital'?'/products/digital-product-launch-planner':'/'+program};
+ return {id:'custom_'+slug,slug,title,query,program,intent:input.intent,format,effort:input.effort,destination:program==='owned-kdp'?'/products/kdp-publishing-planner':program==='owned-digital'?'/products/digital-product-launch-planner':program==='highlevel'?'/decisions/highlevel-pricing-total-cost':program==='systeme-io'?'/decisions/systeme-io-free-vs-paid':'/'+program};
 }

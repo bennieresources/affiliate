@@ -152,7 +152,7 @@ export async function createManualEditorialPlan(db:Firestore,input:any,actor:str
     throw new Error('Slug must use lower-case letters, numbers and hyphens.');
   if(title.length<15||title.length>100||query.length<3||query.length>150||notes.length>4000)
     throw new Error('Provide a 15–100 character title, a focused query and optional notes under 4000 characters.');
-  if(!['printify','printful','shopify','leadpages','hostinger','bluehost','everbee','erank','owned-kdp','owned-digital'].includes(program))
+  if(!['printify','printful','shopify','leadpages','hostinger','bluehost','everbee','erank','owned-kdp','owned-digital','highlevel','systeme-io'].includes(program))
     throw new Error('Select an existing resource destination.');
   const ref=db.collection('affiliate_os_content_queue').doc('manual_'+slug);
   await db.runTransaction(async(tx:any)=>{

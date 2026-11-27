@@ -1,12 +1,19 @@
 import type {Candidate,Offer,KeywordEvidence} from './commercialOpportunityModel.ts';
 // Public provider pages were discovered 2026-11-27. Account eligibility/commission is not asserted.
 export const offerSeeds:Offer[]=[
+ {slug:'highlevel',name:'HighLevel',url:'https://affiliate.gohighlevel.com/',category:'CRM',observedAt:'2026-11-27',notes:'Public 40% recurring offer; actual campaign terms and customer attribution must be verified.'},
+ {slug:'systeme',name:'Systeme.io',url:'https://systeme.io/affiliate-program',category:'Funnels and email',observedAt:'2026-11-27',notes:'Public lifetime recurring programme; advertised rates vary across official pages. Review actual account contract.'},
+ {slug:'kit',name:'Kit',url:'https://kit.com/affiliate',category:'Email marketing',observedAt:'2026-11-27',notes:'Public 50% first 12 months and conditional ongoing commission; verify eligibility.'},
+ {slug:'leadpages',name:'Leadpages',url:'https://leadpages.com/affiliates',category:'Landing pages',observedAt:'2026-11-27',notes:'Recurring offer discovery; verify actual tier and duration.'},
+
  {slug:'printify',name:'Printify',url:'https://printify.com/affiliate/',category:'POD',observedAt:'2026-11-27',notes:'Official affiliate program page. Check current terms and account approval.'},
  {slug:'shopify',name:'Shopify',url:'https://www.shopify.com/my/affiliates',category:'Ecommerce',observedAt:'2026-11-27',notes:'Official Malaysian affiliate page. Confirm acceptance and qualifying referrals.'},
  {slug:'semrush',name:'Semrush',url:'https://www.semrush.com/lp/affiliate-program/en/',category:'SEO',observedAt:'2026-11-27',notes:'Official affiliate program page. Verify eligibility and payout conditions.'},
  {slug:'beehiiv',name:'beehiiv',url:'https://www.beehiiv.com/partners/affiliate',category:'Email publishing',observedAt:'2026-11-27',notes:'Official partner page. Review the current contract before promotion.'}
 ];
 export const commercialSeeds:Candidate[]=[
+ {id:'crm-missed-lead-economics',slug:'missed-lead-cost-before-buying-crm',title:'Estimate the cost of missed enquiries before buying a CRM',query:'missed lead cost calculator',program:'highlevel',intent:'commercial',format:'decision guide',effort:2,destination:'/decisions/highlevel-pricing-total-cost'},
+ {id:'digital-delivery-funnel',slug:'first-paid-download-funnel-qa',title:'Test a first paid digital download funnel before launch',query:'digital product funnel test purchase checklist',program:'systeme-io',intent:'commercial',format:'decision guide',effort:2,destination:'/decisions/systeme-io-free-vs-paid'},
  {id:'kdp-budget',slug:'book-publishing-break-even-budget',title:'Book publishing break-even budget: calculate your fixed costs',query:'book publishing break even calculator',program:'owned-kdp',intent:'commercial',format:'decision guide',effort:2,destination:'/products/kdp-publishing-planner'},
  {id:'digital-validation',slug:'digital-product-demand-validation',title:'How to validate demand before creating a digital product',query:'how to validate digital product demand',program:'owned-digital',intent:'commercial',format:'decision guide',effort:2,destination:'/products/digital-product-launch-planner'},
  {id:'kdp-royalty',slug:'kdp-royalty-calculator',title:'KDP print royalty calculator',query:'kdp royalty calculator',program:'owned-kdp',intent:'informational',format:'calculator',effort:1,destination:'/kdp-royalty-calculator',covered:true},
