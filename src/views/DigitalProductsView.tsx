@@ -38,7 +38,7 @@ export const DigitalProductsView: React.FC<Navigation> = ({onNavigate}) => {
   <section id="digital-products" className="max-w-6xl mx-auto px-5 py-12">
    <div className="flex flex-wrap justify-between items-end gap-4"><div><p className="text-xs uppercase tracking-widest text-indigo-700 font-bold">Product catalog</p><h2 className="text-3xl font-black mt-2 text-slate-900">Free tools and six paid products, without overlapping subscriptions.</h2></div><p className="text-slate-600 text-sm max-w-sm">All paid products are one-time USD purchases. Smaller workbooks are task-specific; the flagship is the broader operating system.</p></div>
    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-8">
-    {common.map((item,idx)=><article key={item.title} className={'flex flex-col rounded-3xl bg-white border p-6 shadow-sm '+(item.link==='/toolkit'?'border-indigo-400 ring-1 ring-indigo-100':'border-slate-200')}>
+    {common.map((item)=><article key={item.title} className={'flex flex-col rounded-3xl bg-white border p-6 shadow-sm '+(item.link==='/toolkit'?'border-indigo-400 ring-1 ring-indigo-100':'border-slate-200')}>
       <div className="flex justify-between gap-3 items-start"><span className="text-xs font-bold uppercase text-indigo-700">{item.tag}</span><FileSpreadsheet size={20} className="text-indigo-500"/></div>
       <h3 className="text-xl font-black text-slate-900 mt-5">{item.title}</h3>
       <p className="text-sm text-slate-600 mt-3 flex-1">{item.subtitle}</p>
@@ -58,6 +58,8 @@ export const DigitalProductsView: React.FC<Navigation> = ({onNavigate}) => {
       <tr className="border-t"><td className="p-4">What does one order really earn?</td><td className="p-4">Free profit starter → $29 pricing pack</td><td className="p-4">Model fees, discounts and ad break-even.</td></tr>
       <tr className="border-t"><td className="p-4">My Pins get impressions but few orders.</td><td className="p-4">$39 Pinterest system</td><td className="p-4">Link creative decisions with destination and purchase data.</td></tr>
       <tr className="border-t"><td className="p-4">I am about to launch my first product.</td><td className="p-4">$49 launch QA system</td><td className="p-4">Verify suppliers, rights, listing, order and support.</td></tr>
+      <tr className="border-t"><td className="p-4">I am publishing a book.</td><td className="p-4">Free KDP calculator → $19 publishing planner</td><td className="p-4">Model print royalties, budget and release checks.</td></tr>
+      <tr className="border-t"><td className="p-4">I am launching a digital download.</td><td className="p-4">Free pricing calculator → $19 launch planner</td><td className="p-4">Test pricing, buyer evidence and conversion.</td></tr>
       <tr className="border-t"><td className="p-4">I need to manage the full business.</td><td className="p-4">$79 complete toolkit</td><td className="p-4">Coordinate pricing, research, creative and operations.</td></tr>
      </tbody>
     </table>
@@ -152,7 +154,7 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
         {checkout==='cancelled'&&<p className="text-xs text-slate-500">Payment was cancelled.</p>}
         {error&&<p role="alert" className="text-rose-700 text-sm">{error}</p>}
         <div className="flex gap-2 text-xs text-slate-500"><ShieldCheck size={17}/> Secure Stripe-hosted checkout when enabled. Downloads are gated to the purchased product.</div>
-        <button onClick={()=>onNavigate("/pod-profit-calculator")} className="block text-sm font-bold text-indigo-700 underline">Use the free calculator without signing up</button>
+        <button onClick={()=>onNavigate(product.id==='kdp-publishing-planner'?'/kdp-royalty-calculator':product.id==='digital-product-launch-planner'?'/digital-product-pricing-calculator':'/pod-profit-calculator')} className="block text-sm font-bold text-indigo-700 underline">Use the relevant free calculator without signing up</button>
         <button onClick={()=>onNavigate('/free-pod-resources')} className="block text-sm font-bold text-indigo-700 underline">Explore the free downloadable kits</button>
        </div>
       )}
