@@ -21,3 +21,15 @@ export function digitalPrice(fixed:number, variable:number, feePct:number, targe
  const count=nonnegative(units), rate=Math.min(100,nonnegative(feePct))/100;
  return count>0&&rate<1?(nonnegative(variable)+(nonnegative(fixed)+nonnegative(target))/count)/(1-rate):null;
 }
+
+export function marketplaceCost(revenue:number,orders:number,feePct:number,fixedPerOrder:number,monthly:number){
+ const sales=nonnegative(revenue), count=nonnegative(orders);
+ return sales*Math.min(100,nonnegative(feePct))/100+count*nonnegative(fixedPerOrder)+nonnegative(monthly);
+}
+export function adBreakEven(revenue:number,cost:number,conversionPct:number,clickCost:number){
+ const sales=nonnegative(revenue), contribution=sales-nonnegative(cost);
+ const rate=Math.min(100,nonnegative(conversionPct))/100;
+ const cpa=rate>0?nonnegative(clickCost)/rate:null;
+ return {contribution,maxCpa:Math.max(0,contribution),maxCpc:Math.max(0,contribution)*rate,
+  breakEvenRoas:contribution>0?sales/contribution:null,estimatedCpa:cpa,afterAds:cpa===null?null:contribution-cpa};
+}
