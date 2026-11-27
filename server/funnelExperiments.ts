@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import {isLiveCheckoutOrder,validGrossCents} from './monetizationIntegrity.ts';
 export const funnelTargets=[
  {page:'/kdp-royalty-calculator',product:'/products/kdp-publishing-planner',control:'Explore the $19 KDP publishing planner',alternative:'Plan your publishing costs with the $19 workbook'},
  {page:'/digital-product-pricing-calculator',product:'/products/digital-product-launch-planner',control:'Explore the $19 digital product launch planner',alternative:'Build your launch budget with the $19 workbook'}
@@ -63,7 +64,9 @@ export async function getFunnelExperiments(db:any,now=new Date()){
  return {experiments:await Promise.all(funnelTargets.map(async t=>{
   const id=idFor(t.page),row=(await db.collection('experiments').doc(id).get()).data();
   if(!row?.runId)return {...t,id,status:'not_started',report:null};
-  const snap=await db.collection('owned_funnel_runs').doc(row.runId).collection('participants').limit(5000).get();
-  return {...t,id,runId:row.runId,status:row.status,startedAt:row.startedAt,endsAt:row.endsAt,report:summarizeFunnel(snap.docs.map((d:any)=>d.data()),snap.size>=5000,Date.parse(row.endsAt)<=now.getTime()&&row.status==='active',row.minimumExposuresPerVariant||200)};
+  const [snap,orderSnap]=await Promise.all([db.collection('owned_funnel_runs').doc(row.runId).collection('participants').limit(5000).get(),db.collection('revenue_orders').where('campaign','in',['funnel_'+row.runId+'_control','funnel_'+row.runId+'_decision']).limit(500).get()]);
+  const orders=orderSnap.docs.map((d:any)=>({...d.data(),id:d.id})).filter((o:any)=>isLiveCheckoutOrder(o)&&o.status==='paid'&&String(o.currency).toUpperCase()==='USD'&&validGrossCents(o.grossAmountCents)&&o.source==='calculator'&&o.sourcePage===t.product&&o.productId===t.product.split('/').pop());
+  const purchaseAttribution=['control','decision'].map(variantId=>{const matched=orders.filter((o:any)=>o.campaign==='funnel_'+row.runId+'_'+variantId);return {variantId,orders:matched.length,grossUsd:Math.round(matched.reduce((sum:number,o:any)=>sum+o.grossAmountCents,0))/100};});
+  return {...t,id,runId:row.runId,status:row.status==='active'&&Date.parse(row.endsAt)<=now.getTime()?'window_ended':row.status,startedAt:row.startedAt,endsAt:row.endsAt,purchaseAttribution,purchaseSampleCapped:orderSnap.size>=500,report:summarizeFunnel(snap.docs.map((d:any)=>d.data()),snap.size>=5000,Date.parse(row.endsAt)<=now.getTime()&&row.status==='active',row.minimumExposuresPerVariant||200)};
  })),note:'28-day fixed window. Same product and price in both variants; owner must review evidence before any permanent copy change.'};
 }
