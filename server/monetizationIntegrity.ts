@@ -60,3 +60,11 @@ export function commissionDocumentId(network: string, transactionId: string): st
   const fingerprint = crypto.createHash('sha256').update(String(transactionId)).digest('hex');
   return 'tx_' + safeNetwork + '_' + fingerprint;
 }
+
+/** A live Checkout Session ID is required; a missing ID cannot establish revenue. */
+export function isLiveCheckoutOrder(row:any):boolean {
+  return typeof row?.id==='string' && /^cs_live_[A-Za-z0-9_]+$/.test(row.id) && row.livemode!==false;
+}
+export function validGrossCents(value:unknown):value is number {
+  return typeof value==='number'&&Number.isSafeInteger(value)&&value>=0;
+}
