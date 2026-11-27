@@ -71,7 +71,8 @@ const now = new Date(start + 86400000).toISOString();
 const report = calculateWeeklyRevenueMetrics([
   { id:'cs_live_'+'b'.repeat(24),livemode:true, productId: REVENUE_PRODUCT.id, status: 'paid', currency: 'USD', grossAmountCents: 7900, source: 'pinterest', createdAt: now },
   {id:paid.id,livemode:false,productId:REVENUE_PRODUCT.id,status:'paid',currency:'USD',grossAmountCents:7900,createdAt:now},
-  { productId: REVENUE_PRODUCT.id, status: 'refunded', currency: 'USD', grossAmountCents: 7900, source: 'direct', createdAt: now },
+  {productId:REVENUE_PRODUCT.id,status:'paid',currency:'USD',grossAmountCents:999999,createdAt:now},
+  { id:'cs_live_'+'c'.repeat(24),livemode:true, productId: REVENUE_PRODUCT.id, status: 'refunded', currency: 'USD', grossAmountCents: 7900, source: 'direct', createdAt: now },
   { productId: REVENUE_PRODUCT.id, status: 'paid', currency: 'USD', grossAmountCents: 7900, createdAt: new Date(start - 100).toISOString() },
 ], [
   { status: 'approved', currency: 'USD', amount: 150, createdAt: now, source:'network_webhook',verificationStatus:'merchant_confirmed' },
