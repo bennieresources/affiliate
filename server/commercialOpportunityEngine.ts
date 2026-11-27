@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import {checkoutReady} from './revenueAutopilot.ts';
 import {allGuides} from '../src/data/guidesData.ts';
 import {buyingGuides} from '../src/data/buyingGuides.js';
 import { getAffiliateProgramRuntimeStatus } from './affiliateEngine.ts';
@@ -41,7 +42,7 @@ export async function getCommercialOpportunityOverview(db:any){
  const existing=[...allGuides.map(g=>({slug:g.slug,title:g.title,keyword:''})),...buyingGuides.map(g=>({slug:g.slug,title:g.title,keyword:''})),...articles.docs.map((d:any)=>({slug:d.id,...d.data()})),...queue.docs.map((d:any)=>({slug:d.data().brief?.slug||d.data().article?.slug,title:d.data().brief?.suggestedTitle||d.data().article?.title,keyword:d.data().brief?.query||d.data().article?.keyword}))];
  const candidates:Candidate[]=[...[...commercialSeeds,...custom.docs.map((d:any)=>validateCandidate(d.data()))].map(c=>({...c,covered:c.covered||existing.some((e:any)=>e.slug===c.slug||key(String(e.keyword||''))===key(c.query)||topicalSimilarity(c.title+' '+c.query,String(e.title||'')+' '+String(e.keyword||''))>=0.86)})),...editorial.topics.map(t=>({id:t.id,slug:t.slug,title:t.title,query:t.query,program:t.program,intent:'commercial' as const,format:'editorial guide',effort:2 as const,destination:'/'+t.program,editorialId:t.id,covered:t.status!=='candidate'||existing.some((e:any)=>e.slug===t.slug||key(String(e.keyword||''))===key(t.query)||topicalSimilarity(t.title+' '+t.query,String(e.title||'')+' '+String(e.keyword||''))>=0.86)}))];
  // Additional candidates are explicitly registered by an administrator; evidence alone cannot publish pages.
- const rows=candidates.map(c=>scoreOpportunity(c,evidence,search.data(),programs.find(p=>p.slug===c.program)));
+ const rows=candidates.map(c=>scoreOpportunity(c,evidence,search.data(),c.program.startsWith('owned-')?{ownedCheckoutReady:checkoutReady(db)}:programs.find(p=>p.slug===c.program)));
  rows.sort((a,b)=>Number(b.status==='ready_for_brief')-Number(a.status==='ready_for_brief')||b.score-a.score||a.id.localeCompare(b.id));
  const publicOffers=[...offers.values()].map(o=>{const p=programs.find(x=>x.slug===o.slug);return {...o,approvalStatus:p?.approvalStatus||'unverified',configured:p?.isConfigured===true}});
  return {generatedAt:new Date().toISOString(),rows,offers:publicOffers,competitors:competitorSeeds,
@@ -62,6 +63,7 @@ export async function queueCommercialOpportunity(db:any,rawId:unknown,actor:stri
  }
  const notes=['Commercial opportunity review: '+row.query,'Evidence: '+fresh.map(e=>e.source+' '+e.market+' '+e.observedAt+' '+e.sourceUrl).join('; '),'Competitor research: '+fresh.flatMap(e=>e.competitors.map(c=>c.url+' '+c.gap)).join('; '),'Confirm original value and official offer terms before publishing.'].join('\n').slice(0,4000);
  const result=await createManualEditorialPlan(db,{slug:row.slug,title:row.title,query:row.query,program:row.program,notes},actor);
- await db.collection('affiliate_os_content_queue').doc(result.id).set({researchPack:{commercialEvidence:fresh.slice(0,20),commercialScore:row.score}},{merge:true});
+ const officialSources=row.program==='owned-kdp'?[{label:'KDP paperback royalty documentation',url:'https://kdp.amazon.com/en_US/help/topic/G201834330'}]:row.program==='owned-digital'?[{label:'Stripe pricing',url:'https://stripe.com/pricing'}]:[];
+ await db.collection('affiliate_os_content_queue').doc(result.id).set({researchPack:{commercialEvidence:fresh.slice(0,20),commercialScore:row.score,...(officialSources.length?{officialSources}:{})}},{merge:true});
  return result;
 }
