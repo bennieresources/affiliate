@@ -6,6 +6,9 @@ import {buildProfitability,monthRange,validateCostRecord} from '../server/growth
 import {getDigitalProduct,DIGITAL_PRODUCTS} from '../src/data/digitalProducts.ts';
 import {getMiniProductFiles} from '../server/miniProductAssets.ts';
 import {getPurchasedProduct} from '../server/revenueAutopilot.ts';
+import {validateXCopy} from '../server/socialPublishing.ts';
+import {parseKeywordOverview,parseSerpSignals} from '../server/keywordResearchAutomation.ts';
+import {validateArticle,renderOrganicPage} from '../server/organicEngine.ts';
 import {normalizeVercelGenericApiPath} from '../server/vercelGenericApiPath.ts';
 
 assert.equal(clusterDefinitions.length,5);
@@ -16,6 +19,28 @@ assert.equal(classifyCluster('etsy fees','shopify'),'marketplace-decisions');
 await assert.rejects(()=>queueBlueprintBatch(null,{ids:['a','a']},'test'),/distinct/);
 
 const now=new Date('2026-11-27T12:00:00Z');
+const keywordFixture={status_code:20000,cost:0.01,tasks:[{status_code:20000,result:[{location_code:2840,language_code:'en',items:[{keyword:'book planner',keyword_info:{last_updated_time:'2026-11-20T00:00:00Z',search_volume:100,cpc:1.2},keyword_properties:{keyword_difficulty:8}},{keyword:'unknown',keyword_info:{search_volume:10}}]}]}]};
+const parsed=parseKeywordOverview(keywordFixture,['book planner','unknown','omitted'],'US',now);
+assert.equal(parsed.returned,1);
+assert.equal(parsed.requested,3);
+assert.equal(parsed.rows[0].volume,100);
+assert.equal(parsed.rows[0].difficulty,8);
+assert.equal(parsed.rows[0].observedAt,'2026-11-20');
+assert.equal(parsed.rows[0].competitors.length,0);
+assert.throws(()=>parseKeywordOverview({status_code:40000},['test'],'US',now));
+const serpFixture={status_code:20000,tasks:[{status_code:20000,data:{location_code:2840,language_code:'en'},result:[{keyword:'book planner',items:[{type:'organic',title:'Example',url:'https://example.com/a',rank_group:1},{type:'paid',title:'Ad',url:'https://example.com/ad'},{type:'organic',title:'Duplicate',url:'https://example.com/a'}]}]}]};
+assert.equal(parseSerpSignals(serpFixture,'book planner','US',now).results.length,1);
+assert.equal(parseSerpSignals(serpFixture,'book planner','GB',now).results.length,0);
+assert.equal(validateXCopy('Read the guide','https://resources.bennietay.com/learn/book-planner?utm_source=x'),'Read the guide https://resources.bennietay.com/learn/book-planner?utm_source=x');
+assert.throws(()=>validateXCopy('Text','https://example.com/learn/book-planner'));
+assert.throws(()=>validateXCopy('https://example.com','https://resources.bennietay.com/learn/book-planner'));
+assert.throws(()=>validateXCopy('a'.repeat(129),'https://resources.bennietay.com/learn/book-planner'));
+const article={slug:'book-planner-guide',title:'Book planning with actual costs',description:'A practical guide to choosing a book budget with real source evidence and transparent calculations.',keyword:'book planner',body:'## First\n'+('Useful evidence. '.repeat(120))+'\n## Second\n## Third',program:'owned-kdp' as const,sources:[{label:'KDP',url:'https://kdp.amazon.com/'}],status:'approved' as const,publishAt:now.toISOString(),updatedAt:now.toISOString(),revision:1};
+validateArticle(article);
+assert.throws(()=>validateArticle({...article,body:article.body+' [VERIFY: check price]'}));
+const ownedHtml=renderOrganicPage([],{...article,status:'published',publishedAt:now.toISOString()});
+assert.ok(ownedHtml.includes('/products/kdp-publishing-planner?'));
+assert.ok(!ownedHtml.includes('/go/owned-kdp'));
 const source=releaseSources[0];
 const release={tag_name:'v1.0.0',html_url:'https://github.com/'+source.repo+'/releases/tag/v1.0.0',published_at:'2026-11-26T00:00:00Z',name:'Fixture release',body:'Fixture notes'};
 const signals=normalizeReleases(source,[release,{...release,draft:true},{...release,prerelease:true},{...release,html_url:'https://example.com/release'},{...release,published_at:'2026-01-01T00:00:00Z'},{...release,published_at:'2027-01-01T00:00:00Z'}],now);
@@ -75,7 +100,7 @@ assert.throws(()=>monthRange('2026-13'));
 assert.equal(normalizeVercelGenericApiPath({url:'/api/__dispatch?__api_route=commercial-growth%2Fprofit&period=2026-10'}),'/api/commercial-growth/profit?period=2026-10');
 
 const server=readFileSync(new URL('../server.ts',import.meta.url),'utf8');
-for(const route of ['blueprint','blueprint-queue','launch','launch-run','launch-settings','distribution','distribution-run','profit','profit-costs'])assert.ok(server.includes("'/api/commercial-growth/"+route+"',requireDb,requireAdmin"),route+' missing authorization');
+for(const route of ['blueprint','blueprint-queue','launch','launch-run','launch-settings','distribution','distribution-run','profit','profit-costs','keywords','keyword-settings','keyword-run','serp','serp-settings','serp-run','x-status','x-publish'])assert.ok(server.includes("'/api/commercial-growth/"+route+"',requireDb,requireAdmin"),route+' missing authorization');
 assert.match(server,/runLaunchWatch\(db,'scheduler'\)/);
 const panel=readFileSync(new URL('../src/components/admin/OrganicTrafficPanel.tsx',import.meta.url),'utf8');
 assert.match(panel,/<CommercialGrowthPanel/);
