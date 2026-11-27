@@ -44,15 +44,22 @@ export function scoreOpportunity(c:Candidate,evidence:KeywordEvidence[],search:a
  const competitor=fresh.some(e=>e.competitors.length>0);
  const approved=program?.isConfigured===true&&program?.approvalStatus==='approved'&&!!String(program.verificationEvidence||'').trim();
  const blocked=program?.approvalStatus==='paused'||program?.approvalStatus==='rejected';
+ // Volume and difficulty contribute bounded heuristic points; missing data receives no inferred values.
+ const volumes=fresh.filter(e=>e.volume!==null&&e.volume>0).map(e=>e.volume!);
+ const peakVolume=volumes.length?Math.max(...volumes):null;
+ const difficulties=fresh.filter(e=>e.difficulty!==null&&e.volume!==null&&e.volume>0).map(e=>e.difficulty!);
+ const bestKd=difficulties.length?Math.min(...difficulties):null;
+ const demandPoints=peakVolume!==null?Math.min(25,10+Math.round(Math.log10(peakVolume+1)*5)):demand?10:0;
+ const competitionPoints=(competitor?12:0)+(bestKd!==null?Math.round(8*(100-bestKd)/100):0);
  const components={intent:c.intent==='transactional'?20:c.intent==='commercial'?16:6,
-  demand:demand?25:0,competitor:competitor?20:0,monetization:approved?25:0,effort:c.effort===1?10:c.effort===2?6:2};
+  demand:demandPoints,competitor:competitionPoints,monetization:approved?25:0,effort:c.effort===1?10:c.effort===2?6:2};
  const score=Object.values(components).reduce((a,b)=>a+b,0);
  const reasons:string[]=[];
  if(c.covered)reasons.push('Existing coverage or editorial brief: improve rather than duplicate.');
  if(existingPages.length)reasons.push('Search Console already associates this query with an existing URL; review that page first.');
  if(!demand)reasons.push('Fresh positive demand evidence missing.');
  if(!competitor)reasons.push('Fresh competitor gap research missing.');
- if(!approved)reasons.push(blocked?'Affiliate program paused or rejected.':'Merchant approval evidence and valid referral configuration required.');
+ if(!approved&&c.program)reasons.push(blocked?'Affiliate program paused or rejected.':'Merchant approval evidence and valid referral configuration required.');
  const status=c.covered||existingPages.length?'review_existing':blocked?'blocked':demand&&competitor&&approved?'ready_for_brief':'research_required';
  return {...c,score,components,status,reasons,merchantStatus:program?.approvalStatus||'unverified',merchantConfigured:program?.isConfigured===true,
  evidence:matching,gsc:impressions===null?null:{impressions,checkedAt:search.checkedAt,period:search.period||null,pages:existingPages},freshEvidenceCount:fresh.length};
