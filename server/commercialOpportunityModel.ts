@@ -42,7 +42,8 @@ export function scoreOpportunity(c:Candidate,evidence:KeywordEvidence[],search:a
  const existingPages=[...new Set<string>(gscRows.map((r:any)=>String(r.page||'')).filter(Boolean))];
  const demand=fresh.some(e=>e.volume!==null&&e.volume>0)||(impressions!==null&&impressions>0);
  const competitor=fresh.some(e=>e.competitors.length>0);
- const approved=program?.isConfigured===true&&program?.approvalStatus==='approved'&&!!String(program.verificationEvidence||'').trim();
+ const owned=['owned-kdp','owned-digital'].includes(c.program);
+ const approved=owned?program?.ownedCheckoutReady===true:program?.isConfigured===true&&program?.approvalStatus==='approved'&&!!String(program.verificationEvidence||'').trim();
  const blocked=program?.approvalStatus==='paused'||program?.approvalStatus==='rejected';
  // Volume and difficulty contribute bounded heuristic points; missing data receives no inferred values.
  const volumes=fresh.filter(e=>e.volume!==null&&e.volume>0).map(e=>e.volume!);
@@ -59,18 +60,18 @@ export function scoreOpportunity(c:Candidate,evidence:KeywordEvidence[],search:a
  if(existingPages.length)reasons.push('Search Console already associates this query with an existing URL; review that page first.');
  if(!demand)reasons.push('Fresh positive demand evidence missing.');
  if(!competitor)reasons.push('Fresh competitor gap research missing.');
- if(!approved&&c.program)reasons.push(blocked?'Affiliate program paused or rejected.':'Merchant approval evidence and valid referral configuration required.');
+ if(!approved&&c.program)reasons.push(owned?'Owned product checkout is not configured.':blocked?'Affiliate program paused or rejected.':'Merchant approval evidence and valid referral configuration required.');
  const status=c.covered||existingPages.length?'review_existing':blocked?'blocked':demand&&competitor&&approved?'ready_for_brief':'research_required';
- return {...c,score,components,status,reasons,merchantStatus:program?.approvalStatus||'unverified',merchantConfigured:program?.isConfigured===true,
+ return {...c,score,components,status,reasons,merchantStatus:owned?(approved?'owned_checkout_ready':'owned_checkout_unavailable'):program?.approvalStatus||'unverified',merchantConfigured:owned?approved:program?.isConfigured===true,
  evidence:matching,gsc:impressions===null?null:{impressions,checkedAt:search.checkedAt,period:search.period||null,pages:existingPages},freshEvidenceCount:fresh.length};
 }
 
 export function validateCandidate(input:any):Candidate{
  const slug=str(input?.slug,80),title=str(input?.title,100),query=str(input?.query,150),program=str(input?.program,40);
  if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||title.length<15||query.length<3)throw new Error('Provide a lower-case slug, title and focused query.');
- if(!['printify','printful','shopify','leadpages','hostinger','bluehost','everbee','erank'].includes(program))throw new Error('Select a supported editorial program.');
+ if(!['printify','printful','shopify','leadpages','hostinger','bluehost','everbee','erank','owned-kdp','owned-digital'].includes(program))throw new Error('Select a supported editorial program.');
  if(!['transactional','commercial','informational'].includes(input.intent)||![1,2,3].includes(input.effort))throw new Error('Select intent and effort.');
  const format=str(input.format,50);
  if(!format)throw new Error('Provide the proposed content format.');
- return {id:'custom_'+slug,slug,title,query,program,intent:input.intent,format,effort:input.effort,destination:'/'+program};
+ return {id:'custom_'+slug,slug,title,query,program,intent:input.intent,format,effort:input.effort,destination:program==='owned-kdp'?'/products/kdp-publishing-planner':program==='owned-digital'?'/products/digital-product-launch-planner':'/'+program};
 }
