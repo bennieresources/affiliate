@@ -11,6 +11,8 @@ assert.equal(scoreOpportunity({...c,program:'owned-kdp'},[e],null,{ownedCheckout
 assert.equal(scoreOpportunity({...c,program:'owned-kdp'},[e],null,{ownedCheckoutReady:false},now).status,'research_required');
 assert.equal(scoreOpportunity(c,[],null,null,now).status,'research_required');
 assert.equal(scoreOpportunity(c,[e],null,p,now).status,'ready_for_brief');
+assert.equal(scoreOpportunity(c,[{...e,competitors:[]},{...e,market:'GB',volume:null}],null,p,now).status,'research_required');
+assert.equal(scoreOpportunity(c,[{...e,competitors:[]},{...e,volume:null}],null,p,now).status,'ready_for_brief');
 assert.equal(scoreOpportunity(c,[e],null,{...p,verificationEvidence:''},now).status,'research_required');
 assert.equal(scoreOpportunity(c,[e],null,{...p,approvalStatus:'paused'},now).status,'blocked');
 assert.equal(scoreOpportunity({...c,covered:true},[e],null,p,now).status,'review_existing');
