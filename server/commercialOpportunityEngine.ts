@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import {allGuides} from '../src/data/guidesData.ts';
+import {buyingGuides} from '../src/data/buyingGuides.js';
 import { getAffiliateProgramRuntimeStatus } from './affiliateEngine.ts';
 import { getEditorialPlanningOverview, createManualEditorialPlan, queueEditorialBriefs, topicalSimilarity } from './editorialPlanning.ts';
 import { commercialSeeds, offerSeeds, competitorSeeds, keywordSeeds } from './commercialOpportunitySeeds.ts';
@@ -36,8 +38,8 @@ export async function getCommercialOpportunityOverview(db:any){
  const evidence=[...evidenceMap.values()];
  const offers=new Map(offerSeeds.map(o=>[o.slug,o]));
  rawOffers.docs.forEach((d:any)=>{const o=d.data();offers.set(o.slug,o)});
- const existing=[...articles.docs.map((d:any)=>({slug:d.id,...d.data()})),...queue.docs.map((d:any)=>({slug:d.data().brief?.slug||d.data().article?.slug,title:d.data().brief?.suggestedTitle||d.data().article?.title,keyword:d.data().brief?.query||d.data().article?.keyword}))];
- const candidates:Candidate[]=[...[...commercialSeeds,...custom.docs.map((d:any)=>validateCandidate(d.data()))].map(c=>({...c,covered:c.covered||existing.some((e:any)=>e.slug===c.slug||key(String(e.keyword||''))===key(c.query)||topicalSimilarity(c.title+' '+c.query,String(e.title||'')+' '+String(e.keyword||''))>=0.86)})),...editorial.topics.map(t=>({id:t.id,slug:t.slug,title:t.title,query:t.query,program:t.program,intent:'commercial' as const,format:'editorial guide',effort:2 as const,destination:'/'+t.program,editorialId:t.id,covered:t.status!=='candidate'}))];
+ const existing=[...allGuides.map(g=>({slug:g.slug,title:g.title,keyword:''})),...buyingGuides.map(g=>({slug:g.slug,title:g.title,keyword:''})),...articles.docs.map((d:any)=>({slug:d.id,...d.data()})),...queue.docs.map((d:any)=>({slug:d.data().brief?.slug||d.data().article?.slug,title:d.data().brief?.suggestedTitle||d.data().article?.title,keyword:d.data().brief?.query||d.data().article?.keyword}))];
+ const candidates:Candidate[]=[...[...commercialSeeds,...custom.docs.map((d:any)=>validateCandidate(d.data()))].map(c=>({...c,covered:c.covered||existing.some((e:any)=>e.slug===c.slug||key(String(e.keyword||''))===key(c.query)||topicalSimilarity(c.title+' '+c.query,String(e.title||'')+' '+String(e.keyword||''))>=0.86)})),...editorial.topics.map(t=>({id:t.id,slug:t.slug,title:t.title,query:t.query,program:t.program,intent:'commercial' as const,format:'editorial guide',effort:2 as const,destination:'/'+t.program,editorialId:t.id,covered:t.status!=='candidate'||existing.some((e:any)=>e.slug===t.slug||key(String(e.keyword||''))===key(t.query)||topicalSimilarity(t.title+' '+t.query,String(e.title||'')+' '+String(e.keyword||''))>=0.86)}))];
  // Additional candidates are explicitly registered by an administrator; evidence alone cannot publish pages.
  const rows=candidates.map(c=>scoreOpportunity(c,evidence,search.data(),programs.find(p=>p.slug===c.program)));
  rows.sort((a,b)=>Number(b.status==='ready_for_brief')-Number(a.status==='ready_for_brief')||b.score-a.score||a.id.localeCompare(b.id));
