@@ -33,6 +33,9 @@ import { evaluateAffiliateOS, getAffiliateOSOverview, getAffiliateOSPublicConfig
 import { generateAIDraftForQueueItem, recordAICitationObservation, updateAffiliateOSWorkItem } from './server/affiliateOSIntelligence.ts';
 import { getTrafficAutopilotOverview, runTrafficAutopilot, updateTrafficAutopilotConfig } from './server/trafficAutopilot.ts';
 import { getGrowthDiagnostics } from './server/growthIntelligence.ts';
+import {getGrowthBlueprint,queueBlueprintBatch} from './server/growthBlueprint.ts';
+import {getLaunchWatch,setLaunchWatch,runLaunchWatch} from './server/launchWatch.ts';
+import {getProfitability,saveProfitCosts} from './server/growthProfitability.ts';
 import { getCommercialOpportunityOverview, importCommercialEvidence, saveCommercialOffer, saveCommercialCandidate, queueCommercialOpportunity } from './server/commercialOpportunityEngine.ts';
 import { getEditorialPlanningOverview, queueEditorialBriefs, setEditorialPlanningSettings, createManualEditorialPlan } from './server/editorialPlanning.ts';
 import { getDigitalProduct, DIGITAL_PRODUCTS } from './src/data/digitalProducts.ts';
@@ -2851,6 +2854,34 @@ export async function startServer() {
       return res.status(503).json({error:'Growth diagnostics are temporarily unavailable.'});
     }
   });
+  // Owned asset growth workspace. Every route requires authenticated admin access.
+  app.get('/api/commercial-growth/blueprint',requireDb,requireAdmin,async(_req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await getGrowthBlueprint(db));}catch(e){console.error('[Growth blueprint]',e);res.status(503).json({error:'Blueprint unavailable.'});}
+  });
+  app.post('/api/commercial-growth/blueprint-queue',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await queueBlueprintBatch(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.get('/api/commercial-growth/launch',requireDb,requireAdmin,async(_req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await getLaunchWatch(db));}catch(e){res.status(503).json({error:'Release watch unavailable.'});}
+  });
+  app.post('/api/commercial-growth/launch-run',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await runLaunchWatch(db,req.user?.email||'admin'));}catch(e){res.status(503).json({error:'Release scan unavailable.'});}
+  });
+  app.post('/api/commercial-growth/launch-settings',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await setLaunchWatch(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.get('/api/commercial-growth/distribution',requireDb,requireAdmin,async(_req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await getTrafficAutopilotOverview(db));}catch(e){res.status(503).json({error:'Distribution overview unavailable.'});}
+  });
+  app.post('/api/commercial-growth/distribution-run',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await runTrafficAutopilot(db,{actor:req.user?.email||'admin',version:'all',refreshSearch:true}));}catch(e){res.status(503).json({error:'SEO and distribution review unavailable.'});}
+  });
+  app.get('/api/commercial-growth/profit',requireDb,requireAdmin,async(req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await getProfitability(db,String(req.query.period||'')));}catch(e){res.status(400).json({error:'Provide a valid reporting month and verify database availability.'});}
+  });
+  app.post('/api/commercial-growth/profit-costs',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await saveProfitCosts(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
   // Commercial intelligence: authenticated research and reviewed briefs only.
   app.get('/api/commercial-opportunities/overview',requireDb,requireAdmin,async (_req,res)=>{
     try {res.set('Cache-Control','private, no-store').json(await getCommercialOpportunityOverview(db));}
@@ -2955,7 +2986,9 @@ export async function startServer() {
       } catch (trafficErr) {
         console.warn('Traffic Autopilot organic run note:', trafficErr);
       }
-      res.set('Cache-Control','no-store').json({...runResult, notification, trafficAutopilot});
+      let launchWatch=null;
+      try{launchWatch=await runLaunchWatch(db,'scheduler');}catch(e){console.warn('[Launch watch] Scheduled scan unavailable.');}
+      res.set('Cache-Control','no-store').json({...runResult, notification, trafficAutopilot, launchWatch});
     }
     catch { res.status(503).json({error:'Publishing check failed. No duplicate articles will be created when retrying.'}); }
   };
