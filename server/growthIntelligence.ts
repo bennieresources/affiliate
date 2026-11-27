@@ -39,7 +39,7 @@ export function buildGrowthDiagnostics(arg: {
   const clicks = (arg.clicks || []).filter(v => recent(v) && !isBot(v) && v.isAffiliate !== false);
   const approved = (arg.commissions || []).filter(v => recent(v) && reportableCommission(v));
   const paidOrders = (arg.orders || []).filter(v => recent(v) &&
-    lower(v.status) === 'paid' && lower(v.currency) === 'usd' &&
+    lower(v.status) === 'paid' && v.livemode!==false && !String(v.id||'').startsWith('cs_test_') && lower(v.currency) === 'usd' &&
     Number.isFinite(Number(v.grossAmountCents)));
   const approvedUsd = cash(approved.reduce((a,v) => a + num(v.amount ?? v.commission),0));
   const paidUsd = cash(approved.filter(v => lower(v.status) === 'paid')
