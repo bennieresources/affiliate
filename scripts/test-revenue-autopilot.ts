@@ -65,6 +65,11 @@ assert.equal(first.duplicate, false);
 assert.equal(second.duplicate, true);
 assert.equal(Object.keys(docs.revenue_orders).length, 1);
 assert.equal(docs.revenue_orders[paid.id].grossAmountCents, 7900);
+const reversePi='pi_test_reverse_first';
+await processStripeRevenueEvent(fakeDb,{id:'evt_refund_first',type:'charge.refunded',data:{object:{payment_intent:reversePi}}});
+const late={...paid,id:'cs_test_'+'z'.repeat(24),payment_intent:reversePi};
+await processStripeRevenueEvent(fakeDb,{id:'evt_late_checkout',type:'checkout.session.completed',data:{object:late}});
+assert.equal(docs.revenue_orders[late.id].status,'refunded','Refund preceding checkout must not restore paid entitlement');
 
 const start = Date.UTC(2026, 9, 4), end = start + 7 * 86400000;
 const now = new Date(start + 86400000).toISOString();
