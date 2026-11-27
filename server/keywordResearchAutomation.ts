@@ -5,6 +5,7 @@ const endpoint='https://api.dataforseo.com/v3/dataforseo_labs/google/keyword_ove
 const sourceUrl='https://docs.dataforseo.com/v3/dataforseo_labs/google/keyword_overview/live/';
 const marketCodes={US:2840,GB:2826,CA:2124,AU:2036,MY:2458,SG:2702} as const;
 type Market=keyof typeof marketCodes;
+async function externalPaused(db:any){const control=(await db.collection('affiliate_os').doc('control').get()).data();return control?.killSwitches?.externalRequests===true||control?.killSwitches?.maintenanceMode===true;}
 const configured=()=>!!(process.env.DATAFORSEO_LOGIN&&process.env.DATAFORSEO_PASSWORD);
 const num=(v:unknown,max:number,integer=false)=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=max&&(!integer||Number.isInteger(v))?v:null;
 export function parseKeywordOverview(payload:any,queries:string[],market:Market,now=new Date()){
@@ -36,6 +37,7 @@ export async function setKeywordResearchSettings(db:any,input:any,actor:string){
  await db.collection('commercial_growth').doc('keyword-settings').set({enabled:input.enabled,market:input.market,updatedBy:actor,updatedAt:new Date().toISOString()});return {enabled:input.enabled};
 }
 export async function runKeywordResearch(db:any,actor:string,fetcher:typeof fetch=fetch,now=new Date()){
+ if(await externalPaused(db))return {skipped:true,reason:'External requests or maintenance kill switch enabled.'};
  const settings=(await db.collection('commercial_growth').doc('keyword-settings').get()).data();
  if(!configured()||settings?.enabled!==true)return {skipped:true,reason:'Keyword provider not configured or paid research disabled.'};
  const market=settings.market as Market;if(!Object.prototype.hasOwnProperty.call(marketCodes,market))throw Error('Invalid keyword market.');
@@ -62,6 +64,7 @@ export function parseSerpSignals(payload:any,query:string,market:Market,now=new 
  if(payload?.status_code!==20000||task?.status_code!==20000||!Array.isArray(task.result))throw Error('SERP provider returned an unsuccessful task.');
  const results=[];const seen=new Set<string>();
  for(const result of task.result){
+  if(key(String(result.keyword||''))!==key(query)||Number(task.data?.location_code)!==marketCodes[market]||task.data?.language_code!=='en')continue;
   for(const item of Array.isArray(result.items)?result.items:[]){
    if(item.type!=='organic'||typeof item.url!=='string'||typeof item.title!=='string')continue;
    try{const url=new URL(item.url);if(url.protocol!=='https:'||url.username||url.password||seen.has(url.href))continue;seen.add(url.href);
@@ -81,6 +84,7 @@ export async function setSerpResearchSettings(db:any,input:any,actor:string){
  await db.collection('commercial_growth').doc('serp-settings').set({enabled:input.enabled,market:input.market,updatedBy:actor,updatedAt:new Date().toISOString()});return {enabled:input.enabled};
 }
 export async function runSerpResearch(db:any,actor:string,input:any={},fetcher:typeof fetch=fetch,now=new Date()){
+ if(await externalPaused(db))return {skipped:true,reason:'External requests or maintenance kill switch enabled.'};
  const settings=(await db.collection('commercial_growth').doc('serp-settings').get()).data();
  if(!configured()||settings?.enabled!==true)return {skipped:true,reason:'SERP provider not configured or paid research disabled.'};
  const market=settings.market as Market;if(!Object.prototype.hasOwnProperty.call(marketCodes,market))throw Error('Invalid market.');
