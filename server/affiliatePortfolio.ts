@@ -48,7 +48,7 @@ export function validateAffiliateContract(input:any){
  const raw=String(input.durationMonths??'').trim();const durationMonths=raw===''?null:Number(raw);
  if(recurring&&durationMonths!==null&&(!Number.isInteger(durationMonths)||durationMonths<1||durationMonths>120))throw Error('Enter 1–120 months or leave unknown.');
  if(input.lifetime===true&&(!recurring||durationMonths!==null))throw Error('Lifetime duration is only valid for recurring contracts without a fixed term.');
- return {slug,model,evidence,durationMonths:recurring?durationMonths:null,lifetime:recurring&&input.lifetime===true,confirmed:true};
+ return {slug,model,evidence,durationMonths:recurring?durationMonths:null,lifetime:recurring&&input.lifetime===true,confirmed:true,accountAccepted:input.accountAccepted===true};
 }
 export async function getAffiliatePortfolio(db:any){
  const [primary,programs,contracts,ledger]=await Promise.all([getPrimaryLinkState(db),getAffiliateProgramRuntimeStatus(db),db.collection('affiliate_contract_terms').limit(100).get(),fetchRecentCommissionSnapshot(db,1000).catch(()=>null)]);
@@ -58,13 +58,23 @@ export async function getAffiliatePortfolio(db:any){
   const runtime=programs.find(r=>r.slug===p.slug);
   const direct=p.slug==='highlevel'?primary.highlevel:p.slug==='systeme'?primary.systeme:p.slug==='hostinger'?primary.hostinger:null;
   const linked=direct?direct.ready===true:runtime?.isConfigured===true&&runtime.approvalStatus!=='paused'&&runtime.approvalStatus!=='rejected';
-  const approval=runtime?.approvalStatus==='approved'&&!!runtime.verificationEvidence;
   const contract=saved.get(p.slug)||null;
+  const approval=p.slug==='highlevel'||p.slug==='systeme'?contract?.confirmed===true&&contract?.accountAccepted===true:runtime?.approvalStatus==='approved'&&!!runtime.verificationEvidence;
   const recurring=contract?.confirmed===true&&['subscription_recurring','usage_recurring'].includes(contract.model);
-  const nextAction=!linked?'Configure your own customer referral URL or apply via official programme page.':!approval&&p.slug!=='highlevel'&&p.slug!=='systeme'?'Record merchant acceptance in existing Affiliate OS approval workflow.':!contract?.confirmed?'Verify and record actual commission contract.':'Reconcile authentic commission reports and distribute relevant decision content.';
+  const nextAction=!linked?'Configure your own customer referral URL or apply via official programme page.':!approval?(p.slug==='highlevel'||p.slug==='systeme'?'Review your actual affiliate account acceptance and agreement below.':'Record merchant acceptance in existing Affiliate OS approval workflow.'):!contract?.confirmed?'Verify and record actual commission contract.':'Reconcile authentic commission reports and distribute relevant decision content.';
   return {...p,linked,approvalEvidenced:!!approval,contract,recurringVerifiedTerms:!!recurring,metrics:metrics?metrics.byProgram[p.slug]||{approvedUsd:0,paidUsd:0,transactions:0,months:metrics.monthly.map(m=>({period:m.period,approvedUsd:0,paidUsd:0,transactions:0}))}:null,nextAction,
     campaignUrl:'https://resources.bennietay.com'+p.path+'?utm_source=organic_social&utm_medium=referral&utm_campaign=affiliate_portfolio_'+p.slug};
  });
  return {rows,metrics,ledgerCapped:ledger?ledger.capped:true,note:'Public programme terms observed 2026-11-27 UTC (28 November Malaysia time) are research leads, not your contract or an earnings estimate. Direct primary links may be active without independently verified merchant attribution. Do not count renewals or projected MRR without transaction-level renewal evidence.'};
 }
 export async function saveAffiliateContract(db:any,input:any,actor:string){const value=validateAffiliateContract(input);await db.collection('affiliate_contract_terms').doc(value.slug).set({...value,reviewedBy:actor,reviewedAt:new Date().toISOString()});return {slug:value.slug};}
+
+/** Existing owner-provided direct primary referrals are not generic /go links.
+ * Approval is separately evidenced against the actual account agreement. */
+export async function getPrimaryCommercialPrograms(db:any){
+ const [primary,settings,highlevel,systeme]=await Promise.all([getPrimaryLinkState(db),db.collection('admin_settings').doc('public').get(),db.collection('affiliate_contract_terms').doc('highlevel').get(),db.collection('affiliate_contract_terms').doc('systeme').get()]);
+ // A failed settings read rejects the whole operation. A missing document is
+ // allowed for the already owner-confirmed static primary referral defaults.
+ const rows=[{slug:'highlevel',link:primary.highlevel,contract:highlevel.data()},{slug:'systeme-io',link:primary.systeme,contract:systeme.data()}];
+ return rows.map(p=>({slug:p.slug,isConfigured:p.link.ready===true,approvalStatus:p.contract?.confirmed===true&&p.contract?.accountAccepted===true&&String(p.contract.evidence||'').length>=20?'approved':'unverified',verificationEvidence:p.contract?.confirmed===true&&p.contract?.accountAccepted===true?String(p.contract.evidence||''):''}));
+}

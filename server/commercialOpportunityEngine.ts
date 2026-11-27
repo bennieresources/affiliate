@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import {checkoutReady} from './revenueAutopilot.ts';
+import {getPrimaryCommercialPrograms} from './affiliatePortfolio.ts';
 import {allGuides} from '../src/data/guidesData.ts';
 import {buyingGuides} from '../src/data/buyingGuides.js';
 import { getAffiliateProgramRuntimeStatus } from './affiliateEngine.ts';
@@ -28,12 +29,13 @@ export async function saveCommercialCandidate(db:any,input:any,actor:string){
  return {id:candidate.id};
 }
 export async function getCommercialOpportunityOverview(db:any){
- const [rawEvidence,rawOffers,editorial,search,programs,articles,queue,custom]=await Promise.all([
+ const [rawEvidence,rawOffers,editorial,search,basePrograms,articles,queue,custom,primaryPrograms]=await Promise.all([
  db.collection('commercial_keyword_evidence').orderBy('observedAt','desc').limit(500).get(),
  db.collection('commercial_offer_discovery').limit(200).get(),
  getEditorialPlanningOverview(db),db.collection('organic_config').doc('search').get(),
  getAffiliateProgramRuntimeStatus(db),db.collection('organic_articles').limit(350).get(),
- db.collection('affiliate_os_content_queue').limit(350).get(),db.collection('commercial_candidates').limit(200).get()]);
+ db.collection('affiliate_os_content_queue').limit(350).get(),db.collection('commercial_candidates').limit(200).get(),getPrimaryCommercialPrograms(db)]);
+ const programs=[...basePrograms,...primaryPrograms];
  const evidenceMap=new Map(keywordSeeds.map(e=>[id(key(e.query)+'|'+e.market+'|'+key(e.source)+'|'+e.observedAt),e]));
  rawEvidence.docs.forEach((d:any)=>evidenceMap.set(d.id,d.data()));
  const evidence=[...evidenceMap.values()];
@@ -44,7 +46,7 @@ export async function getCommercialOpportunityOverview(db:any){
  // Additional candidates are explicitly registered by an administrator; evidence alone cannot publish pages.
  const rows=candidates.map(c=>scoreOpportunity(c,evidence,search.data(),c.program.startsWith('owned-')?{ownedCheckoutReady:checkoutReady(db)}:programs.find(p=>p.slug===c.program)));
  rows.sort((a,b)=>Number(b.status==='ready_for_brief')-Number(a.status==='ready_for_brief')||b.score-a.score||a.id.localeCompare(b.id));
- const publicOffers=[...offers.values()].map(o=>{const p=programs.find(x=>x.slug===o.slug);return {...o,approvalStatus:p?.approvalStatus||'unverified',configured:p?.isConfigured===true}});
+ const publicOffers=[...offers.values()].map(o=>{const p=programs.find(x=>x.slug===o.slug||(x.slug==='systeme-io'&&o.slug==='systeme'));return {...o,approvalStatus:p?.approvalStatus||'unverified',configured:p?.isConfigured===true}});
  return {generatedAt:new Date().toISOString(),rows,offers:publicOffers,competitors:competitorSeeds,
  summary:{candidates:rows.length,ready:rows.filter(r=>r.status==='ready_for_brief').length,reviewExisting:rows.filter(r=>r.status==='review_existing').length,blocked:rows.filter(r=>r.status==='blocked').length,evidence:evidence.length,offers:publicOffers.length,approved:publicOffers.filter(o=>o.approvalStatus==='approved'&&o.configured).length},limits:{evidenceCapped:rawEvidence.size>=500,offersCapped:rawOffers.size>=200,candidatesCapped:custom.size>=200,coverageCapped:articles.size>=350||queue.size>=350},
  note:'Prioritization score is a workflow heuristic, not ranking probability or revenue forecast. Imported metrics are owner-supplied source evidence. No offer is approved by discovery alone.'};
@@ -64,7 +66,7 @@ export async function queueCommercialOpportunity(db:any,rawId:unknown,actor:stri
  const release=(row as any).releaseSource;
  const notes=['Commercial opportunity review: '+row.query,...(release?['Official release source: '+release.url,String((row as any).researchNotes||'')]:[]),'Evidence: '+fresh.map(e=>e.source+' '+e.market+' '+e.observedAt+' '+e.sourceUrl).join('; '),'Competitor research: '+fresh.flatMap(e=>e.competitors.map(c=>c.url+' '+c.gap)).join('; '),'Confirm original value and official offer terms before publishing.'].join('\n').slice(0,4000);
  const result=await createManualEditorialPlan(db,{slug:row.slug,title:row.title,query:row.query,program:row.program,notes},actor);
- const officialSources=row.program==='owned-kdp'?[{label:'KDP paperback royalty documentation',url:'https://kdp.amazon.com/en_US/help/topic/G201834330'}]:row.program==='owned-digital'?[{label:'Stripe pricing',url:'https://stripe.com/pricing'}]:[];
+ const officialSources=row.program==='owned-kdp'?[{label:'KDP paperback royalty documentation',url:'https://kdp.amazon.com/en_US/help/topic/G201834330'}]:row.program==='owned-digital'?[{label:'Stripe pricing',url:'https://stripe.com/pricing'}]:row.program==='highlevel'?[{label:'HighLevel pricing',url:'https://www.gohighlevel.com/pricing'},{label:'HighLevel workflow documentation',url:'https://help.gohighlevel.com/support/solutions/articles/155000002288-workflows-overview'}]:row.program==='systeme-io'?[{label:'Systeme.io pricing',url:'https://systeme.io/pricing'},{label:'Systeme.io digital delivery',url:'https://help.systeme.io/article/294-how-to-send-an-automatic-email-containing-a-file-after-the-sale'}]:[];
  if(release)officialSources.push({label:'Official software release',url:release.url});
  await db.collection('affiliate_os_content_queue').doc(result.id).set({researchPack:{commercialEvidence:fresh.slice(0,20),commercialScore:row.score,...(release?{releaseSource:release}:{}),...(officialSources.length?{officialSources}:{})}},{merge:true});
  return result;

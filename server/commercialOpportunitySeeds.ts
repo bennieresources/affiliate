@@ -12,6 +12,8 @@ export const offerSeeds:Offer[]=[
  {slug:'beehiiv',name:'beehiiv',url:'https://www.beehiiv.com/partners/affiliate',category:'Email publishing',observedAt:'2026-11-27',notes:'Official partner page. Review the current contract before promotion.'}
 ];
 export const commercialSeeds:Candidate[]=[
+ {id:'crm-missed-lead-economics',slug:'missed-lead-cost-before-buying-crm',title:'Estimate the cost of missed enquiries before buying a CRM',query:'missed lead cost calculator',program:'highlevel',intent:'commercial',format:'decision guide',effort:2,destination:'/decisions/highlevel-pricing-total-cost'},
+ {id:'digital-delivery-funnel',slug:'first-paid-download-funnel-qa',title:'Test a first paid digital download funnel before launch',query:'digital product funnel test purchase checklist',program:'systeme-io',intent:'commercial',format:'decision guide',effort:2,destination:'/decisions/systeme-io-free-vs-paid'},
  {id:'kdp-budget',slug:'book-publishing-break-even-budget',title:'Book publishing break-even budget: calculate your fixed costs',query:'book publishing break even calculator',program:'owned-kdp',intent:'commercial',format:'decision guide',effort:2,destination:'/products/kdp-publishing-planner'},
  {id:'digital-validation',slug:'digital-product-demand-validation',title:'How to validate demand before creating a digital product',query:'how to validate digital product demand',program:'owned-digital',intent:'commercial',format:'decision guide',effort:2,destination:'/products/digital-product-launch-planner'},
  {id:'kdp-royalty',slug:'kdp-royalty-calculator',title:'KDP print royalty calculator',query:'kdp royalty calculator',program:'owned-kdp',intent:'informational',format:'calculator',effort:1,destination:'/kdp-royalty-calculator',covered:true},
