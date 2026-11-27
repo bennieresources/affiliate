@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { reportableCommission, approvedUsdAmount } from './monetizationIntegrity.ts';
 import { generateContentBrief, getLiveSearchConsoleData } from './trafficEngine.ts';
 import { getAffiliateProgramRuntimeStatus } from './affiliateEngine.ts';
-import { serverDataStore } from './dataStore.ts';
+import { fetchRecentCommissionSnapshot } from './dataStore.ts';
 import { publishedArticles } from './organicEngine.ts';
 
 type TrafficAutopilotConfig = {
@@ -549,10 +549,15 @@ export async function runTrafficAutopilotV2(db: any, options: { actor?: string }
     return { version: 2, skipped: true, reason: 'Traffic Autopilot V2 is disabled.', generatedAt: nowIso() };
   }
 
-  const [dataset, articles] = await Promise.all([
-    serverDataStore.getDecisionEngineData(db),
-    publishedArticles(db).catch(() => []),
+  // Do not substitute local development data for unavailable Firestore metrics.
+  const [clicksSnap,commSnap,viewsSnap,articles] = await Promise.all([
+    db.collection('tracking_clicks').orderBy('serverTimestamp','desc').limit(2000).get(),
+    fetchRecentCommissionSnapshot(db,1000),
+    db.collection('tracking_pageviews').orderBy('serverTimestamp','desc').limit(3000).get(),
+    publishedArticles(db),
   ]);
+  const dataset={clicks:clicksSnap.docs.map((d:any)=>d.data()),commissions:commSnap.docs.map((d:any)=>d.data()),pageviews:viewsSnap.docs.map((d:any)=>d.data())};
+  const capped=clicksSnap.size>=2000||viewsSnap.size>=3000||commSnap.capped;
 
   const from=Date.now()-28*86400000;
   const recent=(item:any)=>{const d=eventDate(item);return !!d&&d.getTime()>=from&&d.getTime()<=Date.now();};
@@ -611,7 +616,7 @@ export async function runTrafficAutopilotV2(db: any, options: { actor?: string }
     epc: row.affiliateClicks ? Number((row.revenue / row.affiliateClicks).toFixed(4)) : 0,
     rpv: row.pageviews ? Number((row.revenue / row.pageviews).toFixed(4)) : 0,
     action:
-      row.conversions >= 3 && row.revenue > 0 ? 'review_scale_candidate'
+      !capped && row.conversions >= 3 && row.revenue > 0 ? 'review_scale_candidate'
       : row.affiliateClicks >= 30 && row.conversions === 0 ? 'fix_conversion'
       : row.affiliateClicks >= 10 ? 'learn'
       : 'observe',
@@ -635,6 +640,7 @@ export async function runTrafficAutopilotV2(db: any, options: { actor?: string }
 
   const performancePayload = {
     generatedAt: nowIso(),
+    capped,
     methodology: 'Sampled 28-day first-party pageviews and affiliate clicks joined only to verified USD commissions by click/sub ID. Scale candidates require profitability and owner review. No revenue forecast is generated.',
     pages: pages.slice(0, 50),
     sources: sources.slice(0, 30),
@@ -678,6 +684,7 @@ export async function runTrafficAutopilotV2(db: any, options: { actor?: string }
     version: 2,
     skipped: false,
     actor,
+    capped,
     measuredPages: pages.length,
     measuredSources: sources.length,
     distributionAssetsCreated: distribution.created,
