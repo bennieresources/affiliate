@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { getAffiliateProgramRuntimeStatus } from './affiliateEngine.ts';
 import { getEditorialPlanningOverview, createManualEditorialPlan, queueEditorialBriefs, topicalSimilarity } from './editorialPlanning.ts';
-import { commercialSeeds, offerSeeds, competitorSeeds } from './commercialOpportunitySeeds.ts';
+import { commercialSeeds, offerSeeds, competitorSeeds, keywordSeeds } from './commercialOpportunitySeeds.ts';
 import { key, scoreOpportunity, validateKeyword, validateOffer, validateCandidate, type Candidate } from './commercialOpportunityModel.ts';
 const id=(s:string)=>crypto.createHash('sha256').update(s).digest('hex').slice(0,40);
 export async function importCommercialEvidence(db:any,input:any,actor:string){
@@ -31,7 +31,9 @@ export async function getCommercialOpportunityOverview(db:any){
  getEditorialPlanningOverview(db),db.collection('organic_config').doc('search').get(),
  getAffiliateProgramRuntimeStatus(db),db.collection('organic_articles').limit(350).get(),
  db.collection('affiliate_os_content_queue').limit(350).get(),db.collection('commercial_candidates').limit(200).get()]);
- const evidence=rawEvidence.docs.map((d:any)=>d.data());
+ const evidenceMap=new Map(keywordSeeds.map(e=>[id(key(e.query)+'|'+e.market+'|'+key(e.source)+'|'+e.observedAt),e]));
+ rawEvidence.docs.forEach((d:any)=>evidenceMap.set(d.id,d.data()));
+ const evidence=[...evidenceMap.values()];
  const offers=new Map(offerSeeds.map(o=>[o.slug,o]));
  rawOffers.docs.forEach((d:any)=>{const o=d.data();offers.set(o.slug,o)});
  const existing=[...articles.docs.map((d:any)=>({slug:d.id,...d.data()})),...queue.docs.map((d:any)=>({slug:d.data().brief?.slug||d.data().article?.slug,title:d.data().brief?.suggestedTitle||d.data().article?.title,keyword:d.data().brief?.query||d.data().article?.keyword}))];
