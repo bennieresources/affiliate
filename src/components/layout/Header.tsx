@@ -29,7 +29,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
     { label: 'Home', path: '/' },
     { label: 'Compare software', path: '/compare' },
     { label: 'Buying guides', path: '/decisions' },
-    { label: 'Cost calculator', path: '/stack-calculator' },
+    { label: 'Calculators', path: '/calculators' },
     { label: 'Tool directory', path: '/tools' },
     { label: 'Guides', path: '/guides' },
     { label: 'About', path: '/about' },
