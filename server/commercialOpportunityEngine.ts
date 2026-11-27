@@ -51,7 +51,15 @@ export async function queueCommercialOpportunity(db:any,rawId:unknown,actor:stri
  if(overview.limits.coverageCapped)throw new Error('Coverage scan reached its safety limit; resolve duplicate risk before queueing.');
  const row=overview.rows.find(r=>r.id===rawId);
  if(!row||row.status!=='ready_for_brief')throw new Error('Opportunity is not ready; resolve evidence and approval blockers first.');
- if(row.editorialId)return queueEditorialBriefs(db,[row.editorialId],actor);
- const notes=['Commercial opportunity review: '+row.query,'Evidence: '+row.evidence.map(e=>e.source+' '+e.market+' '+e.observedAt+' '+e.sourceUrl).join('; '),'Competitor research: '+row.evidence.flatMap(e=>e.competitors.map(c=>c.url+' '+c.gap)).join('; '),'Confirm original value and official offer terms before publishing.'].join('\n').slice(0,4000);
- return createManualEditorialPlan(db,{slug:row.slug,title:row.title,query:row.query,program:row.program,notes},actor);
+ const fresh=row.evidence.filter(e=>{const age=Date.now()-Date.parse(e.observedAt);return age>=0&&age<=90*86400000;});
+ if(row.editorialId){
+  const result=await queueEditorialBriefs(db,[row.editorialId],actor);
+  // Preserve the original official sources and attach provenance, not claims of independent verification.
+  await db.collection('affiliate_os_content_queue').doc(row.editorialId).set({researchPack:{commercialEvidence:fresh.slice(0,20),commercialScore:row.score}},{merge:true});
+  return result;
+ }
+ const notes=['Commercial opportunity review: '+row.query,'Evidence: '+fresh.map(e=>e.source+' '+e.market+' '+e.observedAt+' '+e.sourceUrl).join('; '),'Competitor research: '+fresh.flatMap(e=>e.competitors.map(c=>c.url+' '+c.gap)).join('; '),'Confirm original value and official offer terms before publishing.'].join('\n').slice(0,4000);
+ const result=await createManualEditorialPlan(db,{slug:row.slug,title:row.title,query:row.query,program:row.program,notes},actor);
+ await db.collection('affiliate_os_content_queue').doc(result.id).set({researchPack:{commercialEvidence:fresh.slice(0,20),commercialScore:row.score}},{merge:true});
+ return result;
 }
