@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { getAuthHeaders } from '../../services/adminDataService';
 import type { OrganicArticle } from '../../types/organic';
 import { GrowthIntelligencePanel } from './GrowthIntelligencePanel';
+import { CommercialOpportunityPanel } from './CommercialOpportunityPanel';
 import { EditorialPlanningPanel } from './EditorialPlanningPanel';
 
 const inputStyle = 'w-full rounded-lg border border-slate-300 bg-white p-3 text-slate-900';
@@ -107,6 +108,7 @@ export function OrganicTrafficPanel() {
       <a href="/learn" target="_blank" rel="noreferrer" className="mt-4 inline-block text-indigo-200 underline">Open the public playbook library ↗</a>
     </div>
     <GrowthIntelligencePanel />
+    <CommercialOpportunityPanel onChange={refresh}/>
     <EditorialPlanningPanel onEdit={edit} onChange={refresh}/>
     {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">{error}</p>}
     {notice && <p role="status" className="rounded-xl bg-green-50 p-4 text-green-800">{notice}</p>}
