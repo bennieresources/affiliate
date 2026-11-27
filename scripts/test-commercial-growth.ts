@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {classifyCluster,clusterDefinitions,queueBlueprintBatch} from '../server/growthBlueprint.ts';
+import {normalizeReleases,releaseSources,runLaunchWatch,setLaunchWatch} from '../server/launchWatch.ts';
+import {buildProfitability,monthRange,validateCostRecord} from '../server/growthProfitability.ts';
+import {getDigitalProduct,DIGITAL_PRODUCTS} from '../src/data/digitalProducts.ts';
+import {getMiniProductFiles} from '../server/miniProductAssets.ts';
+import {getPurchasedProduct} from '../server/revenueAutopilot.ts';
+import {normalizeVercelGenericApiPath} from '../server/vercelGenericApiPath.ts';
+
+assert.equal(clusterDefinitions.length,5);
+assert.equal(classifyCluster('kdp royalty calculator',''),'publishing');
+assert.equal(classifyCluster('digital product pricing',''),'digital-products');
+assert.equal(classifyCluster('printify cost','printify'),'pod-economics');
+assert.equal(classifyCluster('etsy fees','shopify'),'marketplace-decisions');
+await assert.rejects(()=>queueBlueprintBatch(null,{ids:['a','a']},'test'),/distinct/);
+
+const now=new Date('2026-11-27T12:00:00Z');
+const source=releaseSources[0];
+const release={tag_name:'v1.0.0',html_url:'https://github.com/'+source.repo+'/releases/tag/v1.0.0',published_at:'2026-11-26T00:00:00Z',name:'Fixture release',body:'Fixture notes'};
+const signals=normalizeReleases(source,[release,{...release,draft:true},{...release,prerelease:true},{...release,html_url:'https://example.com/release'},{...release,published_at:'2026-01-01T00:00:00Z'},{...release,published_at:'2027-01-01T00:00:00Z'}],now);
+assert.equal(signals.length,1);
+assert.equal(signals[0].status,'research_required');
+assert.equal(normalizeReleases(source,[release],now)[0].id,signals[0].id);
+class FakeDb{
+ rows=new Map<string,any>();
+ collection(name:string){return {doc:(id:string)=>this.doc(name+'/'+id)};}
+ doc(path:string){return {path,get:async()=>({exists:this.rows.has(path),data:()=>this.rows.get(path)}),set:async(v:any)=>{this.rows.set(path,v);}};}
+ async runTransaction(fn:any){return fn({get:(r:any)=>r.get(),create:(r:any,v:any)=>this.rows.set(r.path,v)});}
+}
+const db=new FakeDb();
+const fakeFetch=async(url:any)=>{const repo=String(url).split('/repos/')[1].split('/releases')[0];return new Response(JSON.stringify([{...release,html_url:'https://github.com/'+repo+'/releases/tag/v1.0.0'}]),{status:200});};
+assert.equal((await runLaunchWatch(db,'scheduler',fakeFetch as typeof fetch,now)).skipped,true);
+await setLaunchWatch(db,{enabled:true},'test');
+assert.equal((await runLaunchWatch(db,'admin',fakeFetch as typeof fetch,now)).added,releaseSources.length);
+assert.equal((await runLaunchWatch(db,'admin',fakeFetch as typeof fetch,now)).added,0);
+assert.equal((await runLaunchWatch(db,'scheduler',fakeFetch as typeof fetch,now)).skipped,true);
+assert.throws(()=>normalizeReleases(source,{},now),/Unexpected/);
+
+for(const id of ['kdp-publishing-planner','digital-product-launch-planner']){
+ const product=getDigitalProduct(id)!;
+ assert.equal(product.priceCents,1900);
+ assert.equal(product.sheets,6);
+ const files=getMiniProductFiles(id);
+ assert.equal(Object.keys(files.files).filter(n=>n.endsWith('.csv')).length,6);
+ assert.ok(files.files['START-HERE.html'].includes('CUSTOMER EDITION'));
+ assert.equal(files.workbook.subarray(0,2).toString(),'PK');
+ assert.equal(files.bundle.subarray(0,2).toString(),'PK');
+ const session={mode:'payment',status:'complete',payment_status:'paid',metadata:{productId:id},currency:'usd',amount_total:1900};
+ assert.equal(getPurchasedProduct(session)?.id,id);
+ assert.equal(getPurchasedProduct({...session,amount_total:1800}),null);
+ assert.equal(getPurchasedProduct({...session,payment_status:'unpaid'}),null);
+}
+assert.equal(DIGITAL_PRODUCTS.length,5);
+
+const costs=validateCostRecord({period:'2026-10',costs:{paymentFees:2,advertising:5,softwareHosting:3,contentProduction:4,taxesOther:1,refundAdjustments:0},source:'Reconciled fixture statement',reviewed:true});
+const order={id:'cs_live_fixture12345678',productId:'kdp-publishing-planner',status:'paid',currency:'USD',grossAmountCents:2090,subtotalAmountCents:1900,livemode:true,createdAt:'2026-10-10T00:00:00Z'};
+const commission={status:'approved',amount:10,currency:'USD',source:'network_webhook',verificationStatus:'merchant_verified',timestamp:'2026-10-11T00:00:00Z'};
+const report=buildProfitability('2026-10',[order,{...order,id:'cs_test_fixture12345678',livemode:false},{...order,id:'cs_live_refunded123456',status:'refunded'}],[commission],costs,false,now);
+assert.equal(report.orders,1);
+assert.equal(report.grossProductUsd,20.9);
+assert.equal(report.productSubtotalUsd,19);
+assert.equal(report.approvedAffiliateUsd,10);
+assert.equal(report.paidAffiliateUsd,0);
+assert.equal(report.reversed,1);
+assert.equal(report.excludedTestOrUnknown,1);
+assert.equal(report.reviewedContributionUsd,14);
+assert.equal(buildProfitability('2026-10',[order],[commission],null,false,now).reviewedContributionUsd,null);
+assert.equal(buildProfitability('2026-10',[order],[commission],costs,true,now).reviewedContributionUsd,null);
+assert.equal(buildProfitability('2026-10',[{...order,subtotalAmountCents:null}],[commission],costs,false,now).reviewedContributionUsd,null);
+assert.equal(buildProfitability('2026-10',[order],[{...commission,currency:'EUR'}],costs,false,now).reviewedContributionUsd,null);
+assert.equal(buildProfitability('2026-11',[],[],{...costs,period:'2026-11'},false,now).reviewedContributionUsd,null);
+assert.throws(()=>validateCostRecord({...costs,costs:{...costs.costs,advertising:-1}}),/nonnegative/);
+assert.throws(()=>monthRange('2026-13'));
+assert.equal(normalizeVercelGenericApiPath({url:'/api/__dispatch?__api_route=commercial-growth%2Fprofit&period=2026-10'}),'/api/commercial-growth/profit?period=2026-10');
+
+const server=readFileSync(new URL('../server.ts',import.meta.url),'utf8');
+for(const route of ['blueprint','blueprint-queue','launch','launch-run','launch-settings','distribution','distribution-run','profit','profit-costs'])assert.ok(server.includes("'/api/commercial-growth/"+route+"',requireDb,requireAdmin"),route+' missing authorization');
+assert.match(server,/runLaunchWatch\(db,'scheduler'\)/);
+const panel=readFileSync(new URL('../src/components/admin/OrganicTrafficPanel.tsx',import.meta.url),'utf8');
+assert.match(panel,/<CommercialGrowthPanel/);
+const traffic=readFileSync(new URL('../server/trafficAutopilot.ts',import.meta.url),'utf8');
+assert.match(traffic,/return reportableCommission\(item\)/);
+assert.match(traffic,/validSearch/);
+assert.match(traffic,/review_scale_candidate/);
+const routes=readFileSync(new URL('./prerender.js',import.meta.url),'utf8');
+for(const p of DIGITAL_PRODUCTS)assert.ok(routes.includes('products/'+p.slug),p.slug+' missing prerender');
+console.log('PASS commercial growth: blueprint, release deduplication and schedule gate, product entitlements, verified revenue and cost reconciliation, authenticated routes.');
