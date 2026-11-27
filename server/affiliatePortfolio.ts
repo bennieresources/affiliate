@@ -65,6 +65,6 @@ export async function getAffiliatePortfolio(db:any){
   return {...p,linked,approvalEvidenced:!!approval,contract,recurringVerifiedTerms:!!recurring,metrics:metrics?metrics.byProgram[p.slug]||{approvedUsd:0,paidUsd:0,transactions:0,months:metrics.monthly.map(m=>({period:m.period,approvedUsd:0,paidUsd:0,transactions:0}))}:null,nextAction,
     campaignUrl:'https://resources.bennietay.com'+p.path+'?utm_source=organic_social&utm_medium=referral&utm_campaign=affiliate_portfolio_'+p.slug};
  });
- return {rows,metrics,ledgerCapped:ledger?ledger.capped:true,note:'Public programme terms observed 2026-11-28 are research leads, not your contract or an earnings estimate. Direct primary links may be active without independently verified merchant attribution. Do not count renewals or projected MRR without transaction-level renewal evidence.'};
+ return {rows,metrics,ledgerCapped:ledger?ledger.capped:true,note:'Public programme terms observed 2026-11-27 UTC (28 November Malaysia time) are research leads, not your contract or an earnings estimate. Direct primary links may be active without independently verified merchant attribution. Do not count renewals or projected MRR without transaction-level renewal evidence.'};
 }
 export async function saveAffiliateContract(db:any,input:any,actor:string){const value=validateAffiliateContract(input);await db.collection('affiliate_contract_terms').doc(value.slug).set({...value,reviewedBy:actor,reviewedAt:new Date().toISOString()});return {slug:value.slug};}

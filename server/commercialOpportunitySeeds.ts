@@ -1,10 +1,10 @@
 import type {Candidate,Offer,KeywordEvidence} from './commercialOpportunityModel.ts';
 // Public provider pages were discovered 2026-11-27. Account eligibility/commission is not asserted.
 export const offerSeeds:Offer[]=[
- {slug:'highlevel',name:'HighLevel',url:'https://affiliate.gohighlevel.com/',category:'CRM',observedAt:'2026-11-28',notes:'Public 40% recurring offer; actual campaign terms and customer attribution must be verified.'},
- {slug:'systeme',name:'Systeme.io',url:'https://systeme.io/affiliate-program',category:'Funnels and email',observedAt:'2026-11-28',notes:'Public lifetime recurring programme; advertised rates vary across official pages. Review actual account contract.'},
- {slug:'kit',name:'Kit',url:'https://kit.com/affiliate',category:'Email marketing',observedAt:'2026-11-28',notes:'Public 50% first 12 months and conditional ongoing commission; verify eligibility.'},
- {slug:'leadpages',name:'Leadpages',url:'https://leadpages.com/affiliates',category:'Landing pages',observedAt:'2026-11-28',notes:'Recurring offer discovery; verify actual tier and duration.'},
+ {slug:'highlevel',name:'HighLevel',url:'https://affiliate.gohighlevel.com/',category:'CRM',observedAt:'2026-11-27',notes:'Public 40% recurring offer; actual campaign terms and customer attribution must be verified.'},
+ {slug:'systeme',name:'Systeme.io',url:'https://systeme.io/affiliate-program',category:'Funnels and email',observedAt:'2026-11-27',notes:'Public lifetime recurring programme; advertised rates vary across official pages. Review actual account contract.'},
+ {slug:'kit',name:'Kit',url:'https://kit.com/affiliate',category:'Email marketing',observedAt:'2026-11-27',notes:'Public 50% first 12 months and conditional ongoing commission; verify eligibility.'},
+ {slug:'leadpages',name:'Leadpages',url:'https://leadpages.com/affiliates',category:'Landing pages',observedAt:'2026-11-27',notes:'Recurring offer discovery; verify actual tier and duration.'},
 
  {slug:'printify',name:'Printify',url:'https://printify.com/affiliate/',category:'POD',observedAt:'2026-11-27',notes:'Official affiliate program page. Check current terms and account approval.'},
  {slug:'shopify',name:'Shopify',url:'https://www.shopify.com/my/affiliates',category:'Ecommerce',observedAt:'2026-11-27',notes:'Official Malaysian affiliate page. Confirm acceptance and qualifying referrals.'},
