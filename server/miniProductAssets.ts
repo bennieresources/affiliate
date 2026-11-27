@@ -226,7 +226,7 @@ const kdp:Record<string,Rows>={
  '06-monthly-performance.csv':[['Month','Units','Royalties received','Variable cost','Fixed cost','Contribution','Notes'],['Your month','','','','','=C2-D2-E2','Use reconciled currency and actual receipts']]
 };
 const digital:Record<string,Rows>={
- '01-buyer-evidence.csv':[['Buyer problem','Source URL','Observed date','Existing alternative','Gap','Next validation step'],['','','','','','Interview or test the offer']],
+ '01-buyer-evidence.csv':[['Buyer problem','Source URL','Observed date','Existing alternative','Gap','Next validation step'],['Your buyer hypothesis','','','','','Interview or test the offer; record what would disprove the hypothesis']],
  '02-price-model.csv':[['Scenario','Expected units','Fixed costs','Variable per sale','Fee rate decimal','Target contribution','Required price'],['DEMO only','50','50','0.5','0.1','500','=IF(AND(B2>0,E2<1),(D2+(C2+F2)/B2)/(1-E2),"Not attainable")'],['Your product','','','','','','=IF(AND(B3>0,E3<1),(D3+(C3+F3)/B3)/(1-E3),"Not attainable")']],
  '03-price-scenarios.csv':[['Scenario','Price','Units','Variable per sale','Fee rate decimal','Fixed cost','Gross','Contribution'],['DEMO only','19','20','0.5','0.1','50','=B2*C2','=G2-C2*D2-G2*E2-F2'],['Your product','','','','','','=B3*C3','=G3-C3*D3-G3*E3-F3']],
  '04-launch-checks.csv':[['Task','Evidence','Owner','Status'],...['Validate a buyer problem','Create usable sample','Review licensing','Test mobile product page','Test checkout and delivery','Confirm refund policy','Check support contact','Record launch decision'].map(x=>[x,'','','NOT STARTED'])],
