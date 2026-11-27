@@ -5,6 +5,7 @@ const clean=(v:unknown,n:number)=>typeof v==='string'?v.trim().slice(0,n):'';
 export function reviewSerpRecord(run:any,input:any,now=new Date()){
  if(input?.reviewed!==true||run?.status!=='complete'||!Array.isArray(run.results))throw Error('Review the original result before importing.');
  const url=safeHttps(input.url),match=run.results.find((r:any)=>r.url===url);
+ const checked=Date.parse(run.checkedAt);if(!Number.isFinite(checked)||checked>now.getTime()||now.getTime()-checked>90*86400000)throw Error('Search run is stale or invalid. Refresh research before reviewing.');
  if(!match)throw Error('Result is not in the stored search run.');
  const note=clean(input.notes,1000);
  if(note.length<20)throw Error('Provide at least 20 characters of original review notes.');
@@ -42,6 +43,7 @@ export async function reviewSerpSignal(db:any,input:any,actor:string){
 export function releaseCandidate(signal:any,input:any){
  if(!signal?.id||input?.reviewed!==true)throw Error('Review the official release before registering.');
  const candidate=validateCandidate(input);
+ if(clean(input.notes,1500).length<20)throw Error('Provide original review notes describing the audience and relevance.');
  return {...candidate,releaseSource:{id:signal.id,url:safeHttps(signal.url),repo:signal.repo,tag:signal.tag,publishedAt:signal.publishedAt},researchNotes:clean(input.notes,1500)};
 }
 export async function registerReleaseCandidate(db:any,input:any,actor:string){
