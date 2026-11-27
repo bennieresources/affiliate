@@ -69,13 +69,15 @@ assert.equal(docs.revenue_orders[paid.id].grossAmountCents, 7900);
 const start = Date.UTC(2026, 9, 4), end = start + 7 * 86400000;
 const now = new Date(start + 86400000).toISOString();
 const report = calculateWeeklyRevenueMetrics([
-  { productId: REVENUE_PRODUCT.id, status: 'paid', currency: 'USD', grossAmountCents: 7900, source: 'pinterest', createdAt: now },
+  { id:'cs_live_'+'b'.repeat(24),livemode:true, productId: REVENUE_PRODUCT.id, status: 'paid', currency: 'USD', grossAmountCents: 7900, source: 'pinterest', createdAt: now },
+  {id:paid.id,livemode:false,productId:REVENUE_PRODUCT.id,status:'paid',currency:'USD',grossAmountCents:7900,createdAt:now},
   { productId: REVENUE_PRODUCT.id, status: 'refunded', currency: 'USD', grossAmountCents: 7900, source: 'direct', createdAt: now },
   { productId: REVENUE_PRODUCT.id, status: 'paid', currency: 'USD', grossAmountCents: 7900, createdAt: new Date(start - 100).toISOString() },
 ], [
-  { status: 'approved', currency: 'USD', amount: 150, createdAt: now },
-  { status: 'paid', currency: 'USD', amount: 100, createdAt: now },
-  { status: 'approved', currency: 'MYR', amount: 999, createdAt: now },
+  { status: 'approved', currency: 'USD', amount: 150, createdAt: now, source:'network_webhook',verificationStatus:'merchant_confirmed' },
+  { status: 'paid', currency: 'USD', amount: 100, createdAt: now, source:'network_webhook',verificationStatus:'merchant_confirmed' },
+  { status: 'approved', currency: 'MYR', amount: 999, createdAt: now, source:'network_webhook',verificationStatus:'merchant_confirmed' },
+  { status:'approved',currency:'USD',amount:999,createdAt:now,source:'manual' },
 ], [
   { isAffiliate: true, createdAt: now },
   { isAffiliate: true, createdAt: new Date(end + 100).toISOString() },
