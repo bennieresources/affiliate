@@ -73,7 +73,7 @@ export function parseSerpSignals(payload:any,query:string,market:Market,now=new 
 }
 export async function getSerpResearchStatus(db:any){
  const [settings,latest]=await Promise.all([db.collection('commercial_growth').doc('serp-settings').get(),db.collection('commercial_growth').doc('serp-last-run').get()]);
- return {configured:configured(),enabled:settings.data()?.enabled===true,market:settings.data()?.market||'US',lastRun:latest.data()||null,limit:1,note:'Separate opt-in for one paid search-results request per seven days. Rotates affiliate discovery and competitive research. Results are not verified offers or established content gaps.'};
+ return {configured:configured(),enabled:settings.data()?.enabled===true,market:settings.data()?.market||'US',lastRun:latest.data()||null,candidates:(await getCommercialOpportunityOverview(db)).rows.filter(r=>r.status!=='blocked').map(r=>({id:r.id,query:r.query})),limit:1,note:'Separate opt-in for one paid search-results request per seven days. Rotates affiliate discovery and competitive research. Results are not verified offers or established content gaps.'};
 }
 export async function setSerpResearchSettings(db:any,input:any,actor:string){
  if(typeof input?.enabled!=='boolean'||!Object.prototype.hasOwnProperty.call(marketCodes,input.market))throw Error('Choose a supported market and enabled status.');
