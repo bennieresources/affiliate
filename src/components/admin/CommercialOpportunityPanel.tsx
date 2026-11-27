@@ -12,7 +12,7 @@ async function api(path:string,body?:unknown){
  const res=await fetch('/api/commercial-opportunities/'+path,{headers:{...headers,'Content-Type':'application/json'},method:body===undefined?'GET':'POST',cache:'no-store',...(body===undefined?{}:{body:JSON.stringify(body)})});
  const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||('Request failed: '+res.status));return data;
 }
-const programs=['printify','printful','shopify','leadpages','hostinger','bluehost','everbee','erank'];
+const programs=['printify','printful','shopify','leadpages','hostinger','bluehost','everbee','erank','owned-kdp','owned-digital'];
 const example=()=>JSON.stringify([{query:'',market:'US',source:'',sourceUrl:'',observedAt:today(),volume:null,difficulty:null,cpcUsd:null,competitors:[],notes:''}],null,2);
 export function CommercialOpportunityPanel({onChange}:{onChange:()=>Promise<void>}){
  const [data,setData]=useState<Overview|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
