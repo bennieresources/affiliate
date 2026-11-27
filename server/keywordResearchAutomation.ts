@@ -54,3 +54,51 @@ export async function runKeywordResearch(db:any,actor:string,fetcher:typeof fetc
   await lease.set(result);return result;
  }catch(e){const result={status:'failed',checkedAt:now.toISOString(),actor,market,error:'Provider request or evidence storage failed; no automatic retry to avoid duplicate charges.'};await lease.set(result);return result;}
 }
+
+const serpEndpoint='https://api.dataforseo.com/v3/serp/google/organic/live/advanced';
+const affiliateQueries=['print on demand affiliate program','email marketing affiliate program','website builder affiliate program','digital product platform affiliate program','book publishing tools affiliate program','automation software affiliate program'];
+export function parseSerpSignals(payload:any,query:string,market:Market,now=new Date()){
+ const task=payload?.tasks?.[0];
+ if(payload?.status_code!==20000||task?.status_code!==20000||!Array.isArray(task.result))throw Error('SERP provider returned an unsuccessful task.');
+ const results=[];const seen=new Set<string>();
+ for(const result of task.result){
+  for(const item of Array.isArray(result.items)?result.items:[]){
+   if(item.type!=='organic'||typeof item.url!=='string'||typeof item.title!=='string')continue;
+   try{const url=new URL(item.url);if(url.protocol!=='https:'||url.username||url.password||seen.has(url.href))continue;seen.add(url.href);
+    results.push({url:url.href.slice(0,1000),title:item.title.slice(0,180),snippet:String(item.description||'').slice(0,500),rank:num(item.rank_group,1000,true),query,market,observedAt:now.toISOString(),status:'unreviewed',note:'Search result only. Verify official merchant terms or actual competitor content before importing as evidence.'});
+   }catch{}
+  }
+ }
+ return {results:results.slice(0,10),costUsd:num(payload.cost,1e6)};
+}
+export async function getSerpResearchStatus(db:any){
+ const [settings,latest]=await Promise.all([db.collection('commercial_growth').doc('serp-settings').get(),db.collection('commercial_growth').doc('serp-last-run').get()]);
+ return {configured:configured(),enabled:settings.data()?.enabled===true,market:settings.data()?.market||'US',lastRun:latest.data()||null,limit:1,note:'Separate opt-in for one paid search-results request per seven days. Rotates affiliate discovery and competitive research. Results are not verified offers or established content gaps.'};
+}
+export async function setSerpResearchSettings(db:any,input:any,actor:string){
+ if(typeof input?.enabled!=='boolean'||!Object.prototype.hasOwnProperty.call(marketCodes,input.market))throw Error('Choose a supported market and enabled status.');
+ if(input.enabled&&(!configured()||input.acceptProviderCharges!==true))throw Error('Configure server-side DataForSEO credentials and explicitly accept provider charges.');
+ await db.collection('commercial_growth').doc('serp-settings').set({enabled:input.enabled,market:input.market,updatedBy:actor,updatedAt:new Date().toISOString()});return {enabled:input.enabled};
+}
+export async function runSerpResearch(db:any,actor:string,input:any={},fetcher:typeof fetch=fetch,now=new Date()){
+ const settings=(await db.collection('commercial_growth').doc('serp-settings').get()).data();
+ if(!configured()||settings?.enabled!==true)return {skipped:true,reason:'SERP provider not configured or paid research disabled.'};
+ const market=settings.market as Market;if(!Object.prototype.hasOwnProperty.call(marketCodes,market))throw Error('Invalid market.');
+ const week=Math.floor(now.getTime()/(7*86400000));
+ const overview=await getCommercialOpportunityOverview(db);
+ const candidates=overview.rows.filter(r=>r.status!=='blocked'&&r.query.length<=80&&r.query.split(' ').length<=10);
+ const mode=actor==='scheduler'?(week%2===0?'affiliate':'competitor'):input.mode;
+ if(!['affiliate','competitor'].includes(mode))throw Error('Select affiliate or competitor discovery.');
+ const query=mode==='affiliate'?affiliateQueries[Math.floor(week/2)%affiliateQueries.length]:(actor==='scheduler'?candidates[week%Math.max(1,candidates.length)]?.query:candidates.find(c=>c.id===input.id)?.query);
+ if(!query)return {skipped:true,reason:'No eligible research query.'};
+ const lease=db.collection('commercial_growth').doc('serp-last-run');
+ const claimed=await db.runTransaction(async(tx:any)=>{const previous=(await tx.get(lease)).data();if(previous?.checkedAt&&now.getTime()-Date.parse(previous.checkedAt)<7*86400000)return false;tx.set(lease,{checkedAt:now.toISOString(),actor,market,mode,query,status:'running'});return true;});
+ if(!claimed)return {skipped:true,reason:'Weekly SERP request limit reached.'};
+ try{
+  const response=await fetcher(serpEndpoint,{method:'POST',headers:{Authorization:'Basic '+Buffer.from(process.env.DATAFORSEO_LOGIN+':'+process.env.DATAFORSEO_PASSWORD).toString('base64'),'Content-Type':'application/json'},body:JSON.stringify([{keyword:query,location_code:marketCodes[market],language_code:'en',device:'desktop',depth:10}]),signal:AbortSignal.timeout(15000),redirect:'error'});
+  if(!response.ok)throw Error('SERP provider HTTP '+response.status);
+  const parsed=parseSerpSignals(await response.json(),query,market,now);
+  const result={status:'complete',checkedAt:now.toISOString(),actor,market,mode,query,...parsed};
+  const batch=db.batch();batch.set(lease,result);batch.set(db.collection('commercial_serp_research').doc(now.toISOString().slice(0,10)),result);await batch.commit();return result;
+ }catch(e){const result={status:'failed',checkedAt:now.toISOString(),actor,market,mode,query,error:'Provider request or evidence storage failed; no automatic retry.'};await lease.set(result);return result;}
+}
