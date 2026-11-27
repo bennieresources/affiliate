@@ -35,7 +35,7 @@ assert.equal(validateXCopy('Read the guide','https://resources.bennietay.com/lea
 assert.throws(()=>validateXCopy('Text','https://example.com/learn/book-planner'));
 assert.throws(()=>validateXCopy('https://example.com','https://resources.bennietay.com/learn/book-planner'));
 assert.throws(()=>validateXCopy('a'.repeat(129),'https://resources.bennietay.com/learn/book-planner'));
-const article={slug:'book-planner-guide',title:'Book planning with actual costs',description:'A practical guide to choosing a book budget with real source evidence and transparent calculations.',keyword:'book planner',body:'## First\n'+('Useful evidence. '.repeat(120))+'\n## Second\n## Third',program:'owned-kdp' as const,sources:[{label:'KDP',url:'https://kdp.amazon.com/'}],status:'approved' as const,publishAt:now.toISOString(),updatedAt:now.toISOString(),revision:1};
+const article={slug:'book-planner-guide',title:'Book planning with actual costs',description:'A practical guide to choosing a book budget with real source evidence and transparent calculations.',keyword:'book planner',body:'## First\n'+('Useful evidence. '.repeat(180))+'\n## Second\n## Third',program:'owned-kdp' as const,sources:[{label:'KDP',url:'https://kdp.amazon.com/'}],status:'approved' as const,publishAt:now.toISOString(),updatedAt:now.toISOString(),revision:1};
 validateArticle(article);
 assert.throws(()=>validateArticle({...article,body:article.body+' [VERIFY: check price]'}));
 const ownedHtml=renderOrganicPage([],{...article,status:'published',publishedAt:now.toISOString()});
