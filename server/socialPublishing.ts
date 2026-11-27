@@ -14,6 +14,8 @@ export async function getXPublishingStatus(){
  return {configured:xPublishingConfigured(),account:process.env.X_PUBLISH_ACCOUNT||null,note:'Manual owner-reviewed text posts only. Requires a user-context OAuth token with write access and the expected account. No automatic retry after an ambiguous response.'};
 }
 export async function publishReviewedX(db:any,input:any,actor:string,fetcher:typeof fetch=fetch){
+ const control=(await db.collection('affiliate_os').doc('control').get()).data();
+ if(control?.killSwitches?.externalRequests===true||control?.killSwitches?.maintenanceMode===true)throw Error('External requests or maintenance kill switch enabled.');
  if(!xPublishingConfigured())throw Error('Configure X_USER_ACCESS_TOKEN and X_PUBLISH_ACCOUNT.');
  if(input?.reviewed!==true||input?.account!==process.env.X_PUBLISH_ACCOUNT||!/^dist_[a-f0-9]{24}$/.test(String(input?.id||'')))throw Error('Explicit review, expected account and a valid draft are required.');
  const ref=db.collection('traffic_autopilot_distribution').doc(input.id);
