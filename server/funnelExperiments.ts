@@ -15,7 +15,7 @@ export async function startFunnelExperiment(db:any,input:any,actor:string,now=ne
  if(control?.killSwitches?.maintenanceMode===true||control?.killSwitches?.automaticEdits===true)throw Error('Experiments paused by control plane.');
  const ref=db.collection('experiments').doc(idFor(target.page));
  return db.runTransaction(async(tx:any)=>{
-  const previous=(await tx.get(ref)).data();if(previous?.status==='active')throw Error('Experiment already running.');
+  const previous=(await tx.get(ref)).data();if(previous?.status==='active'&&Date.parse(previous.endsAt)>now.getTime())throw Error('Experiment already running.');
   const runId=crypto.randomUUID(),endsAt=new Date(now.getTime()+28*86400000).toISOString();
   const data={key:ref.id,source:'owned_funnel',page:target.page,slot:scope,status:'active',runId,startedAt:now.toISOString(),endsAt,updatedAt:now.toISOString(),updatedBy:actor,hypothesis:'Decision-specific wording may improve clicks to the same paid product.',minimumExposuresPerVariant:200,variants:[{id:'control',name:'Control',content:{buttonText:target.control}},{id:'decision',name:'Decision',content:{buttonText:target.alternative}}]};
   tx.set(ref,data);tx.create(db.collection('owned_funnel_runs').doc(runId),{...data,experimentId:ref.id});return {id:ref.id,runId,endsAt};
