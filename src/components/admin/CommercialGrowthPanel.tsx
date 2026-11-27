@@ -12,13 +12,14 @@ async function api(path:string,body?:unknown){
 }
 function download(data:unknown,name:string){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 export function CommercialGrowthPanel({onChange}:{onChange:()=>Promise<void>}){
- const [tab,setTab]=useState('blueprint'),[data,setData]=useState<any>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
+ const [tab,setTab]=useState('blueprint'),[payload,setPayload]=useState<{path:string;value:any}|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [selected,setSelected]=useState<string[]>([]),[period,setPeriod]=useState(previousMonth);
  const [costs,setCosts]=useState<Record<string,string>>(()=>Object.fromEntries(categories.map(k=>[k,''])));
  const [source,setSource]=useState(''),[reviewed,setReviewed]=useState(false);
  const path=tab==='profit'?'profit?period='+encodeURIComponent(period):tab;
- const assign=(r:any)=>{setData(r);if(tab==='profit'){setCosts(Object.fromEntries(categories.map(k=>[k,r.costRecord?String(r.costRecord.costs[k]):''])));setSource(r.costRecord?.source||'');setReviewed(r.costRecord?.reviewed===true);}};
- useEffect(()=>{let active=true;setData(null);setError('');setNotice('');setSelected([]);api(path).then(r=>{if(active)assign(r)}).catch(e=>{if(active)setError(e.message)});return()=>{active=false;};},[path]);
+ const data=payload?.path===path?payload.value:null;
+ const assign=(r:any)=>{setPayload({path,value:r});if(tab==='profit'){setCosts(Object.fromEntries(categories.map(k=>[k,r.costRecord?String(r.costRecord.costs[k]):''])));setSource(r.costRecord?.source||'');setReviewed(r.costRecord?.reviewed===true);}};
+ useEffect(()=>{let active=true;setPayload(null);setError('');setNotice('');setSelected([]);api(path).then(r=>{if(active)assign(r)}).catch(e=>{if(active)setError(e.message)});return()=>{active=false;};},[path]);
  const action=async(fn:()=>Promise<any>,message:(r:any)=>string,refreshEditorial=false)=>{setBusy(true);setError('');setNotice('');try{const r=await fn();assign(await api(path));if(refreshEditorial)await onChange();setNotice(message(r));}catch(e:any){setError(e.message||'Request failed');}finally{setBusy(false);}};
  return <section className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 space-y-5">
  <div><p className="text-xs uppercase tracking-widest font-bold text-indigo-700">Commercial growth · phases 6–10</p><h2 className="text-2xl font-black mt-1">Owned asset growth studio</h2><p className="text-sm text-slate-600 mt-1">Plan topical authority, discover software updates, prepare distribution, and reconcile actual business economics.</p></div>
