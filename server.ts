@@ -36,6 +36,8 @@ import { getGrowthDiagnostics } from './server/growthIntelligence.ts';
 import {getXPublishingStatus,publishReviewedX} from './server/socialPublishing.ts';
 import {getKeywordResearchStatus,setKeywordResearchSettings,runKeywordResearch,getSerpResearchStatus,setSerpResearchSettings,runSerpResearch} from './server/keywordResearchAutomation.ts';
 import {getGrowthBlueprint,queueBlueprintBatch} from './server/growthBlueprint.ts';
+import {explicitMarketingConsent,validSchedulerSecret,claimRun,releaseRun,claimDelivery,finishDelivery} from './server/operationalGuards.ts';
+import {getPinterestStatus,publishReviewedPin} from './server/pinterestPublishing.ts';
 import {reviewSerpSignal,registerReleaseCandidate} from './server/researchIntake.ts';
 import {getLaunchWatch,setLaunchWatch,runLaunchWatch} from './server/launchWatch.ts';
 import {getProfitability,saveProfitCosts} from './server/growthProfitability.ts';
@@ -2347,8 +2349,7 @@ export async function startServer() {
             if (!freshSnap.exists) return { claimed: false, reason: 'doc_deleted' };
             const lData = freshSnap.data();
 
-            if (lData.status !== 'subscribed' || lData.marketingConsent === false ||
-                (isFreePodKit(lData.leadMagnet) && lData.marketingConsent !== true))
+            if (lData.status !== 'subscribed' || !explicitMarketingConsent(lData))
               return { claimed: false, reason: 'not_consented_or_unsubscribed' };
             if (lData.nextSendAt && lData.nextSendAt > nowISO) return { claimed: false, reason: 'not_due_yet' };
             
@@ -2436,6 +2437,7 @@ export async function startServer() {
           continue;
         }
 
+        let deliveryClaim:any=null;
         try {
           const unsubscribeUrl = `${publicBase}/unsubscribe?token=${lead.unsubscribeToken || leadId}`;
           
@@ -2471,12 +2473,18 @@ export async function startServer() {
               </p>`;
           }
 
-          await transporter.sendMail({
+          const latestLead=(await leadDocRef.get()).data();
+          if(!explicitMarketingConsent(latestLead)||latestLead.status!=='subscribed'||latestLead.email!==lead.email||(await dbRef.collection('suppressions').doc(lead.email).get()).exists){await leadDocRef.update({processingLockedUntil:null});continue;}
+          deliveryClaim=await claimDelivery(dbRef,'sequence:'+leadId+':'+sequence.id+':'+stepIndex,lead.email);
+          if(!deliveryClaim){await leadDocRef.update({processingLockedUntil:null,emailDeliveryState:'reconciliation_required'});continue;}
+          const sentInfo=await transporter.sendMail({
             from: smtp.from,
             to: lead.email,
             subject: step.subject || 'Update from Bennie Tay',
             html: `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; color: #1e293b; line-height: 1.6;">${htmlContent}</div>`
           });
+          if(!Array.isArray(sentInfo.accepted)||!sentInfo.accepted.length)throw Error('SMTP did not confirm acceptance.');
+          await finishDelivery(deliveryClaim,true);
           processedCount++;
 
           const nextStepIndex = stepIndex + 1;
@@ -2508,8 +2516,9 @@ export async function startServer() {
             });
           }
         } catch (mailErr) {
-          console.error(`Failed sending email to ${lead.email}`, mailErr);
-          // Release lock so next run can retry
+          console.error('Sequence delivery or persistence failed; reconcile claim before retry.');
+          if(deliveryClaim)await finishDelivery(deliveryClaim,false).catch(()=>{});
+          // A durable delivery claim prevents duplicate sends after ambiguous failures.
           await leadDocRef.update({
             processingLockedUntil: null,
             updatedAt: FieldValue.serverTimestamp()
@@ -2535,7 +2544,7 @@ export async function startServer() {
     let newsletterSent = 0;
 
     const newsletterRun = dbRef.collection('automation_runs').doc(`newsletter_${weekKey}`);
-    if (settings.weeklyNewsletterEnabled !== false && !(await newsletterRun.get()).exists) {
+    if (settings.weeklyNewsletterEnabled === true && !(await newsletterRun.get()).exists) {
       const trafficEmailSnap = await dbRef.collection('traffic_autopilot_email').doc('current').get().catch(() => null);
       const trafficEmail = trafficEmailSnap?.exists ? trafficEmailSnap.data() : null;
       const newsletterSubject = trafficEmail?.title
@@ -2547,17 +2556,23 @@ export async function startServer() {
       const leads = await dbRef.collection('leads').where('status', 'in', ['subscribed', 'sequence_completed']).limit(500).get();
       for (const leadDoc of leads.docs) {
         const lead = leadDoc.data();
-        if (!lead.email || (await serverDataStore.isSuppressed(dbRef, lead.email))) continue;
+        if (!explicitMarketingConsent(lead) || (await dbRef.collection('suppressions').doc(lead.email).get()).exists) continue;
+        const latest=(await leadDoc.ref.get()).data();
+        if(!explicitMarketingConsent(latest)||latest.email!==lead.email)continue;
+        const deliveryClaim=await claimDelivery(dbRef,'newsletter:'+weekKey,lead.email);
+        if(!deliveryClaim)continue;
         const unsubscribeUrl = `${publicBase}/unsubscribe?token=${lead.unsubscribeToken || leadDoc.id}`;
         try {
-          await transporter.sendMail({
+          const sentInfo=await transporter.sendMail({
             from: smtp.from,
             to: lead.email,
             subject: newsletterSubject,
             html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#1e293b;line-height:1.6"><p>Hi ${escapeHtml(lead.name || 'there')},</p><p>${escapeHtml(newsletterDescription)}</p><p><a href="${escapeHtml(newsletterUrl)}" style="display:inline-block;padding:11px 16px;background:#4f46e5;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;">Read the recommended resource →</a></p><p>This recommendation is selected from the current content library using measured engagement/revenue when available; otherwise the newest relevant published resource is used.</p><p>Bennie Tay</p><hr><p style="font-size:11px;color:#64748b"><a href="${unsubscribeUrl}">Unsubscribe</a></p></div>`
           });
+          if(!Array.isArray(sentInfo.accepted)||!sentInfo.accepted.length)throw Error('SMTP acceptance not confirmed');
+          await finishDelivery(deliveryClaim,true);
           newsletterSent++;
-        } catch (error) { console.warn(`Weekly newsletter failed for ${lead.email}:`, error); }
+        } catch { await finishDelivery(deliveryClaim,false).catch(()=>{});console.warn('Newsletter delivery requires reconciliation.'); }
       }
       await newsletterRun.set({ type: 'weekly_newsletter', weekKey, recipients: newsletterSent, completedAt: FieldValue.serverTimestamp() });
     }
@@ -2644,8 +2659,9 @@ export async function startServer() {
   });
 
   app.all(['/api/scheduler', '/api/scheduler/run'], requireDb, async (req, res) => {
+    let runClaim:any=null;
     try {
-      const authHeader = (req.headers.authorization || req.headers['x-scheduler-secret'] || req.query.secret || '').toString();
+      const authHeader = (req.headers.authorization || req.headers['x-scheduler-secret'] || '').toString();
       const webhookSecrets = await getEffectiveWebhookSecrets(db);
       const acceptedSecrets = [webhookSecrets.schedulerSecret, process.env.CRON_SECRET]
         .map((value) => (value || '').trim())
@@ -2657,10 +2673,12 @@ export async function startServer() {
         ? authHeader.split('Bearer ')[1]?.trim() 
         : authHeader.trim();
         
-      if (!acceptedSecrets.includes(providedSecret)) {
+      if (!validSchedulerSecret(providedSecret,acceptedSecrets)) {
         return res.status(401).json({ error: 'Unauthorized: Invalid scheduler secret' });
       }
       
+      runClaim=await claimRun(db,'scheduler',10*60*1000);
+      if(!runClaim)return res.status(409).json({error:'Scheduler already running.'});
       // Email retries run FIRST so long content jobs cannot starve file delivery.
       let freeKitDelivery = null;
       try {
@@ -2755,8 +2773,8 @@ export async function startServer() {
       });
     } catch (e: any) {
       console.error('Scheduler execution error:', e);
-      res.status(500).json({ error: 'Scheduler execution failed', details: e?.message });
-    }
+      res.status(500).json({ error: 'Scheduler execution failed' });
+    } finally {if(runClaim)await releaseRun(db,runClaim).catch(()=>{});}
   });
 
   
@@ -2882,6 +2900,20 @@ export async function startServer() {
   app.post('/api/commercial-growth/serp-run',requireDb,requireAdmin,async(req:any,res)=>{
     try{res.json(await runSerpResearch(db,req.user?.email||'admin',req.body));}catch(e){res.status(400).json({error:(e as Error).message});}
   });
+  app.get('/api/commercial-growth/pinterest-status',requireDb,requireAdmin,async(_req,res)=>{
+    res.set('Cache-Control','private, no-store').json(await getPinterestStatus());
+  });
+  app.post('/api/commercial-growth/pinterest-publish',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await publishReviewedPin(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.get('/api/commercial-growth/readiness',requireDb,requireAdmin,async(_req,res)=>{
+    try{
+      const checks=await Promise.allSettled([db.collection('commercial_growth').doc('keyword-settings').get(),getEffectiveSmtpConfig(db),getEffectiveWebhookSecrets(db),getAffiliateProgramRuntimeStatus(db),getPinterestStatus(),getXPublishingStatus(),db.collection('organic_config').doc('search').get()]);
+      const value=(i:number):any=>checks[i].status==='fulfilled'?(checks[i] as PromiseFulfilledResult<any>).value:null;
+      const search=value(6)?.data(),programs=value(3);
+      res.set('Cache-Control','private, no-store').json({checkedAt:new Date().toISOString(),database:checks[0].status==='fulfilled',stripeConfigured:checkoutReady(db),stripeLiveModeConfigured: /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY||''),smtpConfigured:value(1)?.isConfigured===true,cronConfigured:!!process.env.CRON_SECRET,schedulerConfigured:!!(value(2)?.schedulerSecret||process.env.CRON_SECRET),keywordConfigured:!!(process.env.DATAFORSEO_LOGIN&&process.env.DATAFORSEO_PASSWORD),keywordEnabled:value(0)?.data()?.enabled===true,pinterest:value(4),x:value(5),affiliateApproved:Array.isArray(programs)?programs.filter((p:any)=>p.isConfigured&&p.approvalStatus==='approved'&&!!p.verificationEvidence).length:null,searchConsoleConnected:search?.isLiveGsc===true&&search?.source==='google_search_console_api',searchCheckedAt:search?.checkedAt||null,note:'Configuration and database read checks only. They do not prove provider authentication, payment delivery, email delivery or scheduled execution.'});
+    }catch{res.status(503).json({error:'Readiness check unavailable.'});}
+  });
   app.get('/api/commercial-growth/x-status',requireDb,requireAdmin,async(_req,res)=>{
     res.set('Cache-Control','private, no-store').json(await getXPublishingStatus());
   });
@@ -2904,7 +2936,7 @@ export async function startServer() {
     try{res.json(await setLaunchWatch(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
   });
   app.get('/api/commercial-growth/distribution',requireDb,requireAdmin,async(_req,res)=>{
-    try{res.set('Cache-Control','private, no-store').json({...await getTrafficAutopilotOverview(db),xPublishing:await getXPublishingStatus()});}catch(e){res.status(503).json({error:'Distribution overview unavailable.'});}
+    try{res.set('Cache-Control','private, no-store').json({...await getTrafficAutopilotOverview(db),xPublishing:await getXPublishingStatus(),pinterestPublishing:await getPinterestStatus()});}catch(e){res.status(503).json({error:'Distribution overview unavailable.'});}
   });
   app.post('/api/commercial-growth/distribution-run',requireDb,requireAdmin,async(req:any,res)=>{
     try{res.json(await runTrafficAutopilot(db,{actor:req.user?.email||'admin',version:'all',refreshSearch:true}));}catch(e){res.status(503).json({error:'SEO and distribution review unavailable.'});}
