@@ -36,6 +36,7 @@ import { getGrowthDiagnostics } from './server/growthIntelligence.ts';
 import {getXPublishingStatus,publishReviewedX} from './server/socialPublishing.ts';
 import {getKeywordResearchStatus,setKeywordResearchSettings,runKeywordResearch,getSerpResearchStatus,setSerpResearchSettings,runSerpResearch} from './server/keywordResearchAutomation.ts';
 import {getGrowthBlueprint,queueBlueprintBatch} from './server/growthBlueprint.ts';
+import {reviewSerpSignal,registerReleaseCandidate} from './server/researchIntake.ts';
 import {getLaunchWatch,setLaunchWatch,runLaunchWatch} from './server/launchWatch.ts';
 import {getProfitability,saveProfitCosts} from './server/growthProfitability.ts';
 import { getCommercialOpportunityOverview, importCommercialEvidence, saveCommercialOffer, saveCommercialCandidate, queueCommercialOpportunity } from './server/commercialOpportunityEngine.ts';
@@ -2871,6 +2872,12 @@ export async function startServer() {
   });
   app.post('/api/commercial-growth/serp-settings',requireDb,requireAdmin,async(req:any,res)=>{
     try{res.json(await setSerpResearchSettings(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.post('/api/commercial-growth/serp-review',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await reviewSerpSignal(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.post('/api/commercial-growth/launch-register',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await registerReleaseCandidate(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
   });
   app.post('/api/commercial-growth/serp-run',requireDb,requireAdmin,async(req:any,res)=>{
     try{res.json(await runSerpResearch(db,req.user?.email||'admin',req.body));}catch(e){res.status(400).json({error:(e as Error).message});}
