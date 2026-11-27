@@ -135,6 +135,8 @@ export async function recordToolkitOrder(db: any, session: any) {
       status: 'paid',
       currency: 'USD',
       grossAmountCents: Number(session.amount_total),
+      subtotalAmountCents: typeof session.amount_subtotal==='number'?session.amount_subtotal:null,
+      livemode: session.livemode===true && id.startsWith('cs_live_'),
       paymentIntent: typeof paymentIntent === 'string' ? paymentIntent : String(paymentIntent?.id || ''),
       source: String(session.metadata?.source || 'direct'),
       campaign: String(session.metadata?.campaign || ''),
@@ -173,6 +175,8 @@ export async function processStripeRevenueEvent(db: any, event: any) {
         tx.set(ref, {
           productId: String(obj.metadata.productId), status: 'paid', currency: 'USD',
           grossAmountCents: Number(obj.amount_total),
+          subtotalAmountCents: typeof obj.amount_subtotal==='number'?obj.amount_subtotal:null,
+          livemode: obj.livemode===true && String(obj.id).startsWith('cs_live_'),
           paymentIntent: typeof obj.payment_intent === 'string' ? obj.payment_intent : String(obj.payment_intent?.id || ''),
           source: String(obj.metadata?.source || 'direct'),
           campaign: String(obj.metadata?.campaign || ''),
@@ -309,9 +313,9 @@ function parseDate(row: any): number {
   return Number.isNaN(d.getTime()) ? 0 : d.getTime();
 }
 export function calculateWeeklyRevenueMetrics(orders: any[], commissions: any[], clicks: any[], startMs: number, endMs: number) {
-  const paid = orders.filter((order) => (order.productId === REVENUE_PRODUCT.id || !!getDigitalProduct(order.productId)) && order.status === 'paid' &&
+  const paid = orders.filter((order) => order.livemode!==false && !String(order.id||'').startsWith('cs_test_') && (order.productId === REVENUE_PRODUCT.id || !!getDigitalProduct(order.productId)) && order.status === 'paid' &&
     order.currency === 'USD' && parseDate(order) >= startMs && parseDate(order) < endMs);
-  const reversed = orders.filter((order) => ['refunded', 'disputed'].includes(order.status) &&
+  const reversed = orders.filter((order) => order.livemode!==false && !String(order.id||'').startsWith('cs_test_') && ['refunded', 'disputed'].includes(order.status) &&
     parseDate(order) >= startMs && parseDate(order) < endMs);
   const includedCommissions = commissions.filter((item) => reportableCommission(item) &&
     parseDate(item) >= startMs && parseDate(item) < endMs);
