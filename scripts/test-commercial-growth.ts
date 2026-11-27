@@ -6,6 +6,7 @@ import {buildProfitability,monthRange,validateCostRecord} from '../server/growth
 import {getDigitalProduct,DIGITAL_PRODUCTS} from '../src/data/digitalProducts.ts';
 import {getMiniProductFiles} from '../server/miniProductAssets.ts';
 import {getPurchasedProduct} from '../server/revenueAutopilot.ts';
+import {reviewSerpRecord,releaseCandidate} from '../server/researchIntake.ts';
 import {validateXCopy} from '../server/socialPublishing.ts';
 import {parseKeywordOverview,parseSerpSignals} from '../server/keywordResearchAutomation.ts';
 import {validateArticle,renderOrganicPage} from '../server/organicEngine.ts';
@@ -45,6 +46,19 @@ const source=releaseSources[0];
 const release={tag_name:'v1.0.0',html_url:'https://github.com/'+source.repo+'/releases/tag/v1.0.0',published_at:'2026-11-26T00:00:00Z',name:'Fixture release',body:'Fixture notes'};
 const signals=normalizeReleases(source,[release,{...release,draft:true},{...release,prerelease:true},{...release,html_url:'https://example.com/release'},{...release,published_at:'2026-01-01T00:00:00Z'},{...release,published_at:'2027-01-01T00:00:00Z'}],now);
 assert.equal(signals.length,1);
+const reviewed={reviewed:true,url:'https://example.com/a',notes:'Actual comparison page omits the requested cost scenario.'};
+const run={status:'complete',mode:'competitor',query:'book planner',market:'US',checkedAt:now.toISOString(),results:[{url:reviewed.url}]};
+const intake=reviewSerpRecord(run,reviewed,now);
+assert.equal(intake.kind,'evidence');
+if(intake.kind==='evidence'){assert.equal(intake.record.volume,null);assert.equal(intake.record.competitors[0].url,reviewed.url);}
+assert.throws(()=>reviewSerpRecord(run,{...reviewed,reviewed:false},now));
+assert.throws(()=>reviewSerpRecord(run,{...reviewed,url:'https://example.com/other'},now));
+assert.throws(()=>reviewSerpRecord({...run,mode:'affiliate'},reviewed,now));
+const offer=reviewSerpRecord({...run,mode:'affiliate'},{...reviewed,officialPageConfirmed:true,officialUrl:'https://example.org/partners',slug:'example-offer',name:'Example',category:'software'},now);
+assert.equal(offer.kind,'offer');
+const releaseIntake=releaseCandidate(signals[0],{reviewed:true,slug:'reviewed-release',title:'Review the release with a practical use case',query:'release use case',program:'owned-digital',intent:'commercial',effort:2,format:'guide',notes:'Reviewed official notes and identified audience needs.'});
+assert.equal(releaseIntake.releaseSource.id,signals[0].id);
+assert.throws(()=>releaseCandidate(signals[0],{reviewed:false}));
 assert.equal(signals[0].status,'research_required');
 assert.equal(normalizeReleases(source,[release],now)[0].id,signals[0].id);
 class FakeDb{
@@ -100,7 +114,7 @@ assert.throws(()=>monthRange('2026-13'));
 assert.equal(normalizeVercelGenericApiPath({url:'/api/__dispatch?__api_route=commercial-growth%2Fprofit&period=2026-10'}),'/api/commercial-growth/profit?period=2026-10');
 
 const server=readFileSync(new URL('../server.ts',import.meta.url),'utf8');
-for(const route of ['blueprint','blueprint-queue','launch','launch-run','launch-settings','distribution','distribution-run','profit','profit-costs','keywords','keyword-settings','keyword-run','serp','serp-settings','serp-run','x-status','x-publish'])assert.ok(server.includes("'/api/commercial-growth/"+route+"',requireDb,requireAdmin"),route+' missing authorization');
+for(const route of ['blueprint','blueprint-queue','launch','launch-run','launch-settings','distribution','distribution-run','profit','profit-costs','keywords','keyword-settings','keyword-run','serp','serp-settings','serp-run','serp-review','launch-register','x-status','x-publish'])assert.ok(server.includes("'/api/commercial-growth/"+route+"',requireDb,requireAdmin"),route+' missing authorization');
 assert.match(server,/runLaunchWatch\(db,'scheduler'\)/);
 const panel=readFileSync(new URL('../src/components/admin/OrganicTrafficPanel.tsx',import.meta.url),'utf8');
 assert.match(panel,/<CommercialGrowthPanel/);
