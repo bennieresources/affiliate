@@ -3028,7 +3028,7 @@ ${organicArticles.map(a => `<url><loc>https://resources.bennietay.com/learn/${es
     const staticRoutes = [
       '/tools', '/programs', '/software', '/print-on-demand', '/ecommerce', 
       '/creator-tools', '/website-tools', '/guides', '/programs', '/services', '/about', '/contact',
-      '/affiliate-disclosure', '/sitemap', '/privacy', '/terms', '/cookie-policy', '/admin', '/toolkit', '/free-pod-resources'
+      '/affiliate-disclosure', '/sitemap', '/privacy', '/terms', '/cookie-policy', '/admin', '/toolkit', '/free-pod-resources', '/compare', '/business-software', '/decisions', '/products', '/stack-calculator', '/pod-profit-calculator', '/calculators', '/printify-premium-calculator', '/pod-provider-cost-calculator', '/kdp-royalty-calculator', '/digital-product-pricing-calculator', '/etsy-vs-shopify-cost-calculator', '/advertising-break-even-calculator'
     ];
     
     if (staticRoutes.includes(normalized)) return true;
@@ -3038,6 +3038,7 @@ ${organicArticles.map(a => `<url><loc>https://resources.bennietay.com/learn/${es
     // Buyer-guide deep links must also work when prerendered files are missing.
     if (normalized.startsWith('/decisions/') && buyingGuides.some(g => '/decisions/' + g.slug === normalized)) return true;
 
+    if (normalized.startsWith('/products/') && DIGITAL_PRODUCTS.some(p => '/products/' + p.slug === normalized)) return true;
     // Check program registry
     if (Object.keys(programsRegistry).includes(cleanSlug)) return true;
     
