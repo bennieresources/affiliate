@@ -1,4 +1,4 @@
-import React,{useState} from 'react';
+import React,{useEffect,useState} from 'react';
 import { Calculator, ArrowRight, RotateCcw, Download } from 'lucide-react';
 import { SeoHead } from '../components/common/SeoHead';
 import { premiumBreakEven, providerCost, bookRoyalty, digitalPrice, marketplaceCost, adBreakEven } from '../lib/commercialCalculatorMath';
@@ -42,6 +42,25 @@ function CalculatorDetail({d}:{d:Definition}){
  const [values,setValues]=useState<number[]>(()=>d.fields.map(f=>f[1]));
  const [currency,setCurrency]=useState('USD');
  const rows=results(d.slug,values,currency);
+ const [assignment,setAssignment]=useState<{runId:string;variantId:string;visitorId:string;copy:string}|null>(null);
+ useEffect(()=>{
+  if(!['kdp-royalty-calculator','digital-product-pricing-calculator'].includes(d.slug))return;
+  let active=true;
+  const run=async()=>{try{
+   if(localStorage.getItem('cookie-consent')!=='accepted')return;
+   let visitorId=localStorage.getItem('bt_visitor_id');if(!visitorId){visitorId=crypto.randomUUID();localStorage.setItem('bt_visitor_id',visitorId);}
+   const page='/'+d.slug;const response=await fetch('/api/funnel-experiments/active?page='+encodeURIComponent(page),{cache:'no-store'});if(!response.ok)return;
+   const {experiment}=await response.json();if(!active||!experiment?.runId||!experiment.id)return;
+   const variantId=Math.abs([...visitorId+':'+experiment.id].reduce((n,c)=>((n<<5)-n+c.charCodeAt(0))|0,0))%2===0?'control':'decision';
+   const variant=experiment.variants?.find((v:any)=>v.id===variantId);if(!variant?.content?.buttonText||localStorage.getItem('cookie-consent')!=='accepted')return;
+   const event={page,runId:experiment.runId,variantId,visitorId,consent:true};
+   const recorded=await fetch('/api/funnel-experiments/event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...event,event:'exposure'})});
+   if(active&&recorded.ok&&localStorage.getItem('cookie-consent')==='accepted')setAssignment({...event,copy:variant.content.buttonText});
+  }catch{/* keep control copy */}};
+  void run();return()=>{active=false;};
+ },[d.slug]);
+ const trackFunnelClick=()=>{try{if(!assignment||localStorage.getItem('cookie-consent')!=='accepted')return;void fetch('/api/funnel-experiments/event',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({page:'/'+d.slug,runId:assignment.runId,variantId:assignment.variantId,visitorId:assignment.visitorId,consent:true,event:'cta_click'})}).catch(()=>{});}catch{}};
+
  const download=()=>{
   const data=[['Metric','Value'],['Currency',currency],...d.fields.map(([label],i)=>[label,String(values[i])]),...rows,['Note','Illustrative model. Use actual costs and check official terms.']];
   const csv=data.map(row=>row.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\r\n');
@@ -58,7 +77,7 @@ function CalculatorDetail({d}:{d:Definition}){
     <button type="button" onClick={()=>{setValues(d.fields.map(f=>f[1]));setCurrency('USD');}} className="mt-6 flex items-center gap-2 border border-slate-300 rounded-lg px-4 py-3 text-slate-900 font-bold"><RotateCcw size={16}/> Reset examples</button><button type="button" onClick={download} className="mt-3 flex items-center gap-2 rounded-lg bg-indigo-700 px-4 py-3 text-white font-bold"><Download size={16}/> Export CSV</button>
    </div>
    <aside className="space-y-5"><div aria-live="polite" className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8"><h2 className="text-xl font-black text-slate-900">Modeled results</h2><dl className="mt-5 space-y-4">{rows.map(([label,value])=><div key={label} className="border-b border-slate-100 pb-3 flex justify-between gap-4"><dt className="text-sm text-slate-600">{label}</dt><dd className="font-black text-slate-900 text-right tabular-nums">{value}</dd></div>)}</dl><p className="mt-4 text-xs text-slate-600">Estimates exclude taxes, exchange costs and expenses not entered. Platform fees, plan eligibility, ad costs and royalty tiers vary. For KDP, check minimum list price and distribution rules; for marketplace comparisons, this models fees only, not sales or traffic. This is a decision model, not a guarantee of income.</p></div>
-   <div className="bg-slate-900 text-white rounded-2xl p-6"><h2 className="font-black text-xl">Take the next step</h2><a className="mt-4 flex items-center gap-2 text-sky-300 font-semibold" href={d.related}>{d.relatedText}<ArrowRight size={16}/></a><a className="mt-3 block text-sm text-slate-300 underline" href={d.source} target="_blank" rel="noopener noreferrer">Verify official provider terms</a></div></aside>
+   <div className="bg-slate-900 text-white rounded-2xl p-6"><h2 className="font-black text-xl">Take the next step</h2><a className="mt-4 flex items-center gap-2 text-sky-300 font-semibold" href={d.related} onClick={trackFunnelClick}>{assignment?.copy||d.relatedText}<ArrowRight size={16}/></a><a className="mt-3 block text-sm text-slate-300 underline" href={d.source} target="_blank" rel="noopener noreferrer">Verify official provider terms</a></div></aside>
   </section>
   <div className="max-w-6xl mx-auto px-5 mt-7 text-sm text-slate-600">Free to use, no login required. Calculations run in your browser. See our <a className="underline" href="/affiliate-disclosure">affiliate disclosure</a>.</div>
  </div>;
