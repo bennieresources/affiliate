@@ -1068,7 +1068,6 @@ export async function startServer() {
             `
           });
         } catch (mailErr) {
-          failedCount++;
           console.error('Failed to dispatch contact notification email:', mailErr);
         }
       }
@@ -2538,6 +2537,7 @@ export async function startServer() {
             });
           }
         } catch (mailErr) {
+          failedCount++;
           console.error('Sequence delivery or persistence failed; reconcile claim before retry.');
           if(deliveryClaim&&!smtpAccepted)await finishDelivery(deliveryClaim,false).catch(()=>{});
           // A durable delivery claim prevents duplicate sends after ambiguous failures.

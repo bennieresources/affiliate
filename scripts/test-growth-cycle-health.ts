@@ -25,3 +25,7 @@ assert.equal(stageResult({waitingForSmtp:true},now).state,'skipped');
 assert.equal(stageResult({failed:1},now).state,'failed');
 assert.equal(stageResult({status:'error'},now).state,'failed');
 assert.equal(stageResult({status:'not_configured'},now).state,'skipped');
+
+const nurtureBody=server.slice(server.indexOf('async function processEmailSequences'),server.indexOf('async function processWeeklyOperations'));
+assert.match(nurtureBody,/catch \(mailErr\) \{\s*failedCount\+\+;/);
+assert.doesNotMatch(server.slice(0,server.indexOf('async function processEmailSequences')),/failedCount\+\+;/);
