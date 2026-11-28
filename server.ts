@@ -975,7 +975,11 @@ export async function startServer() {
       if(!created)return res.status(200).json(receipt);
       const smtp = await getEffectiveSmtpConfig(db).catch(()=>({isConfigured:false} as any));
       const notification={admin:'not_configured',applicant:'not_configured'};
-      if(smtp.isConfigured){
+      const notificationRef=db.collection('service_applications').doc(record.id);
+      const serviceControl=await db.collection('affiliate_os').doc('control').get().then(s=>s.data()).catch(()=>({killSwitches:{externalRequests:true}}));
+      const notificationPaused=serviceControl?.killSwitches?.maintenanceMode===true||serviceControl?.killSwitches?.externalRequests===true;
+      if(notificationPaused){await notificationRef.set({notification:{admin:'paused',applicant:'paused'}},{merge:true}).catch(()=>{});}
+      else if(smtp.isConfigured){
         const transport=nodemailer.createTransport({host:smtp.host,port:smtp.port,secure:smtp.secure,auth:{user:smtp.user,pass:smtp.pass},connectionTimeout:4000,greetingTimeout:4000,socketTimeout:7000});
         const ref=db.collection('service_applications').doc(record.id);
         // Persist the claim before each send. Duplicate form retries do not resend.
@@ -989,7 +993,7 @@ export async function startServer() {
           await ref.set({notification:{[kind]:notification[kind]}},{merge:true}).catch(()=>{});
         }
         transport.close();
-      }
+      }else{await notificationRef.set({notification},{merge:true}).catch(()=>{});}
       return res.status(201).json(receipt);
     } catch (error: any) {
       console.error('Service application error:', error);

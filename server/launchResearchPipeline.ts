@@ -6,7 +6,7 @@ export function launchResearchHypothesis(signal:any){
  if(!/\b(checkout|payments?|merchant|storefront|product|order|discount|shipping|fulfill|catalog|subscription|markets|inventory)\b/i.test(title)||/\b(deprecated|deprecation|security|breaking|API version|bug fix)\b/i.test(title))return null;
  const tag=String(signal.tag||'').toLowerCase().replace(/[^a-z0-9-]/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'').slice(0,64);
  if(!tag)return null;
- const query=('Shopify '+title.replace(/^Shopify\s+/i,'')).slice(0,150);
+ const query=('Shopify '+title.replace(/^Shopify\s+/i,'')).split(/\s+/).slice(0,10).join(' ').slice(0,80).trim();
  const candidate=validateCandidate({slug:'shopify-'+tag,title:('Shopify change: '+title).slice(0,100),query,program:'shopify',intent:'commercial',effort:2,format:'decision guide'});
  return {...candidate,releaseSource:{id:signal.id,url:signal.url,repo:signal.repo,tag:signal.tag,publishedAt:signal.publishedAt},researchNotes:'Automatically suggested research hypothesis from official merchant-facing changelog. Verify the actual change, audience, keyword demand, competition and affiliate acceptance before any brief. Not owner-reviewed evidence.'};
 }

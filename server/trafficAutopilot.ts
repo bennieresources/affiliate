@@ -1,4 +1,5 @@
-import {buildStaticDistribution,createNewDistribution,dedupeMeasuredClicks} from './acquisitionPipeline.ts';
+import {getPrimaryCommercialPrograms} from './affiliatePortfolio.ts';
+import {buildStaticDistribution,createNewDistribution,dedupeMeasuredClicks,suggestedPinImage} from './acquisitionPipeline.ts';
 import crypto from 'node:crypto';
 import { reportableCommission, approvedUsdAmount } from './monetizationIntegrity.ts';
 import { generateContentBrief, getLiveSearchConsoleData } from './trafficEngine.ts';
@@ -61,7 +62,11 @@ function sourceProgramForQuery(query: string, programs: any[]) {
   const exact = programs.find((program) => {
     const slug = normalize(program.slug);
     const name = normalize(program.name);
-    return (slug && q.includes(slug)) || (name && q.includes(name));
+    // "make" is also a common verb; require explicit automation context.
+    if(slug==='make')return /\bmake(?:\.com| automation| workflow| pricing| credits| scenarios)\b/.test(q);
+    if(slug==='systeme-io')return /\bsysteme(?:\.io|[ -]io)?\b/.test(q);
+    const words=q.split(/[^a-z0-9]+/);
+    return Boolean((slug&&words.includes(slug))||(name&&name.includes(' ')&&q.includes(name))||(name&&words.includes(name)));
   });
   if (exact) return exact;
 
@@ -257,11 +262,13 @@ export async function runTrafficAutopilotV1(db: any, options: { actor?: string; 
     return { version: 1, skipped: true, reason: 'Traffic Autopilot V1 is disabled.', generatedAt: nowIso() };
   }
 
-  const [search, runtimePrograms, articles] = await Promise.all([
+  const [search, basePrograms, articles,primaryPrograms] = await Promise.all([
     loadSearchReport(db, options.refreshSearch !== false),
     getAffiliateProgramRuntimeStatus(db),
     publishedArticles(db).catch(() => []),
+    getPrimaryCommercialPrograms(db).catch(()=>[]),
   ]);
+  const runtimePrograms=[...basePrograms,...primaryPrograms.map(p=>({...p,name:p.slug==='highlevel'?'HighLevel':'Systeme.io',standardUrl:p.slug==='highlevel'?'https://www.gohighlevel.com/':'https://systeme.io/'}))];
   const activePrograms = runtimePrograms.filter((item) => item.isConfigured && item.approvalStatus==='approved' && !!String(item.verificationEvidence||'').trim());
   const checkedAt=Date.parse(search?.checkedAt||'');
   const validSearch=search?.isLiveGsc===true&&search?.source==='google_search_console_api'&&Number.isFinite(checkedAt)&&Date.now()>=checkedAt&&Date.now()-checkedAt<=7*86400000;
@@ -489,7 +496,8 @@ async function createDistributionAssets(db: any, articles: any[], pagePerformanc
         title: variant.title.slice(0, 180),
         copy: String(variant.copy || '').slice(0, 1000),
         destinationUrl,
-        assetStatus: variant.assetStatus,
+        assetStatus: variant.channel==='pinterest'&&suggestedPinImage(article.coverImage)?'image_ready_for_review':variant.assetStatus,
+        suggestedImage:variant.channel==='pinterest'?suggestedPinImage(article.coverImage):null,
         status: 'ready',
         sourcePagePerformance: row.perf,
         createdAt: nowIso(),

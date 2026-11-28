@@ -26,14 +26,14 @@ export async function updateCallApplication(db:any,id:string,input:any,now=new D
  if(input.status!==undefined){if(!serviceStages.includes(input.status))throw Error('Invalid pipeline status.');changes.status=input.status;}
  for(const field of ['estimatedValue','collectedRevenue','deliveryHours'])if(input[field]!==undefined){const n=Number(input[field]);if(!Number.isFinite(n)||n<0||n>1e9)throw Error('Invalid numeric field.');changes[field]=n;}
  if(input.nextActionAt!==undefined){const dt=Date.parse(input.nextActionAt);if(!Number.isFinite(dt))throw Error('Invalid follow-up date.');changes.nextActionAt=new Date(dt).toISOString();}
- if(input.followUpNote!==undefined){const note=clean(input.followUpNote,500);if(note.length<10)throw Error('Record a meaningful follow-up note.');changes.followUpNote=note;changes.lastContactedAt=now.toISOString();if(!changes.nextActionAt)changes.nextActionAt=callDueAt(now);}
+ if(input.followUpNote!==undefined){const note=clean(input.followUpNote,500);if(note.length<10)throw Error('Record a meaningful follow-up note.');changes.followUpNote=note;changes.lastReviewedAt=now.toISOString();if(!changes.nextActionAt)changes.nextActionAt=callDueAt(now);}
  if(!Object.keys(changes).length)throw Error('No supported change.');
  const ref=db.collection('service_applications').doc(id);
  return db.runTransaction(async(tx:any)=>{const old=await tx.get(ref);if(!old.exists)throw Error('Application not found.');const row=old.data();const update={...changes,updatedAt:now.toISOString()};if(changes.status&&changes.status!==row.status){update.statusChangedAt=now.toISOString();if(changes.status==='booked')update.bookedAt=now.toISOString();if(changes.status==='won')update.wonAt=now.toISOString();}tx.update(ref,update);return {...row,...update};});
 }
 export function summarizeCalls(rows:any[],now=new Date()){
  const open=rows.filter(r=>['new','qualified','booked','won','delivering'].includes(r.status||'new'));
- const overdue=open.filter(r=>Date.parse(r.nextActionAt||callDueAt(new Date(r.createdAt)))<=now.getTime());
+ const overdue=open.filter(r=>{const due=Date.parse(r.nextActionAt||'');if(Number.isFinite(due))return due<=now.getTime();const created=Date.parse(r.createdAt||'');return Number.isFinite(created)&&Date.parse(callDueAt(new Date(created)))<=now.getTime();});
  const numeric=(v:any)=>Number.isFinite(Number(v))&&Number(v)>=0?Number(v):0;
  const bySource:Record<string,{applications:number;booked:number;won:number;recordedCollected:number}>=Object.create(null);
  for(const r of rows){const source=clean(r.source,100)||'unknown';const b=bySource[source]??={applications:0,booked:0,won:0,recordedCollected:0};b.applications++;if(r.bookedAt||r.status==='booked')b.booked++;if(r.wonAt||['won','delivering','completed'].includes(r.status))b.won++;b.recordedCollected+=numeric(r.collectedRevenue);}
@@ -41,5 +41,5 @@ export function summarizeCalls(rows:any[],now=new Date()){
 }
 export async function getCallsOverview(db:any){
  const [s,settings]=await Promise.all([db.collection('service_applications').orderBy('createdAt','desc').limit(250).get(),db.collection('admin_settings').doc('public').get()]);
- return {...summarizeCalls(s.docs.map((d:any)=>({...d.data(),id:d.id}))),capped:s.size>=250,bookingConfigured:!!safeBookingUrl(settings.data()?.settings?.serviceBookingUrl),checkedAt:new Date().toISOString(),note:'Sampled application pipeline. Booked/won are owner-confirmed statuses, collected values are owner-entered and not verified payments. Follow-up queue is internal only, not automated outreach.'};
+ return {...summarizeCalls(s.docs.map((d:any)=>({...d.data(),id:d.id}))),capped:s.size>=250,bookingConfigured:!!safeBookingUrl(settings.data()?.settings?.serviceBookingUrl),checkedAt:new Date().toISOString(),note:'Sampled application pipeline. Booked/won are owner-confirmed statuses, collected values are owner-entered and not verified payments. Follow-up queue is internal only, not automated outreach. Due dates count two UTC weekdays; local public holidays are not included.'};
 }

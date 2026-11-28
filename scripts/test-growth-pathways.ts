@@ -36,6 +36,9 @@ await assert.rejects(()=>updateCallApplication(db,one.record.id,{collectedRevenu
 const updated=await updateCallApplication(db,one.record.id,{status:'booked',followUpNote:'Fixture only; no contact made'},now);
 assert.equal(updated.bookedAt,now.toISOString());
 assert.equal(summarizeCalls([updated],now).booked,1);
+assert.equal(summarizeCalls([{id:'legacy',status:'new'}],now).overdue,0);
+assert.equal(updated.lastReviewedAt,now.toISOString());
+assert.equal(updated.lastContactedAt,undefined);
 console.log('PASS traffic acquisition queue, safe static distribution, deduplication and durable calls capture.');
 
 import {normalizeShopifyChangelog} from '../server/launchWatch.ts';

@@ -36,11 +36,17 @@ export function buildStaticDistribution(now=new Date()){
 }
 export async function createNewDistribution(db:any,candidates:any[],max:number){
  let created=0;
- for(const candidate of candidates){
-  if(created>=max)break;
-  const ref=db.collection('traffic_autopilot_distribution').doc(candidate.id);
-  const added=await db.runTransaction(async(tx:any)=>{const old=await tx.get(ref);if(old.exists)return false;tx.create(ref,candidate);return true;});
-  if(added)created++;
+ // Read existing IDs in bounded parallel chunks; only transactionally write new drafts.
+ for(let offset=0;offset<candidates.length&&created<max;offset+=25){
+  const chunk=candidates.slice(offset,offset+25);
+  const refs=chunk.map(c=>db.collection('traffic_autopilot_distribution').doc(c.id));
+  const existing=await Promise.all(refs.map(r=>r.get()));
+  for(let i=0;i<chunk.length&&created<max;i++){
+   if(existing[i].exists)continue;
+   const ref=refs[i],candidate=chunk[i];
+   const added=await db.runTransaction(async(tx:any)=>{const old=await tx.get(ref);if(old.exists)return false;tx.create(ref,candidate);return true;});
+   if(added)created++;
+  }
  }
  return {created,considered:candidates.length};
 }
@@ -49,4 +55,9 @@ export function dedupeMeasuredClicks(rows:any[]){
   const id=String(r.clickId||r.subId||r.subid||'');
   if(!id)return true;if(seen.has(id))return false;seen.add(id);return true;
  });
+}
+
+export function suggestedPinImage(value:unknown){
+ if(typeof value!=='string'||!value)return null;
+ try{const u=new URL(value,origin);if(u.origin!==origin||u.username||u.password||u.search||u.hash||!/^\/(?:images|assets|pins)\/[a-zA-Z0-9_./-]+\.(png|jpe?g)$/i.test(u.pathname))return null;return u.href;}catch{return null;}
 }
