@@ -320,12 +320,11 @@ export async function resolveOutboundClick(
           network: prog?.network || 'custom', trackingParam: prog?.trackingParam || 'subid' };
       }
       const settingsUrl = snapshot.affiliateUrls[cleanSlug];
-      const rawSettingsUrl = (toolOverride?.affiliateUrl || settingsUrl || '').toString().trim();
-
-      if (rawSettingsUrl) {
+      for (const rawSettingsUrl of [toolOverride?.affiliateUrl,settingsUrl].map(v=>String(v||'').trim()).filter(Boolean)) {
         const validation = validateProductionAffiliateUrl(rawSettingsUrl, cleanSlug);
         if (validation.valid) {
           destinationUrl = rawSettingsUrl;
+          break;
         } else {
           console.warn(
             `[AffiliateEngine] Settings affiliate URL for "${cleanSlug}" rejected: ${validation.reason}.`

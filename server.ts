@@ -1,4 +1,5 @@
 import {affiliatePromotionReady} from './server/affiliateReadiness.ts';
+import {stageResult,cycleState,getGrowthCycleHealth} from './server/growthCycleHealth.ts';
 import {queueLaunchResearch} from './server/launchResearchPipeline.ts';
 import {persistCallApplication,updateCallApplication,sanitizeCallAttribution,safeBookingUrl,getCallsOverview} from './server/callsPipeline.ts';
 import {expansionProgram} from './src/data/affiliateExpansion.ts';
@@ -38,7 +39,7 @@ import { generateAIDraftForQueueItem, recordAICitationObservation, updateAffilia
 import { getTrafficAutopilotOverview, runTrafficAutopilot, updateTrafficAutopilotConfig } from './server/trafficAutopilot.ts';
 import { getGrowthDiagnostics } from './server/growthIntelligence.ts';
 import {getCommercialExecution,runCommercialExecution,setCommercialExecution} from './server/commercialExecution.ts';
-import {getAffiliatePortfolio,saveAffiliateContract,activateExpansionAffiliate} from './server/affiliatePortfolio.ts';
+import {getAffiliatePortfolio,saveAffiliateContract,activateExpansionAffiliate,getPrimaryCommercialPrograms} from './server/affiliatePortfolio.ts';
 import {getXPublishingStatus,publishReviewedX} from './server/socialPublishing.ts';
 import {getKeywordResearchStatus,setKeywordResearchSettings,runKeywordResearch,getSerpResearchStatus,setSerpResearchSettings,runSerpResearch} from './server/keywordResearchAutomation.ts';
 import {getGrowthBlueprint,queueBlueprintBatch} from './server/growthBlueprint.ts';
@@ -2674,6 +2675,10 @@ export async function startServer() {
 
   app.all(['/api/scheduler', '/api/scheduler/run'], requireDb, async (req, res) => {
     let runClaim:any=null;
+    const schedulerHealth=db.collection('automation_health').doc('scheduler');
+    const startedAt=new Date().toISOString();
+    const stages:Record<string,ReturnType<typeof stageResult>>={};
+    const mark=async(name:string,value:any)=>{stages[name]=stageResult(value);await schedulerHealth.set({state:'running',startedAt,completedAt:null,stages}).catch(()=>{});};
     try {
       const authHeader = (req.headers.authorization || req.headers['x-scheduler-secret'] || '').toString();
       const webhookSecrets = await getEffectiveWebhookSecrets(db);
@@ -2693,6 +2698,12 @@ export async function startServer() {
       
       runClaim=await claimRun(db,'scheduler',10*60*1000);
       if(!runClaim)return res.status(409).json({error:'Scheduler already running.'});
+      await schedulerHealth.set({state:'running',startedAt,completedAt:null,stages}).catch(()=>{});
+      const control=(await db.collection('affiliate_os').doc('control').get()).data();
+      if(control?.killSwitches?.maintenanceMode===true){
+        await schedulerHealth.set({state:'skipped',startedAt,completedAt:new Date().toISOString(),stages}).catch(()=>{});
+        return res.json({success:true,skipped:true,reason:'Maintenance paused.'});
+      }
       // Email retries run FIRST so long content jobs cannot starve file delivery.
       let freeKitDelivery = null;
       try {
@@ -2700,10 +2711,15 @@ export async function startServer() {
       } catch (deliveryError) {
         console.warn('[LeadKitDelivery] Scheduled retry pass unavailable.');
       }
-      const emailResult = await processEmailSequences(db);
-      const contentQueue = await serverDataStore.ensureWeeklyContentQueue(db);
-      const weeklyOperations = await processWeeklyOperations(db);
-      const experimentResult = await evaluateExperiments(db);
+      await mark('leadDelivery',freeKitDelivery);
+      const emailResult = await processEmailSequences(db).catch(()=>null);
+      await mark('nurture',emailResult?.message?.includes('SMTP not configured')?{skipped:true}:emailResult);
+      const contentQueue = await serverDataStore.ensureWeeklyContentQueue(db).catch(()=>null);
+      await mark('editorialCadence',contentQueue===null?null:{queued:contentQueue.length});
+      const weeklyOperations = await processWeeklyOperations(db).catch(()=>null);
+      await mark('newsletter',weeklyOperations);
+      const experimentResult = await evaluateExperiments(db).catch(()=>null);
+      await mark('experiments',experimentResult);
       let trafficAutopilotResult = null;
       try {
         trafficAutopilotResult = await runTrafficAutopilot(db, {
@@ -2714,6 +2730,8 @@ export async function startServer() {
       } catch (trafficErr) {
         console.warn('Traffic Autopilot scheduler note:', trafficErr);
       }
+      await mark('seo',trafficAutopilotResult?.v1??trafficAutopilotResult);
+      await mark('distribution',trafficAutopilotResult?.v2??trafficAutopilotResult);
       // Affiliate OS always runs through feature modes and kill switches. With
       // default settings this records observations and prepares assist-mode
       // work without enabling risky publishing or automatic edits.
@@ -2723,6 +2741,7 @@ export async function startServer() {
       } catch (osErr) {
         console.warn('Affiliate OS scheduler note:', osErr);
       }
+      await mark('affiliateOptimization',affiliateOSResult);
       let decisionResult = null;
       try {
         decisionResult = await generateDecisionReport(db);
@@ -2730,6 +2749,7 @@ export async function startServer() {
         console.warn('Decision report note during scheduler run:', decErr);
       }
 
+      await mark('decision',decisionResult);
       let revenueAutopilot = null;
       try {
         revenueAutopilot = await generateWeeklyRevenueReport(db);
@@ -2772,20 +2792,23 @@ export async function startServer() {
       } catch (reportError) {
         console.warn('Revenue Autopilot report unavailable:', reportError);
       }
+      await mark('commissionRevenue',revenueAutopilot);
+      await schedulerHealth.set({state:cycleState(stages),startedAt,completedAt:new Date().toISOString(),stages}).catch(()=>{});
       res.json({
-        success: true,
+        success: cycleState(stages)==='complete',
         timestamp: new Date().toISOString(),
         revenueAutopilot: revenueAutopilot || { unavailable: true },
         freeKitDelivery,
         emails: emailResult,
         decisionSnapshot: decisionResult ? 'updated' : 'skipped',
-        contentCadence: { planned: contentQueue.length, approvalRequired: true },
+        contentCadence: { planned: contentQueue?.length??null, approvalRequired: true },
         weeklyOperations,
         experiments: experimentResult,
         trafficAutopilot: trafficAutopilotResult || { skipped: true },
         affiliateOS: affiliateOSResult || { skipped: true }
       });
     } catch (e: any) {
+      if(runClaim)await schedulerHealth.set({state:'failed',startedAt,completedAt:new Date().toISOString(),stages}).catch(()=>{});
       console.error('Scheduler execution error:', e);
       res.status(500).json({ error: 'Scheduler execution failed' });
     } finally {if(runClaim)await releaseRun(db,runClaim).catch(()=>{});}
@@ -2962,6 +2985,12 @@ export async function startServer() {
   app.post('/api/commercial-growth/payment-check',requireDb,requireAdmin,async(_req,res)=>{
     try{res.set('Cache-Control','private, no-store').json(await runPaymentDiagnostic(db));}catch{res.status(503).json({error:'Payment diagnostic unavailable.'});}
   });
+  app.get('/api/commercial-growth/cycle-health',requireDb,requireAdmin,async(_req,res)=>{
+    try{
+      const [programs,primary]=await Promise.all([getAffiliateProgramRuntimeStatus(db),getPrimaryCommercialPrograms(db)]);
+      res.set('Cache-Control','private, no-store').json(await getGrowthCycleHealth(db,[...programs,...primary]));
+    }catch{res.status(503).json({error:'Growth cycle or affiliate configuration unavailable.'});}
+  });
   app.get('/api/commercial-growth/readiness',requireDb,requireAdmin,async(_req,res)=>{
     try{
       const checks=await Promise.allSettled([db.collection('commercial_growth').doc('keyword-settings').get(),getEffectiveSmtpConfig(db),getEffectiveWebhookSecrets(db),getAffiliateProgramRuntimeStatus(db),getPinterestStatus(),getXPublishingStatus(),db.collection('organic_config').doc('search').get(),db.collection('commercial_growth').doc('payment-check').get(),db.collection('automation_health').doc('organic-cron').get()]);
@@ -3100,13 +3129,21 @@ export async function startServer() {
     let lease:any=null;
     const heartbeat=db.collection('automation_health').doc('organic-cron');
     const startedAt=new Date().toISOString();
+    const stages:Record<string,ReturnType<typeof stageResult>>={};
+    const mark=async(name:string,value:any)=>{stages[name]=stageResult(value);await heartbeat.set({state:'running',startedAt,completedAt:null,stages},{merge:true}).catch(()=>{});};
     try {
       lease=await claimRun(db,'organic-cron',5*60000);
       if(!lease)return res.status(409).json({error:'Organic cycle already running.'});
-      await heartbeat.set({state:'running',startedAt},{merge:true});
-      let commercialExecution=null;
-      try{commercialExecution=await runCommercialExecution(db,'organic-scheduler');}catch{console.warn('[Commercial execution] Internal cycle unavailable.');}
+      await heartbeat.set({state:'running',startedAt,completedAt:null,stages});
+      const control=(await db.collection('affiliate_os').doc('control').get()).data();
+      if(control?.killSwitches?.maintenanceMode===true){
+        await heartbeat.set({state:'skipped',startedAt,completedAt:new Date().toISOString(),stages});
+        return res.json({skipped:true,reason:'Maintenance paused.'});
+      }
+      // Publish due reviewed content first; newly researched briefs enter the next publication cycle.
       const runResult = await runOrganicEngine(db);
+      await mark('publishing',runResult.publishing);
+      await mark('search',runResult.search?.isLiveGsc===true?runResult.search:null);
       const notification = await notifyPublishedOrganicContent(db, runResult);
       let trafficAutopilot = null;
       try {
@@ -3118,15 +3155,24 @@ export async function startServer() {
       } catch (trafficErr) {
         console.warn('Traffic Autopilot organic run note:', trafficErr);
       }
+      await mark('seo',trafficAutopilot?.v1??trafficAutopilot);
+      await mark('distribution',trafficAutopilot?.v2??trafficAutopilot);
       let launchWatch=null;
       try{launchWatch=await runLaunchWatch(db,'scheduler');}catch(e){console.warn('[Launch watch] Scheduled scan unavailable.');}
+      await mark('launchWatch',launchWatch);
       let launchResearch=null;
       try{launchResearch=await queueLaunchResearch(db);}catch{console.warn('[Launch research] Candidate registration unavailable.');}
+      await mark('launchResearch',launchResearch);
       let keywordResearch=null;
       try{keywordResearch=await runKeywordResearch(db,'scheduler');}catch(e){console.warn('[Keyword research] Scheduled scan unavailable.');}
+      await mark('keywords',keywordResearch);
       let serpResearch=null;
       try{serpResearch=await runSerpResearch(db,'scheduler');}catch(e){console.warn('[SERP research] Scheduled scan unavailable.');}
-      await heartbeat.set({state:'complete',startedAt,completedAt:new Date().toISOString(),publishingState:runResult.publishing.state,published:runResult.publishing.published,commercialState:commercialExecution?.status||'unavailable',searchConnected:runResult.search?.isLiveGsc===true,trafficCompleted:trafficAutopilot!==null,launchCompleted:launchWatch!==null&&launchWatch?.skipped!==true&&launchWatch?.partial!==true,launchResearchAdded:launchResearch?.added??null,keywordCompleted:keywordResearch!==null,serpCompleted:serpResearch!==null},{merge:true});
+      await mark('serp',serpResearch);
+      let commercialExecution=null;
+      try{commercialExecution=await runCommercialExecution(db,'organic-scheduler');}catch{console.warn('[Commercial execution] Internal cycle unavailable.');}
+      await mark('commercialExecution',commercialExecution);
+      await heartbeat.set({state:cycleState(stages),stages,startedAt,completedAt:new Date().toISOString(),publishingState:runResult.publishing.state,published:runResult.publishing.published,commercialState:commercialExecution?.status||'unavailable',searchConnected:runResult.search?.isLiveGsc===true,trafficCompleted:stages.seo.state==='complete'&&stages.distribution.state==='complete',launchCompleted:launchWatch!==null&&launchWatch?.skipped!==true&&launchWatch?.partial!==true,launchResearchAdded:launchResearch?.added??null,keywordCompleted:stages.keywords.state==='complete',serpCompleted:stages.serp.state==='complete'},{merge:true});
       res.set('Cache-Control','no-store').json({...runResult, notification, trafficAutopilot, launchWatch,launchResearch,keywordResearch,serpResearch,commercialExecution});
     }
     catch { if(lease)await heartbeat.set({state:'failed',startedAt,completedAt:new Date().toISOString()},{merge:true}).catch(()=>{});res.status(503).json({error:'Publishing check failed. No duplicate articles will be created when retrying.'}); }
