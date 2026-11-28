@@ -72,11 +72,15 @@ class FakeDb{
 }
 const db=new FakeDb();
 const fakeFetch=async(url:any)=>{const repo=String(url).split('/repos/')[1].split('/releases')[0];return new Response(JSON.stringify([{...release,html_url:'https://github.com/'+repo+'/releases/tag/v1.0.0'}]),{status:200});};
-assert.equal((await runLaunchWatch(db,'scheduler',fakeFetch as typeof fetch,now)).skipped,true);
+const disabled=await runLaunchWatch(db,'scheduler',fakeFetch as typeof fetch,now);
+assert.ok('skipped' in disabled&&disabled.skipped);
 await setLaunchWatch(db,{enabled:true},'test');
-assert.equal((await runLaunchWatch(db,'admin',fakeFetch as typeof fetch,now)).added,releaseSources.length);
-assert.equal((await runLaunchWatch(db,'admin',fakeFetch as typeof fetch,now)).added,0);
-assert.equal((await runLaunchWatch(db,'scheduler',fakeFetch as typeof fetch,now)).skipped,true);
+const first=await runLaunchWatch(db,'admin',fakeFetch as typeof fetch,now);
+assert.ok('added' in first);assert.equal(first.added,releaseSources.length);
+const repeat=await runLaunchWatch(db,'admin',fakeFetch as typeof fetch,now);
+assert.ok('added' in repeat);assert.equal(repeat.added,0);
+const recent=await runLaunchWatch(db,'scheduler',fakeFetch as typeof fetch,now);
+assert.ok('skipped' in recent&&recent.skipped);
 assert.throws(()=>normalizeReleases(source,{},now),/Unexpected/);
 
 for(const id of ['kdp-publishing-planner','digital-product-launch-planner']){
