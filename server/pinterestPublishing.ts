@@ -21,6 +21,7 @@ export async function publishReviewedPin(db:any,input:any,actor:string,fetcher:t
   const draft=(await tx.get(ref)).data();
   if(!draft||draft.channel!=='pinterest'||draft.status!=='ready'||draft.pinPublication?.status)throw Error('Draft unavailable or already submitted.');
   await assertDistributionDestination(tx,db,draft);
+  if(input.expectedDestination!==undefined&&input.expectedDestination!==draft.destinationUrl)throw Error('Destination changed after review.');
   const body={...validatePin(input,draft),board_id:input.boardId};
   tx.set(ref,{pinPublication:{status:'submitting',payload:body,actor,startedAt:new Date().toISOString()}},{merge:true});return body;
  });

@@ -1,9 +1,11 @@
+import {affiliatePromotionReady} from './affiliateReadiness.ts';
 import { serverDataStore } from './dataStore.ts';
 import { getAffiliateProgramRuntimeStatus } from './affiliateEngine.ts';
 import { publishDueArticles, saveOrganicArticle } from './organicEngine.ts';
 import { allGuides } from '../src/data/guidesData.ts';
 import type { AffiliateOSControl, AffiliateOSMetrics, AffiliateOSMode, AffiliateOSOpportunity, AffiliateOSStage } from '../src/types/affiliateOS.ts';
-import { reportableCommission, summarizeCommissionLedger } from './monetizationIntegrity.ts';
+import { reportableCommission, summarizeCommissionLedger, approvedUsdAmount } from './monetizationIntegrity.ts';
+import {distinctAttributedClicks} from './revenueAttribution.ts';
 import { affiliateOSFeatures, classifyContentType, defaultFeatureModes, defaultKillSwitches, dependencyViolations, isEnabled, modeRank, scoreOpportunity } from './affiliateOSRegistry.ts';
 import { buildConversionInsights, buildMerchantEconomics, buildQueryClusters, buildStaleOfferFindings, captureSearchSnapshot, createAutonomousExpansionCandidates, createExperimentCandidates, detectRankingDecay, loadAffiliateOSQueues, promoteValidatedProgrammaticCandidates, runContentQA } from './affiliateOSIntelligence.ts';
 
@@ -46,7 +48,7 @@ function isConfirmedCommission(item: any): boolean {
 }
 
 function getAmount(item: any): number {
-  return Number(item?.amount || item?.commission || item?.revenue || 0) || 0;
+  return approvedUsdAmount(item);
 }
 
 function eventDate(item: any): Date | null {
@@ -103,8 +105,8 @@ export async function collectAffiliateOSMetrics(db: any): Promise<AffiliateOSMet
     })
     .reduce((sum: number, item: any) => sum + getAmount(item), 0);
 
-  const configuredPrograms = runtimePrograms.length;
-  const activePrograms = runtimePrograms.filter((item) => item.isConfigured).length;
+  const configuredPrograms = runtimePrograms.filter(item=>item.isConfigured).length;
+  const activePrograms = runtimePrograms.filter(affiliatePromotionReady).length;
 
   const programRevenue = new Map<string, number>();
   const pageRevenue = new Map<string, number>();
@@ -152,7 +154,7 @@ export async function collectAffiliateOSMetrics(db: any): Promise<AffiliateOSMet
     reversedConversions: ledger.reversedConversions,
     epc: affiliateClicks.length ? Number((revenue / affiliateClicks.length).toFixed(4)) : 0,
     rpv: pageviews.length ? Number((revenue / pageviews.length).toFixed(4)) : 0,
-    conversionRate: affiliateClicks.length ? Number(((commissions.length / affiliateClicks.length) * 100).toFixed(2)) : 0,
+    conversionRate: affiliateClicks.length ? Number(((distinctAttributedClicks(commissions,affiliateClicks) / affiliateClicks.length) * 100).toFixed(2)) : 0,
     activePrograms,
     configuredPrograms,
     commercialPages,
@@ -431,7 +433,7 @@ export async function getAffiliateOSOverview(db: any) {
         approvalStatus: program.approvalStatus || 'unverified',
         verificationEvidence: program.verificationEvidence || '',
         verifiedAt: program.verifiedAt || null,
-        readyToPromote: program.isConfigured && program.approvalStatus === 'approved',
+        readyToPromote: affiliatePromotionReady(program),
       }));
     }, [] as any[], 6000),
     isEnabled(control.features.conversionTracking || 'off', 'observe')
@@ -479,8 +481,7 @@ export async function getAffiliateOSPublicConfig(db: any) {
       const candidate = String(snap.data()?.recommendedProgram || '');
       if (candidate) {
         const approved = (await getAffiliateProgramRuntimeStatus(db)).find((item) =>
-          item.slug === candidate && item.isConfigured && item.approvalStatus === 'approved' &&
-          !!item.verificationEvidence
+          item.slug === candidate && affiliatePromotionReady(item)
         );
         recommendedProgram = approved ? candidate : null;
       }
@@ -849,10 +850,10 @@ export async function runAffiliateOSCycle(db: any, options: { dryRun?: boolean; 
 
   if (!dryRun && isEnabled(overview.control.features.adaptiveMerchandising || 'off', 'observe')) {
     const approvedSlugs = new Set((overview.intelligence.merchantReadiness || [])
-      .filter((item: any) => item.readyToPromote && item.verificationEvidence)
+      .filter((item: any) => item.readyToPromote)
       .map((item: any) => item.slug));
     const winner = overview.intelligence.merchantEconomics.find((item: any) =>
-      approvedSlugs.has(item.program) && item.conversions >= 5 && item.revenue > 0 &&
+      approvedSlugs.has(item.program) && item.attributedCustomerClicks >= 5 && item.clicks >= 20 && item.revenue > 0 &&
       overview.metrics.excludedForeignCommissions === 0
     ) || null;
     await db.collection('affiliate_os_merchandising').doc('current').set({

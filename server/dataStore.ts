@@ -761,22 +761,22 @@ class ServerDataStore {
         if (clicksSnap.status === 'fulfilled') {
           const fetched: any[] = [];
           clicksSnap.value.forEach((d: any) => fetched.push(d.data()));
-          if (fetched.length > 0) clicks = fetched;
+          clicks = fetched;
         }
         if (commSnap.status === 'fulfilled') {
           const fetched: any[] = [];
           commSnap.value.forEach((d: any) => fetched.push(d.data()));
-          if (fetched.length > 0) commissions = fetched;
+          commissions = fetched;
         }
         if (viewsSnap.status === 'fulfilled') {
           const fetched: any[] = [];
           viewsSnap.value.forEach((d: any) => fetched.push(d.data()));
-          if (fetched.length > 0) pageviews = fetched;
+          pageviews = fetched;
         }
         if (leadsSnap.status === 'fulfilled') {
           const fetched: any[] = [];
           leadsSnap.value.forEach((d: any) => fetched.push(d.data()));
-          if (fetched.length > 0) leads = fetched;
+          leads = fetched;
         }
       } catch (err: any) {
         this.warnFirestoreNotice(err, 'getDecisionEngineData');

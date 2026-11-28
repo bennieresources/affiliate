@@ -33,20 +33,25 @@ export async function getPrimaryLinkState(db:any):Promise<PrimaryLinkState> {
  let setup:any={};let hasAdminOverride=false;
  let hostingerOverride: HostingerReferralOverride | undefined;
  let hostingerSettingsRead = false;
+ let primaryStateRead=!db;let highlevelPaused=false,systemePaused=false;
  try{
    if(db){
      const snap=await db.collection('admin_settings').doc('public').get();
-     const settings=snap.exists?snap.data()?.settings||{}:{};
+     const data=snap.exists?snap.data()||{}:{};
+     const settings=data.settings||{};
+     const paused=(v:any)=>['paused','rejected'].includes(v?.approvalStatus);
+     highlevelPaused=paused(data.tools?.highlevel);systemePaused=paused(data.tools?.systeme)||paused(data.tools?.['systeme-io']);
+     primaryStateRead=true;
      hasAdminOverride=Object.prototype.hasOwnProperty.call(settings,'primaryHighLevelReferral');
      setup=settings.primaryHighLevelReferral||{};
      hostingerOverride = settings.primaryHostingerReferral;
      hostingerSettingsRead = true;
    }
- }catch{ /* No DB override: use the owner-confirmed static link. */ }
+ }catch{ /* Fail closed when an existing database cannot confirm pause state. */ }
  const url=String(setup.url||'').trim();
  const valid=validateHighLevelCustomerReferral(url).valid;
- const configured=Boolean(hasAdminOverride && setup.enabled===true && valid && typeof setup.evidence==='string' && setup.evidence.trim().length>=8);
- const ownerDefault=!hasAdminOverride;
+ const configured=Boolean(primaryStateRead&&!highlevelPaused&&hasAdminOverride && setup.enabled===true && valid);
+ const ownerDefault=primaryStateRead&&!highlevelPaused&&!hasAdminOverride;
  return {
   highlevel:{
    url:configured?url:ownerDefault?HIGHLEVEL_OWNER_CONFIRMED_URL:HIGHLEVEL_OFFICIAL_URL,
@@ -56,6 +61,6 @@ export async function getPrimaryLinkState(db:any):Promise<PrimaryLinkState> {
      :'Admin paused the HighLevel referral or its campaign settings require review'
   },
   hostinger: resolveHostingerLink(hostingerOverride, hostingerSettingsRead ? process.env.VITE_HOSTINGER_REFERRAL_URL : ''),
-  systeme:{url:SYSTEME_REFERRAL_URL,ready:true,message:'Owner-confirmed referral URL; merchant attribution must be checked in affiliate dashboard'}
+  systeme:{url:primaryStateRead&&!systemePaused?SYSTEME_REFERRAL_URL:'https://systeme.io/',ready:primaryStateRead&&!systemePaused,message:primaryStateRead&&!systemePaused?'Owner-confirmed referral URL; merchant attribution must be checked in affiliate dashboard':'Referral paused or configuration unavailable'}
  };
 }

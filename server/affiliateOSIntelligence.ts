@@ -1,6 +1,7 @@
+import {affiliatePromotionReady} from './affiliateReadiness.ts';
 import {expansionSlugs} from '../src/data/affiliateExpansion.ts';
 import { serverDataStore } from './dataStore.ts';
-import { reportableCommission } from './monetizationIntegrity.ts';
+import { reportableCommission, approvedUsdAmount } from './monetizationIntegrity.ts';
 import { getAffiliateProgramRuntimeStatus, validateProductionAffiliateUrl, validateProductionSecret } from './affiliateEngine.ts';
 import { saveOrganicArticle } from './organicEngine.ts';
 import type { AffiliateOSControl, AffiliateOSMode, AffiliateOSOpportunity } from '../src/types/affiliateOS.ts';
@@ -43,9 +44,9 @@ export async function buildMerchantEconomics(db: any) {
   names.set('highlevel', 'HighLevel');
 
   const clickIds = new Set(clicks.map(clickKey).filter(Boolean));
-  const stats = new Map<string, { clicks: number; sessions: Set<string>; conversions: number; attributedConversions: number; approvedRevenue: number; paidRevenue: number; pages: Set<string> }>();
+  const stats = new Map<string, { clicks: number; sessions: Set<string>; conversions: number; attributedConversions: number; attributedClickIds:Set<string>; approvedRevenue: number; paidRevenue: number; pages: Set<string> }>();
   const ensure = (key: string) => {
-    if (!stats.has(key)) stats.set(key, { clicks: 0, sessions: new Set<string>(), conversions: 0, attributedConversions: 0, approvedRevenue: 0, paidRevenue: 0, pages: new Set<string>() });
+    if (!stats.has(key)) stats.set(key, { clicks: 0, sessions: new Set<string>(), conversions: 0, attributedConversions: 0, attributedClickIds:new Set<string>(), approvedRevenue: 0, paidRevenue: 0, pages: new Set<string>() });
     return stats.get(key)!;
   };
 
@@ -62,9 +63,9 @@ export async function buildMerchantEconomics(db: any) {
     const key = primaryProgramKey(commission);
     const row = ensure(key);
     row.conversions += 1;
-    if (commission?.clickId && clickIds.has(String(commission.clickId))) row.attributedConversions += 1;
-    if (normalize(commission?.status) === 'paid') row.paidRevenue += amount(commission);
-    else row.approvedRevenue += amount(commission);
+    if (commission?.clickId && clickIds.has(String(commission.clickId))) {row.attributedConversions += 1;row.attributedClickIds.add(String(commission.clickId));}
+    if (normalize(commission?.status) === 'paid') row.paidRevenue += approvedUsdAmount(commission);
+    else row.approvedRevenue += approvedUsdAmount(commission);
   }
 
   for (const key of names.keys()) ensure(key);
@@ -76,6 +77,7 @@ export async function buildMerchantEconomics(db: any) {
       clicks: row.clicks,
       identifiedCtaSessions: row.sessions.size,
       conversions: row.conversions,
+      attributedCustomerClicks:row.attributedClickIds.size,
       paidReferredCustomers: null,
       approvedRevenue: Number(row.approvedRevenue.toFixed(2)),
       paidRevenue: Number(row.paidRevenue.toFixed(2)),
@@ -84,10 +86,10 @@ export async function buildMerchantEconomics(db: any) {
       revenuePerIdentifiedCtaSession: row.sessions.size ? Number(((row.approvedRevenue + row.paidRevenue) / row.sessions.size).toFixed(4)) : null,
       epc: row.clicks ? Number(((row.approvedRevenue + row.paidRevenue) / row.clicks).toFixed(4)) : null,
       conversionRate: row.clicks && row.conversions > 0 && row.attributedConversions === row.conversions
-        ? Number(((row.attributedConversions / row.clicks) * 100).toFixed(2)) : null,
+        ? Number(((row.attributedClickIds.size / row.clicks) * 100).toFixed(2)) : null,
       averageCommission: row.conversions ? Number(((row.approvedRevenue + row.paidRevenue) / row.conversions).toFixed(2)) : null,
       pageCount: row.pages.size,
-      evidenceState: row.conversions >= 5 ? 'proven' : row.clicks >= 20 ? 'learning' : 'unproven',
+      evidenceState: row.attributedClickIds.size >= 5 && row.clicks>=20 ? 'proven' : row.clicks >= 20 ? 'learning' : 'unproven',
     }))
     .sort((a, b) => b.revenue - a.revenue || b.epc - a.epc || b.clicks - a.clicks);
 }
@@ -353,12 +355,12 @@ export async function createAutonomousExpansionCandidates(
 ) {
   const mode = control.features.autonomousExpansion || 'off';
   if (!isEnabled(mode, 'assist')) return { planned: 0, created: 0 };
-  // Autonomous expansion requires independently configured, owner-attested approval.
+  // Autonomous expansion requires a configured destination and measured revenue.
   const approved = new Set((await getAffiliateProgramRuntimeStatus(db))
-    .filter((item) => item.isConfigured && item.approvalStatus === 'approved' && item.verificationEvidence)
+    .filter(affiliatePromotionReady)
     .map((item) => item.slug));
   const winners = merchantEconomics.filter((item) =>
-    approved.has(item.program) && item.conversions >= 5 && item.revenue > 0
+    approved.has(item.program) && item.attributedCustomerClicks >= 5 && item.clicks>=20 && item.revenue > 0
   ).slice(0, 5);
   const rows: any[] = [];
   for (const winner of winners) {
@@ -624,7 +626,7 @@ function contentSlug(value: string) {
   return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 96);
 }
 
-export async function generateAIDraftForQueueItem(db: any, id: string, control: AffiliateOSControl, actor = 'admin') {
+export async function generateAIDraftForQueueItem(db: any, id: string, control: AffiliateOSControl, actor = 'admin', expectedAutoClaim?:string) {
   if (!isEnabled(control.features.aiDrafting || 'off', 'assist')) throw new Error('AI drafting is not enabled.');
   if (control.killSwitches.contentGeneration) throw new Error('Content generation kill switch is ON.');
   if (control.killSwitches.externalRequests) throw new Error('External requests kill switch is ON.');
@@ -636,6 +638,8 @@ export async function generateAIDraftForQueueItem(db: any, id: string, control: 
   const snap = await ref.get();
   if (!snap.exists) throw new Error('Content work item not found.');
   const data = snap.data() || {};
+  if(expectedAutoClaim&&(data.autoDraftAttemptAt!==expectedAutoClaim||data.status!=='planned'||data.article))throw Error('Scheduled draft claim changed.');
+  if(['approved','published','dismissed','publishing'].includes(data.status))throw Error('Reopen the item before generating another draft.');
   const brief = data.brief || {};
   const researchPack = data.researchPack || {};
   const query = String(brief.query || researchPack.query || '').trim();
@@ -679,14 +683,16 @@ export async function generateAIDraftForQueueItem(db: any, id: string, control: 
         generationConfig: {
           temperature: 0.2,
           responseMimeType: 'application/json',
+          maxOutputTokens: 4096,
         },
       }),
+      signal:AbortSignal.timeout(25000),
+      redirect:'error',
     }
   );
 
   if (!response.ok) {
-    const detail = await response.text().catch(() => '');
-    throw new Error('AI draft request failed (' + response.status + '): ' + detail.slice(0, 300));
+    throw new Error('AI draft request failed (' + response.status + ').');
   }
 
   const payload = await response.json();
@@ -715,7 +721,7 @@ export async function generateAIDraftForQueueItem(db: any, id: string, control: 
   };
 
   const qa = scoreArticleQuality(article);
-  await ref.set({
+  const draftUpdate={
     article,
     aiDraft: {
       model,
@@ -728,7 +734,12 @@ export async function generateAIDraftForQueueItem(db: any, id: string, control: 
     qaStatus: qa.passed ? 'passed' : 'failed',
     status: 'draft_generated',
     updatedAt: nowIso(),
-  }, { merge: true });
+  };
+  await db.runTransaction(async(tx:any)=>{
+    const fresh=(await tx.get(ref)).data()||{};
+    if(fresh.status!==data.status||fresh.updatedAt!==data.updatedAt||fresh.article?.revision!==data.article?.revision||(expectedAutoClaim&&(fresh.autoDraftAttemptAt!==expectedAutoClaim||fresh.article)))throw Error('Editorial item changed during generation. Existing work preserved.');
+    tx.set(ref,draftUpdate,{merge:true});
+  });
 
   let organicDraftSaved = false;
   if (supportedOrganicPrograms.has(article.program)) {

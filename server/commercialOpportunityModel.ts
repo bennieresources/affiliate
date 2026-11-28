@@ -1,3 +1,4 @@
+import {affiliatePromotionReady} from './affiliateReadiness.ts';
 import {expansionSlugs,expansionProgram} from '../src/data/affiliateExpansion.ts';
 // Evidence and prioritization are deliberately separate from traffic or revenue forecasts.
 export type KeywordEvidence={query:string;market:string;source:string;sourceUrl:string;observedAt:string;volume:number|null;difficulty:number|null;cpcUsd:number|null;competitors:{url:string;gap:string}[];notes:string};
@@ -47,7 +48,7 @@ export function scoreOpportunity(c:Candidate,evidence:KeywordEvidence[],search:a
  const validatedMarkets=[...new Set(fresh.filter(e=>e.volume!==null&&e.volume>0).map(e=>e.market))].filter(m=>fresh.some(e=>e.market===m&&e.competitors.length>0));
  const aligned=validatedMarkets.length>0;
  const owned=['owned-kdp','owned-digital'].includes(c.program);
- const approved=owned?program?.ownedCheckoutReady===true:program?.isConfigured===true&&program?.approvalStatus==='approved'&&!!String(program.verificationEvidence||'').trim();
+ const approved=owned?program?.ownedCheckoutReady===true:affiliatePromotionReady(program);
  const blocked=program?.approvalStatus==='paused'||program?.approvalStatus==='rejected';
  // Volume and difficulty contribute bounded heuristic points; missing data receives no inferred values.
  const volumes=fresh.filter(e=>e.volume!==null&&e.volume>0).map(e=>e.volume!);
@@ -65,9 +66,9 @@ export function scoreOpportunity(c:Candidate,evidence:KeywordEvidence[],search:a
  if(!demand)reasons.push('Fresh positive demand evidence missing.');
  if(!competitor)reasons.push('Fresh competitor gap research missing.');
  if(demand&&competitor&&!aligned&&!existingPages.length)reasons.push('Demand and competitor evidence must describe the same market.');
- if(!approved&&c.program)reasons.push(owned?'Owned product checkout is not configured.':blocked?'Affiliate program paused or rejected.':'Merchant approval evidence and valid referral configuration required.');
+ if(!approved&&c.program)reasons.push(owned?'Owned product checkout is not configured.':blocked?'Affiliate program paused or rejected.':'Valid referral URL configuration required.');
  const status=c.covered||existingPages.length?'review_existing':blocked?'blocked':aligned&&approved?'ready_for_brief':'research_required';
- return {...c,score,components,status,reasons,merchantStatus:owned?(approved?'owned_checkout_ready':'owned_checkout_unavailable'):program?.approvalStatus||'unverified',merchantConfigured:owned?approved:program?.isConfigured===true,
+ return {...c,score,components,status,reasons,merchantStatus:owned?(approved?'owned_checkout_ready':'owned_checkout_unavailable'):blocked?program?.approvalStatus:approved?'active':'unconfigured',merchantConfigured:owned?approved:program?.isConfigured===true,
  validatedMarkets,evidence:matching,gsc:impressions===null?null:{impressions,checkedAt:search.checkedAt,period:search.period||null,pages:existingPages},freshEvidenceCount:fresh.length};
 }
 

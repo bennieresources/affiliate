@@ -209,6 +209,7 @@ export interface AffiliateProgramRuntimeStatus {
 
 export async function getAffiliateProgramRuntimeStatus(db: any): Promise<AffiliateProgramRuntimeStatus[]> {
   const snapshot = db ? await getAffiliateSettingsSnapshot(db) : null;
+  if(db&&!snapshot)throw Error('Affiliate configuration unavailable.');
   const customTools = snapshot?.tools || {};
   const affiliateUrls = snapshot?.affiliateUrls || {};
   const slugs = new Set([...Object.keys(programsRegistry), ...Object.keys(customTools),...expansionPrograms.map(p=>p.slug)]);
@@ -310,6 +311,7 @@ export async function resolveOutboundClick(
 
   if (db) {
     const snapshot = await getAffiliateSettingsSnapshot(db);
+    if(!snapshot)return {clickId:'',redirectUrl:expansion?.standardUrl||'/tools',isAffiliate:false,toolSlug:cleanSlug,toolName:prog?.name||cleanSlug,network:'custom',trackingParam:''};
     if (snapshot) {
       const toolOverride = snapshot.tools[cleanSlug];
       storedTool = toolOverride || null;
@@ -320,12 +322,11 @@ export async function resolveOutboundClick(
           network: prog?.network || 'custom', trackingParam: prog?.trackingParam || 'subid' };
       }
       const settingsUrl = snapshot.affiliateUrls[cleanSlug];
-      const rawSettingsUrl = (toolOverride?.affiliateUrl || settingsUrl || '').toString().trim();
-
-      if (rawSettingsUrl) {
+      for (const rawSettingsUrl of [toolOverride?.affiliateUrl,settingsUrl].map(v=>String(v||'').trim()).filter(Boolean)) {
         const validation = validateProductionAffiliateUrl(rawSettingsUrl, cleanSlug);
         if (validation.valid) {
           destinationUrl = rawSettingsUrl;
+          break;
         } else {
           console.warn(
             `[AffiliateEngine] Settings affiliate URL for "${cleanSlug}" rejected: ${validation.reason}.`
@@ -354,8 +355,8 @@ export async function resolveOutboundClick(
     }
   }
 
-  // Expansion offers are research-only until owner-approved, configured, and not paused.
-  if(expansion&&(!destinationUrl||storedTool?.approvalStatus!=='approved'||!String(storedTool?.verificationEvidence||'').trim())){
+  // Expansion offers require a valid configured destination.
+  if(expansion&&!destinationUrl){
     return {clickId:'',redirectUrl:expansion.standardUrl,isAffiliate:false,toolSlug:cleanSlug,toolName:expansion.name,network:'custom',trackingParam:''};
   }
   // 3. If neither settings nor config is valid, fail safely and redirect internally to /tools

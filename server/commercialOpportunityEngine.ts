@@ -1,3 +1,4 @@
+import {affiliatePromotionReady} from './affiliateReadiness.ts';
 import {expansionProgram} from '../src/data/affiliateExpansion.ts';
 import crypto from 'node:crypto';
 import {checkoutReady} from './revenueAutopilot.ts';
@@ -47,16 +48,16 @@ export async function getCommercialOpportunityOverview(db:any){
  // Additional candidates are explicitly registered by an administrator; evidence alone cannot publish pages.
  const rows=candidates.map(c=>scoreOpportunity(c,evidence,search.data(),c.program.startsWith('owned-')?{ownedCheckoutReady:checkoutReady(db)}:programs.find(p=>p.slug===c.program)));
  rows.sort((a,b)=>Number(b.status==='ready_for_brief')-Number(a.status==='ready_for_brief')||b.score-a.score||a.id.localeCompare(b.id));
- const publicOffers=[...offers.values()].map(o=>{const p=programs.find(x=>x.slug===o.slug||(x.slug==='systeme-io'&&o.slug==='systeme'));return {...o,approvalStatus:p?.approvalStatus||'unverified',configured:p?.isConfigured===true}});
+ const publicOffers=[...offers.values()].map(o=>{const p=programs.find(x=>x.slug===o.slug||(x.slug==='systeme-io'&&o.slug==='systeme'));return {...o,approvalStatus:p?.approvalStatus||'unverified',configured:p?.isConfigured===true,active:affiliatePromotionReady(p)}});
  return {generatedAt:new Date().toISOString(),rows,offers:publicOffers,competitors:competitorSeeds,
- summary:{candidates:rows.length,ready:rows.filter(r=>r.status==='ready_for_brief').length,reviewExisting:rows.filter(r=>r.status==='review_existing').length,blocked:rows.filter(r=>r.status==='blocked').length,evidence:evidence.length,offers:publicOffers.length,approved:publicOffers.filter(o=>o.approvalStatus==='approved'&&o.configured).length},limits:{evidenceCapped:rawEvidence.size>=500,offersCapped:rawOffers.size>=200,candidatesCapped:custom.size>=200,coverageCapped:articles.size>=350||queue.size>=350},
- note:'Prioritization score is a workflow heuristic, not ranking probability or revenue forecast. Imported metrics are owner-supplied source evidence. No offer is approved by discovery alone.'};
+ summary:{candidates:rows.length,ready:rows.filter(r=>r.status==='ready_for_brief').length,reviewExisting:rows.filter(r=>r.status==='review_existing').length,blocked:rows.filter(r=>r.status==='blocked').length,evidence:evidence.length,offers:publicOffers.length,active:publicOffers.filter(o=>o.active).length},limits:{evidenceCapped:rawEvidence.size>=500,offersCapped:rawOffers.size>=200,candidatesCapped:custom.size>=200,coverageCapped:articles.size>=350||queue.size>=350},
+ note:'Prioritization score is a workflow heuristic, not ranking probability or revenue forecast. Imported metrics are owner-supplied source evidence. Discovery alone does not configure a referral URL.'};
 }
 export async function queueCommercialOpportunity(db:any,rawId:unknown,actor:string){
  const overview=await getCommercialOpportunityOverview(db);
  if(overview.limits.coverageCapped)throw new Error('Coverage scan reached its safety limit; resolve duplicate risk before queueing.');
  const row=overview.rows.find(r=>r.id===rawId);
- if(!row||row.status!=='ready_for_brief')throw new Error('Opportunity is not ready; resolve evidence and approval blockers first.');
+ if(!row||row.status!=='ready_for_brief')throw new Error('Opportunity is not ready; resolve research and referral-configuration blockers first.');
  const fresh=row.evidence.filter(e=>{const age=Date.now()-Date.parse(e.observedAt);return age>=0&&age<=90*86400000;});
  if(row.editorialId){
   const result=await queueEditorialBriefs(db,[row.editorialId],actor);

@@ -75,3 +75,8 @@ assert.doesNotMatch(assetGenerator,/Route 100% of outbound clicks through cloake
 assert.match(map,/isCloakedAffiliate[\s\S]*authoritative: 'redirect'/,'Cloaked links must not be counted a second time by browser telemetry.');
 assert.equal((rendered.match(/trackReferral\(c\)/g)||[]).length,1,'Primary comparison CTAs record one browser click event.');
 console.log('PASS launch tests: 12 original primary guides, customer-link safety, UTM persistence, deduplication and merchant defaults');
+
+const outage=await getPrimaryLinkState({collection:()=>({doc:()=>({get:async()=>{throw Error('fixture unavailable');}})})});
+assert.equal(outage.highlevel.ready,false);assert.equal(outage.systeme.ready,false);
+const primaryPause=await getPrimaryLinkState({collection:()=>({doc:()=>({get:async()=>({exists:true,data:()=>({tools:{highlevel:{approvalStatus:'paused'},'systeme-io':{approvalStatus:'rejected'}}})})})})});
+assert.equal(primaryPause.highlevel.ready,false);assert.equal(primaryPause.systeme.ready,false);

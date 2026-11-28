@@ -59,12 +59,7 @@ export const AffiliateOSControlCenter: React.FC = () => {
 
 
   const setMerchantApproval = async (slug: string, approvalStatus: string) => {
-    let evidence = '';
-    if (approvalStatus === 'approved') {
-      const proof = window.prompt('Enter a non-secret reference to your actual partner approval (e.g. date and partner portal):');
-      if (!proof || proof.trim().length < 8) { setError('Approval needs a non-secret reference; nothing changed.'); return; }
-      evidence = proof.trim();
-    }
+    const evidence = '';
     if (approvalStatus === 'paused' || approvalStatus === 'rejected') {
       if (!window.confirm('Stop outbound affiliate redirects for ' + slug + '?')) return;
     }
@@ -284,12 +279,11 @@ export const AffiliateOSControlCenter: React.FC = () => {
             <div key={merchant.slug} className="grid sm:grid-cols-[1fr_160px_160px] items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-3">
               <div>
                 <div className="text-sm font-bold text-slate-100">{merchant.name} <span className="font-normal text-slate-500">({merchant.network})</span></div>
-                <div className="text-[11px] text-slate-400">{merchant.isConfigured ? 'Destination configured' : 'Missing valid affiliate destination'} · {merchant.verificationEvidence ? 'Owner evidence recorded' : 'Approval not evidenced'}</div>
+                <div className="text-[11px] text-slate-400">{merchant.isConfigured ? 'Destination configured' : 'Missing valid affiliate destination'} · {merchant.readyToPromote ? 'Active' : 'Inactive'}</div>
               </div>
-              <div className={'text-xs font-semibold ' + (merchant.readyToPromote ? 'text-emerald-300' : 'text-amber-300')}>{merchant.readyToPromote ? 'Eligible for review' : 'Not promotion-ready'}</div>
-              <select aria-label={'Approval status for ' + merchant.name} value={merchant.approvalStatus || 'unverified'} disabled={!!busy} onChange={(e) => setMerchantApproval(merchant.slug, e.target.value)} className="bg-slate-950 border border-slate-700 text-slate-200 rounded-lg p-2 text-xs">
-                <option value="unverified">UNVERIFIED</option>
-                <option value="approved">APPROVED</option>
+              <div className={'text-xs font-semibold ' + (merchant.readyToPromote ? 'text-emerald-300' : 'text-amber-300')}>{merchant.readyToPromote ? 'Active for promotion' : 'Not promotion-ready'}</div>
+              <select aria-label={'Programme status for ' + merchant.name} value={['paused','rejected'].includes(merchant.approvalStatus)?merchant.approvalStatus:'unverified'} disabled={!!busy} onChange={(e) => setMerchantApproval(merchant.slug, e.target.value)} className="bg-slate-950 border border-slate-700 text-slate-200 rounded-lg p-2 text-xs">
+                <option value="unverified">ENABLED IF CONFIGURED</option>
                 <option value="paused">PAUSED</option>
                 <option value="rejected">REJECTED</option>
               </select>

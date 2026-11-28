@@ -1,3 +1,4 @@
+import {affiliatePromotionReady} from './affiliateReadiness.ts';
 import {getPrimaryCommercialPrograms} from './affiliatePortfolio.ts';
 import {buildStaticDistribution,createNewDistribution,dedupeMeasuredClicks,suggestedPinImage} from './acquisitionPipeline.ts';
 import crypto from 'node:crypto';
@@ -269,7 +270,7 @@ export async function runTrafficAutopilotV1(db: any, options: { actor?: string; 
     getPrimaryCommercialPrograms(db).catch(()=>[]),
   ]);
   const runtimePrograms=[...basePrograms,...primaryPrograms.map(p=>({...p,name:p.slug==='highlevel'?'HighLevel':'Systeme.io',standardUrl:p.slug==='highlevel'?'https://www.gohighlevel.com/':'https://systeme.io/'}))];
-  const activePrograms = runtimePrograms.filter((item) => item.isConfigured && item.approvalStatus==='approved' && !!String(item.verificationEvidence||'').trim());
+  const activePrograms = runtimePrograms.filter(affiliatePromotionReady);
   const checkedAt=Date.parse(search?.checkedAt||'');
   const validSearch=search?.isLiveGsc===true&&search?.source==='google_search_console_api'&&Number.isFinite(checkedAt)&&Date.now()>=checkedAt&&Date.now()-checkedAt<=7*86400000;
   const actions: any[] = [];

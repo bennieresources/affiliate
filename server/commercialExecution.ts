@@ -1,3 +1,4 @@
+import {affiliatePromotionReady} from './affiliateReadiness.ts';
 import {revenueLaunchContent,affiliateLaunchContent} from './revenueLaunchContent.ts';
 import {organicSettings,articlesRef,validateArticle} from './organicEngine.ts';
 import {getCommercialOpportunityOverview,queueCommercialOpportunity} from './commercialOpportunityEngine.ts';
@@ -15,12 +16,12 @@ export function selectRevenueWork(rows:any[],coverageCapped:boolean,checkout:boo
 }
 export async function installRevenueLaunchContent(db:any,now=new Date()){
  const primary=await getPrimaryCommercialPrograms(db);
- const eligible=[...(checkoutReady(db)?revenueLaunchContent:[]),...affiliateLaunchContent.filter(s=>primary.some(p=>p.slug===s.program&&p.isConfigured&&p.approvalStatus==='approved'))];
+ const eligible=[...(checkoutReady(db)?revenueLaunchContent:[]),...affiliateLaunchContent.filter(s=>primary.some(p=>p.slug===s.program&&affiliatePromotionReady(p)))];
  return db.runTransaction(async(tx:any)=>{
   const settings=(await tx.get(organicSettings(db))).data();
   const control=(await tx.get(db.collection('affiliate_os').doc('control'))).data();
   if(settings?.enabled!==true||control?.killSwitches?.maintenanceMode===true||control?.killSwitches?.autoPublishing===true||control?.killSwitches?.contentGeneration===true)return {added:0,reason:'Publishing paused or not enabled.'};
-  if(!eligible.length)return {added:0,reason:'No launch articles eligible: verify payment configuration or direct affiliate account acceptance.'};
+  if(!eligible.length)return {added:0,reason:'No launch articles eligible: configure payment or a valid affiliate referral.'};
   const existing=await Promise.all(eligible.map(s=>tx.get(articlesRef(db).doc(s.slug))));
   const queue=await Promise.all(eligible.map(s=>tx.get(db.collection('affiliate_os_content_queue').doc('manual_'+s.slug))));
   const at=now.toISOString();let added=0;

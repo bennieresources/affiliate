@@ -146,6 +146,8 @@ export async function publishDueArticles(db: Firestore, now = new Date()) {
   return db.runTransaction(async tx => {
     const config = await tx.get(organicSettings(db));
     const prior = await tx.get(runRef);
+    const control=(await tx.get(db.collection('affiliate_os').doc('control'))).data();
+    if(control?.killSwitches?.maintenanceMode||control?.killSwitches?.autoPublishing)return {state:'paused',published:[] as string[]};
     const settings = config.data();
     if (!settings?.enabled) return {state:'paused', published: [] as string[]};
     if (prior.data()?.published?.length) return {state:'daily_limit', published: prior.data()!.published as string[]};
@@ -196,12 +198,14 @@ export async function runOrganicEngine(db: Firestore) {
   const pack = await installOrganicPack(db);
   const publishing = await publishDueArticles(db);
   // Search reporting is independent of publishing: a missing GSC permission never blocks a due article.
+  const control=(await db.collection('affiliate_os').doc('control').get()).data();
+  const externalPaused=control?.killSwitches?.maintenanceMode===true||control?.killSwitches?.externalRequests===true;
   let search: any;
-  try { search = await syncOrganicSearch(db); }
+  try { search = externalPaused?{isLiveGsc:false,skipped:true,message:'External requests paused.'}:await syncOrganicSearch(db); }
   catch { search = {isLiveGsc:false, message:'Search sync could not be saved. Publishing result is unaffected.'}; }
   let discovery: any = { status: 'not_configured', submitted: 0, urls: [] };
   try {
-    discovery = await submitIndexNow((publishing.published || []).map((slug: string) => `${ORGANIC_ORIGIN}/learn/${slug}`));
+    discovery = externalPaused?{status:'skipped',submitted:0,urls:[]}:await submitIndexNow((publishing.state==='published'?publishing.published:[]).map((slug: string) => `${ORGANIC_ORIGIN}/learn/${slug}`));
   } catch (error: any) {
     discovery = { status: 'error', submitted: 0, urls: [], message: error?.message || 'IndexNow request failed.' };
   }

@@ -8,7 +8,7 @@ type GrowthReport = {
   measurement: { publicPageviews:number; organicAttributedPageviews:number; affiliateClicks:number;
     approvedCommissionUsd:number; paidCommissionUsd:number; paidProductOrders:number; productGrossUsd:number;
     combinedGrossUsd:number; warning:string; sampledPageviewsCapped:boolean };
-  merchantReadiness: { configured:number; approvalEvidenced:number; total:number };
+  merchantReadiness: { configured:number; active:number; approvalEvidenced:number; total:number };
   checkoutReady:boolean;
   topPages: {path:string;pageviews:number;organicPageviews:number;affiliateClicks:number}[];
   blockers: {severity:string;label:string;evidence:string;action:string}[];
@@ -87,7 +87,7 @@ export function GrowthIntelligencePanel() {
           <p className="mt-2 text-sm">Search Console: <strong>{data.search.connected?(data.search.stale?'Connected, stale':'Connected'):'Unavailable'}</strong></p>
           <p className="mt-1 text-xs text-slate-500">{data.search.message||('Last checked: '+(data.search.checkedAt||'Never'))}</p>
           <p className="mt-3 text-sm">Configured affiliate destinations: <strong>{data.merchantReadiness.configured}</strong></p>
-          <p className="text-sm">Approvals with evidence: <strong>{data.merchantReadiness.approvalEvidenced}</strong></p>
+          <p className="text-sm">Active destinations: <strong>{data.merchantReadiness.active}</strong></p>
           <p className="text-sm">Digital checkout: <strong>{data.checkoutReady?'Configured':'Not ready'}</strong></p>
           <p className="mt-3 text-xs text-slate-500">{data.measurement.warning}</p>
           {(data.measurement.sampledPageviewsCapped||Object.values(data.availability).some(v=>!v))&&

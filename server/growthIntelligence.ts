@@ -1,3 +1,4 @@
+import {affiliatePromotionReady} from './affiliateReadiness.ts';
 import { fetchRecentCommissionSnapshot } from './dataStore.ts';
 import { getAffiliateProgramRuntimeStatus } from './affiliateEngine.ts';
 import { reportableCommission, approvedUsdAmount, isLiveCheckoutOrder, validGrossCents } from './monetizationIntegrity.ts';
@@ -47,6 +48,7 @@ export function buildGrowthDiagnostics(arg: {
   const grossUsd = cash(paidOrders.reduce((a,v) => a + num(v.grossAmountCents)/100,0));
   const programs = arg.programs || [];
   const configuredPrograms = programs.filter(p=>p.isConfigured).length;
+  const activePrograms = programs.filter(affiliatePromotionReady).length;
   const provenPrograms = programs.filter(p=>p.isConfigured &&
     lower(p.approvalStatus)==='approved' && !!String(p.verificationEvidence||'').trim()).length;
   const search = arg.search || null, connected = search?.isLiveGsc === true &&
@@ -70,9 +72,7 @@ export function buildGrowthDiagnostics(arg: {
     action:'Grant Search Console access to the configured service account and run the existing organic search check.'});
   else if(stale) blockers.push({severity:'high',label:'Search Console baseline is stale',
     evidence:'Last checked '+String(search?.checkedAt||'never'),action:'Refresh the search check before selecting topics.'});
-  if(provenPrograms===0) blockers.push({severity:'high',label:'No partner approvals evidenced',
-    evidence:String(configuredPrograms)+' configured affiliate destinations; zero approvals verified in the control plane.',
-    action:'Confirm genuine partner-network acceptance and record approval evidence before scaling traffic to those offers.'});
+  if(activePrograms===0) blockers.push({severity:'high',label:'No active affiliate destinations',evidence:String(configuredPrograms)+' configured destinations; none active.',action:'Configure a valid customer referral URL or resume a paused programme.'});
   if(arg.checkoutConfigured===false) blockers.push({severity:'critical',label:'Digital-product checkout unavailable',
     evidence:'Checkout configuration check failed',action:'Verify Stripe checkout and signed payment webhooks.'});
   if(clicks.length<20) blockers.push({severity:'high',label:'Too few recorded affiliate clicks to infer conversion rate',
@@ -104,7 +104,7 @@ export function buildGrowthDiagnostics(arg: {
       sampledPageviewsCapped:(arg.pageviews||[]).length>=3000,
       sampledClicksCapped:(arg.clicks||[]).length>=2000,
       warning:'First-party events are sampled and consent dependent. GSC search clicks are not sessions or pageviews. Gross amounts exclude costs and fees.'},
-    merchantReadiness:{configured:configuredPrograms,approvalEvidenced:provenPrograms,total:programs.length},
+    merchantReadiness:{configured:configuredPrograms,active:activePrograms,approvalEvidenced:provenPrograms,total:programs.length},
     checkoutReady:arg.checkoutConfigured===true,topPages,blockers
   };
 }

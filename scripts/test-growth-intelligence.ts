@@ -42,7 +42,8 @@ assert.equal(growth.measurement.combinedGrossUsd,91);
 assert.equal(growth.merchantReadiness.approvalEvidenced,0);
 assert.equal(growth.goal.verifiedSitewideOrganicPageviews28d,null);
 assert.equal(growth.topPages[0].organicPageviews,2);
-assert.ok(growth.blockers.some(b=>b.label==='No partner approvals evidenced'));
+assert.equal(growth.merchantReadiness.active,1);
+assert.ok(!growth.blockers.some(b=>b.label==='No active affiliate destinations'));
 
 const disconnected=buildGrowthDiagnostics({now,search:null,pageviews:[],clicks:[],commissions:[],orders:[],programs:[],checkoutConfigured:false});
 assert.equal(disconnected.search.connected,false);
