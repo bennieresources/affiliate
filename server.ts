@@ -1,6 +1,7 @@
 import {affiliatePromotionReady} from './server/affiliateReadiness.ts';
 import {stageResult,cycleState,getGrowthCycleHealth} from './server/growthCycleHealth.ts';
 import {getScheduledEditorialStatus,setScheduledEditorial,runScheduledEditorial} from './server/scheduledEditorial.ts';
+import {scheduleSocial,cancelScheduledSocial,getScheduledSocial,runScheduledSocial} from './server/scheduledSocial.ts';
 import {queueLaunchResearch} from './server/launchResearchPipeline.ts';
 import {persistCallApplication,updateCallApplication,sanitizeCallAttribution,safeBookingUrl,getCallsOverview} from './server/callsPipeline.ts';
 import {expansionProgram} from './src/data/affiliateExpansion.ts';
@@ -2719,6 +2720,8 @@ export async function startServer() {
       await mark('editorialCadence',contentQueue===null?null:{queued:contentQueue.length});
       const weeklyOperations = await processWeeklyOperations(db).catch(()=>null);
       await mark('newsletter',weeklyOperations);
+      const scheduledSocial=await runScheduledSocial(db).catch(()=>null);
+      await mark('socialPublication',scheduledSocial);
       const experimentResult = await evaluateExperiments(db).catch(()=>null);
       await mark('experiments',experimentResult);
       let trafficAutopilotResult = null;
@@ -3032,8 +3035,14 @@ export async function startServer() {
   app.get('/api/commercial-growth/calls',requireDb,requireAdmin,async(_req,res)=>{
     try{res.set('Cache-Control','private, no-store').json(await getCallsOverview(db));}catch{res.status(503).json({error:'Calls pipeline unavailable.'});}
   });
+  app.post('/api/commercial-growth/social-schedule',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await scheduleSocial(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.post('/api/commercial-growth/social-cancel',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await cancelScheduledSocial(db,req.body?.id,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
   app.get('/api/commercial-growth/distribution',requireDb,requireAdmin,async(_req,res)=>{
-    try{res.set('Cache-Control','private, no-store').json({...await getTrafficAutopilotOverview(db),xPublishing:await getXPublishingStatus(),pinterestPublishing:await getPinterestStatus()});}catch(e){res.status(503).json({error:'Distribution overview unavailable.'});}
+    try{res.set('Cache-Control','private, no-store').json({...await getTrafficAutopilotOverview(db),xPublishing:await getXPublishingStatus(),pinterestPublishing:await getPinterestStatus(),scheduledSocial:await getScheduledSocial(db).catch(()=>null)});}catch(e){res.status(503).json({error:'Distribution overview unavailable.'});}
   });
   app.post('/api/commercial-growth/distribution-run',requireDb,requireAdmin,async(req:any,res)=>{
     try{res.json(await runTrafficAutopilot(db,{actor:req.user?.email||'admin',version:'all',refreshSearch:true}));}catch(e){res.status(503).json({error:'SEO and distribution review unavailable.'});}

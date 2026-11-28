@@ -1,5 +1,5 @@
 import {distributionPath,assertDistributionDestination} from './acquisitionPipeline.ts';
-// Deliberately manual, per-post approval; never called by a cron.
+// Explicit per-post approval, immediate or through a bounded reviewed schedule.
 export const xPublishingConfigured=()=>Boolean(process.env.X_USER_ACCESS_TOKEN&&process.env.X_PUBLISH_ACCOUNT);
 export function validateXCopy(copy:unknown,destination:unknown){
  if(typeof copy!=='string'||typeof destination!=='string')throw Error('Copy and tracked destination are required.');
@@ -24,6 +24,7 @@ export async function publishReviewedX(db:any,input:any,actor:string,fetcher:typ
   const draft=(await tx.get(ref)).data();
   if(!draft||draft.channel!=='x'||draft.status!=='ready'||draft.xPublication?.status)throw Error('Draft is unavailable or has already been submitted. Reconcile it manually before retrying.');
   await assertDistributionDestination(tx,db,draft);
+  if(input.expectedDestination!==undefined&&input.expectedDestination!==draft.destinationUrl)throw Error('Destination changed after review.');
   const text=validateXCopy(input.copy,draft.destinationUrl);
 
   tx.set(ref,{xPublication:{status:'submitting',text,actor,account:input.account,startedAt:new Date().toISOString()}},{merge:true});return {text};

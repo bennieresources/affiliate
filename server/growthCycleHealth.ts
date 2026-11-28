@@ -1,7 +1,7 @@
 /** Stage evidence is deliberately separate from configuration and commercial results. */
 export type StageState='complete'|'skipped'|'failed'|'unavailable';
 export function stageResult(value:any,now=new Date()){
- const state:StageState=value==null?'unavailable':value.status==='failed'||value.state==='failed'||value.success===false?'failed':value.partial===true?'failed':value.skipped===true||value.status==='skipped'||['paused','daily_limit'].includes(value.state)?'skipped':'complete';
+ const state:StageState=value==null?'unavailable':value.status==='failed'||value.status==='reconciliation_required'||value.state==='failed'||value.success===false?'failed':value.partial===true?'failed':value.skipped===true||value.status==='skipped'||['paused','daily_limit'].includes(value.state)?'skipped':'complete';
  const counts:Record<string,number>={};
  for(const key of ['added','requested','returned','actionsQueued','distributionAssetsCreated','newsletterSent','processed','sent','failed','queued']){
   const n=value?.[key]??value?.result?.[key];

@@ -1,7 +1,7 @@
 import {affiliatePromotionReady} from './affiliateReadiness.ts';
 import {expansionSlugs} from '../src/data/affiliateExpansion.ts';
 import { serverDataStore } from './dataStore.ts';
-import { reportableCommission } from './monetizationIntegrity.ts';
+import { reportableCommission, approvedUsdAmount } from './monetizationIntegrity.ts';
 import { getAffiliateProgramRuntimeStatus, validateProductionAffiliateUrl, validateProductionSecret } from './affiliateEngine.ts';
 import { saveOrganicArticle } from './organicEngine.ts';
 import type { AffiliateOSControl, AffiliateOSMode, AffiliateOSOpportunity } from '../src/types/affiliateOS.ts';
@@ -44,9 +44,9 @@ export async function buildMerchantEconomics(db: any) {
   names.set('highlevel', 'HighLevel');
 
   const clickIds = new Set(clicks.map(clickKey).filter(Boolean));
-  const stats = new Map<string, { clicks: number; sessions: Set<string>; conversions: number; attributedConversions: number; approvedRevenue: number; paidRevenue: number; pages: Set<string> }>();
+  const stats = new Map<string, { clicks: number; sessions: Set<string>; conversions: number; attributedConversions: number; attributedClickIds:Set<string>; approvedRevenue: number; paidRevenue: number; pages: Set<string> }>();
   const ensure = (key: string) => {
-    if (!stats.has(key)) stats.set(key, { clicks: 0, sessions: new Set<string>(), conversions: 0, attributedConversions: 0, approvedRevenue: 0, paidRevenue: 0, pages: new Set<string>() });
+    if (!stats.has(key)) stats.set(key, { clicks: 0, sessions: new Set<string>(), conversions: 0, attributedConversions: 0, attributedClickIds:new Set<string>(), approvedRevenue: 0, paidRevenue: 0, pages: new Set<string>() });
     return stats.get(key)!;
   };
 
@@ -63,9 +63,9 @@ export async function buildMerchantEconomics(db: any) {
     const key = primaryProgramKey(commission);
     const row = ensure(key);
     row.conversions += 1;
-    if (commission?.clickId && clickIds.has(String(commission.clickId))) row.attributedConversions += 1;
-    if (normalize(commission?.status) === 'paid') row.paidRevenue += amount(commission);
-    else row.approvedRevenue += amount(commission);
+    if (commission?.clickId && clickIds.has(String(commission.clickId))) {row.attributedConversions += 1;row.attributedClickIds.add(String(commission.clickId));}
+    if (normalize(commission?.status) === 'paid') row.paidRevenue += approvedUsdAmount(commission);
+    else row.approvedRevenue += approvedUsdAmount(commission);
   }
 
   for (const key of names.keys()) ensure(key);
@@ -77,6 +77,7 @@ export async function buildMerchantEconomics(db: any) {
       clicks: row.clicks,
       identifiedCtaSessions: row.sessions.size,
       conversions: row.conversions,
+      attributedCustomerClicks:row.attributedClickIds.size,
       paidReferredCustomers: null,
       approvedRevenue: Number(row.approvedRevenue.toFixed(2)),
       paidRevenue: Number(row.paidRevenue.toFixed(2)),
@@ -85,10 +86,10 @@ export async function buildMerchantEconomics(db: any) {
       revenuePerIdentifiedCtaSession: row.sessions.size ? Number(((row.approvedRevenue + row.paidRevenue) / row.sessions.size).toFixed(4)) : null,
       epc: row.clicks ? Number(((row.approvedRevenue + row.paidRevenue) / row.clicks).toFixed(4)) : null,
       conversionRate: row.clicks && row.conversions > 0 && row.attributedConversions === row.conversions
-        ? Number(((row.attributedConversions / row.clicks) * 100).toFixed(2)) : null,
+        ? Number(((row.attributedClickIds.size / row.clicks) * 100).toFixed(2)) : null,
       averageCommission: row.conversions ? Number(((row.approvedRevenue + row.paidRevenue) / row.conversions).toFixed(2)) : null,
       pageCount: row.pages.size,
-      evidenceState: row.conversions >= 5 ? 'proven' : row.clicks >= 20 ? 'learning' : 'unproven',
+      evidenceState: row.attributedClickIds.size >= 5 && row.clicks>=20 ? 'proven' : row.clicks >= 20 ? 'learning' : 'unproven',
     }))
     .sort((a, b) => b.revenue - a.revenue || b.epc - a.epc || b.clicks - a.clicks);
 }
@@ -359,7 +360,7 @@ export async function createAutonomousExpansionCandidates(
     .filter(affiliatePromotionReady)
     .map((item) => item.slug));
   const winners = merchantEconomics.filter((item) =>
-    approved.has(item.program) && item.conversions >= 5 && item.revenue > 0
+    approved.has(item.program) && item.attributedCustomerClicks >= 5 && item.clicks>=20 && item.revenue > 0
   ).slice(0, 5);
   const rows: any[] = [];
   for (const winner of winners) {
