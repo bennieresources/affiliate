@@ -1,5 +1,6 @@
 import {affiliatePromotionReady} from './server/affiliateReadiness.ts';
 import {stageResult,cycleState,getGrowthCycleHealth} from './server/growthCycleHealth.ts';
+import {checkConnections,getConnectionChecks,type ConnectionStatus} from './server/connectionDiagnostics.ts';
 import {getScheduledEditorialStatus,setScheduledEditorial,runScheduledEditorial} from './server/scheduledEditorial.ts';
 import {scheduleSocial,cancelScheduledSocial,getScheduledSocial,runScheduledSocial} from './server/scheduledSocial.ts';
 import {queueLaunchResearch} from './server/launchResearchPipeline.ts';
@@ -1067,6 +1068,7 @@ export async function startServer() {
             `
           });
         } catch (mailErr) {
+          failedCount++;
           console.error('Failed to dispatch contact notification email:', mailErr);
         }
       }
@@ -2317,7 +2319,9 @@ export async function startServer() {
     isSchedulerRunning = true;
 
     try {
-      let processedCount = 0;
+      let processedCount = 0,failedCount=0;
+      const control=(await dbRef.collection('affiliate_os').doc('control').get()).data();
+      if(control?.killSwitches?.maintenanceMode||control?.killSwitches?.externalRequests)return {success:true,skipped:true,message:'Automation paused.',result:{processed:0}};
       const snap = await dbRef.collection('admin_settings').doc('public').get();
       let sequences: any[] = [];
       if (snap.exists) sequences = snap.data()?.sequences || [];
@@ -2431,6 +2435,7 @@ export async function startServer() {
             };
           });
         } catch (claimErr) {
+          failedCount++;
           console.warn(`Failed acquiring transactional lock for lead ${leadId}:`, claimErr);
           continue;
         }
@@ -2542,7 +2547,7 @@ export async function startServer() {
           });
         }
       }
-      return { success: true, message: 'Scheduler run completed', result: { processed: processedCount } };
+      return { success: failedCount===0, message: 'Scheduler run completed', result: { processed: processedCount,failed:failedCount } };
     } finally {
       isSchedulerRunning = false;
     }
@@ -2709,16 +2714,16 @@ export async function startServer() {
       // Email retries run FIRST so long content jobs cannot starve file delivery.
       let freeKitDelivery = null;
       try {
-        freeKitDelivery = await processLeadKitQueue(db, leadDeliveryDeps, 8);
+        freeKitDelivery = control?.killSwitches?.externalRequests===true?{skipped:true}:await processLeadKitQueue(db, leadDeliveryDeps, 8);
       } catch (deliveryError) {
         console.warn('[LeadKitDelivery] Scheduled retry pass unavailable.');
       }
       await mark('leadDelivery',freeKitDelivery);
-      const emailResult = await processEmailSequences(db).catch(()=>null);
+      const emailResult = control?.killSwitches?.externalRequests===true?{skipped:true,message:'External requests paused.'}:await processEmailSequences(db).catch(()=>null);
       await mark('nurture',emailResult?.message?.includes('SMTP not configured')?{skipped:true}:emailResult);
       const contentQueue = await serverDataStore.ensureWeeklyContentQueue(db).catch(()=>null);
       await mark('editorialCadence',contentQueue===null?null:{queued:contentQueue.length});
-      const weeklyOperations = await processWeeklyOperations(db).catch(()=>null);
+      const weeklyOperations = control?.killSwitches?.externalRequests===true?{skipped:true}:await processWeeklyOperations(db).catch(()=>null);
       await mark('newsletter',weeklyOperations);
       const scheduledSocial=await runScheduledSocial(db).catch(()=>null);
       await mark('socialPublication',scheduledSocial);
@@ -2758,7 +2763,7 @@ export async function startServer() {
       try {
         revenueAutopilot = await generateWeeklyRevenueReport(db);
         // The dashboard refreshes daily; only the Monday run sends one digest.
-        if (new Date().getUTCDay() === 1) {
+        if (control?.killSwitches?.externalRequests!==true&&new Date().getUTCDay() === 1) {
           const weekKey = new Date().toISOString().slice(0, 10);
           const marker = db.collection('revenue_digest_runs').doc(weekKey);
           const smtp = await getEffectiveSmtpConfig(db);
@@ -2855,7 +2860,7 @@ export async function startServer() {
     }
   });
 
-  app.post(['/api/scheduler/trigger-manual', '/api/scheduler-trigger-manual'], requireAdmin, async (req, res) => {
+  app.post(['/api/scheduler/trigger-manual', '/api/scheduler-trigger-manual'], requireDb, requireAdmin, async (req, res) => {
     try {
       const result = await processEmailSequences(db);
       res.json(result);
@@ -3003,12 +3008,24 @@ export async function startServer() {
       res.set('Cache-Control','private, no-store').json(await getGrowthCycleHealth(db,[...programs,...primary]));
     }catch{res.status(503).json({error:'Growth cycle or affiliate configuration unavailable.'});}
   });
+  app.post('/api/commercial-growth/connection-check',requireDb,requireAdmin,async(req:any,res)=>{
+    try{
+      if(req.body?.kind==='social'&&req.body?.acceptProviderCharges!==true)return res.status(400).json({error:'Confirm the account identity check; social API reads may incur charges.'});
+      const smtpVerify=async():Promise<ConnectionStatus>=>{
+        const smtp=await getEffectiveSmtpConfig(db);
+        if(!smtp.isConfigured)return 'not_configured';
+        const transport=nodemailer.createTransport({host:smtp.host,port:smtp.port,secure:smtp.secure,auth:{user:smtp.user,pass:smtp.pass},connectionTimeout:8000,greetingTimeout:8000,socketTimeout:8000,tls:{rejectUnauthorized:true}});
+        try{await transport.verify();return 'authenticated';}catch{return 'unavailable';}finally{transport.close();}
+      };
+      res.set('Cache-Control','private, no-store').json(await checkConnections(db,req.body?.kind,smtpVerify));
+    }catch(e){res.status(400).json({error:(e as Error).message});}
+  });
   app.get('/api/commercial-growth/readiness',requireDb,requireAdmin,async(_req,res)=>{
     try{
-      const checks=await Promise.allSettled([db.collection('commercial_growth').doc('keyword-settings').get(),getEffectiveSmtpConfig(db),getEffectiveWebhookSecrets(db),getAffiliateProgramRuntimeStatus(db),getPinterestStatus(),getXPublishingStatus(),db.collection('organic_config').doc('search').get(),db.collection('commercial_growth').doc('payment-check').get(),db.collection('automation_health').doc('organic-cron').get()]);
+      const checks=await Promise.allSettled([db.collection('commercial_growth').doc('keyword-settings').get(),getEffectiveSmtpConfig(db),getEffectiveWebhookSecrets(db),getAffiliateProgramRuntimeStatus(db),getPinterestStatus(),getXPublishingStatus(),db.collection('organic_config').doc('search').get(),db.collection('commercial_growth').doc('payment-check').get(),db.collection('automation_health').doc('organic-cron').get(),getConnectionChecks(db),getPrimaryCommercialPrograms(db)]);
       const value=(i:number):any=>checks[i].status==='fulfilled'?(checks[i] as PromiseFulfilledResult<any>).value:null;
       const search=value(6)?.data(),programs=value(3);
-      res.set('Cache-Control','private, no-store').json({checkedAt:new Date().toISOString(),database:checks[0].status==='fulfilled',stripeConfigured:checkoutReady(db),stripeLiveModeConfigured: /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY||''),smtpConfigured:value(1)?.isConfigured===true,cronConfigured:!!process.env.CRON_SECRET,schedulerConfigured:!!(value(2)?.schedulerSecret||process.env.CRON_SECRET),keywordConfigured:!!(process.env.DATAFORSEO_LOGIN&&process.env.DATAFORSEO_PASSWORD),keywordEnabled:value(0)?.data()?.enabled===true,pinterest:value(4),x:value(5),affiliateActive:Array.isArray(programs)?programs.filter(affiliatePromotionReady).length:null,searchConsoleConnected:search?.isLiveGsc===true&&search?.source==='google_search_console_api',searchCheckedAt:search?.checkedAt||null,paymentCheck:value(7)?.data()||null,organicHeartbeat:value(8)?.data()||null,note:'Configuration and database read checks only. They do not prove provider authentication, payment delivery, email delivery or scheduled execution.'});
+      res.set('Cache-Control','private, no-store').json({checkedAt:new Date().toISOString(),database:checks[0].status==='fulfilled',stripeConfigured:checkoutReady(db),stripeLiveModeConfigured: /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY||''),smtpConfigured:value(1)?.isConfigured===true,cronConfigured:!!process.env.CRON_SECRET,schedulerConfigured:!!(value(2)?.schedulerSecret||process.env.CRON_SECRET),keywordConfigured:!!(process.env.DATAFORSEO_LOGIN&&process.env.DATAFORSEO_PASSWORD),keywordEnabled:value(0)?.data()?.enabled===true,pinterest:value(4),x:value(5),affiliateActive:Array.isArray(programs)&&Array.isArray(value(10))?new Set([...programs,...value(10)].filter(affiliatePromotionReady).map(p=>p.slug==='systeme-io'?'systeme':p.slug)).size:null,geminiConfigured:!!process.env.GEMINI_API_KEY,connectionChecks:value(9),searchConsoleConnected:search?.isLiveGsc===true&&search?.source==='google_search_console_api',searchCheckedAt:search?.checkedAt||null,paymentCheck:value(7)?.data()||null,organicHeartbeat:value(8)?.data()||null,note:'Configuration and database read checks only. They do not prove provider authentication, payment delivery, email delivery or scheduled execution.'});
     }catch{res.status(503).json({error:'Readiness check unavailable.'});}
   });
   app.get('/api/commercial-growth/x-status',requireDb,requireAdmin,async(_req,res)=>{
@@ -3161,8 +3178,10 @@ export async function startServer() {
       // Publish due reviewed content first; newly researched briefs enter the next publication cycle.
       const runResult = await runOrganicEngine(db);
       await mark('publishing',runResult.publishing);
-      await mark('search',runResult.search?.isLiveGsc===true?runResult.search:null);
-      const notification = await notifyPublishedOrganicContent(db, runResult);
+      await mark('search',runResult.search?.isLiveGsc===true||runResult.search?.skipped?runResult.search:null);
+      await mark('indexDiscovery',runResult.discovery);
+      const notification = control?.killSwitches?.externalRequests===true?{status:'skipped',reason:'External requests paused.'}:await notifyPublishedOrganicContent(db, runResult).catch(()=>null);
+      await mark('publicationNotice',notification);
       let trafficAutopilot = null;
       try {
         trafficAutopilot = await runTrafficAutopilot(db, {

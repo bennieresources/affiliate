@@ -92,8 +92,8 @@ export async function getPrimaryCommercialPrograms(db:any){
  const [primary,settings,highlevel,systeme]=await Promise.all([getPrimaryLinkState(db),db.collection('admin_settings').doc('public').get(),db.collection('affiliate_contract_terms').doc('highlevel').get(),db.collection('affiliate_contract_terms').doc('systeme').get()]);
  // A failed settings read rejects the whole operation. A missing document is
  // allowed for the already owner-confirmed static primary referral defaults.
- const rows=[{slug:'highlevel',link:primary.highlevel,contract:highlevel.data()},{slug:'systeme-io',link:primary.systeme,contract:systeme.data()}];
- return rows.map(p=>({slug:p.slug,isConfigured:p.link.ready===true,approvalStatus:p.contract?.confirmed===true&&p.contract?.accountAccepted===true&&String(p.contract.evidence||'').length>=20?'approved':'unverified',verificationEvidence:p.contract?.confirmed===true&&p.contract?.accountAccepted===true?String(p.contract.evidence||''):''}));
+ const rows=[{slug:'highlevel',name:'HighLevel',link:primary.highlevel,contract:highlevel.data()},{slug:'systeme-io',name:'Systeme.io',link:primary.systeme,contract:systeme.data()}];
+ return rows.map(p=>({slug:p.slug,name:p.name,isConfigured:p.link.ready===true,approvalStatus:p.contract?.confirmed===true&&p.contract?.accountAccepted===true&&String(p.contract.evidence||'').length>=20?'approved':'unverified',verificationEvidence:p.contract?.confirmed===true&&p.contract?.accountAccepted===true?String(p.contract.evidence||''):''}));
 }
 
 export async function activateExpansionAffiliate(db:any,input:any,actor:string){

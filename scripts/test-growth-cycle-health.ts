@@ -20,3 +20,8 @@ assert.ok(organic.indexOf('await runSerpResearch')<organic.indexOf('await runCom
 assert.match(server,/'\/api\/commercial-growth\/cycle-health',requireDb,requireAdmin/);
 assert.match(server,/mark\('nurture',/);
 console.log('PASS growth cycle: sanitized stage evidence, missing/stale/paused states, research-before-brief sequencing, protected health route.');
+
+assert.equal(stageResult({waitingForSmtp:true},now).state,'skipped');
+assert.equal(stageResult({failed:1},now).state,'failed');
+assert.equal(stageResult({status:'error'},now).state,'failed');
+assert.equal(stageResult({status:'not_configured'},now).state,'skipped');
