@@ -1,6 +1,7 @@
 import { programsRegistry } from '../src/config/programsConfig.ts';
 import { serverDataStore } from './dataStore.ts';
-import { reportableCommission } from './monetizationIntegrity.ts';
+import { reportableCommission, approvedUsdAmount } from './monetizationIntegrity.ts';
+import {acquisitionChannel,distinctAttributedClicks} from './revenueAttribution.ts';
 import type {
   DecisionEngineReport,
   OfferDecision,
@@ -16,23 +17,22 @@ import type {
  * Calculates complete decision engine report ranking offers, pages, campaigns, lead magnets, and email sequences
  */
 export async function generateDecisionReport(db: any): Promise<DecisionEngineReport> {
-  const { clicks, commissions: allCommissions, pageviews, leads } = await serverDataStore.getDecisionEngineData(db);
+  const { clicks:rawClicks, commissions: allCommissions, pageviews, leads } = await serverDataStore.getDecisionEngineData(db);
+  const clicks=rawClicks.filter(c=>c.isAffiliate!==false);
   // Report USD only; foreign-currency commissions remain in the ledger for reconciliation.
   const commissions = allCommissions.filter(reportableCommission);
   const clicksById = new Map(clicks.map((c: any) => [String(c.clickId || c.id || ''), c]));
   const leadsById = new Map(leads.map((lead: any) => [String(lead.id || ''), lead]));
-  const conversionClick = (commission: any): any =>
-    clicksById.get(String(commission?.clickId || commission?.subid || '')) || null;
+  const conversionClick = (commission: any): any => {
+    const id=String(commission?.clickId||commission?.subid||'');return id?clicksById.get(id)||null:null;
+  };
   const attributedToSource = (commission: any, source: string): boolean => {
     const click = conversionClick(commission);
-    return String(click?.trafficSource || click?.source || commission?.trafficSource || commission?.source || '').toLowerCase() === source;
+    return !!click&&acquisitionChannel(click)===source;
   };
   const attributedToEmail = (commission: any): boolean => {
     const click = conversionClick(commission);
-    return !!click && (
-      String(click.ctaPosition || '').startsWith('email_step_') ||
-      String(click.sourceArticle || click.sourcePage || '').startsWith('seq_')
-    );
+    return !!click&&acquisitionChannel(click)==='email';
   };
   const attributedToMagnet = (commission: any, magnet: string): boolean => {
     const leadId = commission?.leadId || conversionClick(commission)?.leadId;
@@ -46,13 +46,13 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
   const totalConversions = commissions.filter(c => c.status === 'approved' || c.status === 'paid').length;
   const totalRevenue = commissions
     .filter(c => c.status === 'approved' || c.status === 'paid')
-    .reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0);
+    .reduce((sum, c) => sum + approvedUsdAmount(c), 0);
 
   const overallEPC = totalClicks > 0 ? totalRevenue / totalClicks : 0;
   const overallCTR = totalViews > 0 ? (totalClicks / totalViews) * 100 : 0;
   const visitorToLeadRate = totalViews > 0 ? (totalLeads / totalViews) * 100 : 0;
   const leadToClickRate = totalLeads > 0 ? (clicks.filter(c => c.leadId).length / totalLeads) * 100 : 0;
-  const clickToSaleRate = totalClicks > 0 ? (totalConversions / totalClicks) * 100 : 0;
+  const clickToSaleRate = totalClicks > 0 ? (distinctAttributedClicks(commissions,clicks) / totalClicks) * 100 : 0;
   const revenuePerLead = totalLeads > 0 ? totalRevenue / totalLeads : 0;
 
   const tasks: ActionableTask[] = [];
@@ -67,9 +67,10 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
 
     const clickCount = progClicks.length;
     const commCount = progComms.length;
-    const rev = progComms.reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0);
+    const rev = progComms.reduce((sum, c) => sum + approvedUsdAmount(c), 0);
     const epc = clickCount > 0 ? rev / clickCount : 0;
-    const convRate = clickCount > 0 ? (commCount / clickCount) * 100 : 0;
+    const attributed=distinctAttributedClicks(progComms,progClicks);
+    const convRate = clickCount > 0 ? (attributed / clickCount) * 100 : 0;
 
     let label: DecisionLabel = 'WATCH';
     let recommendation = clickCount === 0
@@ -77,7 +78,7 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
       : 'Monitor tracked clicks and verified conversions before changing allocation.';
     let actionTrigger = clickCount === 0 ? 'No measured click data' : 'Measured data below an action threshold';
 
-    if (epc >= 1.50 || (clickCount >= 20 && convRate >= 3.5)) {
+    if (clickCount >= 20 && attributed >= 3 && (epc >= 1.50 || convRate >= 3.5)) {
       label = 'SCALE';
       recommendation = `High EPC ($${epc.toFixed(2)}) and healthy conversion (${convRate.toFixed(1)}%). Scale Pinterest pins, feature in primary email sequences, and increase prominent banner placements.`;
       actionTrigger = 'High EPC threshold exceeded (EPC > $1.50)';
@@ -168,11 +169,11 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
     const pageLeadsCount = leads.filter(l => l.sourceArticle === page.path || l.sourcePage === page.path).length;
     const pageComms = commissions.filter(c => {
       if (c.status !== 'approved' && c.status !== 'paid') return false;
-      const click = clicks.find(clk => clk.clickId === c.clickId || clk.subid === c.subid);
+      const click = conversionClick(c);
       return click && (click.sourceArticle === page.path || click.pagePath === page.path);
     });
 
-    const pageRevenue = pageComms.reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0);
+    const pageRevenue = pageComms.reduce((sum, c) => sum + approvedUsdAmount(c), 0);
     const ctr = pageViewsCount > 0 ? (pageClicksCount / pageViewsCount) * 100 : 0;
     const epc = pageClicksCount > 0 ? pageRevenue / pageClicksCount : 0;
 
@@ -198,7 +199,7 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
         title: `Add In-Content Lead Capture to ${page.title}`,
         description: `Page receives traffic but low outbound action. Embed the related lead magnet PDF checklist above the fold.`,
         target: page.path,
-        expectedImpact: '+12% subscriber opt-in rate'
+        expectedImpact: 'Measure opt-in change after a controlled experiment; no lift is assumed'
       });
     }
 
@@ -220,25 +221,28 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
   pageDecisions.sort((a, b) => b.revenue - a.revenue || b.ctr - a.ctr);
 
   // --- 3. Evaluate & Rank Campaigns / Sources ---
+  const organicClicks=clicks.filter(c=>acquisitionChannel(c)==='organic_search');
+  const organicCommissions=commissions.filter(c=>attributedToSource(c,'organic_search'));
+  const organicRevenue=organicCommissions.reduce((sum,c)=>sum+approvedUsdAmount(c),0);
   const campaignDecisions: CampaignDecision[] = [
     {
-      campaignName: 'Organic Search (GSC)',
+      campaignName: 'Organic Search (attributed events)',
       source: 'organic_search',
-      clicks: clicks.filter(c => c.source === 'seo' || c.source === 'google' || !c.source).length,
-      leads: leads.filter(l => l.source === 'seo' || l.source === 'organic' || !l.source).length,
-      conversions: totalConversions,
-      revenue: totalRevenue,
-      epc: overallEPC,
-      label: totalClicks > 0 || totalRevenue > 0 ? (totalRevenue > 0 ? 'SCALE' : 'WATCH') : 'WATCH',
+      clicks: organicClicks.length,
+      leads: leads.filter(l=>acquisitionChannel(l)==='organic_search').length,
+      conversions: organicCommissions.length,
+      revenue: organicRevenue,
+      epc: organicClicks.length?organicRevenue/organicClicks.length:0,
+      label: organicClicks.length>=20&&distinctAttributedClicks(organicCommissions,organicClicks)>=3?'SCALE':'WATCH',
       recommendation: 'Target high-intent striking distance queries in Top 4-15 with structured comparison tables.'
     },
     {
       campaignName: 'Pinterest Traffic Machine',
       source: 'pinterest',
-      clicks: clicks.filter(c => c.source === 'pinterest').length,
+      clicks: clicks.filter(c=>acquisitionChannel(c)==='pinterest').length,
       leads: leads.filter(l => l.source === 'pinterest').length,
       conversions: commissions.filter(c => attributedToSource(c, 'pinterest')).length,
-      revenue: commissions.filter(c => attributedToSource(c, 'pinterest')).reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
+      revenue: commissions.filter(c => attributedToSource(c, 'pinterest')).reduce((sum, c) => sum + approvedUsdAmount(c), 0),
       epc: 0,
       label: 'WATCH',
       recommendation: 'Manual publishing plan only. Measure Pinterest clicks and leads after posts are published; no traffic is assumed here.'
@@ -246,10 +250,10 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
     {
       campaignName: 'Automated Email Nurture',
       source: 'email_sequence',
-      clicks: clicks.filter(c => c.source?.includes('email') || c.source?.includes('seq_')).length,
-      leads: totalLeads,
+      clicks: clicks.filter(c=>acquisitionChannel(c)==='email').length,
+      leads: leads.filter(l=>acquisitionChannel(l)==='email').length,
       conversions: commissions.filter(attributedToEmail).length,
-      revenue: commissions.filter(attributedToEmail).reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
+      revenue: commissions.filter(attributedToEmail).reduce((sum, c) => sum + approvedUsdAmount(c), 0),
       epc: 0,
       label: 'WATCH',
       recommendation: 'Maintain lead-score routing (<30 educational, 30-59 comparison, 60-89 buyer-intent, 90+ conversion CTA).'
@@ -265,9 +269,9 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
       leads: leads.filter(l => l.leadMagnet === 'pod-launch-checklist' || !l.leadMagnet).length,
       affiliateClicks: clicks.filter(c => c.toolSlug === 'printify').length,
       conversions: commissions.filter(c => attributedToMagnet(c, 'pod-launch-checklist')).length,
-      revenue: commissions.filter(c => attributedToMagnet(c, 'pod-launch-checklist')).reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
+      revenue: commissions.filter(c => attributedToMagnet(c, 'pod-launch-checklist')).reduce((sum, c) => sum + approvedUsdAmount(c), 0),
       revenuePerLead: leads.filter(l => l.leadMagnet === 'pod-launch-checklist').length
-        ? commissions.filter(c => attributedToMagnet(c, 'pod-launch-checklist')).reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0) /
+        ? commissions.filter(c => attributedToMagnet(c, 'pod-launch-checklist')).reduce((sum, c) => sum + approvedUsdAmount(c), 0) /
           leads.filter(l => l.leadMagnet === 'pod-launch-checklist').length : 0,
       label: 'WATCH',
       recommendation: 'Primary converting asset. Embed in all POD articles and top header navigation.'
@@ -279,7 +283,7 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
       leads: leads.filter(l => l.leadMagnet === 'ecommerce-margin-calculator').length,
       affiliateClicks: clicks.filter(c => c.toolSlug === 'shopify').length,
       conversions: commissions.filter(c => attributedToMagnet(c, 'ecommerce-margin-calculator')).length,
-      revenue: commissions.filter(c => attributedToMagnet(c, 'ecommerce-margin-calculator')).reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
+      revenue: commissions.filter(c => attributedToMagnet(c, 'ecommerce-margin-calculator')).reduce((sum, c) => sum + approvedUsdAmount(c), 0),
       revenuePerLead: 0,
       label: 'WATCH',
       recommendation: 'High utility interactive tool. Pin to ecommerce guides and case studies.'
@@ -291,7 +295,7 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
       leads: leads.filter(l => l.leadMagnet === 'affiliate-conversion-toolkit').length,
       affiliateClicks: clicks.filter(c => c.toolSlug === 'leadpages' || c.toolSlug === 'kit').length,
       conversions: commissions.filter(c => attributedToMagnet(c, 'affiliate-conversion-toolkit')).length,
-      revenue: commissions.filter(c => attributedToMagnet(c, 'affiliate-conversion-toolkit')).reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
+      revenue: commissions.filter(c => attributedToMagnet(c, 'affiliate-conversion-toolkit')).reduce((sum, c) => sum + approvedUsdAmount(c), 0),
       revenuePerLead: 0,
       label: 'OPTIMIZE',
       recommendation: 'Target intermediate creators and marketers seeking conversion rate optimization blueprints.'
@@ -308,7 +312,7 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
       completedLeads: leads.filter(l => l.status === 'sequence_completed').length,
       clicksGenerated: clicks.filter(c => c.source?.includes('seq_pod') || c.ctaPosition?.includes('email')).length,
       conversions: commissions.filter(c => attributedToEmail(c) && conversionClick(c)?.sourceArticle?.includes('pod-nurture')).length,
-      revenue: commissions.filter(c => attributedToEmail(c) && conversionClick(c)?.sourceArticle?.includes('pod-nurture')).reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
+      revenue: commissions.filter(c => attributedToEmail(c) && conversionClick(c)?.sourceArticle?.includes('pod-nurture')).reduce((sum, c) => sum + approvedUsdAmount(c), 0),
       revenuePerLead: 0,
       label: 'WATCH',
       recommendation: 'Sequence delivery is automated. Review measured email clicks and verified conversions before scaling.'
@@ -321,7 +325,7 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
       completedLeads: 0,
       clicksGenerated: clicks.filter(c => c.source?.includes('seq_shopify')).length,
       conversions: commissions.filter(c => attributedToEmail(c) && conversionClick(c)?.sourceArticle?.includes('shopify-nurture')).length,
-      revenue: commissions.filter(c => attributedToEmail(c) && conversionClick(c)?.sourceArticle?.includes('shopify-nurture')).reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0),
+      revenue: commissions.filter(c => attributedToEmail(c) && conversionClick(c)?.sourceArticle?.includes('shopify-nurture')).reduce((sum, c) => sum + approvedUsdAmount(c), 0),
       revenuePerLead: 0,
       label: 'WATCH',
       recommendation: 'Delivers fee analysis and promotional store creation link.'
@@ -368,7 +372,7 @@ export async function generateDecisionReport(db: any): Promise<DecisionEngineRep
     dataQuality: {
       source: 'firestore_tracking_and_conversion_events',
       measuredOnly: true,
-      note: 'Metrics are calculated from stored page views, outbound clicks, leads, and verified commission events. Planning recommendations are not traffic or revenue forecasts.'
+      note: 'Metrics are calculated from stored page views, outbound clicks, leads, and verified commission events. Commission transactions may include recurring renewals. Click-to-sale rates use distinct matched click IDs, not transaction counts. Unknown channels are not credited to organic. Planning recommendations are not traffic or revenue forecasts.'
     },
     offerDecisions,
     pageDecisions,

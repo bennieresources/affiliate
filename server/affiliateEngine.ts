@@ -209,6 +209,7 @@ export interface AffiliateProgramRuntimeStatus {
 
 export async function getAffiliateProgramRuntimeStatus(db: any): Promise<AffiliateProgramRuntimeStatus[]> {
   const snapshot = db ? await getAffiliateSettingsSnapshot(db) : null;
+  if(db&&!snapshot)throw Error('Affiliate configuration unavailable.');
   const customTools = snapshot?.tools || {};
   const affiliateUrls = snapshot?.affiliateUrls || {};
   const slugs = new Set([...Object.keys(programsRegistry), ...Object.keys(customTools),...expansionPrograms.map(p=>p.slug)]);
@@ -310,6 +311,7 @@ export async function resolveOutboundClick(
 
   if (db) {
     const snapshot = await getAffiliateSettingsSnapshot(db);
+    if(!snapshot)return {clickId:'',redirectUrl:expansion?.standardUrl||'/tools',isAffiliate:false,toolSlug:cleanSlug,toolName:prog?.name||cleanSlug,network:'custom',trackingParam:''};
     if (snapshot) {
       const toolOverride = snapshot.tools[cleanSlug];
       storedTool = toolOverride || null;

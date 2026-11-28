@@ -625,7 +625,7 @@ function contentSlug(value: string) {
   return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 96);
 }
 
-export async function generateAIDraftForQueueItem(db: any, id: string, control: AffiliateOSControl, actor = 'admin') {
+export async function generateAIDraftForQueueItem(db: any, id: string, control: AffiliateOSControl, actor = 'admin', expectedAutoClaim?:string) {
   if (!isEnabled(control.features.aiDrafting || 'off', 'assist')) throw new Error('AI drafting is not enabled.');
   if (control.killSwitches.contentGeneration) throw new Error('Content generation kill switch is ON.');
   if (control.killSwitches.externalRequests) throw new Error('External requests kill switch is ON.');
@@ -637,6 +637,8 @@ export async function generateAIDraftForQueueItem(db: any, id: string, control: 
   const snap = await ref.get();
   if (!snap.exists) throw new Error('Content work item not found.');
   const data = snap.data() || {};
+  if(expectedAutoClaim&&(data.autoDraftAttemptAt!==expectedAutoClaim||data.status!=='planned'||data.article))throw Error('Scheduled draft claim changed.');
+  if(['approved','published','dismissed','publishing'].includes(data.status))throw Error('Reopen the item before generating another draft.');
   const brief = data.brief || {};
   const researchPack = data.researchPack || {};
   const query = String(brief.query || researchPack.query || '').trim();
@@ -680,14 +682,16 @@ export async function generateAIDraftForQueueItem(db: any, id: string, control: 
         generationConfig: {
           temperature: 0.2,
           responseMimeType: 'application/json',
+          maxOutputTokens: 4096,
         },
       }),
+      signal:AbortSignal.timeout(25000),
+      redirect:'error',
     }
   );
 
   if (!response.ok) {
-    const detail = await response.text().catch(() => '');
-    throw new Error('AI draft request failed (' + response.status + '): ' + detail.slice(0, 300));
+    throw new Error('AI draft request failed (' + response.status + ').');
   }
 
   const payload = await response.json();
@@ -716,7 +720,7 @@ export async function generateAIDraftForQueueItem(db: any, id: string, control: 
   };
 
   const qa = scoreArticleQuality(article);
-  await ref.set({
+  const draftUpdate={
     article,
     aiDraft: {
       model,
@@ -729,7 +733,12 @@ export async function generateAIDraftForQueueItem(db: any, id: string, control: 
     qaStatus: qa.passed ? 'passed' : 'failed',
     status: 'draft_generated',
     updatedAt: nowIso(),
-  }, { merge: true });
+  };
+  await db.runTransaction(async(tx:any)=>{
+    const fresh=(await tx.get(ref)).data()||{};
+    if(fresh.status!==data.status||fresh.updatedAt!==data.updatedAt||fresh.article?.revision!==data.article?.revision||(expectedAutoClaim&&(fresh.autoDraftAttemptAt!==expectedAutoClaim||fresh.article)))throw Error('Editorial item changed during generation. Existing work preserved.');
+    tx.set(ref,draftUpdate,{merge:true});
+  });
 
   let organicDraftSaved = false;
   if (supportedOrganicPrograms.has(article.program)) {

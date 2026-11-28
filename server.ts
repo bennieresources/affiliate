@@ -1,5 +1,6 @@
 import {affiliatePromotionReady} from './server/affiliateReadiness.ts';
 import {stageResult,cycleState,getGrowthCycleHealth} from './server/growthCycleHealth.ts';
+import {getScheduledEditorialStatus,setScheduledEditorial,runScheduledEditorial} from './server/scheduledEditorial.ts';
 import {queueLaunchResearch} from './server/launchResearchPipeline.ts';
 import {persistCallApplication,updateCallApplication,sanitizeCallAttribution,safeBookingUrl,getCallsOverview} from './server/callsPipeline.ts';
 import {expansionProgram} from './src/data/affiliateExpansion.ts';
@@ -2793,6 +2794,8 @@ export async function startServer() {
         console.warn('Revenue Autopilot report unavailable:', reportError);
       }
       await mark('commissionRevenue',revenueAutopilot);
+      const scheduledDraft=await runScheduledEditorial(db).catch(()=>null);
+      await mark('scheduledDraft',scheduledDraft);
       await schedulerHealth.set({state:cycleState(stages),startedAt,completedAt:new Date().toISOString(),stages}).catch(()=>{});
       res.json({
         success: cycleState(stages)==='complete',
@@ -2984,6 +2987,12 @@ export async function startServer() {
   });
   app.post('/api/commercial-growth/payment-check',requireDb,requireAdmin,async(_req,res)=>{
     try{res.set('Cache-Control','private, no-store').json(await runPaymentDiagnostic(db));}catch{res.status(503).json({error:'Payment diagnostic unavailable.'});}
+  });
+  app.get('/api/commercial-growth/scheduled-drafts',requireDb,requireAdmin,async(_req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await getScheduledEditorialStatus(db));}catch{res.status(503).json({error:'Draft automation status unavailable.'});}
+  });
+  app.post('/api/commercial-growth/scheduled-draft-settings',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await setScheduledEditorial(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
   });
   app.get('/api/commercial-growth/cycle-health',requireDb,requireAdmin,async(_req,res)=>{
     try{
