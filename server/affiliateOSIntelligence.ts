@@ -1,3 +1,4 @@
+import {expansionSlugs} from '../src/data/affiliateExpansion.ts';
 import { serverDataStore } from './dataStore.ts';
 import { reportableCommission } from './monetizationIntegrity.ts';
 import { getAffiliateProgramRuntimeStatus, validateProductionAffiliateUrl, validateProductionSecret } from './affiliateEngine.ts';
@@ -446,7 +447,7 @@ const queueCollections: Record<string, string> = {
   refresh: 'affiliate_os_refresh_queue',
 };
 
-const supportedOrganicPrograms = new Set(['printify', 'printful', 'shopify', 'leadpages', 'hostinger', 'bluehost', 'everbee', 'erank', 'owned-kdp', 'owned-digital','highlevel','systeme-io']);
+const supportedOrganicPrograms = new Set(['printify', 'printful', 'shopify', 'leadpages', 'hostinger', 'bluehost', 'everbee', 'erank', 'owned-kdp', 'owned-digital','highlevel','systeme-io',...expansionSlugs]);
 
 export async function updateAffiliateOSWorkItem(
   db: any,

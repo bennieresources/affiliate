@@ -1,3 +1,4 @@
+import {expansionPrograms,expansionProgram,expandedReferralValid} from '../src/data/affiliateExpansion.ts';
 import crypto from 'crypto';
 import { programsRegistry } from '../src/config/programsConfig.ts';
 import { serverDataStore } from './dataStore.ts';
@@ -98,6 +99,7 @@ export function validateProductionAffiliateUrl(
   }
 
   const trimmed = url.trim();
+  if(expansionProgram(slug)&&!expandedReferralValid(slug,trimmed))return {valid:false,reason:'Use an eligible HTTPS merchant or recognised network customer referral URL.'};
 
   let parsedUrl: URL;
   try {
@@ -209,13 +211,14 @@ export async function getAffiliateProgramRuntimeStatus(db: any): Promise<Affilia
   const snapshot = db ? await getAffiliateSettingsSnapshot(db) : null;
   const customTools = snapshot?.tools || {};
   const affiliateUrls = snapshot?.affiliateUrls || {};
-  const slugs = new Set([...Object.keys(programsRegistry), ...Object.keys(customTools)]);
+  const slugs = new Set([...Object.keys(programsRegistry), ...Object.keys(customTools),...expansionPrograms.map(p=>p.slug)]);
   const result: AffiliateProgramRuntimeStatus[] = [];
 
   for (const rawSlug of slugs) {
     const slug = String(rawSlug || '').toLowerCase().trim();
     if (!slug) continue;
-    const builtIn: any = programsRegistry[slug];
+    const expansion=expansionProgram(slug);
+    const builtIn: any = programsRegistry[slug]||(expansion?{slug,name:expansion.name,category:expansion.category,categorySlug:'creator-tools',isAffiliate:true,standardUrl:expansion.standardUrl,bestFor:expansion.brief,network:'custom'}:undefined);
     const override: any = customTools[slug] || {};
     const merged: any = { ...(builtIn || {}), ...override };
     if (slug === 'hostinger' && builtIn) {
@@ -298,7 +301,8 @@ export async function resolveOutboundClick(
     return { clickId: '', redirectUrl: '/hostinger', isAffiliate: false, toolSlug: cleanSlug,
       toolName: 'Hostinger', network: 'custom', trackingParam: '' };
   }
-  const prog = programsRegistry[cleanSlug];
+  const expansion=expansionProgram(cleanSlug);
+  const prog = programsRegistry[cleanSlug]||(expansion?{name:expansion.name,network:'custom',trackingParam:''}:undefined);
   let storedTool: any = null;
 
   // Resolve built-in and admin-created partner tools from the same server-side store.
@@ -350,6 +354,10 @@ export async function resolveOutboundClick(
     }
   }
 
+  // Expansion offers are research-only until owner-approved, configured, and not paused.
+  if(expansion&&(!destinationUrl||storedTool?.approvalStatus!=='approved'||!String(storedTool?.verificationEvidence||'').trim())){
+    return {clickId:'',redirectUrl:expansion.standardUrl,isAffiliate:false,toolSlug:cleanSlug,toolName:expansion.name,network:'custom',trackingParam:''};
+  }
   // 3. If neither settings nor config is valid, fail safely and redirect internally to /tools
   if (!destinationUrl) {
     console.warn(
@@ -407,7 +415,9 @@ export async function resolveOutboundClick(
 
   // Build the network-attributed final destination URL
   const separator = destinationUrl.includes('?') ? '&' : '?';
-  const finalDestinationUrl = `${destinationUrl}${separator}${trackingParam}=${encodeURIComponent(clickId)}`;
+  // Do not modify new partner tracking URLs without documented network parameter support.
+  if(expansion){trackingParam='';network='custom';}
+  const finalDestinationUrl = expansion?destinationUrl:`${destinationUrl}${separator}${trackingParam}=${encodeURIComponent(clickId)}`;
 
   // Record click event to Firestore
   try {

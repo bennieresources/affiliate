@@ -31,7 +31,7 @@ assert.throws(()=>validateKeyword({...base,competitors:[{url:'https://example.or
 assert.throws(()=>validateOffer({slug:'bad/path'},now));
 assert.throws(()=>validateCandidate({...c,program:'invalid'}));
 assert.equal(new Set(commercialSeeds.map(c=>c.id)).size,commercialSeeds.length);
-assert.ok(offerSeeds.every(o=>validateOffer(o,now)));
+assert.ok(offerSeeds.every(o=>validateOffer(o,new Date('2026-11-28T12:00:00Z'))));
 const server=readFileSync(new URL('../server.ts',import.meta.url),'utf8');
 for(const route of ['overview','evidence','offer','candidate','queue'])assert.ok(server.includes("'/api/commercial-opportunities/"+route+"',requireDb,requireAdmin"));
 const ui=readFileSync(new URL('../src/components/admin/OrganicTrafficPanel.tsx',import.meta.url),'utf8');
@@ -41,3 +41,9 @@ assert.match(engine,/row.status!=='ready_for_brief'/);
 assert.match(engine,/createManualEditorialPlan/);
 assert.match(engine,/queueEditorialBriefs/);
 console.log('Commercial opportunity scoring, evidence validation, routing and queue gates passed.');
+
+assert.equal(scoreOpportunity({...c,program:'highlevel'},[e],null,p,now).status,'ready_for_brief');
+assert.equal(scoreOpportunity({...c,program:'systeme-io'},[e],null,p,now).status,'ready_for_brief');
+assert.equal(scoreOpportunity({...c,program:'highlevel'},[e],null,{ownedCheckoutReady:true},now).status,'research_required');
+assert.equal(validateCandidate({...c,program:'highlevel'}).program,'highlevel');
+assert.equal(validateCandidate({...c,program:'make'}).destination,'/learn/'+c.slug);

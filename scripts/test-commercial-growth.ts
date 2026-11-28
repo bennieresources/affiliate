@@ -12,7 +12,10 @@ import {parseKeywordOverview,parseSerpSignals} from '../server/keywordResearchAu
 import {validateArticle,renderOrganicPage} from '../server/organicEngine.ts';
 import {normalizeVercelGenericApiPath} from '../server/vercelGenericApiPath.ts';
 
-assert.equal(clusterDefinitions.length,5);
+assert.equal(clusterDefinitions.length,8);
+assert.equal(classifyCluster('mailerlite pricing','mailerlite'),'email-audience');
+assert.equal(classifyCluster('thinkific course pricing','thinkific'),'course-commerce');
+assert.equal(classifyCluster('make pricing credits','make'),'automation');
 assert.equal(classifyCluster('kdp royalty calculator',''),'publishing');
 assert.equal(classifyCluster('digital product pricing',''),'digital-products');
 assert.equal(classifyCluster('printify cost','printify'),'pod-economics');

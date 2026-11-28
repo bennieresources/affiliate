@@ -1,3 +1,4 @@
+import {expansionProgram} from '../src/data/affiliateExpansion.ts';
 import crypto from 'node:crypto';
 import {checkoutReady} from './revenueAutopilot.ts';
 import {getPrimaryCommercialPrograms} from './affiliatePortfolio.ts';
@@ -67,6 +68,7 @@ export async function queueCommercialOpportunity(db:any,rawId:unknown,actor:stri
  const notes=['Commercial opportunity review: '+row.query,...(release?['Official release source: '+release.url,String((row as any).researchNotes||'')]:[]),'Evidence: '+fresh.map(e=>e.source+' '+e.market+' '+e.observedAt+' '+e.sourceUrl).join('; '),'Competitor research: '+fresh.flatMap(e=>e.competitors.map(c=>c.url+' '+c.gap)).join('; '),'Confirm original value and official offer terms before publishing.'].join('\n').slice(0,4000);
  const result=await createManualEditorialPlan(db,{slug:row.slug,title:row.title,query:row.query,program:row.program,notes},actor);
  const officialSources=row.program==='owned-kdp'?[{label:'KDP paperback royalty documentation',url:'https://kdp.amazon.com/en_US/help/topic/G201834330'}]:row.program==='owned-digital'?[{label:'Stripe pricing',url:'https://stripe.com/pricing'}]:row.program==='highlevel'?[{label:'HighLevel pricing',url:'https://www.gohighlevel.com/pricing'},{label:'HighLevel workflow documentation',url:'https://help.gohighlevel.com/support/solutions/articles/155000002288-workflows-overview'}]:row.program==='systeme-io'?[{label:'Systeme.io pricing',url:'https://systeme.io/pricing'},{label:'Systeme.io digital delivery',url:'https://help.systeme.io/article/294-how-to-send-an-automatic-email-containing-a-file-after-the-sale'}]:[];
+ const expansion=expansionProgram(row.program);if(expansion){officialSources.push({label:expansion.name+' current pricing',url:expansion.pricingUrl},{label:expansion.name+' official product information',url:expansion.standardUrl});}
  if(release)officialSources.push({label:'Official software release',url:release.url});
  await db.collection('affiliate_os_content_queue').doc(result.id).set({researchPack:{commercialEvidence:fresh.slice(0,20),commercialScore:row.score,...(release?{releaseSource:release}:{}),...(officialSources.length?{officialSources}:{})}},{merge:true});
  return result;

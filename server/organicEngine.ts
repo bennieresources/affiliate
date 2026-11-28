@@ -1,3 +1,4 @@
+import {expansionSlugs} from '../src/data/affiliateExpansion.ts';
 import crypto from 'node:crypto';
 import type { Firestore } from 'firebase-admin/firestore';
 import type { OrganicArticle } from '../src/types/organic.ts';
@@ -49,7 +50,7 @@ export function validateArticle(a: OrganicArticle) {
   if (a.coverImage && !/^\/(?:images\/[a-z0-9/_-]+\.(?:png|jpg|jpeg|webp)|og-[a-z0-9-]+\.png)$/i.test(a.coverImage)) throw new Error('Cover image must be an approved first-party asset under /images/ or /og-*.png.');
   if (typeof a.body !== 'string' || a.body.length > 50000) throw new Error('Article body is missing or too long.');
   if (!['draft', 'approved', 'published'].includes(a.status)) throw new Error('Invalid publication status.');
-  if (!['printify', 'printful', 'shopify', 'leadpages', 'hostinger', 'bluehost', 'everbee', 'erank', 'owned-kdp', 'owned-digital','highlevel','systeme-io'].includes(a.program)) throw new Error('Choose a supported resource.');
+  if (!['printify', 'printful', 'shopify', 'leadpages', 'hostinger', 'bluehost', 'everbee', 'erank', 'owned-kdp', 'owned-digital','highlevel','systeme-io',...expansionSlugs].includes(a.program)) throw new Error('Choose a supported resource.');
   if (!Array.isArray(a.sources) || a.sources.length > 12 || a.sources.some(s => !s || typeof s.label !== 'string' || !s.label.trim() || s.label.length > 200 || typeof s.url !== 'string' || s.url.length > 2048 || !/^https:\/\/[^\s]+$/.test(s.url))) throw new Error('Sources need labels and HTTPS URLs.');
   for (const s of a.sources) { const url = new URL(s.url); if (url.username || url.password) throw new Error('Source URLs cannot contain credentials.'); }
   if (!Number.isFinite(Date.parse(a.publishAt))) throw new Error('Choose a valid publication date.');

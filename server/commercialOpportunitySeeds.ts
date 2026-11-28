@@ -1,6 +1,8 @@
+import {expansionPrograms} from '../src/data/affiliateExpansion.ts';
 import type {Candidate,Offer,KeywordEvidence} from './commercialOpportunityModel.ts';
 // Public provider pages were discovered 2026-11-27. Account eligibility/commission is not asserted.
 export const offerSeeds:Offer[]=[
+ ...expansionPrograms.filter(p=>p.slug!=='kit'&&p.slug!=='beehiiv').map(p=>({slug:p.slug,name:p.name,url:p.source,category:p.category,observedAt:'2026-11-28',notes:p.publicTerms+' Confirm actual agreement.'})),
  {slug:'highlevel',name:'HighLevel',url:'https://affiliate.gohighlevel.com/',category:'CRM',observedAt:'2026-11-27',notes:'Public 40% recurring offer; actual campaign terms and customer attribution must be verified.'},
  {slug:'systeme',name:'Systeme.io',url:'https://systeme.io/affiliate-program',category:'Funnels and email',observedAt:'2026-11-27',notes:'Public lifetime recurring programme; advertised rates vary across official pages. Review actual account contract.'},
  {slug:'kit',name:'Kit',url:'https://kit.com/affiliate',category:'Email marketing',observedAt:'2026-11-27',notes:'Public 50% first 12 months and conditional ongoing commission; verify eligibility.'},
@@ -12,6 +14,7 @@ export const offerSeeds:Offer[]=[
  {slug:'beehiiv',name:'beehiiv',url:'https://www.beehiiv.com/partners/affiliate',category:'Email publishing',observedAt:'2026-11-27',notes:'Official partner page. Review the current contract before promotion.'}
 ];
 export const commercialSeeds:Candidate[]=[
+ ...expansionPrograms.map(p=>({id:'expansion-'+p.slug,slug:p.topicSlug,title:p.topicTitle,query:p.query,program:p.slug,intent:'commercial' as const,format:'decision guide',effort:2 as const,destination:'/learn/'+p.topicSlug})),
  {id:'crm-missed-lead-economics',slug:'missed-lead-cost-before-buying-crm',title:'Estimate the cost of missed enquiries before buying a CRM',query:'missed lead cost calculator',program:'highlevel',intent:'commercial',format:'decision guide',effort:2,destination:'/decisions/highlevel-pricing-total-cost'},
  {id:'digital-delivery-funnel',slug:'first-paid-download-funnel-qa',title:'Test a first paid digital download funnel before launch',query:'digital product funnel test purchase checklist',program:'systeme-io',intent:'commercial',format:'decision guide',effort:2,destination:'/decisions/systeme-io-free-vs-paid'},
  {id:'kdp-budget',slug:'book-publishing-break-even-budget',title:'Book publishing break-even budget: calculate your fixed costs',query:'book publishing break even calculator',program:'owned-kdp',intent:'commercial',format:'decision guide',effort:2,destination:'/products/kdp-publishing-planner'},
