@@ -45,6 +45,7 @@ export const ServicesView: React.FC<ServicesViewProps> = () => {
   const [form, setForm] = useState({ name: '', email: '', business: '', website: '', budget: '', timeline: '', goal: '' });
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('');
+  const submissionId=React.useRef('');const [bookingUrl,setBookingUrl]=useState('');
   const [heroHeadline, setHeroHeadline] = useState('Turn the right idea into a working growth system.');
   const [experimentAssignment, setExperimentAssignment] = useState<{ experimentId: string; variantId: string; visitorId: string } | null>(null);
 
@@ -84,12 +85,16 @@ export const ServicesView: React.FC<ServicesViewProps> = () => {
 
   const submitApplication = async (event: React.FormEvent) => {
     event.preventDefault();
+    if(status==='submitting')return;
+    if(!submissionId.current)submissionId.current=crypto.randomUUID();
     setStatus('submitting');
     setMessage('');
     try {
-      const response = await fetch('/api/service-applications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, service: selectedService }) });
+      let attribution:any={analyticsConsent:false};try{if(localStorage.getItem('cookie-consent')==='accepted'){const params=new URLSearchParams(location.search);attribution={analyticsConsent:true,trafficSource:sessionStorage.getItem('traffic_source')||params.get('utm_source')||'direct',landingPage:sessionStorage.getItem('landing_page')||'/services',campaign:sessionStorage.getItem('bt_utm_campaign')||params.get('utm_campaign')||''};}}catch{}
+      const response = await fetch('/api/service-applications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, service: selectedService,submissionId:submissionId.current,attribution }) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || 'Could not submit your application.');
+      setBookingUrl(typeof data.bookingUrl==='string'&&data.bookingUrl.startsWith('https://')?data.bookingUrl:'');
       setStatus('success');
       setMessage(data.message || 'Application received.');
     } catch (error: any) {
@@ -137,7 +142,7 @@ export const ServicesView: React.FC<ServicesViewProps> = () => {
       <section id="apply" className="scroll-mt-24 max-w-4xl mx-auto bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 shadow-sm">
         <div className="max-w-2xl mb-8"><p className="text-xs uppercase tracking-[0.18em] font-bold text-indigo-600">Two-minute application</p><h2 className="text-2xl sm:text-3xl font-black text-slate-900 mt-2">Tell me what needs to work in the next 30 days.</h2><p className="text-sm text-slate-600 mt-3">Your answers are reviewed for fit before any call. No obligation and no vague sales pitch.</p></div>
         {status === 'success' ? (
-          <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-6 text-emerald-900"><CheckCircle2 className="w-7 h-7 mb-3" /><p className="font-bold">Application received</p><p className="text-sm mt-1">{message}</p><a href={adminDataService.getSettings().serviceBookingUrl || 'mailto:support@bennietay.com?subject=Service fit review'} target={adminDataService.getSettings().serviceBookingUrl ? '_blank' : undefined} rel="noopener noreferrer" className="inline-flex mt-5 items-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-xs font-bold text-white hover:bg-emerald-800">Book the fit review <ArrowRight className="w-4 h-4" /></a></div>
+          <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-6 text-emerald-900"><CheckCircle2 className="w-7 h-7 mb-3" /><p className="font-bold">Application received</p><p className="text-sm mt-1">{message}</p>{bookingUrl?<a href={bookingUrl} target="_blank" rel="noopener noreferrer" className="inline-flex mt-5 items-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-xs font-bold text-white hover:bg-emerald-800">Request a fit review appointment <ArrowRight className="w-4 h-4" /></a>:<p className="mt-3 text-sm">No appointment has been booked yet. We will contact you directly.</p>}</div>
         ) : (
           <form onSubmit={submitApplication} className="grid sm:grid-cols-2 gap-4">
             <label className="text-xs font-bold text-slate-700">Name<input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal" /></label>

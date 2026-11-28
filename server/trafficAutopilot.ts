@@ -1,3 +1,4 @@
+import {buildStaticDistribution,createNewDistribution,dedupeMeasuredClicks} from './acquisitionPipeline.ts';
 import crypto from 'node:crypto';
 import { reportableCommission, approvedUsdAmount } from './monetizationIntegrity.ts';
 import { generateContentBrief, getLiveSearchConsoleData } from './trafficEngine.ts';
@@ -426,7 +427,7 @@ async function createDistributionAssets(db: any, articles: any[], pagePerformanc
       return { article, path, perf, score };
     })
     .sort((a, b) => b.score - a.score)
-    .slice(0, 8);
+    .slice(0, 100);
 
   const candidates: any[] = [];
   for (const row of ranked) {
@@ -497,22 +498,10 @@ async function createDistributionAssets(db: any, articles: any[], pagePerformanc
     }
   }
 
-  let created = 0;
-  for (const candidate of candidates.slice(0, config.maxDistributionAssetsPerRun)) {
-    const ref = db.collection('traffic_autopilot_distribution').doc(candidate.id);
-    const existing = await ref.get();
-    if (!existing.exists) {
-      await ref.set(candidate);
-      created++;
-    } else {
-      await ref.set({
-        sourcePagePerformance: candidate.sourcePagePerformance,
-        destinationUrl: candidate.destinationUrl,
-        updatedAt: nowIso(),
-      }, { merge: true });
-    }
-  }
-  return { created, considered: candidates.length };
+  const staticDrafts=buildStaticDistribution();
+  // Round-robin the two queues. Cap only new writes, not the first already-existing rows.
+  const combined:any[]=[];for(let i=0;i<Math.max(staticDrafts.length,candidates.length);i++){if(staticDrafts[i])combined.push(staticDrafts[i]);if(candidates[i])combined.push(candidates[i]);}
+  return createNewDistribution(db,combined,config.maxDistributionAssetsPerRun);
 }
 
 async function writeInternalLinkRecommendations(db: any, articles: any[]) {
@@ -562,7 +551,7 @@ export async function runTrafficAutopilotV2(db: any, options: { actor?: string }
   const from=Date.now()-28*86400000;
   const recent=(item:any)=>{const d=eventDate(item);return !!d&&d.getTime()>=from&&d.getTime()<=Date.now();};
   const human=(item:any)=>!/bot|crawl|spider|headless|lighthouse|pagespeed|monitor|curl|wget|postman/i.test(String(item?.userAgent||''));
-  const clicks = (dataset.clicks || []).filter((item: any) => item?.isAffiliate !== false && recent(item) && human(item));
+  const clicks = dedupeMeasuredClicks((dataset.clicks || []).filter((item: any) => item?.isAffiliate !== false && recent(item) && human(item)));
   const commissions = (dataset.commissions || []).filter((item:any)=>confirmedCommission(item)&&recent(item));
   const pageviews = (dataset.pageviews || []).filter((item:any)=>recent(item)&&human(item)&&!/^\/(admin|api)(\/|$)/.test(pageKey(item)));
   const commissionByClick = new Map<string, number>();
@@ -704,12 +693,15 @@ export async function runTrafficAutopilot(
   options: { actor?: string; version?: 'v1' | 'v2' | 'all'; refreshSearch?: boolean } = {}
 ) {
   const version = options.version || 'all';
+  const control=(await db.collection('affiliate_os').doc('control').get()).data();
+  if(control?.killSwitches?.maintenanceMode===true)return {version,skipped:true,reason:'Maintenance paused.'};
+  if(control?.killSwitches?.externalRequests===true)options={...options,refreshSearch:false};
   const output: any = { generatedAt: nowIso(), version };
   if (version === 'v1' || version === 'all') {
-    output.v1 = await runTrafficAutopilotV1(db, { actor: options.actor, refreshSearch: options.refreshSearch });
+    try{output.v1 = await runTrafficAutopilotV1(db, { actor: options.actor, refreshSearch: options.refreshSearch });}catch{output.v1={skipped:true,reason:'SEO research unavailable; distribution remains independent.'};}
   }
   if (version === 'v2' || version === 'all') {
-    output.v2 = await runTrafficAutopilotV2(db, { actor: options.actor });
+    try{output.v2 = await runTrafficAutopilotV2(db, { actor: options.actor });}catch{output.v2={skipped:true,reason:'Traffic evidence or distribution storage unavailable.'};}
   }
   return output;
 }

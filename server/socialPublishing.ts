@@ -1,9 +1,10 @@
+import {distributionPath,assertDistributionDestination} from './acquisitionPipeline.ts';
 // Deliberately manual, per-post approval; never called by a cron.
 export const xPublishingConfigured=()=>Boolean(process.env.X_USER_ACCESS_TOKEN&&process.env.X_PUBLISH_ACCOUNT);
 export function validateXCopy(copy:unknown,destination:unknown){
  if(typeof copy!=='string'||typeof destination!=='string')throw Error('Copy and tracked destination are required.');
  const url=new URL(destination);
- if(url.origin!=='https://resources.bennietay.com'||!/^\/learn\/[a-z0-9-]+$/.test(url.pathname)||url.username||url.password)throw Error('Choose a published first-party article destination.');
+ distributionPath(url.href);
  const cleaned=copy.trim();
  if(!cleaned||/https?:\/\/|\[VERIFY:|lorem ipsum|guaranteed (?:income|earnings)/i.test(cleaned))throw Error('Review the text and use the separately verified destination.');
  // Conservative weighted count: each UTF-16 unit may count as two on X; URL counts as 23.
@@ -22,10 +23,9 @@ export async function publishReviewedX(db:any,input:any,actor:string,fetcher:typ
  const state=await db.runTransaction(async(tx:any)=>{
   const draft=(await tx.get(ref)).data();
   if(!draft||draft.channel!=='x'||draft.status!=='ready'||draft.xPublication?.status)throw Error('Draft is unavailable or has already been submitted. Reconcile it manually before retrying.');
-  const article=(await tx.get(db.collection('organic_articles').doc(draft.articleSlug))).data();
-  if(article?.status!=='published')throw Error('Article is not published.');
+  await assertDistributionDestination(tx,db,draft);
   const text=validateXCopy(input.copy,draft.destinationUrl);
-  if(new URL(draft.destinationUrl).pathname!=='/learn/'+draft.articleSlug)throw Error('Destination does not match the article.');
+
   tx.set(ref,{xPublication:{status:'submitting',text,actor,account:input.account,startedAt:new Date().toISOString()}},{merge:true});return {text};
  });
  try{

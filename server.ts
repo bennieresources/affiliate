@@ -1,3 +1,5 @@
+import {queueLaunchResearch} from './server/launchResearchPipeline.ts';
+import {persistCallApplication,updateCallApplication,sanitizeCallAttribution,safeBookingUrl,getCallsOverview} from './server/callsPipeline.ts';
 import {expansionProgram} from './src/data/affiliateExpansion.ts';
 import { buyingGuides } from './src/data/buyingGuides.js';
 import { getPrimaryLinkState, validateHighLevelCustomerReferral } from './server/primaryPartnerLinks.ts';
@@ -955,7 +957,8 @@ export async function startServer() {
         const numericPrice = Number(String(item.price || '').replace(/[^0-9.]/g, ''));
         if (item?.id && Number.isFinite(numericPrice)) valueMap[item.id] = numericPrice;
       });
-      const record = await serverDataStore.saveServiceApplication(db, {
+      if(!db)return res.status(503).json({error:'Enquiry storage temporarily unavailable. Please retry; your application has not been accepted.'});
+      const {record,created}=await persistCallApplication(db, {
         name: cleanName,
         email: cleanEmail,
         business: String(business || '').trim().slice(0, 200),
@@ -965,32 +968,29 @@ export async function startServer() {
         timeline: String(timeline || '').trim().slice(0, 100),
         goal: cleanGoal,
         estimatedValue: valueMap[String(service)] || 0,
-        source: 'services-page'
-      });
-      const smtp = await getEffectiveSmtpConfig(db);
-      if (smtp.isConfigured) {
-        const transporter = nodemailer.createTransport({ host: smtp.host, port: smtp.port, secure: smtp.secure, auth: { user: smtp.user, pass: smtp.pass } });
-        try {
-          await transporter.sendMail({
-            from: smtp.from,
-            to: smtp.adminNotifyEmail,
-            replyTo: cleanEmail,
-            subject: `[Service application] ${service} — ${cleanName}`,
-            html: `<h2>New service application</h2><p><strong>Name:</strong> ${escapeHtml(cleanName)}</p><p><strong>Email:</strong> ${escapeHtml(cleanEmail)}</p><p><strong>Business:</strong> ${escapeHtml(business)}</p><p><strong>Budget:</strong> ${escapeHtml(budget)}</p><p><strong>Timeline:</strong> ${escapeHtml(timeline)}</p><p><strong>Goal:</strong><br>${escapeHtml(cleanGoal)}</p>`
-          });
-        } catch (mailError) { console.warn('Service application was saved, but the admin notification could not be sent:', mailError); }
-        try {
-          const publicBase = await getEffectivePublicUrl(db);
-          const bookingUrl = /^https?:\/\//i.test(configuredBookingUrl) ? configuredBookingUrl : `${publicBase}/contact?topic=service-fit-review`;
-          await transporter.sendMail({
-            from: smtp.from,
-            to: cleanEmail,
-            subject: 'Your Bennie Tay service fit review is received',
-            html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#1e293b;line-height:1.6"><h2>Thanks, ${escapeHtml(cleanName)}.</h2><p>Your enquiry for <strong>${escapeHtml(String(service))}</strong> has been received. I will review the details and reply within two business days.</p><p>To speed things up, you can book the fit review here:</p><p><a href="${escapeHtml(bookingUrl)}" style="display:inline-block;padding:12px 20px;background:#4f46e5;color:#fff;text-decoration:none;border-radius:8px;font-weight:700">Book the fit review</a></p><p>If you are not ready to book, simply reply to this email with any context or links that will help.</p><p>Bennie Tay</p></div>`
-          });
-        } catch (mailError) { console.warn('Service application was saved, but the applicant acknowledgement could not be sent:', mailError); }
+        ...sanitizeCallAttribution(req.body?.attribution)
+      },req.body?.submissionId);
+      const bookingUrl=safeBookingUrl(configuredBookingUrl);
+      const receipt={success:true,id:record.id,bookingUrl:bookingUrl||null,message:'Application received. We will review your enquiry and reply directly.'};
+      if(!created)return res.status(200).json(receipt);
+      const smtp = await getEffectiveSmtpConfig(db).catch(()=>({isConfigured:false} as any));
+      const notification={admin:'not_configured',applicant:'not_configured'};
+      if(smtp.isConfigured){
+        const transport=nodemailer.createTransport({host:smtp.host,port:smtp.port,secure:smtp.secure,auth:{user:smtp.user,pass:smtp.pass},connectionTimeout:4000,greetingTimeout:4000,socketTimeout:7000});
+        const ref=db.collection('service_applications').doc(record.id);
+        // Persist the claim before each send. Duplicate form retries do not resend.
+        for(const kind of ['admin','applicant'] as const){
+          try{
+            await ref.set({notification:{[kind]:'submitting'}},{merge:true});
+            const body=kind==='admin'?{to:smtp.adminNotifyEmail,replyTo:cleanEmail,subject:'[Service application] '+String(service)+' — '+cleanName,html:'<h2>New service application</h2><p>'+escapeHtml(cleanName)+' · '+escapeHtml(cleanEmail)+'</p><p>'+escapeHtml(cleanGoal)+'</p>'}:{to:cleanEmail,subject:'Your service enquiry has been received',html:'<h2>Thank you, '+escapeHtml(cleanName)+'</h2><p>Your enquiry has been received for review. We will reply directly.</p>'+(bookingUrl?'<p><a href="'+escapeHtml(bookingUrl)+'">Request a fit review appointment</a></p>':'')};
+            const sent=await transport.sendMail({from:smtp.from,...body});
+            notification[kind]=Array.isArray(sent.accepted)&&sent.accepted.length?'smtp_accepted':'reconciliation_required';
+          }catch{notification[kind]='reconciliation_required';}
+          await ref.set({notification:{[kind]:notification[kind]}},{merge:true}).catch(()=>{});
+        }
+        transport.close();
       }
-      res.status(201).json({ success: true, id: record.id, message: 'Application received. Expect a fit review within two business days.' });
+      return res.status(201).json(receipt);
     } catch (error: any) {
       console.error('Service application error:', error);
       res.status(500).json({ error: 'Could not save the application. Please try again.' });
@@ -2234,17 +2234,8 @@ export async function startServer() {
       return res.json(outcome);
     }catch(error:any){console.error('Commission review failed:',error);return res.status(500).json({error:'Could not complete merchant report review.'});}
   });
-  app.patch(['/api/service-applications/:id', '/api/service-application-update'], requireAdmin, async (req, res) => {
-    try {
-      const allowed = ['new', 'qualified', 'booked', 'won', 'lost', 'delivering', 'completed'];
-      const id = req.params.id || req.body?.id;
-      if (!id) return res.status(400).json({ error: 'Application id is required.' });
-      const { id: _ignoredId, ...changes } = { ...req.body };
-      if (changes.status && !allowed.includes(changes.status)) return res.status(400).json({ error: 'Invalid pipeline status.' });
-      ['estimatedValue', 'collectedRevenue', 'deliveryHours'].forEach((key) => { if (key in changes) changes[key] = Number(changes[key]) || 0; });
-      const application = await serverDataStore.updateServiceApplication(db, id, changes);
-      res.json({ success: true, application });
-    } catch (error: any) { res.status(500).json({ error: error?.message || 'Could not update application.' }); }
+  app.patch(['/api/service-applications/:id', '/api/service-application-update'], requireDb, requireAdmin, async(req,res)=>{
+    try{const id=String(req.params.id||req.body?.id||'');res.json({success:true,application:await updateCallApplication(db,id,req.body||{})});}catch(e){res.status(400).json({error:(e as Error).message});}
   });
   app.post(['/api/content-cadence/plan', '/api/content-cadence-plan'], requireAdmin, async (_req, res) => {
     try { const queue = await serverDataStore.ensureWeeklyContentQueue(db); res.json({ success: true, queue }); }
@@ -2998,6 +2989,9 @@ export async function startServer() {
   app.post('/api/commercial-growth/launch-settings',requireDb,requireAdmin,async(req:any,res)=>{
     try{res.json(await setLaunchWatch(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
   });
+  app.get('/api/commercial-growth/calls',requireDb,requireAdmin,async(_req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await getCallsOverview(db));}catch{res.status(503).json({error:'Calls pipeline unavailable.'});}
+  });
   app.get('/api/commercial-growth/distribution',requireDb,requireAdmin,async(_req,res)=>{
     try{res.set('Cache-Control','private, no-store').json({...await getTrafficAutopilotOverview(db),xPublishing:await getXPublishingStatus(),pinterestPublishing:await getPinterestStatus()});}catch(e){res.status(503).json({error:'Distribution overview unavailable.'});}
   });
@@ -3124,12 +3118,14 @@ export async function startServer() {
       }
       let launchWatch=null;
       try{launchWatch=await runLaunchWatch(db,'scheduler');}catch(e){console.warn('[Launch watch] Scheduled scan unavailable.');}
+      let launchResearch=null;
+      try{launchResearch=await queueLaunchResearch(db);}catch{console.warn('[Launch research] Candidate registration unavailable.');}
       let keywordResearch=null;
       try{keywordResearch=await runKeywordResearch(db,'scheduler');}catch(e){console.warn('[Keyword research] Scheduled scan unavailable.');}
       let serpResearch=null;
       try{serpResearch=await runSerpResearch(db,'scheduler');}catch(e){console.warn('[SERP research] Scheduled scan unavailable.');}
-      await heartbeat.set({state:'complete',startedAt,completedAt:new Date().toISOString(),publishingState:runResult.publishing.state,published:runResult.publishing.published,commercialState:commercialExecution?.status||'unavailable',searchConnected:runResult.search?.isLiveGsc===true,trafficCompleted:trafficAutopilot!==null,launchCompleted:launchWatch!==null,keywordCompleted:keywordResearch!==null,serpCompleted:serpResearch!==null},{merge:true});
-      res.set('Cache-Control','no-store').json({...runResult, notification, trafficAutopilot, launchWatch,keywordResearch,serpResearch,commercialExecution});
+      await heartbeat.set({state:'complete',startedAt,completedAt:new Date().toISOString(),publishingState:runResult.publishing.state,published:runResult.publishing.published,commercialState:commercialExecution?.status||'unavailable',searchConnected:runResult.search?.isLiveGsc===true,trafficCompleted:trafficAutopilot!==null,launchCompleted:launchWatch!==null&&launchWatch?.skipped!==true&&launchWatch?.partial!==true,launchResearchAdded:launchResearch?.added??null,keywordCompleted:keywordResearch!==null,serpCompleted:serpResearch!==null},{merge:true});
+      res.set('Cache-Control','no-store').json({...runResult, notification, trafficAutopilot, launchWatch,launchResearch,keywordResearch,serpResearch,commercialExecution});
     }
     catch { if(lease)await heartbeat.set({state:'failed',startedAt,completedAt:new Date().toISOString()},{merge:true}).catch(()=>{});res.status(503).json({error:'Publishing check failed. No duplicate articles will be created when retrying.'}); }
     finally{if(lease)await releaseRun(db,lease).catch(()=>{});}

@@ -1,3 +1,4 @@
+import {distributionPath,assertDistributionDestination} from './acquisitionPipeline.ts';
 // Pinterest API v5, owner-reviewed Pin publication. No media generation or
 // arbitrary remote image fetching from the application server.
 const origin='https://resources.bennietay.com';
@@ -6,7 +7,7 @@ export function validatePin(input:any,draft:any){
  const title=String(input?.title||'').trim(),description=String(input?.description||'').trim(),alt_text=String(input?.altText||'').trim();
  if(!title||title.length>100||!description||description.length>500||!alt_text||alt_text.length>500||/\[VERIFY:|lorem ipsum|guaranteed (income|earnings)/i.test(title+' '+description+' '+alt_text))throw Error('Review title, description and accessible image text.');
  const link=new URL(String(draft?.destinationUrl||'')),image=new URL(String(input?.imageUrl||''));
- if(link.origin!==origin||link.pathname!=='/learn/'+draft.articleSlug||!/^\/learn\/[a-z0-9-]+$/.test(link.pathname)||link.username||link.password)throw Error('Invalid article destination.');
+ const path=distributionPath(link.href);if(draft.destinationType==='static'?path!==draft.destinationPath:path!=='/learn/'+draft.articleSlug)throw Error('Invalid destination.');
  if(image.origin!==origin||image.username||image.password||image.search||image.hash||!/^\/(?:images|assets|pins|downloads)\/[a-zA-Z0-9_./-]+\.(png|jpe?g)$/i.test(image.pathname))throw Error('Use an original, publicly accessible PNG or JPEG on the resource website.');
  return {title,description,alt_text,link:link.href,media_source:{source_type:'image_url',url:image.href}};
 }
@@ -19,8 +20,7 @@ export async function publishReviewedPin(db:any,input:any,actor:string,fetcher:t
  const payload=await db.runTransaction(async(tx:any)=>{
   const draft=(await tx.get(ref)).data();
   if(!draft||draft.channel!=='pinterest'||draft.status!=='ready'||draft.pinPublication?.status)throw Error('Draft unavailable or already submitted.');
-  const article=(await tx.get(db.collection('organic_articles').doc(draft.articleSlug))).data();
-  if(article?.status!=='published')throw Error('Article is not published.');
+  await assertDistributionDestination(tx,db,draft);
   const body={...validatePin(input,draft),board_id:input.boardId};
   tx.set(ref,{pinPublication:{status:'submitting',payload:body,actor,startedAt:new Date().toISOString()}},{merge:true});return body;
  });
