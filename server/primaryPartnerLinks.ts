@@ -45,7 +45,7 @@ export async function getPrimaryLinkState(db:any):Promise<PrimaryLinkState> {
  }catch{ /* No DB override: use the owner-confirmed static link. */ }
  const url=String(setup.url||'').trim();
  const valid=validateHighLevelCustomerReferral(url).valid;
- const configured=Boolean(hasAdminOverride && setup.enabled===true && valid && typeof setup.evidence==='string' && setup.evidence.trim().length>=8);
+ const configured=Boolean(hasAdminOverride && setup.enabled===true && valid);
  const ownerDefault=!hasAdminOverride;
  return {
   highlevel:{

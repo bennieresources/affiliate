@@ -1,3 +1,4 @@
+import {affiliatePromotionReady} from './affiliateReadiness.ts';
 import {expansionSlugs} from '../src/data/affiliateExpansion.ts';
 import { serverDataStore } from './dataStore.ts';
 import { reportableCommission } from './monetizationIntegrity.ts';
@@ -353,9 +354,9 @@ export async function createAutonomousExpansionCandidates(
 ) {
   const mode = control.features.autonomousExpansion || 'off';
   if (!isEnabled(mode, 'assist')) return { planned: 0, created: 0 };
-  // Autonomous expansion requires independently configured, owner-attested approval.
+  // Autonomous expansion requires a configured destination and measured revenue.
   const approved = new Set((await getAffiliateProgramRuntimeStatus(db))
-    .filter((item) => item.isConfigured && item.approvalStatus === 'approved' && item.verificationEvidence)
+    .filter(affiliatePromotionReady)
     .map((item) => item.slug));
   const winners = merchantEconomics.filter((item) =>
     approved.has(item.program) && item.conversions >= 5 && item.revenue > 0

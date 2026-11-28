@@ -1,0 +1,2 @@
+# Referral-first activation
+Configured valid customer referral links qualify for promotion, subject to explicit pause/reject controls. Account terms and historical approval metadata remain optional. Content research and editorial review, and verified commission accounting remain unchanged. No merchant acceptance is asserted by activation.

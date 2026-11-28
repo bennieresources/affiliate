@@ -1,3 +1,4 @@
+import {affiliatePromotionReady} from './affiliateReadiness.ts';
 import { serverDataStore } from './dataStore.ts';
 import { getAffiliateProgramRuntimeStatus } from './affiliateEngine.ts';
 import { publishDueArticles, saveOrganicArticle } from './organicEngine.ts';
@@ -431,7 +432,7 @@ export async function getAffiliateOSOverview(db: any) {
         approvalStatus: program.approvalStatus || 'unverified',
         verificationEvidence: program.verificationEvidence || '',
         verifiedAt: program.verifiedAt || null,
-        readyToPromote: program.isConfigured && program.approvalStatus === 'approved',
+        readyToPromote: affiliatePromotionReady(program),
       }));
     }, [] as any[], 6000),
     isEnabled(control.features.conversionTracking || 'off', 'observe')
@@ -479,8 +480,7 @@ export async function getAffiliateOSPublicConfig(db: any) {
       const candidate = String(snap.data()?.recommendedProgram || '');
       if (candidate) {
         const approved = (await getAffiliateProgramRuntimeStatus(db)).find((item) =>
-          item.slug === candidate && item.isConfigured && item.approvalStatus === 'approved' &&
-          !!item.verificationEvidence
+          item.slug === candidate && affiliatePromotionReady(item)
         );
         recommendedProgram = approved ? candidate : null;
       }
@@ -849,7 +849,7 @@ export async function runAffiliateOSCycle(db: any, options: { dryRun?: boolean; 
 
   if (!dryRun && isEnabled(overview.control.features.adaptiveMerchandising || 'off', 'observe')) {
     const approvedSlugs = new Set((overview.intelligence.merchantReadiness || [])
-      .filter((item: any) => item.readyToPromote && item.verificationEvidence)
+      .filter((item: any) => item.readyToPromote)
       .map((item: any) => item.slug));
     const winner = overview.intelligence.merchantEconomics.find((item: any) =>
       approvedSlugs.has(item.program) && item.conversions >= 5 && item.revenue > 0 &&

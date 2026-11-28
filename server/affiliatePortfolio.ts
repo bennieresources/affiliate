@@ -1,3 +1,4 @@
+import {affiliatePromotionReady} from './affiliateReadiness.ts';
 import {expansionPrograms,expansionProgram,expandedReferralValid} from '../src/data/affiliateExpansion.ts';
 import {getPrimaryLinkState} from './primaryPartnerLinks.ts';
 import {getAffiliateProgramRuntimeStatus,invalidateAffiliateSettingsCache} from './affiliateEngine.ts';
@@ -61,11 +62,11 @@ export async function getAffiliatePortfolio(db:any){
  const rows=affiliatePortfolio.map(p=>{
   const runtime=programs.find(r=>r.slug===p.slug);
   const direct=p.slug==='highlevel'?primary.highlevel:p.slug==='systeme'?primary.systeme:p.slug==='hostinger'?primary.hostinger:null;
-  const linked=direct?direct.ready===true:runtime?.isConfigured===true&&runtime.approvalStatus!=='paused'&&runtime.approvalStatus!=='rejected';
+  const linked=direct?direct.ready===true:affiliatePromotionReady(runtime);
   const contract=saved.get(p.slug)||null;
   const approval=p.slug==='highlevel'||p.slug==='systeme'?contract?.confirmed===true&&contract?.accountAccepted===true:runtime?.approvalStatus==='approved'&&!!runtime.verificationEvidence;
   const recurring=contract?.confirmed===true&&['subscription_recurring','usage_recurring'].includes(contract.model);
-  const nextAction=!linked?'Configure your own customer referral URL or apply via official programme page.':!approval?(p.slug==='highlevel'||p.slug==='systeme'?'Review your actual affiliate account acceptance and agreement below.':'Record merchant acceptance in existing Affiliate OS approval workflow.'):!contract?.confirmed?'Verify and record actual commission contract.':'Reconcile authentic commission reports and distribute relevant decision content.';
+  const nextAction=!linked?'Configure a valid customer referral URL (resume if paused).':!contract?.confirmed?'Distribute relevant content; optionally record commission terms.':'Reconcile commission reports and distribute relevant content.';
   const expansion=expansionProgram(p.slug);const destination=expansion?(published.has(expansion.slug)?'/learn/'+expansion.topicSlug:'/decisions'):p.path;
   return {...p,path:destination,expansion:!!expansion,contentPublished:expansion?published.has(expansion.slug):null,linked,approvalEvidenced:!!approval,contract,recurringVerifiedTerms:!!recurring,metrics:metrics?metrics.byProgram[p.slug]||{approvedUsd:0,paidUsd:0,transactions:0,months:metrics.monthly.map(m=>({period:m.period,approvedUsd:0,paidUsd:0,transactions:0}))}:null,nextAction,
     campaignUrl:'https://resources.bennietay.com'+destination+'?utm_source=organic_social&utm_medium=referral&utm_campaign=affiliate_portfolio_'+p.slug};
@@ -80,7 +81,7 @@ export async function getAffiliatePortfolio(db:any){
   beehiiv:'Choosing a newsletter platform? Compare publishing workflows, pricing requirements and alternatives before committing.'
  };
  for(const p of expansionPrograms)campaignCopy[p.slug]=p.name+': '+p.brief;
- const campaigns=rows.filter(p=>campaignCopy[p.slug]&&(!p.expansion||(p.contentPublished&&p.linked&&p.approvalEvidenced))).map(p=>({slug:p.slug,name:p.name,linked:p.linked,approvalEvidenced:p.approvalEvidenced,copy:campaignCopy[p.slug],destination:'https://resources.bennietay.com'+p.path,links:['pinterest','x','email'].map(channel=>({channel,url:'https://resources.bennietay.com'+p.path+'?utm_source='+channel+'&utm_medium='+(channel==='email'?'newsletter':'organic_social')+'&utm_campaign=affiliate_portfolio_'+p.slug})),disclosure:'The linked guide may contain affiliate links. We may earn a commission at no extra cost to you.'}));
+ const campaigns=rows.filter(p=>campaignCopy[p.slug]&&(!p.expansion||(p.contentPublished&&p.linked))).map(p=>({slug:p.slug,name:p.name,linked:p.linked,approvalEvidenced:p.approvalEvidenced,copy:campaignCopy[p.slug],destination:'https://resources.bennietay.com'+p.path,links:['pinterest','x','email'].map(channel=>({channel,url:'https://resources.bennietay.com'+p.path+'?utm_source='+channel+'&utm_medium='+(channel==='email'?'newsletter':'organic_social')+'&utm_campaign=affiliate_portfolio_'+p.slug})),disclosure:'The linked guide may contain affiliate links. We may earn a commission at no extra cost to you.'}));
  return {rows,metrics,reviewQueue,campaigns,ledgerCapped:ledger?ledger.capped:true,note:'Public programme terms observed 2026-11-27 UTC (28 November Malaysia time) are research leads, not your contract or an earnings estimate. Direct primary links may be active without independently verified merchant attribution. Do not count renewals or projected MRR without transaction-level renewal evidence.'};
 }
 export async function saveAffiliateContract(db:any,input:any,actor:string){const value=validateAffiliateContract(input);await db.collection('affiliate_contract_terms').doc(value.slug).set({...value,reviewedBy:actor,reviewedAt:new Date().toISOString()});return {slug:value.slug};}
@@ -97,13 +98,12 @@ export async function getPrimaryCommercialPrograms(db:any){
 
 export async function activateExpansionAffiliate(db:any,input:any,actor:string){
  const p=expansionProgram(String(input?.slug||''));const url=String(input?.url||'').trim();
- const evidence=String(input?.evidence||'').trim();
- if(!p||input?.confirmed!==true||evidence.length<20||evidence.length>300||!expandedReferralValid(p.slug,url))throw Error('Select a researched programme, enter your approved customer referral URL and confirm actual acceptance evidence (20–300 characters).');
+ if(!p||!expandedReferralValid(p.slug,url))throw Error('Select a researched programme and enter your valid customer referral URL.');
  const ref=db.collection('admin_settings').doc('public');
  await db.runTransaction(async(tx:any)=>{
   const s=(await tx.get(ref)).data()||{};const existing=s.tools?.[p.slug]||{};
   if(existing.approvalStatus==='paused'||existing.approvalStatus==='rejected')throw Error('Merchant is paused or rejected. Review its status separately first.');
-  const tools={...(s.tools||{}),[p.slug]:{...existing,slug:p.slug,name:p.name,category:'creator-tools',standardUrl:p.standardUrl,affiliateUrl:url,isAffiliate:true,network:'custom',approvalStatus:'approved',verificationEvidence:evidence,verifiedAt:new Date().toISOString(),verifiedBy:actor}};
+  const tools={...(s.tools||{}),[p.slug]:{...existing,slug:p.slug,name:p.name,category:'creator-tools',standardUrl:p.standardUrl,affiliateUrl:url,isAffiliate:true,network:'custom',referralConfiguredAt:new Date().toISOString(),referralConfiguredBy:actor}};
   tx.set(ref,{tools},{merge:true});
  });
  invalidateAffiliateSettingsCache(db);return {slug:p.slug,activated:true};

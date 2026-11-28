@@ -41,3 +41,20 @@ assert.equal(expandedReferralValid('make','https://www.make.com/en/affiliate'),f
 const fallback=await resolveOutboundClick('make',{}, {},null,null);
 assert.equal(fallback.isAffiliate,false);assert.equal(fallback.redirectUrl,'https://www.make.com/');
 console.log('PASS expansion: 19 merchant research portfolio, demand-gated content and safe referral fallback.');
+
+import {affiliatePromotionReady} from '../server/affiliateReadiness.ts';
+import {activateExpansionAffiliate} from '../server/affiliatePortfolio.ts';
+assert.equal(affiliatePromotionReady({isConfigured:true,approvalStatus:'unverified'}),true);
+assert.equal(affiliatePromotionReady({isConfigured:true}),true);
+assert.equal(affiliatePromotionReady({isConfigured:true,approvalStatus:'paused'}),false);
+assert.equal(affiliatePromotionReady({isConfigured:true,approvalStatus:'rejected'}),false);
+assert.equal(affiliatePromotionReady({isConfigured:false}),false);
+let activationSettings:any={};
+const activationDb:any={collection:()=>({doc:()=>({get:async()=>({exists:true,data:()=>activationSettings})})}),runTransaction:async(fn:any)=>fn({get:async()=>({exists:true,data:()=>activationSettings}),set:(_ref:any,v:any)=>{activationSettings={...activationSettings,...v}}})};
+await activateExpansionAffiliate(activationDb,{slug:'make',url:'https://www.make.com/en/register?pc=fixture-id'},'test');
+assert.equal(activationSettings.tools.make.approvalStatus,undefined);
+assert.equal(activationSettings.tools.make.affiliateUrl,'https://www.make.com/en/register?pc=fixture-id');
+await assert.rejects(()=>activateExpansionAffiliate(activationDb,{slug:'make',url:'https://evil.example/?ref=fixture'},'test'));
+const activatedReferral=await resolveOutboundClick('make',{}, {},activationDb,null);
+assert.equal(activatedReferral.isAffiliate,true);assert.equal(activatedReferral.redirectUrl,activationSettings.tools.make.affiliateUrl);
+console.log('PASS configured referrals activate without internal approval.');

@@ -1,3 +1,4 @@
+import {affiliatePromotionReady} from './server/affiliateReadiness.ts';
 import {queueLaunchResearch} from './server/launchResearchPipeline.ts';
 import {persistCallApplication,updateCallApplication,sanitizeCallAttribution,safeBookingUrl,getCallsOverview} from './server/callsPipeline.ts';
 import {expansionProgram} from './src/data/affiliateExpansion.ts';
@@ -428,7 +429,7 @@ export async function startServer() {
       const partners = await getAffiliateProgramRuntimeStatus(db);
       return res.json({ programs: partners.map(p => ({
         slug: p.slug,
-        active: p.isConfigured && p.approvalStatus !== 'paused' && p.approvalStatus !== 'rejected' && (!expansionProgram(p.slug)||p.approvalStatus==='approved'),
+        active: affiliatePromotionReady(p),
         approvalVerified: p.approvalStatus === 'approved'
       })) });
     } catch { return res.status(503).json({programs:[],error:'Partner status unavailable'}); }
@@ -1611,14 +1612,12 @@ export async function startServer() {
 
   app.patch('/api/affiliate-os/merchants/:slug/approval', requireDb, requireAdmin, async (req: any, res: any) => {
     const slug = String(req.params.slug || '').toLowerCase().trim();
-    const approvalStatus = String(req.body?.approvalStatus || '').toLowerCase().trim();
+    const requestedStatus = String(req.body?.approvalStatus || '').toLowerCase().trim();
+    const approvalStatus=requestedStatus==='active'?'unverified':requestedStatus;
     const evidence = String(req.body?.verificationEvidence || '').trim().slice(0, 300);
     if (!/^[a-z0-9_-]{2,60}$/.test(slug) ||
         !['approved', 'unverified', 'paused', 'rejected'].includes(approvalStatus)) {
       return res.status(400).json({ error: 'Invalid merchant or approval status.' });
-    }
-    if (approvalStatus === 'approved' && evidence.length < 8) {
-      return res.status(400).json({ error: 'Approval requires a non-secret reference to your partner-network acceptance.' });
     }
     try {
       const ref = db.collection('admin_settings').doc('public');
@@ -2008,7 +2007,6 @@ export async function startServer() {
     if(enabled){
       const check=validateHighLevelCustomerReferral(url);
       if(!check.valid)return res.status(400).json({error:check.reason});
-      if(evidence.length<8)return res.status(400).json({error:'To activate this link, record a non-secret acceptance/campaign reference (at least eight characters).'});
     } else if(url && !validateHighLevelCustomerReferral(url).valid) {
       return res.status(400).json({error:validateHighLevelCustomerReferral(url).reason});
     }
@@ -2969,7 +2967,7 @@ export async function startServer() {
       const checks=await Promise.allSettled([db.collection('commercial_growth').doc('keyword-settings').get(),getEffectiveSmtpConfig(db),getEffectiveWebhookSecrets(db),getAffiliateProgramRuntimeStatus(db),getPinterestStatus(),getXPublishingStatus(),db.collection('organic_config').doc('search').get(),db.collection('commercial_growth').doc('payment-check').get(),db.collection('automation_health').doc('organic-cron').get()]);
       const value=(i:number):any=>checks[i].status==='fulfilled'?(checks[i] as PromiseFulfilledResult<any>).value:null;
       const search=value(6)?.data(),programs=value(3);
-      res.set('Cache-Control','private, no-store').json({checkedAt:new Date().toISOString(),database:checks[0].status==='fulfilled',stripeConfigured:checkoutReady(db),stripeLiveModeConfigured: /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY||''),smtpConfigured:value(1)?.isConfigured===true,cronConfigured:!!process.env.CRON_SECRET,schedulerConfigured:!!(value(2)?.schedulerSecret||process.env.CRON_SECRET),keywordConfigured:!!(process.env.DATAFORSEO_LOGIN&&process.env.DATAFORSEO_PASSWORD),keywordEnabled:value(0)?.data()?.enabled===true,pinterest:value(4),x:value(5),affiliateApproved:Array.isArray(programs)?programs.filter((p:any)=>p.isConfigured&&p.approvalStatus==='approved'&&!!p.verificationEvidence).length:null,searchConsoleConnected:search?.isLiveGsc===true&&search?.source==='google_search_console_api',searchCheckedAt:search?.checkedAt||null,paymentCheck:value(7)?.data()||null,organicHeartbeat:value(8)?.data()||null,note:'Configuration and database read checks only. They do not prove provider authentication, payment delivery, email delivery or scheduled execution.'});
+      res.set('Cache-Control','private, no-store').json({checkedAt:new Date().toISOString(),database:checks[0].status==='fulfilled',stripeConfigured:checkoutReady(db),stripeLiveModeConfigured: /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY||''),smtpConfigured:value(1)?.isConfigured===true,cronConfigured:!!process.env.CRON_SECRET,schedulerConfigured:!!(value(2)?.schedulerSecret||process.env.CRON_SECRET),keywordConfigured:!!(process.env.DATAFORSEO_LOGIN&&process.env.DATAFORSEO_PASSWORD),keywordEnabled:value(0)?.data()?.enabled===true,pinterest:value(4),x:value(5),affiliateActive:Array.isArray(programs)?programs.filter(affiliatePromotionReady).length:null,searchConsoleConnected:search?.isLiveGsc===true&&search?.source==='google_search_console_api',searchCheckedAt:search?.checkedAt||null,paymentCheck:value(7)?.data()||null,organicHeartbeat:value(8)?.data()||null,note:'Configuration and database read checks only. They do not prove provider authentication, payment delivery, email delivery or scheduled execution.'});
     }catch{res.status(503).json({error:'Readiness check unavailable.'});}
   });
   app.get('/api/commercial-growth/x-status',requireDb,requireAdmin,async(_req,res)=>{

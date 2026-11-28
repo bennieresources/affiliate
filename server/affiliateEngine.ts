@@ -354,8 +354,8 @@ export async function resolveOutboundClick(
     }
   }
 
-  // Expansion offers are research-only until owner-approved, configured, and not paused.
-  if(expansion&&(!destinationUrl||storedTool?.approvalStatus!=='approved'||!String(storedTool?.verificationEvidence||'').trim())){
+  // Expansion offers require a valid configured destination.
+  if(expansion&&!destinationUrl){
     return {clickId:'',redirectUrl:expansion.standardUrl,isAffiliate:false,toolSlug:cleanSlug,toolName:expansion.name,network:'custom',trackingParam:''};
   }
   // 3. If neither settings nor config is valid, fail safely and redirect internally to /tools
