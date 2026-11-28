@@ -4,7 +4,7 @@ import { FREE_POD_KITS, FREE_POD_NURTURE_SEQUENCES, freePodKitFiles, getFreePodK
 
 const ids=Object.keys(FREE_POD_KITS);
 assert.deepEqual(ids,['pod-profit-starter-kit','pod-7-day-launch-plan','pod-pinterest-traffic-kit']);
-assert.equal(FREE_POD_NURTURE_SEQUENCES.length,3);
+assert.deepEqual(FREE_POD_NURTURE_SEQUENCES.map(s=>s.id).sort(),['pod-7-day-launch-nurture','pod-pinterest-starter-nurture','pod-profit-starter-nurture','software-stack-welcome']);
 assert.equal(isFreePodKit(ids[0]),true);
 assert.equal(isFreePodKit('complete-pod-operating-kit.zip'),false);
 assert.equal(isFreePodKit('constructor'),false);
@@ -64,10 +64,10 @@ assert.match(String(margin['cost-evidence-checklist.csv']),/Refund reserve/);
 
 for(const seq of FREE_POD_NURTURE_SEQUENCES){
   assert.equal(seq.steps.length,3);
-  assert.deepEqual(seq.steps.map(x=>x.delayDays),[1,3,6]);
+  assert.deepEqual(seq.steps.map(x=>x.delayDays),seq.id==='software-stack-welcome'?[1,4,9]:[1,3,6]);
   for(const email of seq.steps){
     assert.match(email.emailContent, /\{\{unsubscribe_url\}\}/);
-    assert.match(email.emailContent, /free|pricing|pinterest|POD|sample/i);
+    assert.match(email.emailContent, seq.id==='software-stack-welcome'?/software|CRM|workflow|pricing|calculator/i:/free|pricing|pinterest|POD|sample/i);
   }
 }
 const server=readFileSync(new URL('../server.ts',import.meta.url),'utf8');
@@ -83,7 +83,7 @@ assert.match(server,/FREE_POD_NURTURE_SEQUENCES/);
 const client=readFileSync(new URL('../src/components/common/PODLeadMagnetFunnel.tsx',import.meta.url),'utf8');
 for(const id of ids)assert.match(client,new RegExp(id));
 assert.match(client,/LeadMagnetCTA/);
-console.log('Free POD lead magnets passed: 3 substantive kits × 5 actual files, Excel formulas, 35 QA steps, 12 Pin ideas, 3 opt-in sequences and grant controls.');
+console.log('Free POD lead magnets passed: 3 substantive kits × 5 actual files, Excel formulas, 35 QA steps, 12 Pin ideas, 4 opt-in sequences and grant controls.');
 
 
 
@@ -97,7 +97,7 @@ const appSource = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8
 assert.match(appSource, /path === '\/free-pod-resources'/, 'Free resource page must be routable');
 const rewriteConfig = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
 assert.ok(rewriteConfig.rewrites.some((r: any) =>
-  r.source === '/download/:assetId' && r.destination === '/api/download/:assetId'),
+  r.source === '/download/:assetId' && r.destination === '/api/__dispatch?__api_route=download/:assetId'),
   'Vercel must send free asset URLs to the authenticated Express download handler');
 assert.match(server, /app\.get\(\['\/download\/:assetId', '\/api\/download\/:assetId'\]/);
 assert.match(server, /res\.type\('application\/zip'\)\.send\(kit\)/);
