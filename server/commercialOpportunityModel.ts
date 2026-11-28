@@ -1,3 +1,4 @@
+import {expansionSlugs,expansionProgram} from '../src/data/affiliateExpansion.ts';
 // Evidence and prioritization are deliberately separate from traffic or revenue forecasts.
 export type KeywordEvidence={query:string;market:string;source:string;sourceUrl:string;observedAt:string;volume:number|null;difficulty:number|null;cpcUsd:number|null;competitors:{url:string;gap:string}[];notes:string};
 export type Offer={slug:string;name:string;url:string;category:string;observedAt:string;notes:string};
@@ -45,7 +46,7 @@ export function scoreOpportunity(c:Candidate,evidence:KeywordEvidence[],search:a
  // Do not combine demand in one market with a competitor gap in another.
  const validatedMarkets=[...new Set(fresh.filter(e=>e.volume!==null&&e.volume>0).map(e=>e.market))].filter(m=>fresh.some(e=>e.market===m&&e.competitors.length>0));
  const aligned=validatedMarkets.length>0;
- const owned=['owned-kdp','owned-digital','highlevel','systeme-io'].includes(c.program);
+ const owned=['owned-kdp','owned-digital'].includes(c.program);
  const approved=owned?program?.ownedCheckoutReady===true:program?.isConfigured===true&&program?.approvalStatus==='approved'&&!!String(program.verificationEvidence||'').trim();
  const blocked=program?.approvalStatus==='paused'||program?.approvalStatus==='rejected';
  // Volume and difficulty contribute bounded heuristic points; missing data receives no inferred values.
@@ -73,9 +74,9 @@ export function scoreOpportunity(c:Candidate,evidence:KeywordEvidence[],search:a
 export function validateCandidate(input:any):Candidate{
  const slug=str(input?.slug,80),title=str(input?.title,100),query=str(input?.query,150),program=str(input?.program,40);
  if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||title.length<15||query.length<3)throw new Error('Provide a lower-case slug, title and focused query.');
- if(!['printify','printful','shopify','leadpages','hostinger','bluehost','everbee','erank','owned-kdp','owned-digital'].includes(program))throw new Error('Select a supported editorial program.');
+ if(!['printify','printful','shopify','leadpages','hostinger','bluehost','everbee','erank','owned-kdp','owned-digital','highlevel','systeme-io',...expansionSlugs].includes(program))throw new Error('Select a supported editorial program.');
  if(!['transactional','commercial','informational'].includes(input.intent)||![1,2,3].includes(input.effort))throw new Error('Select intent and effort.');
  const format=str(input.format,50);
  if(!format)throw new Error('Provide the proposed content format.');
- return {id:'custom_'+slug,slug,title,query,program,intent:input.intent,format,effort:input.effort,destination:program==='owned-kdp'?'/products/kdp-publishing-planner':program==='owned-digital'?'/products/digital-product-launch-planner':program==='highlevel'?'/decisions/highlevel-pricing-total-cost':program==='systeme-io'?'/decisions/systeme-io-free-vs-paid':'/'+program};
+ return {id:'custom_'+slug,slug,title,query,program,intent:input.intent,format,effort:input.effort,destination:program==='owned-kdp'?'/products/kdp-publishing-planner':program==='owned-digital'?'/products/digital-product-launch-planner':program==='highlevel'?'/decisions/highlevel-pricing-total-cost':program==='systeme-io'?'/decisions/systeme-io-free-vs-paid':expansionProgram(program)?'/learn/'+slug:'/'+program};
 }

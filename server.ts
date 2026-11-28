@@ -1,3 +1,4 @@
+import {expansionProgram} from './src/data/affiliateExpansion.ts';
 import { buyingGuides } from './src/data/buyingGuides.js';
 import { getPrimaryLinkState, validateHighLevelCustomerReferral } from './server/primaryPartnerLinks.ts';
 import express from 'express';
@@ -34,7 +35,7 @@ import { generateAIDraftForQueueItem, recordAICitationObservation, updateAffilia
 import { getTrafficAutopilotOverview, runTrafficAutopilot, updateTrafficAutopilotConfig } from './server/trafficAutopilot.ts';
 import { getGrowthDiagnostics } from './server/growthIntelligence.ts';
 import {getCommercialExecution,runCommercialExecution,setCommercialExecution} from './server/commercialExecution.ts';
-import {getAffiliatePortfolio,saveAffiliateContract} from './server/affiliatePortfolio.ts';
+import {getAffiliatePortfolio,saveAffiliateContract,activateExpansionAffiliate} from './server/affiliatePortfolio.ts';
 import {getXPublishingStatus,publishReviewedX} from './server/socialPublishing.ts';
 import {getKeywordResearchStatus,setKeywordResearchSettings,runKeywordResearch,getSerpResearchStatus,setSerpResearchSettings,runSerpResearch} from './server/keywordResearchAutomation.ts';
 import {getGrowthBlueprint,queueBlueprintBatch} from './server/growthBlueprint.ts';
@@ -425,7 +426,7 @@ export async function startServer() {
       const partners = await getAffiliateProgramRuntimeStatus(db);
       return res.json({ programs: partners.map(p => ({
         slug: p.slug,
-        active: p.isConfigured && p.approvalStatus !== 'paused' && p.approvalStatus !== 'rejected',
+        active: p.isConfigured && p.approvalStatus !== 'paused' && p.approvalStatus !== 'rejected' && (!expansionProgram(p.slug)||p.approvalStatus==='approved'),
         approvalVerified: p.approvalStatus === 'approved'
       })) });
     } catch { return res.status(503).json({programs:[],error:'Partner status unavailable'}); }
@@ -1620,7 +1621,7 @@ export async function startServer() {
       await db.runTransaction(async (transaction: any) => {
         const snap = await transaction.get(ref);
         const current = snap.exists ? snap.data() || {} : {};
-        if (!Object.prototype.hasOwnProperty.call(programsRegistry, slug) &&
+        if (!expansionProgram(slug) && !Object.prototype.hasOwnProperty.call(programsRegistry, slug) &&
             !Object.prototype.hasOwnProperty.call(current.tools || {}, slug)) {
           throw new Error('Unknown merchant.');
         }
@@ -2949,6 +2950,9 @@ export async function startServer() {
   });
   app.get('/api/commercial-growth/affiliate-portfolio',requireDb,requireAdmin,async(_req,res)=>{
     try{res.set('Cache-Control','private, no-store').json(await getAffiliatePortfolio(db));}catch{res.status(503).json({error:'Affiliate portfolio unavailable.'});}
+  });
+  app.post('/api/commercial-growth/affiliate-activate',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await activateExpansionAffiliate(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
   });
   app.post('/api/commercial-growth/affiliate-contract',requireDb,requireAdmin,async(req:any,res)=>{
     try{res.json(await saveAffiliateContract(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}

@@ -1,3 +1,4 @@
+import type {ExpansionSlug} from '../data/affiliateExpansion.ts';
 export interface OrganicArticle {
   slug: string;
   title: string;
@@ -6,7 +7,7 @@ export interface OrganicArticle {
   /** Owner-reviewed, first-party cover image for page previews and Pinterest RSS. */
   coverImage?: string;
   body: string;
-  program: 'printify' | 'printful' | 'shopify' | 'leadpages' | 'hostinger' | 'bluehost' | 'everbee' | 'erank' | 'owned-kdp' | 'owned-digital' | 'highlevel' | 'systeme-io';
+  program: 'printify' | 'printful' | 'shopify' | 'leadpages' | 'hostinger' | 'bluehost' | 'everbee' | 'erank' | 'owned-kdp' | 'owned-digital' | 'highlevel' | 'systeme-io' | ExpansionSlug;
   sources: { label: string; url: string }[];
   status: 'draft' | 'approved' | 'published';
   publishAt: string;

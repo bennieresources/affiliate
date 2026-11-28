@@ -1,3 +1,5 @@
+import {expansionPrograms,expandedReferralValid} from '../src/data/affiliateExpansion.ts';
+import {resolveOutboundClick} from '../server/affiliateEngine.ts';
 import assert from 'node:assert/strict';
 import {commissionReportUpdate,reportableCommission} from '../server/monetizationIntegrity.ts';
 import {readFileSync} from 'node:fs';
@@ -29,3 +31,13 @@ assert.match(cron,/runCommercialExecution\(db,'organic-scheduler'\)/);
 assert.match(cron,/claimRun\(db,'organic-cron'/);
 assert.match(source,/'\/api\/commercial-growth\/payment-check',requireDb,requireAdmin/);
 console.log('PASS merchant status reconciliation, protected payment diagnostic and organic scheduler integration.');
+
+assert.equal(affiliatePortfolio.length,19);
+assert.equal(expansionPrograms.length,10);
+assert.ok(expandedReferralValid('make','https://www.make.com/en/register?pc=verifiedpartner'));
+assert.equal(expandedReferralValid('make','http://www.make.com/en/register?pc=verifiedpartner'),false);
+assert.equal(expandedReferralValid('make','https://evil.example/?ref=real'),false);
+assert.equal(expandedReferralValid('make','https://www.make.com/en/affiliate'),false);
+const fallback=await resolveOutboundClick('make',{}, {},null,null);
+assert.equal(fallback.isAffiliate,false);assert.equal(fallback.redirectUrl,'https://www.make.com/');
+console.log('PASS expansion: 19 merchant research portfolio, demand-gated content and safe referral fallback.');
