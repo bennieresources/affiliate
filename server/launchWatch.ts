@@ -58,7 +58,7 @@ export async function runLaunchWatch(db:any,actor:string,fetcher:typeof fetch=fe
  if(actor==='scheduler'&&config?.enabled!==true)return {skipped:true,reason:'Launch monitoring disabled'};
  const last=(await db.collection('commercial_growth').doc('launch-last-run').get()).data();
  if(actor==='scheduler'&&last?.checkedAt&&now.getTime()-Date.parse(last.checkedAt)<20*3600000)return {skipped:true,reason:'Already checked recently'};
- const outcomes=await Promise.all(releaseSources.map(async source=>{
+ const outcomes: Array<{repo:string;ok:boolean;observed:number;added:number;error?:string}>=await Promise.all(releaseSources.map(async source=>{
   try{
    const response=await fetcher('https://api.github.com/repos/'+source.repo+'/releases?per_page=10',{headers:{Accept:'application/vnd.github+json','User-Agent':'BennieTayResources-LaunchWatch'},signal:AbortSignal.timeout(8000),redirect:'error'});
    if(!response.ok)throw new Error('HTTP '+response.status);

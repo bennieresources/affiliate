@@ -29,7 +29,7 @@ export async function updateCallApplication(db:any,id:string,input:any,now=new D
  if(input.followUpNote!==undefined){const note=clean(input.followUpNote,500);if(note.length<10)throw Error('Record a meaningful follow-up note.');changes.followUpNote=note;changes.lastReviewedAt=now.toISOString();if(!changes.nextActionAt)changes.nextActionAt=callDueAt(now);}
  if(!Object.keys(changes).length)throw Error('No supported change.');
  const ref=db.collection('service_applications').doc(id);
- return db.runTransaction(async(tx:any)=>{const old=await tx.get(ref);if(!old.exists)throw Error('Application not found.');const row=old.data();const update={...changes,updatedAt:now.toISOString()};if(changes.status&&changes.status!==row.status){update.statusChangedAt=now.toISOString();if(changes.status==='booked')update.bookedAt=now.toISOString();if(changes.status==='won')update.wonAt=now.toISOString();}tx.update(ref,update);return {...row,...update};});
+ return db.runTransaction(async(tx:any)=>{const old=await tx.get(ref);if(!old.exists)throw Error('Application not found.');const row=old.data();const update:Record<string,any>={...changes,updatedAt:now.toISOString()};if(changes.status&&changes.status!==row.status){update.statusChangedAt=now.toISOString();if(changes.status==='booked')update.bookedAt=now.toISOString();if(changes.status==='won')update.wonAt=now.toISOString();}tx.update(ref,update);return {...row,...update};});
 }
 export function summarizeCalls(rows:any[],now=new Date()){
  const open=rows.filter(r=>['new','qualified','booked','won','delivering'].includes(r.status||'new'));
