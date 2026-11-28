@@ -9,5 +9,7 @@ assert.match(html,/https:\/\/resources\.bennietay\.com\/pod-profit-calculator/);
 assert.ok(html.length>2800);
 const app=readFileSync('src/App.tsx','utf8');
 assert.match(app,/PODProfitCalculatorView/);
-assert.match(readFileSync('src/views/HomeView.tsx','utf8'),/Use the free live calculator/);
+const home=readFileSync('src/views/HomeView.tsx','utf8');
+assert.match(home,/<a\b[^>]*href="\/pod-profit-calculator"[^>]*>[\s\S]*?<\/a>/,'Homepage must link to the actual POD calculator route');
+assert.match(readFileSync('dist/index.html','utf8'),/href="\/pod-profit-calculator"/,'Prerendered homepage must expose the calculator to crawlers');
 console.log('POD calculator prerender, canonical and navigation checks passed.');
