@@ -335,8 +335,8 @@ const STATIC_PAGES = {
   links:[['All products','/products'],['Free launch mini-kit','/free-pod-resources'],['Complete $79 kit','/toolkit']]
  },
   '': {
-    heading: 'Better tools. Clearer decisions. Less wasted money.',
-    intro: 'Find software that fits the way you actually run your business. Compare trade-offs, understand monthly costs and choose your next tool with confidence.',
+    heading: 'Find the right tools to grow your business.',
+    intro: 'Discover software, compare trade-offs and build a practical business stack without wasting money on subscriptions you do not need.',
     sections: [
       ['Start with the business problem','Choose a practical system for website leads, follow-up and appointment booking, or compare automation, ecommerce and email tools based on your workflow.'],
       ['Understand total monthly cost','Add subscription fees, necessary add-ons, setup, payment processing and any usage charges. Compare first-year cost and ongoing commitment before you subscribe.'],
@@ -344,7 +344,7 @@ const STATIC_PAGES = {
       ['Use the calculators and guides','Use the monthly stack calculator to model your software budget. Read decision guides for CRM, automation, lead capture, websites and ecommerce.'],
       ['Keep relevant creator tools available','Print-on-demand and ecommerce calculators remain available for business owners who need them.']
     ],
-    links: [['Compare software','/compare'],['Calculate monthly costs','/stack-calculator'],['Browse buying guides','/decisions'],['Explore the tool directory','/tools'],['Read practical guides','/guides'],['POD profit calculator','/pod-profit-calculator']]
+    links: [['Compare software','/compare'],['Calculate monthly costs','/stack-calculator'],['Browse buying guides','/decisions'],['Explore the tool directory','/tools'],['Hostinger hosting guide','/hostinger'],['Printify guide','/printify'],['Shopify guide','/shopify'],['Leadpages guide','/leadpages'],['Read practical guides','/guides'],['POD profit calculator','/pod-profit-calculator']]
   },
   'free-pod-resources': {
     heading: 'Free POD profit calculator, seven-day launch plan and Pinterest starter',

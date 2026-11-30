@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { MarketplaceProductCard } from '../components/common/MarketplaceProductCard';
 import { motion } from 'motion/react';
 import { SeoHead } from '../components/common/SeoHead';
 import { AffiliateDisclosureNotice } from '../components/common/AffiliateDisclosureNotice';
@@ -37,8 +38,8 @@ interface ToolsDirectoryViewProps {
 
 export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNavigate }) => {
   const { ready } = useHostingerLink();
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [selectedCategory, setSelectedCategory] = useState<string>(() => { const value=new URLSearchParams(window.location.search).get('category'); return ['print-on-demand','ecommerce','creator-tools','website-tools'].includes(value || '') ? value! : 'all'; });
+  const [searchQuery, setSearchQuery] = useState<string>(() => new URLSearchParams(window.location.search).get('q') || '');
 
   const merchandising = affiliateOSPublicService.getConfig().adaptiveMerchandising;
   const allPrograms = affiliateOSPublicService.orderPrograms(Object.values(getAllPrograms()));
@@ -64,7 +65,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
       prog.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       prog.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
       prog.tagline.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      prog.category.toLowerCase().includes(searchQuery.toLowerCase());
+      prog.category.toLowerCase().includes(searchQuery.toLowerCase()) || prog.bestFor.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCategory && matchesSearch;
   });
 
@@ -78,7 +79,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
   };
 
   return (
-    <div className="tools-directory-view min-h-screen">
+    <div className="tools-directory-view market-directory min-h-screen">
       <SeoHead
         title="Business Software & Ecommerce Tool Directory | Bennie Tay"
         description="Browse research-led software tools for CRM, lead generation, ecommerce, website operations, and online sellers."
@@ -112,6 +113,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Search tools by name, category, or workflow"
                 placeholder="Search tools by name, category, or workflow..."
                 className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all shadow-xs"
               />
@@ -121,6 +123,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
               {categories.map((cat) => (
                 <button
                   key={cat.id}
+                  aria-pressed={selectedCategory === cat.id}
                   onClick={() => setSelectedCategory(cat.id)}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                     selectedCategory === cat.id
@@ -134,9 +137,9 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
             </div>
           </div>
         </div>
-      </section>
+      </section>}
 
-      <section className="tools-stack-section py-10 sm:py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {selectedCategory === 'all' && !searchQuery.trim() && <section className="tools-stack-section py-10 sm:py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="rounded-3xl bg-slate-900 p-7 sm:p-9 text-white">
           <span className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-300">Start with the 6-tool stack</span>
           <h2 className="mt-3 text-2xl sm:text-3xl font-black tracking-tight">Choose the next action, not another subscription.</h2>
@@ -170,49 +173,12 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
         </div>
       </section>}
       {/* Official merchant links unless verified referrals exist. */}
-      <PartnerOpportunities />
+      {selectedCategory === 'all' && !searchQuery.trim() && <PartnerOpportunities />}
 
       {/* Directory Grid */}
       <section className="tools-directory-listing py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        <div className="tools-program-list">
-          {filteredPrograms.map((prog, index) => {
-
-            return (
-              <motion.div
-                key={prog.slug}
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3, delay: index * 0.05 }}
-                className="tools-program-row group"
-              >
-                <div className="tools-program-summary">
-                  <span className="tools-program-category">{prog.category}{prog.badge ? ` · ${prog.badge}` : ''}</span>
-                  <h3>{prog.name}</h3>
-                  <p className="tools-program-tagline">{prog.tagline}</p>
-                </div>
-                <p className="tools-program-best"><strong>Useful for</strong> {prog.bestFor}</p>
-                <ul className="tools-program-benefits">
-                  {prog.benefits.slice(0, 2).map((benefit, i) => <li key={i}>{benefit.title}</li>)}
-                </ul>
-                <div className="tools-program-actions">
-                  <button
-                    onClick={() => handleProgramNavigate(prog)}
-                    className="tools-review-link"
-                  >
-                    <span>Read the guide</span><ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                  {prog.slug === 'hostinger' ? (
-                    <HostingerReferralLink placement="tools-hostinger-directory">See Hostinger plans</HostingerReferralLink>
-                  ) : (
-                    <a href={prog.standardUrl} target="_blank" rel="noopener noreferrer">
-                      Official {prog.name} site<ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                  )}
-                </div>
-              </motion.div>
-            );
-          })}
-        </div>
+        <div className="market-section-head"><div><p className="market-kicker">Software catalogue</p><h2>Browse tools</h2><p role="status">{filteredPrograms.length} matching {filteredPrograms.length===1?'tool':'tools'}</p></div>{(selectedCategory!=='all'||searchQuery) && <button className="market-secondary" onClick={()=>{setSelectedCategory('all');setSearchQuery('');}}>Clear filters</button>}</div>
+        {filteredPrograms.length===0 ? <p className="market-empty">No matching tools. Try a shorter search or clear the filters.</p> : <div className="market-product-grid">{filteredPrograms.map(program=><MarketplaceProductCard key={program.slug} program={program} placement="tools-directory"/>)}</div>
 
         {/* Lead Magnet CTA */}
         <LeadMagnetsSection />

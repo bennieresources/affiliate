@@ -26,11 +26,10 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [
-    { label: 'Home', path: '/' },
+    { label: 'Explore tools', path: '/tools' },
     { label: 'Compare software', path: '/compare' },
     { label: 'Buying guides', path: '/decisions' },
     { label: 'Calculators', path: '/calculators' },
-    { label: 'Tool directory', path: '/tools' },
     { label: 'Guides', path: '/guides' },
     { label: 'About', path: '/about' },
   ];
@@ -103,7 +102,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
               className="flex items-center gap-2 px-3.5 py-1.5 text-xs font-medium text-slate-600 bg-transparent hover:bg-white rounded-md border border-slate-300 transition-all cursor-pointer hover:border-slate-900"
             >
               <Search className="w-3.5 h-3.5 text-slate-400" />
-              <span className="hidden sm:inline">Search resources...</span>
+              <span className="hidden sm:inline">Search tools</span>
               <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-white rounded-full border border-slate-200 text-slate-400">
                 ⌘K
               </kbd>
@@ -122,6 +121,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
             <button
               id="mobile-menu-toggle"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-expanded={mobileMenuOpen}
               aria-label={mobileMenuOpen ? 'Close navigation' : 'Open navigation'}
               className="lg:hidden p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors"
             >
