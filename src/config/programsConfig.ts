@@ -35,7 +35,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
     relatedArticles: ['learn/hostinger-vs-bluehost-small-business-site'],
     faqs: [],
     seo: {
-      title: 'Hostinger Hosting & Website Builder: Which Plan Fits?',
+      title: 'Hostinger Hosting Guide',
       metaDescription: 'Compare Hostinger hosting options and check setup, resource limits and renewal costs before buying.',
       h1: 'Choose a Hostinger plan for your website',
       keywords: ['Hostinger hosting', 'hosting renewal cost'],
@@ -252,7 +252,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       }
     ],
     seo: {
-      title: 'Printify Review & Print on Demand Guide (2026) | Bennie Tay',
+      title: 'Printify Review & Etsy Guide',
       metaDescription: 'Learn how Printify works, catalog base costs, Etsy integration workflow, profit margin math, and how to start print-on-demand without holding inventory.',
       h1: 'Start Your Print-on-Demand Business Without Holding Inventory',
       keywords: ['Printify review', 'Printify print on demand', 'Printify for Etsy', 'how to use Printify', 'Printify tutorial for beginners']
@@ -455,7 +455,7 @@ export const programsRegistry: Record<string, ProgramConfig> = {
       }
     ],
     seo: {
-      title: 'Shopify for Print on Demand: The Complete Store Guide (2026) | Bennie Tay',
+      title: 'Shopify for POD: Setup & Pricing',
       metaDescription: 'Learn how to build a profitable Shopify print-on-demand store: Printify integration, theme setup, customer email capture, and scaling beyond Etsy.',
       h1: 'Build Your Own Ecommerce Store and Start Selling Online',
       keywords: ['Shopify print on demand', 'Shopify review', 'Shopify for beginners', 'Shopify and Printify', 'how to start a Shopify store']

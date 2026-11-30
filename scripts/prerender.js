@@ -18,14 +18,14 @@ const pages = [
   // 1. Program Pages
   {
     path: 'printify',
-    title: 'Printify Review, Pricing & Etsy Setup Guide (2026) | Bennie Tay Resources',
-    description: 'A practical, transparent breakdown of Printify: provider network reliability, Etsy integration, product base pricing, realistic profit margins, and honest testing verdict.',
+    title: 'Printify Review & Etsy Guide | Bennie Tay Resources',
+    description: 'A practical Printify review covering provider reliability, Etsy integration, base costs, realistic margins and testing considerations.',
     ogImage: 'https://resources.bennietay.com/og-printify.png',
     canonical: 'https://resources.bennietay.com/printify'
   },
   {
     path: 'shopify',
-    title: 'Shopify for Print on Demand: Setup, Pricing & Integration Guide (2026)',
+    title: 'Shopify for POD: Setup & Pricing | Bennie Tay Resources',
     description: 'How to build and scale an independent print-on-demand storefront with Shopify, connect Printify automated order routing, and build your direct creator brand.',
     ogImage: 'https://resources.bennietay.com/og-shopify.png',
     canonical: 'https://resources.bennietay.com/shopify'
@@ -61,7 +61,7 @@ const pages = [
 
   {
     path: 'hostinger',
-    title: 'Hostinger Hosting & Website Builder: Which Plan Fits? | Bennie Tay Resources',
+    title: 'Hostinger Hosting Guide | Bennie Tay Resources',
     description: 'Compare Hostinger web hosting, cloud hosting, VPS and website builder options with practical advice on renewal costs and suitability.',
     ogImage: 'https://resources.bennietay.com/og-image.png',
     canonical: 'https://resources.bennietay.com/hostinger'
@@ -77,21 +77,21 @@ const pages = [
   },
   {
     path: 'free-pod-resources',
-    title: 'Free POD Profit Calculator, 7-Day Launch Plan & Pinterest Mini-Kits',
-    description: 'Free Excel POD mini-kits with real formulas: seller profit calculator, seven-day launch plan with 35 checks and twelve Pinterest content ideas. Instant editable ZIP downloads.',
+    title: 'Free POD Launch Kits | Bennie Tay Resources',
+    description: 'Free POD Excel mini-kits: a profit calculator, seven-day launch plan, 35-point checklist and Pinterest ideas. Download editable ZIPs instantly.',
     ogImage: 'https://resources.bennietay.com/og-printify.png',
     canonical: 'https://resources.bennietay.com/free-pod-resources'
   },
   {
     path: 'toolkit',
-    title: 'POD Launch & Profit Operating Kit — Editable Templates | Bennie Tay Resources',
+    title: 'POD Launch & Profit Kit | Bennie Tay Resources',
     description: 'Editable POD contribution-margin model, supplier scorecard and 30-day launch planner for sellers. One-time purchase when secure checkout is enabled.',
     ogImage: 'https://resources.bennietay.com/og-printify.png',
     canonical: 'https://resources.bennietay.com/toolkit'
   },
   {
     path: 'services',
-    title: 'Done-for-You Website, Funnel & SEO Services | Bennie Tay Resources',
+    title: 'Website, Funnel & SEO Services | Bennie Tay Resources',
     description: 'Fixed-scope website, ecommerce, landing page, and SEO implementation services for creators and small businesses.',
     ogImage: 'https://resources.bennietay.com/og-image.png',
     canonical: 'https://resources.bennietay.com/services'
@@ -114,7 +114,7 @@ const pages = [
   // 3. Key Guides & Case Studies
   {
     path: 'print-on-demand',
-    title: 'Print on Demand: The Complete Beginner’s Guide (2026) | Bennie Tay Resources',
+    title: 'Print on Demand Guide (2026) | Bennie Tay Resources',
     description: 'Learn how print on demand works, how to choose products, connect Printify with Etsy, calculate realistic profit margins, and avoid beginner pitfalls.',
     ogImage: 'https://resources.bennietay.com/og-printify.png',
     canonical: 'https://resources.bennietay.com/print-on-demand'
@@ -137,7 +137,7 @@ const pages = [
   // 4. Information & Compliance Pages
   {
     path: 'affiliate-disclosure',
-    title: 'Affiliate Disclosure & Editorial Integrity Policy | Bennie Tay Resources',
+    title: 'Affiliate Disclosure | Bennie Tay Resources',
     description: 'Transparent disclosure of affiliate relationships, editorial standards, testing methodologies, and how we earn compensation.',
     ogImage: 'https://resources.bennietay.com/og-image.png',
     canonical: 'https://resources.bennietay.com/affiliate-disclosure'
@@ -184,7 +184,7 @@ const pages = [
 // entry point. The React app remains interactive, but crawlers also receive
 // unique metadata and a useful no-JavaScript fallback.
 pages.push(
-  { path: 'programs', title: 'Affiliate Programs & Online Business Tools | Bennie Tay Resources', description: 'Compare the online business platforms and tools used across our practical workflows, tutorials, and product experiments.', ogImage: 'https://resources.bennietay.com/og-image.png', canonical: 'https://resources.bennietay.com/programs' },
+  { path: 'programs', title: 'Business Software Programs | Bennie Tay Resources', description: 'Compare the online business platforms and tools used across our practical workflows, tutorials, and product experiments.', ogImage: 'https://resources.bennietay.com/og-image.png', canonical: 'https://resources.bennietay.com/tools' },
   { path: 'ecommerce', title: 'Ecommerce & Store Strategy | Bennie Tay Resources', description: 'Practical ecommerce guides for Etsy sellers and independent store owners, including pricing, fees, product research, and conversion workflows.', ogImage: 'https://resources.bennietay.com/og-image.png', canonical: 'https://resources.bennietay.com/ecommerce' },
   { path: 'creator-tools', title: 'Creator Tools & Design Software | Bennie Tay Resources', description: 'Practical reviews and workflows for creator software, design tools, mockups, product research, and content production.', ogImage: 'https://resources.bennietay.com/og-image.png', canonical: 'https://resources.bennietay.com/creator-tools' },
   { path: 'website-tools', title: 'Website Tools, Hosting & Domains | Bennie Tay Resources', description: 'Practical guides to hosting, domains, landing pages, email capture, and the infrastructure behind a manageable online business.', ogImage: 'https://resources.bennietay.com/og-image.png', canonical: 'https://resources.bennietay.com/website-tools' },
@@ -209,11 +209,11 @@ pages.push(
 pages.push(
  { path:'compare', title:'HighLevel vs Systeme.io — CRM & Funnels', description:'Practical HighLevel vs Systeme.io comparison for CRM, funnels, email automation and lead management.', ogImage:'https://resources.bennietay.com/og-image.png', canonical:'https://resources.bennietay.com/compare' },
  { path:'business-software', title:'Business Software Comparison Hub', description:'Choose between HighLevel and Systeme.io using real workflows and annual costs.', ogImage:'https://resources.bennietay.com/og-image.png', canonical:'https://resources.bennietay.com/compare', noindex:true },
- { path:'stack-calculator', title:'Free Business Software Stack Cost Calculator | Bennie Tay Resources', description:'Add your monthly software costs and calculate an annual subscription budget using an interactive calculator.', ogImage:'https://resources.bennietay.com/og-image.png', canonical:'https://resources.bennietay.com/stack-calculator' }
+ { path:'stack-calculator', title:'Software Stack Cost Calculator | Bennie Tay Resources', description:'Add your monthly software costs and calculate an annual subscription budget using an interactive calculator.', ogImage:'https://resources.bennietay.com/og-image.png', canonical:'https://resources.bennietay.com/stack-calculator' }
 );
 pages.push({
   path:'pod-profit-calculator',
-  title:'Free POD & Etsy Profit Calculator: Order Contribution | Bennie Tay Resources',
+  title:'POD & Etsy Profit Calculator | Bennie Tay Resources',
   description:'Calculate print-on-demand contribution, marketplace fees, advertising break-even and realistic pricing. Free live tool, with CSV export and no signup required.',
   ogImage:'https://resources.bennietay.com/og-image.png',
   canonical:'https://resources.bennietay.com/pod-profit-calculator'
@@ -221,9 +221,9 @@ pages.push({
 // Individually crawlable commercial decision pages
 pages.push({path:'decisions',title:'Business Software Buying Guides | Bennie Tay Resources',description:'HighLevel, Systeme.io, CRM and lead-management buying guides with practical decision criteria.',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/decisions'});
 pages.push(...buyingGuides.map(g=>({path:'decisions/'+g.slug,title:g.title,description:g.description,ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/decisions/'+g.slug,noindex:g.slug==='kit-vs-beehiiv'})));
-pages.push(...[["calculators","Free business calculators","Compare supplier costs, calculate product pricing, royalties and subscription break-even."],["printify-premium-calculator","Printify Premium break-even calculator","Estimate how many orders cover a paid subscription using your own costs."],["pod-provider-cost-calculator","POD provider cost comparison","Compare two supplier quotes including delivery, extras and recurring fees."],["kdp-royalty-calculator","KDP print royalty calculator","Estimate print royalties using editable royalty rates and printing costs."],["digital-product-pricing-calculator","Digital product pricing calculator","Estimate a selling price from target contribution, fees and expected sales."]].map(([path,title,description])=>({path,title:title+' | Bennie Tay Resources',description,ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/'+path})));
+pages.push(...[["calculators","Free business calculators","Compare supplier costs, calculate product pricing, royalties and subscription break-even."],["printify-premium-calculator","Printify Premium calculator","Estimate how many orders cover a paid subscription using your own costs."],["pod-provider-cost-calculator","POD provider cost comparison","Compare two supplier quotes including delivery, extras and recurring fees."],["kdp-royalty-calculator","KDP print royalty calculator","Estimate print royalties using editable royalty rates and printing costs."],["digital-product-pricing-calculator","Digital product pricing calculator","Estimate a selling price from target contribution, fees and expected sales."]].map(([path,title,description])=>({path,title:title+' | Bennie Tay Resources',description,ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/'+path})));
 pages.push(...[["etsy-vs-shopify-cost-calculator","Etsy vs Shopify cost calculator","Compare marketplace and storefront costs using your monthly order and fee assumptions."],["advertising-break-even-calculator","Advertising break-even calculator","Calculate maximum acquisition cost, break-even ROAS and CPC using your order contribution."]].map(([path,title,description])=>({path,title:title+' | Bennie Tay Resources',description,ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/'+path})));
-pages.push({path:'products/kdp-publishing-planner',title:'KDP Publishing Economics Planner | Bennie Tay Resources',description:'Six editable book royalty, cost, release and performance worksheets.',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/products/kdp-publishing-planner'},{path:'products/digital-product-launch-planner',title:'Digital Product Launch Planner | Bennie Tay Resources',description:'Six editable product research, pricing, launch and funnel worksheets.',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/products/digital-product-launch-planner'});
+pages.push({path:'products/kdp-publishing-planner',title:'KDP Publishing Economics Planner | Bennie Tay Resources',description:'Six worksheets for book royalties, print costs, release planning and performance tracking.',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/products/kdp-publishing-planner'},{path:'products/digital-product-launch-planner',title:'Digital Product Launch Planner | Bennie Tay Resources',description:'Six editable worksheets for product research, pricing, launch planning and funnel measurement.',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/products/digital-product-launch-planner'});
 const STATIC_PAGES = {
  'products/kdp-publishing-planner':{heading:'KDP Publishing Economics Planner',intro:'Six editable worksheets for independent authors. $19 one-time when secure checkout is available.',sections:[['Plan with evidence','Compare royalties, printing costs, fixed budgets, release checks and actual monthly results.']],links:[['Free royalty calculator','/kdp-royalty-calculator'],['All products','/products']]},
  'products/digital-product-launch-planner':{heading:'Digital Product Launch Planner',intro:'Six editable worksheets for creators. $19 one-time when secure checkout is available.',sections:[['Plan with evidence','Research buyer problems, compare prices, verify the launch and measure actual sales.']],links:[['Free pricing calculator','/digital-product-pricing-calculator'],['All products','/products']]},

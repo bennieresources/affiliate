@@ -258,7 +258,7 @@ const relatedArticles = (article: OrganicArticle, articles: OrganicArticle[]) =>
 };
 const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g,'\\u003c');
 export function renderOrganicPage(articles: OrganicArticle[], article?: OrganicArticle) {
-  const title = article?.title || 'Online business launch playbooks and practical worksheets';
+  const title = article?.title || 'Online Business Playbooks | Bennie Tay Resources';
   const description = article?.description || 'Practical worksheets for demand research, Etsy SEO, fulfilment, storefronts, lead capture, and website infrastructure.';
   const url = `${ORGANIC_ORIGIN}/learn${article ? `/${article.slug}` : ''}`;
   const usesPODMarginCalculator = article && /^(printify|printful)$/.test(article.program);

@@ -43,7 +43,7 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20">
       <SeoHead
-        title="Print on Demand: The Complete Beginner’s Guide (2026)"
+        title="Print on Demand Guide (2026) | Bennie Tay Resources"
         description="Master print on demand with our comprehensive pillar guide: how fulfillment works, choosing high-margin products, Printify setup, Etsy sync, and pricing formulas."
         canonicalPath="/print-on-demand"
         ogType="article"
@@ -185,6 +185,9 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
           </p>
           <p>
             Unlike traditional retail, you do not buy wholesale inventory in advance or store boxes in a garage. You create a digital design file, map it onto a virtual mockup provided by a platform like Printify, and list the item on a storefront like Etsy or Shopify.
+          </p>
+          <p>
+            If you are comparing marketplace selling with a branded Shopify store, review <a href="https://web.bennietay.com/shopify/pricing" className="text-emerald-700 font-bold underline">SiteFoundry’s Shopify setup scope and pricing</a> before choosing your storefront.
           </p>
 
           <div className="my-6 p-6 bg-slate-900 text-white rounded-2xl space-y-4">

@@ -76,7 +76,7 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
 
   return (
     <div className="bg-slate-50 min-h-[70vh] pb-20">
-      <SeoHead title="POD Launch & Profit Operating Kit — 24-Tab Excel Workbook & 4 Playbooks | Bennie Tay Resources"
+      <SeoHead title="POD Launch & Profit Kit | Bennie Tay Resources"
         description="Get a 24-tab Excel workbook, 24 editable POD templates and 4 actionable playbooks for pricing, supplier research, listing SEO, Pinterest and launch operations. $79 USD one-time."
         canonicalPath="/toolkit" />
       <section className="bg-[#101d35] text-white px-5 py-16 sm:py-24">

@@ -12,7 +12,7 @@ export const HostingerView: React.FC<{onNavigate:(path:string)=>void}> = ({onNav
   const { ready } = useHostingerLink();
   return (
   <div className="min-h-screen bg-[#f8f8fa] text-slate-900">
-    <SeoHead canonicalPath="/hostinger" title="Hostinger Hosting & Website Builder: Which Plan Fits? | Bennie Tay Resources"
+    <SeoHead canonicalPath="/hostinger" title="Hostinger Hosting Guide | Bennie Tay Resources"
       description="Compare Hostinger web, cloud and VPS hosting plus its website builder. Understand who each option suits, renewal considerations and referral disclosure."/>
     <div className="max-w-6xl mx-auto px-5 sm:px-8 py-12 sm:py-20">
       <button className="text-sm text-indigo-700 font-semibold hover:underline" onClick={() => onNavigate('/tools')}>← Browse all tools</button>

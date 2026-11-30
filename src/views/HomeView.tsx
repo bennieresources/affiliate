@@ -15,7 +15,7 @@ export const HomeView: React.FC<Props> = ({onNavigate}) => {
  const { ready } = useHostingerLink();
  const go=(path:string)=>{ if(path.includes('?')){window.location.href=path;return;} onNavigate(path); };
  return <div className="field-guide-page affiliate-home">
-   <SeoHead title="Business Software Comparisons & Cost Tools | Bennie Tay Resources" canonicalPath="/" />
+   <SeoHead title="Business Software & Cost Guides | Bennie Tay Resources" canonicalPath="/" />
    <section className="field-hero">
       <div className="field-hero-copy">
        <p className="field-eyebrow"><span className="field-eyebrow-mark"/> Independent software decision guides</p>
