@@ -45,3 +45,5 @@ Vercel now executes the full verify:release command (standalone typecheck, exist
 
 ### TypeScript release fix
 The first full verification in the current production-owning workspace failed at tsc with 10 diagnostics. React and React DOM lacked official declarations. Pin React 19.2-compatible declarations and their csstype dependency with integrity entries from the established sibling project's lockfile. Narrow launch-watch result unions in tests and explicitly type focus-trap elements. Keep the full TypeScript release gate enabled. No production release until the corrected build is verified.
+
+The second typecheck confirmed the original ten diagnostics were eliminated and uncovered five pre-existing AdminView diagnostics now that React is properly typed. Added the optional sender-name field to SiteSettings and replaced untyped Map inference with a typed lead-magnet map. Retain compiler and post-build release checks.

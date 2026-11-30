@@ -236,8 +236,13 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
         if (data.leads) setLeads(data.leads);
         if (data.commissions) setCommissions(data.commissions);
         if (data.leadMagnets && Array.isArray(data.leadMagnets)) {
-          const uniqueMagnets = Array.from(new Map(data.leadMagnets.filter(Boolean).map((m: any) => [m.id, m])).values());
-          setLeadMagnets(uniqueMagnets);
+          const uniqueMagnets = new Map<string, LeadMagnetItem>();
+          for (const magnet of data.leadMagnets) {
+            if (magnet && typeof magnet.id === 'string' && magnet.id.trim()) {
+              uniqueMagnets.set(magnet.id, magnet);
+            }
+          }
+          setLeadMagnets([...uniqueMagnets.values()]);
         }
         if (data.sequences) setSequences(data.sequences);
         if (data.settings) setSettings(data.settings);
