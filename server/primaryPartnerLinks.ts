@@ -55,7 +55,7 @@ export async function getPrimaryLinkState(db:any):Promise<PrimaryLinkState> {
      :ownerDefault?'Owner-confirmed referral URL; merchant attribution not independently verified'
      :'Admin paused the HighLevel referral or its campaign settings require review'
   },
-  hostinger: resolveHostingerLink(hostingerOverride, hostingerSettingsRead ? process.env.VITE_HOSTINGER_REFERRAL_URL : ''),
+  hostinger: resolveHostingerLink(hostingerOverride, ''),
   systeme:{url:SYSTEME_REFERRAL_URL,ready:true,message:'Owner-confirmed referral URL; merchant attribution must be checked in affiliate dashboard'}
  };
 }
