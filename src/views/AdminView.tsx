@@ -916,13 +916,9 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
       const saved = {
         ga4MeasurementId: (settings.ga4MeasurementId || '').trim().toUpperCase(),
         googleSearchConsoleCode: (settings.googleSearchConsoleCode || '').trim(),
-        indexNowKey: (settings.indexNowKey || '').trim(),
       };
       if (saved.ga4MeasurementId && !/^G-[A-Z0-9]{5,20}$/.test(saved.ga4MeasurementId)) {
         throw new Error('Enter a GA4 web stream Measurement ID beginning with G-.');
-      }
-      if (saved.indexNowKey && !/^[A-Za-z0-9_-]{8,128}$/.test(saved.indexNowKey)) {
-        throw new Error('Enter a valid IndexNow key (8–128 letters, numbers, underscores, or hyphens).');
       }
       if (saved.googleSearchConsoleCode && !/^[A-Za-z0-9_-]{20,200}$/.test(saved.googleSearchConsoleCode)) {
         throw new Error('Enter the verification token or leave the field blank.');
@@ -3213,10 +3209,6 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
                     <div>
                       <label className="text-xs text-slate-300 font-semibold block mb-1">Google Search Console Tag</label>
                       <input type="text" placeholder="verification string" className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white font-mono" value={settings.googleSearchConsoleCode || ''} onChange={(e) => setSettings({ ...settings, googleSearchConsoleCode: e.target.value })} />
-                    </div>
-                    <div>
-                      <label className="text-xs text-slate-300 font-semibold block mb-1">IndexNow Key</label>
-                      <input type="text" placeholder="Key served at /indexnow-key.txt" className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white font-mono" value={settings.indexNowKey || ''} onChange={(e) => setSettings({ ...settings, indexNowKey: e.target.value })} />
                     </div>
                   </div>
                   <button type="button" onClick={handleSaveAnalyticsSettings} className="px-4 py-2 rounded-xl bg-indigo-600 text-sm font-semibold text-white hover:bg-indigo-500">
