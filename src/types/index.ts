@@ -603,7 +603,6 @@ export interface SiteSettings {
   ga4MeasurementId: string;
   pinterestTagId: string;
   googleSearchConsoleCode: string;
-  indexNowKey?: string;
 
   // FTC Compliance
   affiliateDisclosureText: string;
