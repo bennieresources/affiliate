@@ -3,7 +3,7 @@ import { Calculator, ArrowRight, RotateCcw, Download } from 'lucide-react';
 import { SeoHead } from '../components/common/SeoHead';
 import { premiumBreakEven, providerCost, bookRoyalty, digitalPrice, marketplaceCost, adBreakEven } from '../lib/commercialCalculatorMath';
 
-import { calculatorDefinitions } from '../data/calculatorDefinitions';
+import { calculatorDefinitions, type Definition } from '../data/calculatorDefinitions';
 export { calculatorDefinitions } from '../data/calculatorDefinitions';
 const money=(n:number,c:string)=>new Intl.NumberFormat('en-US',{style:'currency',currency:c}).format(n);
 function results(slug:string,v:number[],c:string):[string,string][] {

@@ -52,6 +52,8 @@ export default function App() {
     return normalizeMarketplacePath(window.location.pathname);
   });
   const [searchOpen, setSearchOpen] = useState(false);
+  const [,refreshSettings]=useState(0);
+  useEffect(()=>{const refresh=()=>refreshSettings(v=>v+1);window.addEventListener('public-settings-ready',refresh);return()=>window.removeEventListener('public-settings-ready',refresh);},[]);
   const [routeSearch,setRouteSearch]=useState(()=>window.location.search);
 
   // Synchronize browser history

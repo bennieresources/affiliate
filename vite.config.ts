@@ -2,7 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import fs from 'fs';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { programsRegistry } from './src/config/programsConfig';
 
 // A tiny plugin just to copy index.html to the required prerender paths for SPA routing fallback.
@@ -71,9 +71,24 @@ function simplePrerenderFallback() {
   };
 }
 
+
+function releasePerformanceGraph(): Plugin {
+  return {
+    name: 'release-performance-graph',
+    apply: 'build',
+    generateBundle(_options,bundle) {
+      const graph=Object.values(bundle).flatMap(item=>item.type==='chunk'?[{
+        file:item.fileName, entry:item.isEntry, imports:item.imports, dynamicImports:item.dynamicImports,
+        modules:Object.keys(item.modules).map(id=>id.replace(/\\\\/g,'/')).filter(id=>id.includes('/src/')&&!id.includes('/node_modules/')).map(id=>'src/'+id.split('/src/').pop())
+      }]:[]);
+      this.emitFile({type:'asset',fileName:'.vite/release-graph.json',source:JSON.stringify(graph)});
+    }
+  };
+}
+
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss(), simplePrerenderFallback()],
+    plugins: [react(), tailwindcss(), releasePerformanceGraph(), simplePrerenderFallback()],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

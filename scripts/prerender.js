@@ -438,34 +438,34 @@ function injectMetadata(template, page) {
   let html = template;
 
   // Replace Title
-  html = html.replace(/<title>.*?<\/title>/i, `<title>${page.title}</title>`);
+  html = html.replace(/<title>.*?<\/title>/i, `<title>${escapeHtml(page.title)}</title>`);
 
   // Replace Meta Description
   if (html.includes('<meta name="description"')) {
-    html = html.replace(/<meta name="description" content=".*?"/i, `<meta name="description" content="${page.description}"`);
+    html = html.replace(/<meta name="description" content=".*?"/i, `<meta name="description" content="${escapeHtml(page.description)}"`);
   } else {
-    html = html.replace('</head>', `  <meta name="description" content="${page.description}">\n</head>`);
+    html = html.replace('</head>', `  <meta name="description" content="${escapeHtml(page.description)}">\n</head>`);
   }
 
   // Replace Canonical Link
   if (html.includes('<link rel="canonical"')) {
-    html = html.replace(/<link rel="canonical" href=".*?"/i, `<link rel="canonical" href="${page.canonical}"`);
+    html = html.replace(/<link rel="canonical" href=".*?"/i, `<link rel="canonical" href="${escapeHtml(page.canonical)}"`);
   } else {
-    html = html.replace('</head>', `  <link rel="canonical" href="${page.canonical}">\n</head>`);
+    html = html.replace('</head>', `  <link rel="canonical" href="${escapeHtml(page.canonical)}">\n</head>`);
   }
 
   // Replace Open Graph Tags
   const ogTags = [
-    `<meta property="og:title" content="${page.title}">`,
-    `<meta property="og:description" content="${page.description}">`,
-    `<meta property="og:url" content="${page.canonical}">`,
-    `<meta property="og:image" content="${page.ogImage}">`,
+    `<meta property="og:title" content="${escapeHtml(page.title)}">`,
+    `<meta property="og:description" content="${escapeHtml(page.description)}">`,
+    `<meta property="og:url" content="${escapeHtml(page.canonical)}">`,
+    `<meta property="og:image" content="${escapeHtml(page.ogImage)}">`,
     `<meta property="og:type" content="website">`,
     `<meta property="og:site_name" content="Bennie Tay Resources">`,
     `<meta name="twitter:card" content="summary_large_image">`,
-    `<meta name="twitter:title" content="${page.title}">`,
-    `<meta name="twitter:description" content="${page.description}">`,
-    `<meta name="twitter:image" content="${page.ogImage}">`
+    `<meta name="twitter:title" content="${escapeHtml(page.title)}">`,
+    `<meta name="twitter:description" content="${escapeHtml(page.description)}">`,
+    `<meta name="twitter:image" content="${escapeHtml(page.ogImage)}">`
   ].join('\n  ');
 
   // Clean old og tags
@@ -477,14 +477,14 @@ function injectMetadata(template, page) {
   const canonicalUrl = page.canonical;
   const schema = {
     '@context': 'https://schema.org',
-    '@type': page.path.includes('/') ? 'Article' : 'WebPage',
+    '@type': marketplacePages().some(p=>p.path===page.path) ? 'WebPage' : page.path.includes('/') ? 'Article' : 'WebPage',
     name: page.title,
     description: page.description,
     url: canonicalUrl,
     isPartOf: { '@type': 'WebSite', name: 'Bennie Tay Resources', url: 'https://resources.bennietay.com/' },
     author: { '@type': 'Person', name: 'Bennie Tay', url: 'https://resources.bennietay.com/about' }
   };
-  html = html.replace('</head>', `  <script type="application/ld+json">${JSON.stringify(schema)}</script>\n</head>`);
+  html = html.replace('</head>', `  <script type="application/ld+json">${JSON.stringify(schema).replace(/</g,'\\u003c')}</script>\n</head>`);
 
   if (page.noindex) {
     html = html.replace('</head>', '  <meta name="robots" content="noindex,nofollow">\n</head>');

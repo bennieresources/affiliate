@@ -1,32 +1,36 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { gzipSync } from 'node:zlib';
+import {gzipSync} from 'node:zlib';
 const dist=path.resolve('dist');
-const manifest=JSON.parse(fs.readFileSync(path.join(dist,'.vite','manifest.json'),'utf8'));
-const entry=Object.keys(manifest).find(k=>manifest[k].isEntry&&manifest[k].file.endsWith('.js'));
-assert.ok(entry,'Application JS entry missing');
-const visit=(key,seen)=>{if(seen.has(key))return;seen.add(key);const node=manifest[key];assert.ok(node,'Missing manifest node: '+key);for(const imp of node.imports||[])visit(imp,seen);};
-const initial=new Set();visit(entry,initial);
-const files=[...new Set([...initial].map(k=>manifest[k].file).filter(x=>x.endsWith('.js')))];
-const size=f=>fs.readFileSync(path.join(dist,f));
-const main=size(manifest[entry].file),raw=files.reduce((n,f)=>n+size(f).length,0),gzip=files.reduce((n,f)=>n+gzipSync(size(f)).length,0);
-console.log('Performance budget: entry '+main.length+' bytes; initial JS '+raw+' bytes, '+gzip+' gzip bytes; '+files.length+' initial chunks.');
-assert.ok(main.length<=500000,'Entry chunk exceeds 500 KB');
-assert.ok(gzip<=220000,'Initial static JavaScript exceeds 220 KB gzip');
-// Manifest keys are not guaranteed to be source filenames (Rollup may
-// assign facade or shared chunk keys). Check the actual output file and
-// reachability through dynamic edges, not an optional manifest property.
-const reachable=new Set();
-function walk(key){if(reachable.has(key))return;reachable.add(key);const node=manifest[key];assert.ok(node,'Missing manifest node: '+key);for(const next of [...(node.imports||[]),...(node.dynamicImports||[])])walk(next);}
-walk(entry);
-for(const name of ['MarketplaceView','CommercialCalculatorsView','AdminView','AdminAuth','SearchModal','ArticleView']){
- const candidates=Object.keys(manifest).filter(k=>manifest[k].file.split('/').pop().startsWith(name+'-')&&manifest[k].file.endsWith('.js'));
- assert.ok(candidates.length>0,'Missing emitted route '+name);
- assert.ok(candidates.some(k=>reachable.has(k)),'Route is not reachable from the entry: '+name);
- assert.ok(candidates.every(k=>!files.includes(manifest[k].file)),'Route eagerly loaded: '+name);
+const graph=JSON.parse(fs.readFileSync(path.join(dist,'.vite','release-graph.json'),'utf8'));
+const chunks=new Map(graph.map(c=>[c.file,c]));
+const roots=graph.filter(c=>c.entry);
+assert.equal(roots.length,1,'Expected a single public application entry');
+const entry=roots[0].file;
+function visit(file,seen,includeDynamic=false){
+ if(seen.has(file))return;
+ const node=chunks.get(file);assert.ok(node,'Missing emitted chunk: '+file);seen.add(file);
+ for(const next of [...node.imports,...(includeDynamic?node.dynamicImports:[])])if(chunks.has(next))visit(next,seen,includeDynamic);
 }
-assert.ok(files.every(f=>!/\/(charts|firebaseClient|AdminView)-/.test(f)),'Heavy admin or chart code in initial dependency chain');
-
-const css=[...new Set([...initial].flatMap(k=>manifest[k].css||[]))];const cssGzip=css.reduce((n,f)=>n+gzipSync(size(f)).length,0);console.log('Initial CSS gzip: '+cssGzip+' bytes');assert.ok(cssGzip<=40000,'Initial CSS exceeds 40 KB gzip');
+const initial=new Set(),reachable=new Set();visit(entry,initial);visit(entry,reachable,true);
+const size=file=>fs.readFileSync(path.join(dist,file));
+const main=size(entry).length,raw=[...initial].reduce((n,file)=>n+size(file).length,0),gzip=[...initial].reduce((n,file)=>n+gzipSync(size(file)).length,0);
+console.log('Performance budget: entry '+main+' bytes; initial JS '+raw+' bytes, '+gzip+' gzip bytes; '+initial.size+' initial chunks.');
+assert.ok(main<=500000,'Entry chunk exceeds 500 KB');
+assert.ok(gzip<=220000,'Initial static JavaScript exceeds 220 KB gzip');
+for(const module of ['src/views/MarketplaceView.tsx','src/views/CommercialCalculatorsView.tsx','src/views/AdminView.tsx','src/components/admin/AdminAuth.tsx','src/components/common/SearchModal.tsx','src/views/ArticleView.tsx','src/services/firebaseClient.ts']){
+ const candidates=graph.filter(c=>c.modules.includes(module));
+ assert.ok(candidates.length,'Module missing from generated output: '+module);
+ assert.ok(candidates.some(c=>reachable.has(c.file)),'Route unreachable: '+module);
+ assert.ok(candidates.every(c=>!initial.has(c.file)),'Route eagerly loaded: '+module);
+}
+assert.ok([...initial].every(file=>!/(?:^|\/)(charts|firebaseClient|AdminView)-/.test(file)),'Heavy admin or chart code in initial dependency chain');
+const oversized=graph.filter(c=>size(c.file).length>500000).map(c=>c.file+' '+size(c.file).length+' bytes');
+assert.equal(oversized.length,0,'Oversized generated JS: '+oversized.join(', '));
+const manifest=JSON.parse(fs.readFileSync(path.join(dist,'.vite','manifest.json'),'utf8'));
+const css=[...new Set(Object.values(manifest).filter(c=>initial.has(c.file)).flatMap(c=>c.css||[]))];
+const cssGzip=css.reduce((n,file)=>n+gzipSync(size(file)).length,0);
+console.log('Initial CSS gzip: '+cssGzip+' bytes; maximum JS chunk: '+Math.max(...graph.map(c=>size(c.file).length))+' bytes');
+assert.ok(cssGzip<=40000,'Initial CSS exceeds 40 KB gzip');
 console.log('PASS initial bundle budgets and lazy routes');
