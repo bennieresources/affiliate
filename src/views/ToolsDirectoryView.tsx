@@ -1,23 +1,11 @@
 import React, { useState } from 'react';
 import { MarketplaceProductCard } from '../components/common/MarketplaceProductCard';
-import { motion } from 'motion/react';
 import { SeoHead } from '../components/common/SeoHead';
 import { AffiliateDisclosureNotice } from '../components/common/AffiliateDisclosureNotice';
 import { getAllPrograms } from '../services/programService';
-import { ProgramConfig } from '../types';
 import { LeadMagnetsSection } from '../components/common/LeadMagnetsSection';
 import { ServiceCTA } from '../components/common/ServiceCTA';
-import { 
-  Search, 
-  ArrowRight, 
-  ExternalLink, 
-  Star, 
-  CheckCircle2, 
-  Sparkles, 
-  Layers,
-  Filter
-} from 'lucide-react';
-import { trackingService } from '../services/trackingService';
+import { Search, ArrowRight, Sparkles } from 'lucide-react';
 import { affiliateOSPublicService } from '../services/affiliateOSPublicService';
 import { PartnerOpportunities } from '../components/common/PartnerOpportunities';
 import { HostingerReferralLink } from '../components/common/HostingerReferralLink';
@@ -36,7 +24,7 @@ interface ToolsDirectoryViewProps {
   onNavigate: (path: string) => void;
 }
 
-export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNavigate }) => {
+export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = () => {
   const { ready } = useHostingerLink();
   const [selectedCategory, setSelectedCategory] = useState<string>(() => { const value=new URLSearchParams(window.location.search).get('category'); return ['print-on-demand','ecommerce','creator-tools','website-tools'].includes(value || '') ? value! : 'all'; });
   const [searchQuery, setSearchQuery] = useState<string>(() => new URLSearchParams(window.location.search).get('q') || '');
@@ -62,21 +50,13 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
   const filteredPrograms = allPrograms.filter((prog) => {
     const matchesCategory = selectedCategory === 'all' || prog.categorySlug === selectedCategory;
     const matchesSearch = 
-      prog.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      prog.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      prog.tagline.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      prog.category.toLowerCase().includes(searchQuery.toLowerCase()) || prog.bestFor.toLowerCase().includes(searchQuery.toLowerCase());
+      prog.name.toLowerCase().includes(searchQuery.trim().toLowerCase()) ||
+      prog.description.toLowerCase().includes(searchQuery.trim().toLowerCase()) ||
+      prog.tagline.toLowerCase().includes(searchQuery.trim().toLowerCase()) ||
+      prog.category.toLowerCase().includes(searchQuery.trim().toLowerCase()) || prog.bestFor.toLowerCase().includes(searchQuery.trim().toLowerCase());
     return matchesCategory && matchesSearch;
   });
 
-  const handleProgramNavigate = (prog: ProgramConfig) => {
-    trackingService.trackProgramToProgram({
-      fromProgram: 'tools-directory',
-      toProgram: prog.slug,
-      ctaPosition: 'directory-card',
-    });
-    onNavigate(`/${prog.slug}`);
-  };
 
   return (
     <div className="tools-directory-view market-directory min-h-screen">
@@ -137,7 +117,14 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
             </div>
           </div>
         </div>
-      </section>}
+      </section>
+
+      {/* Directory Grid */}
+      <section className="tools-directory-listing py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        <div className="market-section-head"><div><p className="market-kicker">Software catalogue</p><h2>Browse tools</h2><p role="status">{filteredPrograms.length} matching {filteredPrograms.length===1?'tool':'tools'}</p></div>{(selectedCategory!=='all'||searchQuery) && <button className="market-secondary" onClick={()=>{setSelectedCategory('all');setSearchQuery('');}}>Clear filters</button>}</div>
+        {filteredPrograms.length===0 ? <p className="market-empty">No matching tools. Try a shorter search or clear the filters.</p> : <div className="market-product-grid">{filteredPrograms.map(program=><MarketplaceProductCard key={program.slug} program={program} placement="tools-directory"/>)}</div>
+
+      </section>
 
       {selectedCategory === 'all' && !searchQuery.trim() && <section className="tools-stack-section py-10 sm:py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="rounded-3xl bg-slate-900 p-7 sm:p-9 text-white">
@@ -156,7 +143,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
             ))}
           </div>
         </div>
-      </section>
+      </section>}
 
       {selectedCategory === 'all' && !searchQuery.trim() && <section className="py-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-labelledby="hosting-directory-feature">
         <div className="rounded-3xl border border-indigo-200 bg-indigo-50/70 p-7 sm:p-10 flex flex-col md:flex-row md:items-center md:justify-between gap-7">
@@ -175,11 +162,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
       {/* Official merchant links unless verified referrals exist. */}
       {selectedCategory === 'all' && !searchQuery.trim() && <PartnerOpportunities />}
 
-      {/* Directory Grid */}
-      <section className="tools-directory-listing py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        <div className="market-section-head"><div><p className="market-kicker">Software catalogue</p><h2>Browse tools</h2><p role="status">{filteredPrograms.length} matching {filteredPrograms.length===1?'tool':'tools'}</p></div>{(selectedCategory!=='all'||searchQuery) && <button className="market-secondary" onClick={()=>{setSelectedCategory('all');setSearchQuery('');}}>Clear filters</button>}</div>
-        {filteredPrograms.length===0 ? <p className="market-empty">No matching tools. Try a shorter search or clear the filters.</p> : <div className="market-product-grid">{filteredPrograms.map(program=><MarketplaceProductCard key={program.slug} program={program} placement="tools-directory"/>)}</div>
-
+      <section className="py-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         {/* Lead Magnet CTA */}
         <LeadMagnetsSection />
 

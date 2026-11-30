@@ -2381,7 +2381,7 @@ h1, h2, h3, h4, .font-display {
 .site-public > header.sticky{background:#fff!important;border-bottom:1px solid var(--line)!important}
 .site-public > header.sticky nav a{font-size:.8rem}
 .site-public > header.sticky #nav-brand-logo > div:first-child{border-radius:9px!important;background:#153d34!important}
-.site-public > header.sticky button[title^="Open Admin"]{display:none!important}
+
 .site-public [data-page-content] .market-page h1,.site-public [data-page-content] .market-page h2,.site-public [data-page-content] .market-page h3,.site-public [data-page-content] .market-directory h1,.site-public [data-page-content] .market-directory h2,.site-public [data-page-content] .market-directory h3{font-weight:700;letter-spacing:-.035em}
 .market-page{width:min(1280px,calc(100% - 48px));margin:auto;padding:36px 0 72px;font-family:var(--font-ui)}
 .market-hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:38px;padding:clamp(28px,5vw,64px);background:#edf4f2;border:1px solid #d4e1dc;border-radius:20px}

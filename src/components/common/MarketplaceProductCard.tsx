@@ -17,7 +17,7 @@ export function MarketplaceProductCard({program, placement}:{program:ProgramConf
     <div className="market-product-fit"><strong>Useful for</strong><p>{program.bestFor}</p></div>
     <p className="market-product-price">{program.pricingSummary}</p>
     <div className="market-product-actions">
-      {program.slug==='hostinger' ? <HostingerReferralLink placement={placement} className="market-primary">See current plans <ArrowUpRight size={16}/></HostingerReferralLink> :
+      {program.slug==='hostinger' ? <HostingerReferralLink placement={placement} className="market-primary">See current plans</HostingerReferralLink> :
       <a className="market-primary" href={href} target="_blank" rel={affiliate?'sponsored nofollow noopener noreferrer':'noopener noreferrer'} onClick={track} onAuxClick={e=>{if(e.button===1)track();}}>Visit website <ArrowUpRight size={16}/></a>}
       <a className="market-secondary" href={'/'+program.slug}>Read guide <ArrowRight size={16}/></a>
     </div>
