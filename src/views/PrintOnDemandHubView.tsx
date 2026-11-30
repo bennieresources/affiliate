@@ -186,6 +186,9 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
           <p>
             Unlike traditional retail, you do not buy wholesale inventory in advance or store boxes in a garage. You create a digital design file, map it onto a virtual mockup provided by a platform like Printify, and list the item on a storefront like Etsy or Shopify.
           </p>
+          <p>
+            If you are comparing marketplace selling with a branded Shopify store, review <a href="https://web.bennietay.com/shopify/pricing" className="text-emerald-700 font-bold underline">SiteFoundry’s Shopify setup scope and pricing</a> before choosing your storefront.
+          </p>
 
           <div className="my-6 p-6 bg-slate-900 text-white rounded-2xl space-y-4">
             <h4 className="text-base font-bold text-emerald-400">The 4-Step Order Cycle:</h4>
