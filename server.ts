@@ -294,7 +294,7 @@ export async function startServer() {
           : envName === 'SMTP_SECURE' ? value.toLowerCase() === 'true' : value;
       }
 
-      if (Object.keys(envSettings).length) {
+      if (Object.keys(envSettings).length && Object.keys(envSettings).some(key => dbSettings[key] === undefined || dbSettings[key] === null || dbSettings[key] === '')) {
         const settingsRef = db.collection('admin_settings').doc('public');
         const migrated = await db.runTransaction(async (tx: any) => {
           const snap = await tx.get(settingsRef);
