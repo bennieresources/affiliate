@@ -266,6 +266,55 @@ export async function startServer() {
     }
   }
 
+  // Seed existing SMTP and webhook environment values into Admin Settings only
+  // where an administrator has not already configured a value.
+  if (db) {
+    try {
+      const envFields: Record<string, string> = {
+        SMTP_HOST: 'smtpHost',
+        SMTP_PORT: 'smtpPort',
+        SMTP_SECURE: 'smtpSecure',
+        SMTP_USER: 'smtpUser',
+        SMTP_PASS: 'smtpPass',
+        SMTP_FROM: 'smtpFrom',
+        ADMIN_NOTIFY_EMAIL: 'adminNotifyEmail',
+        SCHEDULER_SECRET: 'schedulerSecret',
+        IMPACT_WEBHOOK_SECRET: 'impactWebhookSecret',
+        SHAREASALE_TOKEN: 'shareasaleToken',
+        CJ_WEBHOOK_SECRET: 'cjWebhookSecret',
+        CONVERSION_WEBHOOK_SECRET: 'conversionWebhookSecret',
+        EMAIL_WEBHOOK_SECRET: 'emailWebhookSecret'
+      };
+      const envSettings: Record<string, any> = {};
+      for (const [envName, settingName] of Object.entries(envFields)) {
+        const value = process.env[envName]?.trim();
+        if (!value) continue;
+        envSettings[settingName] = envName === 'SMTP_PORT'
+          ? Number(value) || 465
+          : envName === 'SMTP_SECURE' ? value.toLowerCase() === 'true' : value;
+      }
+
+      if (Object.keys(envSettings).length && Object.keys(envSettings).some(key => dbSettings[key] === undefined || dbSettings[key] === null || dbSettings[key] === '')) {
+        const settingsRef = db.collection('admin_settings').doc('public');
+        const migrated = await db.runTransaction(async (tx: any) => {
+          const snap = await tx.get(settingsRef);
+          const current = snap.exists ? (snap.data()?.settings || {}) : {};
+          const missing: Record<string, any> = {};
+          for (const [key, value] of Object.entries(envSettings)) {
+            if (current[key] === undefined || current[key] === null || current[key] === '') {
+              missing[key] = value;
+            }
+          }
+          if (Object.keys(missing).length) tx.set(settingsRef, { settings: missing }, { merge: true });
+          return missing;
+        });
+        dbSettings = { ...dbSettings, ...migrated };
+      }
+    } catch {
+      console.warn('[AdminSettings] SMTP and webhook settings could not be migrated; environment fallback remains active.');
+    }
+  }
+
   const missingOrInvalid: string[] = [];
   const secretMap: Record<string, string | undefined> = {
     SMTP_PASS: dbSettings.smtpPass,
