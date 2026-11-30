@@ -6,7 +6,7 @@ import { Footer } from './components/layout/Footer';
 import { SearchModal } from './components/common/SearchModal';
 import { CookieConsent } from './components/common/CookieConsent';
 import { MarketplaceView } from './views/MarketplaceView';
-import { marketplacePages } from './data/marketplaceCatalog.js';
+import { marketplacePages, normalizeMarketplacePath } from './data/marketplaceCatalog.js';
 import { HomeView } from './views/HomeView';
 import { HostingerView } from './views/HostingerView';
 import { DecisionHubView } from './views/DecisionHubView';
@@ -137,14 +137,16 @@ const AdminAuth = ({ children }: { children: React.ReactNode }) => {
 
 export default function App() {
   const [currentPath, setCurrentPath] = useState<string>(() => {
-    return window.location.pathname || '/';
+    return normalizeMarketplacePath(window.location.pathname);
   });
   const [searchOpen, setSearchOpen] = useState(false);
+  const [routeSearch,setRouteSearch]=useState(()=>window.location.search);
 
   // Synchronize browser history
   useEffect(() => {
     const handlePopState = () => {
-      setCurrentPath(window.location.pathname || '/');
+      setCurrentPath(normalizeMarketplacePath(window.location.pathname));
+      setRouteSearch(window.location.search);
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -167,16 +169,15 @@ export default function App() {
   }, [currentPath]);
 
   const navigate = (path: string) => {
-    // Normalize path
-    let normalized = path.startsWith('/') ? path : `/${path}`;
-    if (normalized.length > 1 && normalized.endsWith('/')) {
-      normalized = normalized.slice(0, -1);
-    }
-
-    if (normalized !== currentPath) {
-      window.history.pushState({}, '', normalized);
-      setCurrentPath(normalized);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    const destination = new URL(path.startsWith('/') ? path : '/'+path,window.location.origin);
+    if(destination.origin!==window.location.origin)return;
+    const normalized=normalizeMarketplacePath(destination.pathname);
+    const next=normalized+destination.search+destination.hash;
+    if(next!==window.location.pathname+window.location.search+window.location.hash){
+      window.history.pushState({},'',next);
+      setCurrentPath(normalized);setRouteSearch(destination.search);
+      if(destination.hash){requestAnimationFrame(()=>document.getElementById(destination.hash.slice(1))?.scrollIntoView());}
+      else window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
     }
   };
 
@@ -196,7 +197,7 @@ export default function App() {
 
   // Router logic
   const renderCurrentView = () => {
-    const path = currentPath.toLowerCase();
+    const path = normalizeMarketplacePath(currentPath);
     const cleanSlug = path.replace(/^\//, '');
 
     // 0. Admin Portal
@@ -326,7 +327,7 @@ export default function App() {
       <main className="flex-1 w-full relative">
         <AnimatePresence mode="wait">
           <motion.div
-            key={currentPath}
+            key={currentPath+routeSearch}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}

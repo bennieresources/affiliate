@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {catalog, categories, matchProducts, compareSlugs, totalCost, activeOffers, normalizeOffer, publicOffers, marketplacePages, stacks, bySlug} from '../src/data/marketplaceCatalog.js';
+import {catalog, categories, matchProducts, compareSlugs, totalCost, activeOffers, normalizeOffer, publicOffers, marketplacePages, stacks, bySlug, normalizeMarketplacePath} from '../src/data/marketplaceCatalog.js';
 assert.equal(new Set(catalog.map(p=>p.slug)).size,catalog.length);
 assert.ok(catalog.every(p=>categories.some(c=>c.id===p.category)&&p.website.startsWith('https://')&&p.pricing.startsWith('https://')));
 assert.ok(matchProducts({category:'ai'}).every(p=>p.category==='ai'));
@@ -15,7 +15,6 @@ assert.equal(activeOffers([offer],now).length,1);assert.equal(activeOffers([{...
 assert.ok(stacks.every(s=>s.slugs.every(bySlug)));
 assert.equal(new Set(marketplacePages().map(p=>p.path)).size,marketplacePages().length);
 assert.ok(marketplacePages().find(p=>p.path==='deals').noindex);
-console.log('Marketplace catalogue, filtering, quote safety, comparisons, offer expiry and route tests passed');
 assert.equal(normalizeOffer({...offer,verified:false},now),null);
 assert.equal(normalizeOffer({...offer,source:'https://evil.example/'},now),null);
 assert.equal(normalizeOffer({...offer,expiresAt:'2026-11-29'},now),null);
@@ -23,3 +22,18 @@ assert.equal(normalizeOffer(offer,now)?.slug,'printify');
 assert.ok(!('evidence' in publicOffers([offer],now)[0]));
 assert.ok(marketplacePages().find(p=>p.path==='pricing/printify').noindex);
 assert.ok(marketplacePages().find(p=>p.path==='alternatives/printify').noindex);
+
+assert.ok(matchProducts({query:'printify shipping'}).some(p=>p.slug==='printify'));
+assert.ok(matchProducts({query:'  email   automation  '}).some(p=>p.slug==='mailerlite'));
+assert.deepEqual(matchProducts({budget:NaN}),[]);
+assert.deepEqual(matchProducts({budget:-1}),[]);
+assert.deepEqual(compareSlugs(' Printify , PRINTFUL '),['printify','printful']);
+assert.equal(normalizeMarketplacePath('/REVIEWS/printify/?x=1#top'),'/reviews/printify');
+assert.equal(normalizeMarketplacePath('/'),'/');
+const hostingOffer={...offer,slug:'hostinger',source:'https://hostinger.com/web-hosting'};
+assert.equal(activeOffers([hostingOffer],now).length,1);
+assert.equal(activeOffers([{...hostingOffer,source:'https://hostinger.com:444/web-hosting'}],now).length,0);
+assert.equal(activeOffers([{...hostingOffer,source:'https://hostinger.com.evil.example/'}],now).length,0);
+assert.equal(activeOffers([{...hostingOffer,source:'https://name:secret@hostinger.com/'}],now).length,0);
+assert.equal(activeOffers([{...offer,expiresAt:new Date(now).toISOString()}],now).length,0);
+console.log('Marketplace catalogue, tokenized search, quote safety, URL normalization, comparisons, offer expiry and route tests passed');

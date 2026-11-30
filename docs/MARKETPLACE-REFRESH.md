@@ -20,3 +20,8 @@ The independently chosen green palette is superseded by the existing Bennie Stud
 - Owner-managed offers now persist in a separate Firestore collection via authenticated admin endpoints; public results are filtered by expiry and verified status, with private evidence stripped. No offer was created or activated. Primary partner actions read the existing direct-referral endpoint and fall back to official sites.
 - Duplicate review routes, query comparisons, thin pricing/alternatives/best pages and empty deals remain noindex until substantive editorial evidence is available. Existing canonical guides and indexed category pages are preserved. Provider brand assets require permission/provenance and live visual QA before replacing monograms.
 - GitHub CI run 46342810512 reported failure; logs and step summaries were unavailable. No production merge is authorized by this result.
+
+### Release hardening
+- Fixed literal backslash regular expressions in catalogue search and official merchant-domain checks; added multi-token, host alias, hostile URL, invalid budget and expiry-boundary tests.
+- Added a typed declaration for the shared JS module, URL normalization, query-aware browser history, keyboard search dialog focus/Enter handling, comparison selection limits, expiring offer display, periodic partner refresh and small-screen safeguards.
+- Latest historical CI run completed in approximately five seconds with no available logs or step summaries; base main also failed before the refresh. Combined Vercel status links to the deployment-account-blocked help page. Do not bypass either release gate; resolve the account-level restriction and run the existing checks once on the final commit.

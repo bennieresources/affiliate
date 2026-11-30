@@ -43,7 +43,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
 
   const isActive = (path: string) => {
     if (path === '/') return currentPath === '/';
-    return currentPath.startsWith(path);
+    return currentPath===path||currentPath.startsWith(path+'/')||(path==='/compare-tools'&&currentPath==='/compare');
   };
 
   return (
@@ -75,13 +75,14 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
           </button>
 
           {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-1 xl:gap-1.5" aria-label="Main Navigation">
+          <nav className="hidden xl:flex items-center gap-1 xl:gap-1.5" aria-label="Main Navigation">
             {navLinks.map((link) => {
               const active = isActive(link.path);
               return (
                 <a
                   key={link.path}
                   href={link.path}
+                  aria-current={active?'page':undefined}
                   className={`px-3 py-1.5 rounded-xl text-sm font-medium transition-all relative ${
                     active
                       ? 'text-indigo-600 bg-indigo-50/90 font-bold'
@@ -123,8 +124,9 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
               id="mobile-menu-toggle"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-expanded={mobileMenuOpen}
+              aria-controls="resources-mobile-navigation"
               aria-label={mobileMenuOpen ? 'Close navigation' : 'Open navigation'}
-              className="lg:hidden p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors"
+              className="xl:hidden p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -140,7 +142,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="lg:hidden border-t border-slate-200 bg-white/95 backdrop-blur-xl shadow-xl overflow-hidden"
+            id="resources-mobile-navigation" className="xl:hidden border-t border-slate-200 bg-white/95 backdrop-blur-xl shadow-xl overflow-hidden"
           >
             <div className="px-4 pt-3 pb-6 space-y-1">
               {navLinks.map((link) => {
@@ -149,6 +151,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
                   <a
                     key={link.path}
                     href={link.path}
+                  aria-current={active?'page':undefined}
                     className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-base font-medium transition-colors ${
                       active
                         ? 'bg-indigo-50 text-indigo-800 font-semibold'
