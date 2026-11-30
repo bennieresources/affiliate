@@ -28,7 +28,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, onNav
     const handler=(e:KeyboardEvent)=>{
       if(e.key==='Escape'){e.preventDefault();onClose();return;}
       if(e.key!=='Tab')return;
-      const controls=Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),a[href],select:not(:disabled),[tabindex="0"]')||[]);
+      const controls=Array.from<HTMLElement>(dialogRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),a[href],select:not(:disabled),[tabindex="0"]')||[]);
       if(!controls.length)return;
       const first=controls[0],last=controls[controls.length-1];
       if(e.shiftKey&&(document.activeElement===first||!dialogRef.current?.contains(document.activeElement))){e.preventDefault();last.focus();}

@@ -42,3 +42,6 @@ The independently chosen green palette is superseded by the existing Bennie Stud
 
 ### Final release gate
 Vercel now executes the full verify:release command (standalone typecheck, existing build and post-build smoke checks) before serving any deployment. The POD calculator regression checks the actual homepage link instead of obsolete wording. Do not merge on a failed preview. Production-only Firestore credentials remain isolated from preview; verify production read-only endpoints after deployment.
+
+### TypeScript release fix
+The first full verification in the current production-owning workspace failed at tsc with 10 diagnostics. React and React DOM lacked official declarations. Pin React 19.2-compatible declarations and their csstype dependency with integrity entries from the established sibling project's lockfile. Narrow launch-watch result unions in tests and explicitly type focus-trap elements. Keep the full TypeScript release gate enabled. No production release until the corrected build is verified.

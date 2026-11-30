@@ -72,11 +72,17 @@ class FakeDb{
 }
 const db=new FakeDb();
 const fakeFetch=async(url:any)=>{const repo=String(url).split('/repos/')[1].split('/releases')[0];return new Response(JSON.stringify([{...release,html_url:'https://github.com/'+repo+'/releases/tag/v1.0.0'}]),{status:200});};
-assert.equal((await runLaunchWatch(db,'scheduler',fakeFetch as typeof fetch,now)).skipped,true);
+const beforeEnable=await runLaunchWatch(db,'scheduler',fakeFetch as typeof fetch,now);
+assert.ok('skipped' in beforeEnable && beforeEnable.skipped,'Disabled schedule must skip');
 await setLaunchWatch(db,{enabled:true},'test');
-assert.equal((await runLaunchWatch(db,'admin',fakeFetch as typeof fetch,now)).added,releaseSources.length);
-assert.equal((await runLaunchWatch(db,'admin',fakeFetch as typeof fetch,now)).added,0);
-assert.equal((await runLaunchWatch(db,'scheduler',fakeFetch as typeof fetch,now)).skipped,true);
+const firstRun=await runLaunchWatch(db,'admin',fakeFetch as typeof fetch,now);
+assert.ok('added' in firstRun,'Manual launch watch should run');
+assert.equal(firstRun.added,releaseSources.length);
+const secondRun=await runLaunchWatch(db,'admin',fakeFetch as typeof fetch,now);
+assert.ok('added' in secondRun,'Manual launch watch should run again');
+assert.equal(secondRun.added,0);
+const scheduledRun=await runLaunchWatch(db,'scheduler',fakeFetch as typeof fetch,now);
+assert.ok('skipped' in scheduledRun && scheduledRun.skipped,'Schedule without consent must skip');
 assert.throws(()=>normalizeReleases(source,{},now),/Unexpected/);
 
 for(const id of ['kdp-publishing-planner','digital-product-launch-planner']){
