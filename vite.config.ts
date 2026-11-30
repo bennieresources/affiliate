@@ -87,9 +87,10 @@ export default defineConfig(() => {
       manifest: true,
       rollupOptions: {
         output: {
-          // Isolate React only; let the route import graph control the other chunks.
+          // Separate React and the admin chart library; all other chunks follow the route graph.
           manualChunks(id) {
             if (/\/node_modules\/(?:react|react-dom|scheduler)\//.test(id)) return 'react-vendor';
+            if (id.includes('/node_modules/recharts/')) return 'charts';
           },
         },
       },
