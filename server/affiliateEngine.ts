@@ -222,7 +222,7 @@ export async function getAffiliateProgramRuntimeStatus(db: any): Promise<Affilia
     const override: any = customTools[slug] || {};
     const merged: any = { ...(builtIn || {}), ...override };
     if (slug === 'hostinger' && builtIn) {
-      const link = resolveHostingerLink(snapshot?.hostingerReferral, snapshot ? process.env.VITE_HOSTINGER_REFERRAL_URL : '');
+      const link = resolveHostingerLink(snapshot?.hostingerReferral, '');
       result.push({
         slug, name: builtIn.name, category: builtIn.categorySlug,
         isAffiliate: true, isConfigured: link.ready,
@@ -249,13 +249,7 @@ export async function getAffiliateProgramRuntimeStatus(db: any): Promise<Affilia
       }
     }
 
-    if (!affiliateUrl) {
-      const envCandidate = String(process.env[`AFFILIATE_${slug.toUpperCase()}`] || '').trim();
-      if (validateProductionAffiliateUrl(envCandidate, slug).valid) {
-        affiliateUrl = envCandidate;
-        configSource = 'environment';
-      }
-    }
+
 
     result.push({
       slug,
@@ -342,17 +336,7 @@ export async function resolveOutboundClick(
       toolName: cleanSlug, network: 'custom', trackingParam: 'subid' };
   }
 
-  // Fallback to legacy environment variable if defined
-  if (!destinationUrl) {
-    const envVarKey = `AFFILIATE_${cleanSlug.toUpperCase()}`;
-    const rawEnvUrl = (process.env[envVarKey] || '').trim();
-    if (rawEnvUrl) {
-      const envValidation = validateProductionAffiliateUrl(rawEnvUrl, cleanSlug);
-      if (envValidation.valid) {
-        destinationUrl = rawEnvUrl;
-      }
-    }
-  }
+
 
   // Expansion offers are research-only until owner-approved, configured, and not paused.
   if(expansion&&(!destinationUrl||storedTool?.approvalStatus!=='approved'||!String(storedTool?.verificationEvidence||'').trim())){
