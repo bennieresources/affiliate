@@ -34,8 +34,10 @@ export function useHostingerLink(): HostingerLink {
   const [link, setLink] = useState<HostingerLink>(official);
   useEffect(() => {
     let active = true;
-    void loadHostingerLink().then(value => { if (active) setLink(value); }).catch(() => {});
-    return () => { active = false; };
+    const refresh=()=>void loadHostingerLink().then(value=>{if(active)setLink(value);}).catch(()=>{if(active)setLink(official);});
+    refresh();
+    const timer=window.setInterval(refresh,30000);
+    return () => { active = false; window.clearInterval(timer); };
   }, []);
   return link;
 }

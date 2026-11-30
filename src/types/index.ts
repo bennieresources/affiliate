@@ -627,6 +627,7 @@ export interface SiteSettings {
   smtpUser?: string;
   smtpPass?: string;
   smtpFrom?: string;
+  emailFromName?: string;
   adminNotifyEmail?: string;
   testEmailTo?: string;
 

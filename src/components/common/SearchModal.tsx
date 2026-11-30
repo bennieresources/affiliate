@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, X, BookOpen, Wrench, FileText, ArrowRight, CornerDownLeft } from 'lucide-react';
 import { allGuides, caseStudiesList } from '../../data/guidesData';
-import { toolsRegistry } from '../../config/affiliateConfig';
+import { matchProducts, categoryName } from '../../data/marketplaceCatalog.js';
 import { SearchResult } from '../../types';
 
 interface SearchModalProps {
@@ -13,36 +13,29 @@ interface SearchModalProps {
 export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, onNavigate }) => {
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef=useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 50);
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-      setQuery('');
-    }
-    return () => {
-      document.body.style.overflow = '';
+    if(!isOpen){setQuery('');return;}
+    const previous=document.activeElement as HTMLElement|null;
+    const overflow=document.body.style.overflow;
+    document.body.style.overflow='hidden';
+    const timer=window.setTimeout(()=>inputRef.current?.focus(),0);
+    return()=>{window.clearTimeout(timer);document.body.style.overflow=overflow;previous?.focus();};
+  },[isOpen]);
+  useEffect(()=>{
+    if(!isOpen)return;
+    const handler=(e:KeyboardEvent)=>{
+      if(e.key==='Escape'){e.preventDefault();onClose();return;}
+      if(e.key!=='Tab')return;
+      const controls=Array.from<HTMLElement>(dialogRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),a[href],select:not(:disabled),[tabindex="0"]')||[]);
+      if(!controls.length)return;
+      const first=controls[0],last=controls[controls.length-1];
+      if(e.shiftKey&&(document.activeElement===first||!dialogRef.current?.contains(document.activeElement))){e.preventDefault();last.focus();}
+      else if(!e.shiftKey&&(document.activeElement===last||!dialogRef.current?.contains(document.activeElement))){e.preventDefault();first.focus();}
     };
-  }, [isOpen]);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        if (isOpen) onClose();
-        else {
-          // Open handled by parent or shortcut listener
-        }
-      }
-      if (e.key === 'Escape' && isOpen) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+    window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler);
+  },[isOpen,onClose]);
 
   if (!isOpen) return null;
 
@@ -70,23 +63,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, onNav
     });
 
     // 2. Tools
-    Object.values(toolsRegistry).forEach((tool) => {
-      if (
-        tool.name.toLowerCase().includes(q) ||
-        tool.description.toLowerCase().includes(q) ||
-        tool.tagline.toLowerCase().includes(q) ||
-        tool.bestFor.toLowerCase().includes(q)
-      ) {
-        results.push({
-          id: tool.slug,
-          title: `${tool.name} - Tool Overview`,
-          snippet: tool.tagline,
-          slug: `/tools#${tool.slug}`,
-          category: tool.category.replace('-', ' '),
-          type: 'tool',
-        });
-      }
-    });
+    matchProducts({query:q}).forEach(tool=>results.push({id:tool.slug,title:tool.name+' - Tool overview',snippet:tool.summary,slug:'/reviews/'+tool.slug,category:categoryName(tool.category),type:'tool'}));
 
     // 3. Case Studies
     caseStudiesList.forEach((cs) => {
@@ -113,9 +90,9 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, onNav
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
+    <div onClick={onClose} className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
       <div 
-        className="w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden"
+        ref={dialogRef} role="dialog" aria-modal="true" aria-label="Search resources" className="w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Header Input */}
@@ -124,21 +101,23 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, onNav
           <input
             ref={inputRef}
             type="text"
+            aria-label="Search guides and software"
             placeholder="Search guides, tools, Printify, Etsy, case studies..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={e=>{if(e.key==='Enter'&&results.length){e.preventDefault();handleSelect(results[0].slug);}}}
             className="w-full text-base bg-transparent border-none outline-none placeholder:text-slate-400 text-slate-900"
           />
           {query && (
             <button
-              onClick={() => setQuery('')}
+              aria-label="Clear search" onClick={() => setQuery('')}
               className="p-1 text-slate-400 hover:text-slate-600 rounded-lg mr-1"
             >
               <X className="w-4 h-4" />
             </button>
           )}
           <button
-            onClick={onClose}
+            onClick={onClose} aria-label="Close search"
             className="px-2 py-1 text-xs font-semibold text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors"
           >
             ESC
@@ -173,7 +152,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, onNav
                   onClick={() => handleSelect(item.slug)}
                   className="w-full text-left p-3.5 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-200 transition-all flex items-start gap-3 group"
                 >
-                  <div className="p-2 rounded-lg bg-slate-100 text-slate-600 group-hover:bg-emerald-100 group-hover:text-emerald-700 transition-colors shrink-0 mt-0.5">
+                  <div className="p-2 rounded-lg bg-slate-100 text-slate-600 group-hover:bg-indigo-100 group-hover:text-indigo-700 transition-colors shrink-0 mt-0.5">
                     {item.type === 'tool' ? (
                       <Wrench className="w-4 h-4" />
                     ) : item.type === 'case-study' ? (
@@ -184,7 +163,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, onNav
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-slate-900 group-hover:text-emerald-700 transition-colors truncate">
+                      <span className="text-sm font-bold text-slate-900 group-hover:text-indigo-700 transition-colors truncate">
                         {item.title}
                       </span>
                       <span className="text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 bg-slate-100 text-slate-600 rounded">
@@ -195,7 +174,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, onNav
                       {item.snippet}
                     </p>
                   </div>
-                  <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-emerald-600 self-center shrink-0" />
+                  <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-indigo-600 self-center shrink-0" />
                 </button>
               ))}
             </div>

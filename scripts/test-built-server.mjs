@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
+import {marketplacePages} from '../src/data/marketplaceCatalog.js';
 // Run against a local production bundle, with no provider credentials or network calls.
 const port=32187, base='http://127.0.0.1:'+port;
 const env={PATH:process.env.PATH,HOME:process.env.HOME,NODE_ENV:'production',PORT:String(port)};
@@ -16,6 +17,16 @@ try{
  for(const p of ['/api/commercial-growth/readiness','/api/commercial-growth/profit?period=2026-10','/api/commercial-opportunities/overview','/api/revenue/download?session_id=invalid&file=complete-pod-operating-kit.zip']){
   const r=await fetch(base+p);assert.ok([400,401,403,404,503].includes(r.status),p+' unexpected '+r.status);assert.ok(!String(r.headers.get('content-type')).includes('application/zip'));
  }
+ for(const p of marketplacePages()){
+  const r=await fetch(base+'/'+p.path);assert.equal(r.status,200,p.path);const html=await r.text();assert.ok(html.includes('data-static-page="true"'),p.path+' missing static HTML');
+ }
+ const sitemap=await fetch(base+'/sitemap.xml');assert.equal(sitemap.status,200);const xml=await sitemap.text();
+ for(const p of marketplacePages())assert.equal(xml.includes('<loc>https://resources.bennietay.com/'+p.path+'</loc>'),!p.noindex,p.path+' sitemap indexing mismatch');
+ for(const method of ['GET','POST']){
+  const r=await fetch(base+'/api/admin/marketplace-offers',{method,headers:{'Content-Type':'application/json'},...(method==='POST'?{body:JSON.stringify({action:'publish',offer:{slug:'printify'}})}:{})});
+  assert.ok([401,403,503].includes(r.status),'Unauthenticated offer '+method+' returned '+r.status);
+ }
+ const publicOffers=await fetch(base+'/api/public/marketplace-offers');assert.ok([200,503].includes(publicOffers.status));const body=await publicOffers.json();if(publicOffers.ok){assert.ok(Array.isArray(body.offers));assert.ok(body.offers.every(o=>!('evidence' in o)));}else assert.ok(!body.offers||body.offers.length===0);
  const webhook=await fetch(base+'/api/revenue/stripe-webhook',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});assert.equal(webhook.status,400);
  console.log('PASS production bundle startup, public deep links and protected endpoints (no credentials).');
 }finally{if(child.exitCode===null){child.kill('SIGTERM');await Promise.race([once(child,'exit'),new Promise(r=>setTimeout(r,1500))]);}}

@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { 
   Search, 
   Menu, 
@@ -26,13 +25,13 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [
-    { label: 'Home', path: '/' },
-    { label: 'Compare software', path: '/compare' },
+    { label: 'Explore tools', path: '/tools' },
+    { label: 'Compare', path: '/compare-tools' },
+    { label: 'Find tools', path: '/find-tools' },
     { label: 'Buying guides', path: '/decisions' },
     { label: 'Calculators', path: '/calculators' },
-    { label: 'Tool directory', path: '/tools' },
-    { label: 'Guides', path: '/guides' },
-    { label: 'About', path: '/about' },
+    { label: 'Stacks', path: '/stacks' },
+    { label: 'Deals', path: '/deals' },
   ];
 
   const handleNav = (path: string) => {
@@ -43,7 +42,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
 
   const isActive = (path: string) => {
     if (path === '/') return currentPath === '/';
-    return currentPath.startsWith(path);
+    return currentPath===path||currentPath.startsWith(path+'/')||(path==='/compare-tools'&&currentPath==='/compare');
   };
 
   return (
@@ -57,13 +56,11 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
             onClick={() => handleNav('/')}
             className="flex items-center gap-2.5 text-left group focus:outline-none"
           >
-            <motion.div 
-              whileHover={{ rotate: 5, scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="w-9 h-9 rounded-md bg-slate-900 text-white flex items-center justify-center font-black text-base border border-slate-900 transition-transform"
+            <div
+              className="w-9 h-9 rounded-md brand-mark bg-slate-900 text-white flex items-center justify-center font-black text-base border border-slate-900 transition-transform"
             >
               B
-            </motion.div>
+            </div>
             <div className="flex flex-col">
               <span className="font-extrabold text-slate-900 text-sm sm:text-base leading-tight tracking-tight group-hover:text-indigo-600 transition-colors truncate max-w-[140px] sm:max-w-none">
                 Bennie Tay <span className="font-medium text-slate-500">Resources</span>
@@ -75,13 +72,14 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
           </button>
 
           {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-1 xl:gap-1.5" aria-label="Main Navigation">
+          <nav className="hidden xl:flex items-center gap-1 xl:gap-1.5" aria-label="Main Navigation">
             {navLinks.map((link) => {
               const active = isActive(link.path);
               return (
                 <a
                   key={link.path}
                   href={link.path}
+                  aria-current={active?'page':undefined}
                   className={`px-3 py-1.5 rounded-xl text-sm font-medium transition-all relative ${
                     active
                       ? 'text-indigo-600 bg-indigo-50/90 font-bold'
@@ -103,7 +101,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
               className="flex items-center gap-2 px-3.5 py-1.5 text-xs font-medium text-slate-600 bg-transparent hover:bg-white rounded-md border border-slate-300 transition-all cursor-pointer hover:border-slate-900"
             >
               <Search className="w-3.5 h-3.5 text-slate-400" />
-              <span className="hidden sm:inline">Search resources...</span>
+              <span className="hidden sm:inline">Search tools</span>
               <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-white rounded-full border border-slate-200 text-slate-400">
                 ⌘K
               </kbd>
@@ -122,8 +120,10 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
             <button
               id="mobile-menu-toggle"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="resources-mobile-navigation"
               aria-label={mobileMenuOpen ? 'Close navigation' : 'Open navigation'}
-              className="lg:hidden p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors"
+              className="xl:hidden p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -132,14 +132,10 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
       </div>
 
       {/* Mobile Drawer Menu with AnimatePresence */}
-      <AnimatePresence>
+
         {mobileMenuOpen && (
-          <motion.div 
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="lg:hidden border-t border-slate-200 bg-white/95 backdrop-blur-xl shadow-xl overflow-hidden"
+          <div
+            id="resources-mobile-navigation" className="route-enter xl:hidden border-t border-slate-200 bg-white/95 backdrop-blur-xl shadow-xl overflow-hidden"
           >
             <div className="px-4 pt-3 pb-6 space-y-1">
               {navLinks.map((link) => {
@@ -148,6 +144,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
                   <a
                     key={link.path}
                     href={link.path}
+                  aria-current={active?'page':undefined}
                     className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-base font-medium transition-colors ${
                       active
                         ? 'bg-indigo-50 text-indigo-800 font-semibold'
@@ -188,9 +185,9 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
                 </a>
               </div>
             </div>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
+
     </header>
   );
 };

@@ -59,10 +59,9 @@ export function getEffectiveToolUrl(
   trackingOrOptions?: string | { placement?: string; article?: string; campaign?: string; session?: string }
 ): string {
   const cleanSlug = slug.toLowerCase().trim();
-  const tool = getToolConfig(cleanSlug);
   // Keep custom admin-created partners on the same cloaked path even while
   // public settings are still loading or a browser has a stale cache.
-  if (!tool) return `/go/${cleanSlug}`;
+  // Custom verified partners need the same attribution context as registry merchants.
 
   let placement = 'general';
   let article = '';

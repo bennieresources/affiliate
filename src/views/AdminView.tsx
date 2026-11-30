@@ -55,6 +55,7 @@ import { LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip 
 import { SeoHead } from '../components/common/SeoHead';
 import { getAllPrograms } from '../services/programService';
 import { Mail, Users, Compass } from 'lucide-react';
+import { MarketplaceOfferSettings } from '../components/admin/MarketplaceOfferSettings';
 import { HostingerReferralSettings } from '../components/admin/HostingerReferralSettings';
 
 const SequenceEditorModal = lazy(() => import('../components/admin/SequenceEditorModal').then(({ SequenceEditorModal }) => ({ default: SequenceEditorModal })));
@@ -235,8 +236,13 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
         if (data.leads) setLeads(data.leads);
         if (data.commissions) setCommissions(data.commissions);
         if (data.leadMagnets && Array.isArray(data.leadMagnets)) {
-          const uniqueMagnets = Array.from(new Map(data.leadMagnets.filter(Boolean).map((m: any) => [m.id, m])).values());
-          setLeadMagnets(uniqueMagnets);
+          const uniqueMagnets = new Map<string, LeadMagnetItem>();
+          for (const magnet of data.leadMagnets) {
+            if (magnet && typeof magnet.id === 'string' && magnet.id.trim()) {
+              uniqueMagnets.set(magnet.id, magnet);
+            }
+          }
+          setLeadMagnets([...uniqueMagnets.values()]);
         }
         if (data.sequences) setSequences(data.sequences);
         if (data.settings) setSettings(data.settings);
@@ -1880,6 +1886,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onNavigate }) => {
 
               <HostingerReferralSettings value={settings.primaryHostingerReferral}
                 onSaved={value => setSettings(current => ({ ...current, primaryHostingerReferral: value }))} />
+              <MarketplaceOfferSettings />
 
               <div className="p-5 bg-indigo-950/30 border border-indigo-800/60 rounded-2xl space-y-3">
                 <div>

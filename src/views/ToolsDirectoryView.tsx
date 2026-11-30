@@ -1,22 +1,10 @@
-import React, { useState } from 'react';
-import { motion } from 'motion/react';
+import React from 'react';
+import { Catalogue } from './MarketplaceView';
 import { SeoHead } from '../components/common/SeoHead';
 import { AffiliateDisclosureNotice } from '../components/common/AffiliateDisclosureNotice';
-import { getAllPrograms } from '../services/programService';
-import { ProgramConfig } from '../types';
 import { LeadMagnetsSection } from '../components/common/LeadMagnetsSection';
 import { ServiceCTA } from '../components/common/ServiceCTA';
-import { 
-  Search, 
-  ArrowRight, 
-  ExternalLink, 
-  Star, 
-  CheckCircle2, 
-  Sparkles, 
-  Layers,
-  Filter
-} from 'lucide-react';
-import { trackingService } from '../services/trackingService';
+import { Search, ArrowRight, Sparkles } from 'lucide-react';
 import { affiliateOSPublicService } from '../services/affiliateOSPublicService';
 import { PartnerOpportunities } from '../components/common/PartnerOpportunities';
 import { HostingerReferralLink } from '../components/common/HostingerReferralLink';
@@ -35,13 +23,12 @@ interface ToolsDirectoryViewProps {
   onNavigate: (path: string) => void;
 }
 
-export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNavigate }) => {
+export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = () => {
   const { ready } = useHostingerLink();
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [searchQuery, setSearchQuery] = useState<string>('');
+  const selectedCategory=new URLSearchParams(window.location.search).get('category')||'all';
+  const searchQuery=new URLSearchParams(window.location.search).get('q')||'';
 
   const merchandising = affiliateOSPublicService.getConfig().adaptiveMerchandising;
-  const allPrograms = affiliateOSPublicService.orderPrograms(Object.values(getAllPrograms()));
   const orderedLaunchStack = [...launchStack].sort((a, b) => {
     const preferred = merchandising.enabled ? merchandising.recommendedProgram : null;
     if (!preferred) return 0;
@@ -50,35 +37,8 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
     return 0;
   });
 
-  const categories = [
-    { id: 'all', label: 'All Tools' },
-    { id: 'print-on-demand', label: 'Print on Demand' },
-    { id: 'ecommerce', label: 'Marketplace & Storefront' },
-    { id: 'creator-tools', label: 'Design & Visuals' },
-    { id: 'website-tools', label: 'Website & Hosting' },
-  ];
-
-  const filteredPrograms = allPrograms.filter((prog) => {
-    const matchesCategory = selectedCategory === 'all' || prog.categorySlug === selectedCategory;
-    const matchesSearch = 
-      prog.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      prog.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      prog.tagline.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      prog.category.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
-  });
-
-  const handleProgramNavigate = (prog: ProgramConfig) => {
-    trackingService.trackProgramToProgram({
-      fromProgram: 'tools-directory',
-      toProgram: prog.slug,
-      ctaPosition: 'directory-card',
-    });
-    onNavigate(`/${prog.slug}`);
-  };
-
   return (
-    <div className="tools-directory-view min-h-screen">
+    <div className="tools-directory-view market-directory min-h-screen">
       <SeoHead
         title="Business Software & Ecommerce Tool Directory | Bennie Tay"
         description="Browse research-led software tools for CRM, lead generation, ecommerce, website operations, and online sellers."
@@ -104,39 +64,11 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
             Start with the job to be done: research demand, protect your margins, create the product, publish the offer, capture interest, and improve from measured clicks.
           </p>
 
-          {/* Search & Filter Controls */}
-          <div className="pt-4 max-w-xl mx-auto space-y-4">
-            <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-4 top-3.5" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search tools by name, category, or workflow..."
-                className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all shadow-xs"
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              {categories.map((cat) => (
-                <button
-                  key={cat.id}
-                  onClick={() => setSelectedCategory(cat.id)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                    selectedCategory === cat.id
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
       </section>
 
-      <section className="tools-stack-section py-10 sm:py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="market-page"><Catalogue/></div>
+      {selectedCategory === 'all' && !searchQuery.trim() && <section className="tools-stack-section py-10 sm:py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="rounded-3xl bg-slate-900 p-7 sm:p-9 text-white">
           <span className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-300">Start with the 6-tool stack</span>
           <h2 className="mt-3 text-2xl sm:text-3xl font-black tracking-tight">Choose the next action, not another subscription.</h2>
@@ -153,7 +85,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
             ))}
           </div>
         </div>
-      </section>
+      </section>}
 
       {selectedCategory === 'all' && !searchQuery.trim() && <section className="py-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-labelledby="hosting-directory-feature">
         <div className="rounded-3xl border border-indigo-200 bg-indigo-50/70 p-7 sm:p-10 flex flex-col md:flex-row md:items-center md:justify-between gap-7">
@@ -170,50 +102,9 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = ({ onNaviga
         </div>
       </section>}
       {/* Official merchant links unless verified referrals exist. */}
-      <PartnerOpportunities />
+      {selectedCategory === 'all' && !searchQuery.trim() && <PartnerOpportunities />}
 
-      {/* Directory Grid */}
-      <section className="tools-directory-listing py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        <div className="tools-program-list">
-          {filteredPrograms.map((prog, index) => {
-
-            return (
-              <motion.div
-                key={prog.slug}
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3, delay: index * 0.05 }}
-                className="tools-program-row group"
-              >
-                <div className="tools-program-summary">
-                  <span className="tools-program-category">{prog.category}{prog.badge ? ` · ${prog.badge}` : ''}</span>
-                  <h3>{prog.name}</h3>
-                  <p className="tools-program-tagline">{prog.tagline}</p>
-                </div>
-                <p className="tools-program-best"><strong>Useful for</strong> {prog.bestFor}</p>
-                <ul className="tools-program-benefits">
-                  {prog.benefits.slice(0, 2).map((benefit, i) => <li key={i}>{benefit.title}</li>)}
-                </ul>
-                <div className="tools-program-actions">
-                  <button
-                    onClick={() => handleProgramNavigate(prog)}
-                    className="tools-review-link"
-                  >
-                    <span>Read the guide</span><ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                  {prog.slug === 'hostinger' ? (
-                    <HostingerReferralLink placement="tools-hostinger-directory">See Hostinger plans</HostingerReferralLink>
-                  ) : (
-                    <a href={prog.standardUrl} target="_blank" rel="noopener noreferrer">
-                      Official {prog.name} site<ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                  )}
-                </div>
-              </motion.div>
-            );
-          })}
-        </div>
-
+      <section className="py-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         {/* Lead Magnet CTA */}
         <LeadMagnetsSection />
 

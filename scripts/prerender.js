@@ -1,3 +1,4 @@
+import {marketplacePages, catalog, categories, bySlug, categoryName, stacks} from '../src/data/marketplaceCatalog.js';
 import { buyingGuides } from '../src/data/buyingGuides.js';
 import { primaryComparisonDetails, primaryComparisonSources } from '../src/data/primaryComparisonGuide.js';
 import { hostingerPlans, hostingerChecks } from '../src/data/hostingerGuide.js';
@@ -224,6 +225,7 @@ pages.push(...buyingGuides.map(g=>({path:'decisions/'+g.slug,title:g.title,descr
 pages.push(...[["calculators","Free business calculators","Compare supplier costs, calculate product pricing, royalties and subscription break-even."],["printify-premium-calculator","Printify Premium break-even calculator","Estimate how many orders cover a paid subscription using your own costs."],["pod-provider-cost-calculator","POD provider cost comparison","Compare two supplier quotes including delivery, extras and recurring fees."],["kdp-royalty-calculator","KDP print royalty calculator","Estimate print royalties using editable royalty rates and printing costs."],["digital-product-pricing-calculator","Digital product pricing calculator","Estimate a selling price from target contribution, fees and expected sales."]].map(([path,title,description])=>({path,title:title+' | Bennie Tay Resources',description,ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/'+path})));
 pages.push(...[["etsy-vs-shopify-cost-calculator","Etsy vs Shopify cost calculator","Compare marketplace and storefront costs using your monthly order and fee assumptions."],["advertising-break-even-calculator","Advertising break-even calculator","Calculate maximum acquisition cost, break-even ROAS and CPC using your order contribution."]].map(([path,title,description])=>({path,title:title+' | Bennie Tay Resources',description,ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/'+path})));
 pages.push({path:'products/kdp-publishing-planner',title:'KDP Publishing Economics Planner | Bennie Tay Resources',description:'Six editable book royalty, cost, release and performance worksheets.',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/products/kdp-publishing-planner'},{path:'products/digital-product-launch-planner',title:'Digital Product Launch Planner | Bennie Tay Resources',description:'Six editable product research, pricing, launch and funnel worksheets.',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/products/digital-product-launch-planner'});
+pages.push(...marketplacePages().map(p=>({...p,title:p.title+' | Bennie Tay Resources',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/'+p.path})));
 const STATIC_PAGES = {
  'products/kdp-publishing-planner':{heading:'KDP Publishing Economics Planner',intro:'Six editable worksheets for independent authors. $19 one-time when secure checkout is available.',sections:[['Plan with evidence','Compare royalties, printing costs, fixed budgets, release checks and actual monthly results.']],links:[['Free royalty calculator','/kdp-royalty-calculator'],['All products','/products']]},
  'products/digital-product-launch-planner':{heading:'Digital Product Launch Planner',intro:'Six editable worksheets for creators. $19 one-time when secure checkout is available.',sections:[['Plan with evidence','Research buyer problems, compare prices, verify the launch and measure actual sales.']],links:[['Free pricing calculator','/digital-product-pricing-calculator'],['All products','/products']]},
@@ -335,8 +337,8 @@ const STATIC_PAGES = {
   links:[['All products','/products'],['Free launch mini-kit','/free-pod-resources'],['Complete $79 kit','/toolkit']]
  },
   '': {
-    heading: 'Better tools. Clearer decisions. Less wasted money.',
-    intro: 'Find software that fits the way you actually run your business. Compare trade-offs, understand monthly costs and choose your next tool with confidence.',
+    heading: 'Find the right tools to grow your business.',
+    intro: 'Discover software, compare trade-offs and build a practical business stack without wasting money on subscriptions you do not need.',
     sections: [
       ['Start with the business problem','Choose a practical system for website leads, follow-up and appointment booking, or compare automation, ecommerce and email tools based on your workflow.'],
       ['Understand total monthly cost','Add subscription fees, necessary add-ons, setup, payment processing and any usage charges. Compare first-year cost and ongoing commitment before you subscribe.'],
@@ -344,7 +346,7 @@ const STATIC_PAGES = {
       ['Use the calculators and guides','Use the monthly stack calculator to model your software budget. Read decision guides for CRM, automation, lead capture, websites and ecommerce.'],
       ['Keep relevant creator tools available','Print-on-demand and ecommerce calculators remain available for business owners who need them.']
     ],
-    links: [['Compare software','/compare'],['Calculate monthly costs','/stack-calculator'],['Browse buying guides','/decisions'],['Explore the tool directory','/tools'],['Read practical guides','/guides'],['POD profit calculator','/pod-profit-calculator']]
+    links: [['Compare software','/compare'],['Calculate monthly costs','/stack-calculator'],['Browse buying guides','/decisions'],['Explore the tool directory','/tools'],['Find tools','/find-tools'],['Compare multiple products','/compare-tools'],['Business stacks','/stacks'],['Hostinger hosting guide','/hostinger'],['Printify guide','/printify'],['Shopify guide','/shopify'],['Leadpages guide','/leadpages'],['Read practical guides','/guides'],['POD profit calculator','/pod-profit-calculator']]
   },
   'free-pod-resources': {
     heading: 'Free POD profit calculator, seven-day launch plan and Pinterest starter',
@@ -419,6 +421,7 @@ function renderStaticLanding(page) {
     const rows=buyingGuides.filter(g=>g.slug!=='kit-vs-beehiiv').map(g=>'<section><h2><a href="/decisions/'+escapeHtml(g.slug)+'">'+escapeHtml(g.title)+'</a></h2><p>'+escapeHtml(g.description)+'</p></section>').join('');
     return '<div data-static-page="true"><header><a href="/">Bennie Tay Resources</a> · <a href="/compare">Software comparisons</a></header><main><article><h1>Business software buying guides</h1><p class="intro">Research-led CRM, funnel, lead-management and software decision frameworks for small businesses.</p>'+rows+'</article></main></div>';
   }
+  const market=marketplacePages().find(p=>p.path===page.path); if(market){const [kind,slug]=page.path.split('/'); const p=bySlug(slug);const cat=categories.find(c=>c.id===slug);const stack=stacks.find(s=>s.id===slug); const options=p?catalog.filter(x=>x.category===p.category&&x.slug!==p.slug):cat?catalog.filter(x=>x.category===cat.id):stack?stack.slugs.map(bySlug).filter(Boolean):catalog;const content=p?'<h2>Who should consider it?</h2><p>'+escapeHtml(p.best)+'</p><h2>When to consider alternatives</h2><p>'+escapeHtml(p.avoid)+'</p><h2>What to verify before buying</h2><p>'+escapeHtml(p.checks)+'</p><p><a href="'+escapeHtml(p.pricing)+'">Official pricing</a> · <a href="/pricing/'+p.slug+'">Pricing checklist</a> · <a href="/alternatives/'+p.slug+'">Alternatives</a></p>':'';const links=(kind==='deals'?[]:options).map(x=>'<li><a href="/reviews/'+escapeHtml(x.slug)+'">'+escapeHtml(x.name)+'</a> — '+escapeHtml(x.summary)+'</li>').join('');return '<div data-static-page="true"><header><a href="/">Bennie Tay Resources</a> · <a href="/tools">Software directory</a> · <a href="/compare-tools">Compare</a></header><main><h1>'+escapeHtml(market.title)+'</h1><p class="intro">'+escapeHtml(market.description)+'</p>'+content+(links?'<h2>Options to investigate</h2><ul>'+links+'</ul>':'<p>No verified offers are published in the static preview. Check current status after the page loads.</p>')+'<p><a href="/find-tools">Find tools</a> · <a href="/stacks">Build a stack</a> · <a href="/affiliate-disclosure">Disclosure</a></p><p class="disclaimer">Research-led guidance; product testing, current prices and commissions are not guaranteed.</p></main></div>';}
   const data=STATIC_PAGES[page.path] || {
     heading: page.title.split(' | ')[0], intro: page.description,
     sections: [['What to check before choosing a tool','Start with your business goal, the intended customer and the actual cost of operating this product or service. Compare pricing, limits, compliance obligations and support using current provider information.'],['Make an informed decision','Use the tutorial and alternatives to evaluate whether the platform solves a specific business problem. Profitability and performance depend on the merchant, product and traffic source.']],
@@ -429,40 +432,40 @@ function renderStaticLanding(page) {
   const picture=page.path===''?'<img src="/images/editorial/field-guide-hero.jpg" alt="Business owner comparing software costs and tools" width="760" height="460">':'';
   return '<div data-static-page="true"><header><a href="/">Bennie Tay Resources</a> · <a href="/compare">Compare software</a> · <a href="/stack-calculator">Cost calculator</a> · <a href="/tools">Tool directory</a></header><main><article><p class="eyebrow">BUSINESS SOFTWARE DECISION GUIDES</p><h1>'+escapeHtml(data.heading)+'</h1><p class="intro">'+escapeHtml(data.intro)+'</p>'+picture+sections+'<h2>Choose your next step</h2><p class="links">'+links+'</p><p class="disclaimer">Some linked programs have affiliate relationships. Educational material cannot guarantee earnings or sales. Check current provider terms and use actual supplier costs.</p></article></main></div>';
 }
-const staticStyle='<style>[data-static-page]{font:16px/1.7 system-ui,sans-serif;color:#17253c;background:#fafbf9;min-height:100vh}[data-static-page] header{padding:20px max(20px,calc((100vw - 920px)/2));background:#fff;border-bottom:1px solid #e1e6ed}[data-static-page] a{color:#24558d}[data-static-page] main{max-width:920px;margin:auto;padding:40px 22px}[data-static-page] h1{font-size:clamp(32px,5vw,52px);line-height:1.15;margin:12px 0 20px}[data-static-page] h2{font-size:24px;line-height:1.3;margin:30px 0 10px}[data-static-page] img{max-width:100%;height:auto;border-radius:15px;margin:20px 0}[data-static-page] .eyebrow{font-size:12px;font-weight:800;letter-spacing:.14em;color:#36649a}[data-static-page] .intro{font-size:20px}[data-static-page] .links{display:flex;gap:12px;flex-wrap:wrap}[data-static-page] .links a{background:#e8eff8;border-radius:8px;padding:9px 13px;font-weight:700}[data-static-page] .disclaimer{margin-top:30px;border-top:1px solid #dce3ea;padding-top:18px;font-size:13px;color:#657183}</style>';
+const staticStyle='<style>[data-static-page]{font:16px/1.7 Geist,Inter,system-ui,sans-serif;color:#141821;background:#f8f8f5;min-height:100vh}[data-static-page] header{padding:20px max(20px,calc((100vw - 920px)/2));background:#fff;border-bottom:1px solid #dfe2ea}[data-static-page] a{color:#1741ed}[data-static-page] main{max-width:920px;margin:auto;padding:40px 22px}[data-static-page] h1{font-size:clamp(32px,5vw,52px);line-height:1.15;margin:12px 0 20px}[data-static-page] h2{font-size:24px;line-height:1.3;margin:30px 0 10px}[data-static-page] img{max-width:100%;height:auto;border-radius:15px;margin:20px 0}[data-static-page] .eyebrow{font-size:12px;font-weight:800;letter-spacing:.14em;color:#1741ed}[data-static-page] .intro{font-size:20px}[data-static-page] .links{display:flex;gap:12px;flex-wrap:wrap}[data-static-page] .links a{background:#e9edff;border-radius:8px;padding:9px 13px;font-weight:700}[data-static-page] .disclaimer{margin-top:30px;border-top:1px solid #dfe2ea;padding-top:18px;font-size:13px;color:#526071}</style>';
 
 function injectMetadata(template, page) {
   let html = template;
 
   // Replace Title
-  html = html.replace(/<title>.*?<\/title>/i, `<title>${page.title}</title>`);
+  html = html.replace(/<title>.*?<\/title>/i, `<title>${escapeHtml(page.title)}</title>`);
 
   // Replace Meta Description
   if (html.includes('<meta name="description"')) {
-    html = html.replace(/<meta name="description" content=".*?"/i, `<meta name="description" content="${page.description}"`);
+    html = html.replace(/<meta name="description" content=".*?"/i, `<meta name="description" content="${escapeHtml(page.description)}"`);
   } else {
-    html = html.replace('</head>', `  <meta name="description" content="${page.description}">\n</head>`);
+    html = html.replace('</head>', `  <meta name="description" content="${escapeHtml(page.description)}">\n</head>`);
   }
 
   // Replace Canonical Link
   if (html.includes('<link rel="canonical"')) {
-    html = html.replace(/<link rel="canonical" href=".*?"/i, `<link rel="canonical" href="${page.canonical}"`);
+    html = html.replace(/<link rel="canonical" href=".*?"/i, `<link rel="canonical" href="${escapeHtml(page.canonical)}"`);
   } else {
-    html = html.replace('</head>', `  <link rel="canonical" href="${page.canonical}">\n</head>`);
+    html = html.replace('</head>', `  <link rel="canonical" href="${escapeHtml(page.canonical)}">\n</head>`);
   }
 
   // Replace Open Graph Tags
   const ogTags = [
-    `<meta property="og:title" content="${page.title}">`,
-    `<meta property="og:description" content="${page.description}">`,
-    `<meta property="og:url" content="${page.canonical}">`,
-    `<meta property="og:image" content="${page.ogImage}">`,
+    `<meta property="og:title" content="${escapeHtml(page.title)}">`,
+    `<meta property="og:description" content="${escapeHtml(page.description)}">`,
+    `<meta property="og:url" content="${escapeHtml(page.canonical)}">`,
+    `<meta property="og:image" content="${escapeHtml(page.ogImage)}">`,
     `<meta property="og:type" content="website">`,
     `<meta property="og:site_name" content="Bennie Tay Resources">`,
     `<meta name="twitter:card" content="summary_large_image">`,
-    `<meta name="twitter:title" content="${page.title}">`,
-    `<meta name="twitter:description" content="${page.description}">`,
-    `<meta name="twitter:image" content="${page.ogImage}">`
+    `<meta name="twitter:title" content="${escapeHtml(page.title)}">`,
+    `<meta name="twitter:description" content="${escapeHtml(page.description)}">`,
+    `<meta name="twitter:image" content="${escapeHtml(page.ogImage)}">`
   ].join('\n  ');
 
   // Clean old og tags
@@ -474,14 +477,14 @@ function injectMetadata(template, page) {
   const canonicalUrl = page.canonical;
   const schema = {
     '@context': 'https://schema.org',
-    '@type': page.path.includes('/') ? 'Article' : 'WebPage',
+    '@type': marketplacePages().some(p=>p.path===page.path) ? 'WebPage' : page.path.includes('/') ? 'Article' : 'WebPage',
     name: page.title,
     description: page.description,
     url: canonicalUrl,
     isPartOf: { '@type': 'WebSite', name: 'Bennie Tay Resources', url: 'https://resources.bennietay.com/' },
     author: { '@type': 'Person', name: 'Bennie Tay', url: 'https://resources.bennietay.com/about' }
   };
-  html = html.replace('</head>', `  <script type="application/ld+json">${JSON.stringify(schema)}</script>\n</head>`);
+  html = html.replace('</head>', `  <script type="application/ld+json">${JSON.stringify(schema).replace(/</g,'\\u003c')}</script>\n</head>`);
 
   if (page.noindex) {
     html = html.replace('</head>', '  <meta name="robots" content="noindex,nofollow">\n</head>');

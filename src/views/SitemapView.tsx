@@ -1,6 +1,8 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { FileText, ChevronRight } from 'lucide-react';
+import { marketplacePages } from '../data/marketplaceCatalog.js';
+import { SeoHead } from '../components/common/SeoHead';
 
 
 export const SitemapView: React.FC<{ onNavigate: (path: string) => void }> = ({ onNavigate }) => {
@@ -11,6 +13,9 @@ export const SitemapView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
     { name: 'Software Stack Cost Calculator', path: '/stack-calculator' },
     { name: 'Print on Demand Hub', path: '/print-on-demand' },
     { name: 'All Tools Directory', path: '/tools' },
+    { name: 'Compare up to four tools', path: '/compare-tools' },
+    { name: 'Verified software offers', path: '/deals' },
+    ...marketplacePages().filter(p=>!p.noindex).map(p=>({name:p.title,path:'/'+p.path})),
     { name: 'Ecommerce Tools', path: '/ecommerce' },
     { name: 'Creator Tools', path: '/creator-tools' },
     { name: 'Website Tools', path: '/website-tools' },
@@ -26,6 +31,7 @@ export const SitemapView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
 
   return (
     <div className="w-full max-w-4xl mx-auto px-6 py-12 md:py-24">
+      <SeoHead title="Website sitemap" canonicalPath="/sitemap" />
       <div className="mb-12">
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 text-slate-700 text-sm font-semibold mb-6">
           <FileText className="w-4 h-4 text-indigo-500" />

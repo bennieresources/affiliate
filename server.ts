@@ -1,3 +1,4 @@
+import { marketplacePages, bySlug, normalizeOffer, publicOffers } from './src/data/marketplaceCatalog.js';
 import {queueLaunchResearch} from './server/launchResearchPipeline.ts';
 import {persistCallApplication,updateCallApplication,sanitizeCallAttribution,safeBookingUrl,getCallsOverview} from './server/callsPipeline.ts';
 import {expansionProgram} from './src/data/affiliateExpansion.ts';
@@ -2042,6 +2043,33 @@ export async function startServer() {
 
   // Admin Only Routes
   // Authentication must not require fetching the full admin data dashboard.
+
+  // Private evidence is never included in public offer projections.
+  app.get('/api/public/marketplace-offers', requireDb, async (_req,res)=>{
+    res.set('Cache-Control','no-store');
+    try{const snap=await db.collection('marketplace_offers').limit(50).get();return res.json({offers:publicOffers(snap.docs.map(d=>d.data()))});}
+    catch{return res.status(503).json({offers:[],error:'Offer status unavailable'});}
+  });
+  app.get('/api/admin/marketplace-offers', requireDb, requireAdmin, async (_req,res)=>{
+    res.set('Cache-Control','private, no-store');
+    try{const snap=await db.collection('marketplace_offers').limit(50).get();return res.json({offers:snap.docs.map(d=>d.data())});}
+    catch{return res.status(503).json({error:'Unable to read offers'});}
+  });
+  app.post('/api/admin/marketplace-offers', requireDb, requireAdmin, async (req,res)=>{
+    res.set('Cache-Control','private, no-store');
+    try{
+      if(req.body?.action==='pause'){
+        const slug=req.body.slug;if(typeof slug!=='string'||!bySlug(slug))return res.status(400).json({error:'Unknown merchant'});
+        const ref=db.collection('marketplace_offers').doc(slug);const snap=await ref.get();if(!snap.exists)return res.status(404).json({error:'Offer not found'});
+        await ref.update({verified:false,pausedAt:new Date().toISOString()});return res.json({success:true});
+      }
+      if(req.body?.action!=='publish')return res.status(400).json({error:'Unsupported action'});
+      const offer=normalizeOffer(req.body?.offer);if(!offer)return res.status(400).json({error:'Valid merchant, official terms URL, future expiry and owner-attested evidence are required.'});
+      await db.collection('marketplace_offers').doc(offer.slug).set(offer);
+      return res.json({success:true,offer:publicOffers([offer])[0]});
+    }catch{return res.status(503).json({error:'Unable to update offer'});}
+  });
+
   app.get('/api/admin/primary-partners', requireDb, requireAdmin, async (_req, res) => {
     res.set('Cache-Control','private, no-store');
     try {
@@ -3221,7 +3249,7 @@ export async function startServer() {
       '/affiliate-disclosure', '/privacy', '/terms', '/cookie-policy'
     ];
     
-    const programRoutes = Object.keys(programsRegistry).map(slug => `/${slug}`);
+    const programRoutes = [...Object.keys(programsRegistry).map(slug => `/${slug}`),...marketplacePages().filter(p=>!p.noindex&&p.path!=='compare-tools'&&fs.existsSync(path.join(process.cwd(),'dist',p.path,'index.html'))).map(p=>'/'+p.path)];
     
     const guideRoutes = builtGuideRoutes(allGuides);
     const caseStudyRoutes = caseStudiesList.map(c => c.slug.startsWith('case-studies/') ? `/${c.slug}` : `/case-studies/${c.slug}`);
@@ -3255,7 +3283,7 @@ ${organicArticles.map(a => `<url><loc>https://resources.bennietay.com/learn/${es
       '/affiliate-disclosure', '/sitemap', '/privacy', '/terms', '/cookie-policy', '/admin', '/toolkit', '/free-pod-resources', '/compare', '/business-software', '/decisions', '/products', '/stack-calculator', '/pod-profit-calculator', '/calculators', '/printify-premium-calculator', '/pod-provider-cost-calculator', '/kdp-royalty-calculator', '/digital-product-pricing-calculator', '/etsy-vs-shopify-cost-calculator', '/advertising-break-even-calculator'
     ];
     
-    if (staticRoutes.includes(normalized)) return true;
+    if (staticRoutes.includes(normalized) || marketplacePages().some(p=>'/'+p.path===normalized)) return true;
     
     const cleanSlug = normalized.substring(1); // remove leading slash
     

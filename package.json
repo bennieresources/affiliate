@@ -5,14 +5,18 @@
   "type": "module",
   "scripts": {
     "dev": "tsx local-server.ts",
-    "build": "npm run test:launch && node scripts/generate-assets.js && vite build && node scripts/prerender.js && esbuild local-server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
+    "build": "npm run test:launch && node scripts/generate-assets.js && vite build && npm run test:performance && node scripts/prerender.js && npm run test:marketplace-pages && esbuild local-server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "start": "NODE_ENV=production node dist/server.cjs",
     "test:affiliate-os": "tsx scripts/test-affiliate-os.ts",
     "test:organic-engine": "tsx scripts/test-organic-engine.ts",
-    "test:launch": "node --import tsx scripts/test-affiliate-launch.ts && node --import tsx scripts/test-monetization-integrity.ts && node --import tsx scripts/test-vercel-api-routing.ts && node --import tsx scripts/test-vercel-nested-api-routing.ts && node --import tsx scripts/test-growth-intelligence.ts && node --import tsx scripts/test-editorial-content.ts && node --import tsx scripts/test-commercial-calculators.ts && node --import tsx scripts/test-commercial-opportunities.ts && node --import tsx scripts/test-commercial-growth.ts && node --import tsx scripts/test-commercial-activation.ts && node --import tsx scripts/test-commercial-execution.ts && node --import tsx scripts/test-affiliate-portfolio.ts && node --import tsx scripts/test-revenue-autopilot.ts && node --import tsx scripts/test-operational-guards.ts && node --import tsx scripts/test-growth-pathways.ts"
+    "test:launch": "node --import tsx scripts/test-affiliate-launch.ts && node --import tsx scripts/test-monetization-integrity.ts && node --import tsx scripts/test-vercel-api-routing.ts && node --import tsx scripts/test-vercel-nested-api-routing.ts && node --import tsx scripts/test-growth-intelligence.ts && node --import tsx scripts/test-editorial-content.ts && node --import tsx scripts/test-commercial-calculators.ts && node --import tsx scripts/test-commercial-opportunities.ts && node --import tsx scripts/test-commercial-growth.ts && node --import tsx scripts/test-commercial-activation.ts && node --import tsx scripts/test-commercial-execution.ts && node --import tsx scripts/test-affiliate-portfolio.ts && node --import tsx scripts/test-revenue-autopilot.ts && node --import tsx scripts/test-operational-guards.ts && node --import tsx scripts/test-growth-pathways.ts && npm run test:marketplace",
+    "test:marketplace": "node scripts/test-marketplace.mjs",
+    "test:performance": "node scripts/test-performance-budget.mjs",
+    "test:marketplace-pages": "node scripts/test-marketplace-pages.mjs",
+    "verify:release": "npm run lint && npm run build && node scripts/test-growth-release.js && node scripts/test-digital-products-pages.js && node scripts/test-pod-calculator-pages.js && node scripts/test-built-server.mjs"
   },
   "allowScripts": {
     "@firebase/util": false,
@@ -44,6 +48,8 @@
     "@types/express": "^4.17.21",
     "@types/node": "^22.14.0",
     "@types/nodemailer": "^8.0.1",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
     "autoprefixer": "^10.4.21",
     "esbuild": "^0.25.0",
     "tailwindcss": "^4.1.14",

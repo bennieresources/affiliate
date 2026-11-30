@@ -14,6 +14,9 @@ const samples: Array<{
   expected: string | null;
 }> = [
   { url: '/api/health', expected: '/api/health' },
+  { url: '/api/__dispatch?__api_route=public%2Fmarketplace-offers', expected: '/api/public/marketplace-offers' },
+  { url: '/api/__dispatch?__api_route=admin%2Fmarketplace-offers', expected: '/api/admin/marketplace-offers' },
+  { url: '/api/public/marketplace-offers?path=admin', expected: '/api/public/marketplace-offers?path=admin' },
   { url: '/api/revenue/weekly', expected: '/api/revenue/weekly' },
   { url: '/api/__dispatch?__api_route=commercial-opportunities%2Foverview', expected: '/api/commercial-opportunities/overview' },
   { url: '/api/commercial-opportunities/evidence', expected: '/api/commercial-opportunities/evidence' },

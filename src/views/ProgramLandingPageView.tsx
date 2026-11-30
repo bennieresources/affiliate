@@ -41,7 +41,7 @@ export const ProgramLandingPageView: React.FC<ProgramLandingPageViewProps> = ({
   const outboundUrl = hasAffiliate ? getEffectiveToolUrl(program.slug, { placement: 'program-final-cta' }) : program.standardUrl;
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-white market-program">
       {/* 1. Dynamic SEO Head & Structured Data */}
       <SeoHead
         title={program.seo.title}
@@ -56,6 +56,11 @@ export const ProgramLandingPageView: React.FC<ProgramLandingPageViewProps> = ({
       {/* 3. Hero Section with Benefit-Led Headlines and CTAs */}
       <ProgramHero program={program} onNavigate={onNavigate} />
 
+      <section className="market-review-summary" aria-label="Quick decision summary">
+        <div><p className="market-kicker">Research-led guide</p><h2>Is {program.name} right for you?</h2><p>{program.recommendation.whyRecommended}</p></div>
+        <div className="market-review-grid"><div><h3>Who should consider it</h3><ul>{program.recommendation.whoShouldUse.map(item=><li key={item}>{item}</li>)}</ul></div><div><h3>When to look elsewhere</h3><ul>{program.recommendation.whoMayNotNeed.map(item=><li key={item}>{item}</li>)}</ul></div><div><h3>Check the price</h3><p>{program.pricingSummary}</p></div></div>
+        <p className="market-note">Product details may change. This summary does not imply hands-on testing or a verified user rating.</p>
+      </section>
       {/* 4. Core Benefits Matrix (Problem -> Solution -> Business Outcome) */}
       <ProgramBenefits program={program} />
 
