@@ -25,3 +25,9 @@ The independently chosen green palette is superseded by the existing Bennie Stud
 - Fixed literal backslash regular expressions in catalogue search and official merchant-domain checks; added multi-token, host alias, hostile URL, invalid budget and expiry-boundary tests.
 - Added a typed declaration for the shared JS module, URL normalization, query-aware browser history, keyboard search dialog focus/Enter handling, comparison selection limits, expiring offer display, periodic partner refresh and small-screen safeguards.
 - Latest historical CI run completed in approximately five seconds with no available logs or step summaries; base main also failed before the refresh. Combined Vercel status links to the deployment-account-blocked help page. Do not bypass either release gate; resolve the account-level restriction and run the existing checks once on the final commit.
+
+### Entry-bundle performance pass
+- All non-home views, search and admin authentication are dynamic imports; calculator definitions are separated from the interactive view. Existing guide route detection is preserved.
+- Shared public shell uses short CSS transitions rather than eager Motion and GSAP. Firebase auth is imported only for authenticated operations. Existing route-specific animation libraries remain available when needed.
+- Production builds report and enforce a 500 KB entry JS ceiling, 220 KB gzip initial static JS ceiling and 40 KB gzip initial CSS ceiling; manifest asserts heavy routes are dynamic and not part of the initial dependency closure. These are engineering budgets, not measured Lighthouse scores.
+- A per-route error boundary and accessible loading state cover chunk loading failure, while existing static prerender pages and metadata remain unchanged.

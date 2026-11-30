@@ -84,12 +84,12 @@ export default defineConfig(() => {
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
     build: {
+      manifest: true,
       rollupOptions: {
         output: {
+          // Isolate React only; let the route import graph control the other chunks.
           manualChunks(id) {
-            if (id.includes('/node_modules/firebase')) return 'firebase';
-            if (id.includes('/node_modules/recharts')) return 'charts';
-            if (id.includes('/node_modules/motion')) return 'motion';
+            if (/\/node_modules\/(?:react|react-dom|scheduler)\//.test(id)) return 'react-vendor';
           },
         },
       },

@@ -1,140 +1,52 @@
 import React, { lazy, Suspense, useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { gsap } from 'gsap';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
-import { SearchModal } from './components/common/SearchModal';
+const SearchModal = lazy(() => import('./components/common/SearchModal').then(m => ({default:m.SearchModal})));
 import { CookieConsent } from './components/common/CookieConsent';
-import { MarketplaceView } from './views/MarketplaceView';
+const MarketplaceView = lazy(() => import('./views/MarketplaceView').then(m => ({ default: m.MarketplaceView })));
 import { marketplacePages, normalizeMarketplacePath } from './data/marketplaceCatalog.js';
 import { HomeView } from './views/HomeView';
-import { HostingerView } from './views/HostingerView';
-import { DecisionHubView } from './views/DecisionHubView';
-import { BuyingGuidesView } from './views/BuyingGuidesView';
-import { PrintOnDemandHubView } from './views/PrintOnDemandHubView';
-import { CategoryView } from './views/CategoryView';
-import { ArticleView } from './views/ArticleView';
-import { CaseStudyView } from './views/CaseStudyView';
-import { AboutView } from './views/AboutView';
-import { ContactView } from './views/ContactView';
-import { AffiliateDisclosureView } from './views/AffiliateDisclosureView';
-import { PrivacyPolicyView } from './views/PrivacyPolicyView';
-import { TermsOfServiceView } from './views/TermsOfServiceView';
-import { CookiePolicyView } from './views/CookiePolicyView';
-import { SitemapView } from './views/SitemapView';
-import { NotFoundView } from './views/NotFoundView';
+const HostingerView = lazy(() => import('./views/HostingerView').then(m => ({ default: m.HostingerView })));
+const DecisionHubView = lazy(() => import('./views/DecisionHubView').then(m => ({ default: m.DecisionHubView })));
+const BuyingGuidesView = lazy(() => import('./views/BuyingGuidesView').then(m => ({ default: m.BuyingGuidesView })));
+const PrintOnDemandHubView = lazy(() => import('./views/PrintOnDemandHubView').then(m => ({ default: m.PrintOnDemandHubView })));
+const CategoryView = lazy(() => import('./views/CategoryView').then(m => ({ default: m.CategoryView })));
+const ArticleView = lazy(() => import('./views/ArticleView').then(m => ({ default: m.ArticleView })));
+const CaseStudyView = lazy(() => import('./views/CaseStudyView').then(m => ({ default: m.CaseStudyView })));
+const AboutView = lazy(() => import('./views/AboutView').then(m => ({ default: m.AboutView })));
+const ContactView = lazy(() => import('./views/ContactView').then(m => ({ default: m.ContactView })));
+const AffiliateDisclosureView = lazy(() => import('./views/AffiliateDisclosureView').then(m => ({ default: m.AffiliateDisclosureView })));
+const PrivacyPolicyView = lazy(() => import('./views/PrivacyPolicyView').then(m => ({ default: m.PrivacyPolicyView })));
+const TermsOfServiceView = lazy(() => import('./views/TermsOfServiceView').then(m => ({ default: m.TermsOfServiceView })));
+const CookiePolicyView = lazy(() => import('./views/CookiePolicyView').then(m => ({ default: m.CookiePolicyView })));
+const SitemapView = lazy(() => import('./views/SitemapView').then(m => ({ default: m.SitemapView })));
+const NotFoundView = lazy(() => import('./views/NotFoundView').then(m => ({ default: m.NotFoundView })));
+const AdminAuth = lazy(() => import('./components/admin/AdminAuth').then(m => ({default:m.AdminAuth})));
 const AdminView = lazy(() => import('./views/AdminView').then(({ AdminView }) => ({ default: AdminView })));
-import { ProgramLandingPageView } from './views/ProgramLandingPageView';
-import { ToolsDirectoryView } from './views/ToolsDirectoryView';
-import { ServicesView } from './views/ServicesView';
-import { ToolkitView } from './views/ToolkitView';
-import { FreePODKitsView } from './views/FreePODKitsView';
-import { DigitalProductsView, MiniProductDetailView } from './views/DigitalProductsView';
-import { PODProfitCalculatorView } from './views/PODProfitCalculatorView';
-import { CommercialCalculatorsView, calculatorDefinitions } from './views/CommercialCalculatorsView';
+const ProgramLandingPageView = lazy(() => import('./views/ProgramLandingPageView').then(m => ({ default: m.ProgramLandingPageView })));
+const ToolsDirectoryView = lazy(() => import('./views/ToolsDirectoryView').then(m => ({ default: m.ToolsDirectoryView })));
+const ServicesView = lazy(() => import('./views/ServicesView').then(m => ({ default: m.ServicesView })));
+const ToolkitView = lazy(() => import('./views/ToolkitView').then(m => ({ default: m.ToolkitView })));
+const FreePODKitsView = lazy(() => import('./views/FreePODKitsView').then(m => ({ default: m.FreePODKitsView })));
+const DigitalProductsView = lazy(() => import('./views/DigitalProductsView').then(m => ({ default: m.DigitalProductsView })));
+const MiniProductDetailView = lazy(() => import('./views/DigitalProductsView').then(m => ({ default: m.MiniProductDetailView })));
+const PODProfitCalculatorView = lazy(() => import('./views/PODProfitCalculatorView').then(m => ({ default: m.PODProfitCalculatorView })));
+import { calculatorDefinitions } from './data/calculatorDefinitions';
+const CommercialCalculatorsView = lazy(() => import('./views/CommercialCalculatorsView').then(m => ({ default: m.CommercialCalculatorsView })));
 import { adminDataService } from './services/adminDataService';
 import { getGuideBySlug as getBuiltInGuide, getCaseStudyBySlug } from './data/guidesData';
 import { getProgramConfig } from './services/programService';
 import { trackingService } from './services/trackingService';
-import { Shield } from 'lucide-react';
-import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged } from 'firebase/auth';
-import { auth } from './services/firebaseClient';
 
-const AdminAuth = ({ children }: { children: React.ReactNode }) => {
-  const [isAuthenticated, setIsAuthenticated] = React.useState(false);
-  const [loading, setLoading] = React.useState(true);
-  const [error, setError] = React.useState('');
-
-  React.useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        // The server is the source of truth for admin authorization. Do not
-        // trust a client-side email allowlist, even as a convenience check.
-        try {
-          const token = await user.getIdToken();
-          // Authorization should not wait for the full admin dataset or hang indefinitely.
-          const controller = new AbortController();
-          const timeout = setTimeout(() => controller.abort(), 15000);
-          let res: Response;
-          try {
-            res = await fetch('/api/admin/verify', {
-              headers: { 'Authorization': 'Bearer ' + token },
-              signal: controller.signal,
-              cache: 'no-store',
-            });
-          } finally {
-            clearTimeout(timeout);
-          }
-          const body = await res.json().catch(() => ({}));
-          if (res.ok) {
-            setIsAuthenticated(true);
-            setError('');
-          } else {
-            setIsAuthenticated(false);
-            if (res.status === 401) {
-              await auth.signOut();
-              setError('Your admin session expired or is invalid. Sign in again.');
-            } else if (res.status === 403) {
-              await auth.signOut();
-              setError('This Google account is not authorized for the admin portal.');
-            } else if (res.status === 503) {
-              setError(body?.error || 'The backend database/authentication service is unavailable. Check Firebase Admin configuration.');
-            } else {
-              setError(body?.error || `Admin verification failed with server status ${res.status}.`);
-            }
-          }
-        } catch (e: any) {
-          setIsAuthenticated(false);
-          setError(e?.message || 'Unable to verify admin access. Please retry.');
-        }
-      } else {
-        setIsAuthenticated(false);
-      }
-      setLoading(false);
-    });
-    return () => unsubscribe();
-  }, []);
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
-    try {
-      const provider = new GoogleAuthProvider();
-      await signInWithPopup(auth, provider);
-    } catch (err: any) {
-      setError(err.message || 'Invalid credentials');
-      setLoading(false);
-    }
-  };
-
-  if (loading) return <div className="min-h-screen bg-slate-900 flex items-center justify-center"><div className="animate-spin w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full" /></div>;
-
-  if (isAuthenticated) {
-    return <>{children}</>;
-  }
-
-  return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-slate-900 text-slate-900 p-4">
-      <form onSubmit={handleLogin} className="bg-white p-8 rounded-3xl shadow-xl max-w-sm w-full space-y-6">
-        <div className="text-center space-y-2">
-          <Shield className="w-10 h-10 text-indigo-600 mx-auto" />
-          <h2 className="text-2xl font-bold text-slate-900">Admin Access Required</h2>
-          <p className="text-xs text-slate-500">Authorized Google account required</p>
-        </div>
-        <div className="space-y-4">
-          
-          {error && <p className="text-xs text-red-500 font-medium text-center">{error}</p>}
-          <button type="submit" disabled={loading} className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-xl font-bold text-sm transition-colors cursor-pointer">
-            {loading ? 'Authenticating...' : 'Secure Login'}
-          </button>
-        </div>
-      </form>
-    </div>
-  );
-};
-
-
+function RouteLoading({admin=false}:{admin?:boolean}) {
+ return <div role="status" aria-live="polite" className={'route-loading'+(admin?' route-loading-admin':'')}><span className="route-loading-spinner" aria-hidden="true"/>Loading page…</div>;
+}
+class RouteErrorBoundary extends React.Component<{children:React.ReactNode},{failed:boolean}> {
+ state={failed:false};
+ static getDerivedStateFromError(){return {failed:true};}
+ componentDidCatch(error:unknown){console.error('Unable to load route',error);}
+ render(){return this.state.failed?<section className="route-loading" role="alert"><h2>Unable to load this page.</h2><p>Check your connection and reload to try again.</p><button type="button" className="market-primary" onClick={()=>window.location.reload()}>Reload page</button></section>:this.props.children;}
+}
 export default function App() {
   const [currentPath, setCurrentPath] = useState<string>(() => {
     return normalizeMarketplacePath(window.location.pathname);
@@ -161,10 +73,6 @@ export default function App() {
     trackingService.initAnalytics();
     if (!currentPath.toLowerCase().startsWith('/admin')) {
       trackingService.trackPageView(currentPath);
-    }
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const page = document.querySelector('[data-page-content]');
-      if (page) gsap.fromTo(page, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: .42, ease: 'power2.out', overwrite: true });
     }
   }, [currentPath]);
 
@@ -324,20 +232,14 @@ export default function App() {
       )}
 
       {/* Main Animated Content Area */}
-      <main className="flex-1 w-full relative">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentPath+routeSearch}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="w-full h-full"
-            data-page-content
-          >
-            {renderCurrentView()}
-          </motion.div>
-        </AnimatePresence>
+      <main className="flex-1 w-full relative" id="main-content">
+        <RouteErrorBoundary key={currentPath+routeSearch}>
+          <Suspense fallback={<RouteLoading admin={isAdminRoute}/>}>
+            <div className="w-full h-full route-enter" key={currentPath+routeSearch} data-page-content>
+              {renderCurrentView()}
+            </div>
+          </Suspense>
+        </RouteErrorBoundary>
       </main>
 
       {/* Footer (hidden in admin mode) */}
@@ -345,11 +247,7 @@ export default function App() {
 
       <CookieConsent onNavigate={navigate} />
       {/* Search Modal */}
-      <SearchModal
-        isOpen={searchOpen}
-        onClose={() => setSearchOpen(false)}
-        onNavigate={navigate}
-      />
+      {searchOpen && <RouteErrorBoundary key="search"><Suspense fallback={<div className="route-search-loading" role="status"><button type="button" onClick={()=>setSearchOpen(false)}>Loading search… · Close</button></div>}><SearchModal isOpen onClose={() => setSearchOpen(false)} onNavigate={navigate}/></Suspense></RouteErrorBoundary>}
     </div>
   );
 }

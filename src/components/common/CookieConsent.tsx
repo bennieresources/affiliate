@@ -1,6 +1,5 @@
 import { trackingService } from '../../services/trackingService';
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 
 export const CookieConsent: React.FC<{ onNavigate: (path: string) => void }> = ({ onNavigate }) => {
   const [isVisible, setIsVisible] = useState(false);
@@ -27,13 +26,10 @@ export const CookieConsent: React.FC<{ onNavigate: (path: string) => void }> = (
   };
 
   return (
-    <AnimatePresence>
+    <>
       {isVisible && (
-        <motion.div
-          initial={{ y: 100, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 100, opacity: 0 }}
-          className="fixed bottom-0 left-0 right-0 z-[100] p-4 pointer-events-none"
+        <div
+          className="route-cookie-enter fixed bottom-0 left-0 right-0 z-[100] p-4 pointer-events-none"
         >
           <div className="max-w-4xl mx-auto bg-slate-900 text-white rounded-2xl shadow-2xl p-5 md:p-6 pointer-events-auto flex flex-col md:flex-row items-center justify-between gap-4 border border-slate-700">
             <div className="text-sm text-slate-300 flex-1">
@@ -66,8 +62,8 @@ export const CookieConsent: React.FC<{ onNavigate: (path: string) => void }> = (
               </button>
             </div>
           </div>
-        </motion.div>
+        </div>
       )}
-    </AnimatePresence>
+    </>
   );
 };

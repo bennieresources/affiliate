@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { 
   Search, 
   Menu, 
@@ -57,13 +56,11 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
             onClick={() => handleNav('/')}
             className="flex items-center gap-2.5 text-left group focus:outline-none"
           >
-            <motion.div 
-              whileHover={{ rotate: 5, scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="w-9 h-9 rounded-md bg-slate-900 text-white flex items-center justify-center font-black text-base border border-slate-900 transition-transform"
+            <div
+              className="w-9 h-9 rounded-md brand-mark bg-slate-900 text-white flex items-center justify-center font-black text-base border border-slate-900 transition-transform"
             >
               B
-            </motion.div>
+            </div>
             <div className="flex flex-col">
               <span className="font-extrabold text-slate-900 text-sm sm:text-base leading-tight tracking-tight group-hover:text-indigo-600 transition-colors truncate max-w-[140px] sm:max-w-none">
                 Bennie Tay <span className="font-medium text-slate-500">Resources</span>
@@ -135,14 +132,10 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
       </div>
 
       {/* Mobile Drawer Menu with AnimatePresence */}
-      <AnimatePresence>
+
         {mobileMenuOpen && (
-          <motion.div 
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            id="resources-mobile-navigation" className="xl:hidden border-t border-slate-200 bg-white/95 backdrop-blur-xl shadow-xl overflow-hidden"
+          <div
+            id="resources-mobile-navigation" className="route-enter xl:hidden border-t border-slate-200 bg-white/95 backdrop-blur-xl shadow-xl overflow-hidden"
           >
             <div className="px-4 pt-3 pb-6 space-y-1">
               {navLinks.map((link) => {
@@ -192,9 +185,9 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
                 </a>
               </div>
             </div>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
+
     </header>
   );
 };
