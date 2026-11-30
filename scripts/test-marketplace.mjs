@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {catalog, categories, matchProducts, compareSlugs, totalCost, activeOffers, marketplacePages, stacks, bySlug} from '../src/data/marketplaceCatalog.js';
+import {catalog, categories, matchProducts, compareSlugs, totalCost, activeOffers, normalizeOffer, publicOffers, marketplacePages, stacks, bySlug} from '../src/data/marketplaceCatalog.js';
 assert.equal(new Set(catalog.map(p=>p.slug)).size,catalog.length);
 assert.ok(catalog.every(p=>categories.some(c=>c.id===p.category)&&p.website.startsWith('https://')&&p.pricing.startsWith('https://')));
 assert.ok(matchProducts({category:'ai'}).every(p=>p.category==='ai'));
@@ -16,3 +16,10 @@ assert.ok(stacks.every(s=>s.slugs.every(bySlug)));
 assert.equal(new Set(marketplacePages().map(p=>p.path)).size,marketplacePages().length);
 assert.ok(marketplacePages().find(p=>p.path==='deals').noindex);
 console.log('Marketplace catalogue, filtering, quote safety, comparisons, offer expiry and route tests passed');
+assert.equal(normalizeOffer({...offer,verified:false},now),null);
+assert.equal(normalizeOffer({...offer,source:'https://evil.example/'},now),null);
+assert.equal(normalizeOffer({...offer,expiresAt:'2026-11-29'},now),null);
+assert.equal(normalizeOffer(offer,now)?.slug,'printify');
+assert.ok(!('evidence' in publicOffers([offer],now)[0]));
+assert.ok(marketplacePages().find(p=>p.path==='pricing/printify').noindex);
+assert.ok(marketplacePages().find(p=>p.path==='alternatives/printify').noindex);

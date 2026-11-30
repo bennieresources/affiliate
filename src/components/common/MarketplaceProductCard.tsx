@@ -10,7 +10,7 @@ export function MarketplaceProductCard({program, placement}:{program:ProgramConf
   const {active, approvalVerified}=usePartnerAvailability(program.slug);
   const affiliate=active && approvalVerified;
   const href=affiliate ? getEffectiveToolUrl(program.slug,{placement}) : program.standardUrl;
-  const track=()=>trackingService.trackAffiliateClick({toolSlug:program.slug,toolName:program.name,ctaPosition:placement,targetUrl:href,isAffiliate:affiliate});
+  const track=()=>trackingService.trackEvent({eventType:affiliate?'affiliate_click':'outbound_click',toolSlug:program.slug,toolName:program.name,ctaPosition:placement,targetUrl:href,isAffiliate:affiliate});
   return <article className="market-product">
     <div className="market-product-heading"><span className="market-monogram" aria-hidden="true">{program.name.slice(0,2)}</span><div><p className="market-kicker">{program.category}</p><h3><a href={'/'+program.slug}>{program.name}</a></h3></div></div>
     <p className="market-product-tagline">{program.tagline}</p>

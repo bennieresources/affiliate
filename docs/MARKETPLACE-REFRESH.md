@@ -15,3 +15,8 @@ The independently chosen green palette is superseded by the existing Bennie Stud
 - Provider plan labels are research hypotheses, not verified current pricing; no current price amount is assumed. Quotes are supplied by users and unknown prices never pass a budget cap.
 - Consent-gated finder completion telemetry and distinct affiliate/ordinary outbound events. No invented ratings or screenshots. Official provider links are included; original screenshots/logo rights still require owner verification.
 - Run npm run test:marketplace, npm run lint, npm run test:launch and npm run build, then desktop/mobile and real referral verification before production.
+
+### Closure corrections
+- Owner-managed offers now persist in a separate Firestore collection via authenticated admin endpoints; public results are filtered by expiry and verified status, with private evidence stripped. No offer was created or activated. Primary partner actions read the existing direct-referral endpoint and fall back to official sites.
+- Duplicate review routes, query comparisons, thin pricing/alternatives/best pages and empty deals remain noindex until substantive editorial evidence is available. Existing canonical guides and indexed category pages are preserved. Provider brand assets require permission/provenance and live visual QA before replacing monograms.
+- GitHub CI run 46342810512 reported failure; logs and step summaries were unavailable. No production merge is authorized by this result.

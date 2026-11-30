@@ -1,4 +1,4 @@
-import { marketplacePages } from './src/data/marketplaceCatalog.js';
+import { marketplacePages, bySlug, normalizeOffer, publicOffers } from './src/data/marketplaceCatalog.js';
 import {queueLaunchResearch} from './server/launchResearchPipeline.ts';
 import {persistCallApplication,updateCallApplication,sanitizeCallAttribution,safeBookingUrl,getCallsOverview} from './server/callsPipeline.ts';
 import {expansionProgram} from './src/data/affiliateExpansion.ts';
@@ -1994,6 +1994,33 @@ export async function startServer() {
 
   // Admin Only Routes
   // Authentication must not require fetching the full admin data dashboard.
+
+  // Private evidence is never included in public offer projections.
+  app.get('/api/public/marketplace-offers', requireDb, async (_req,res)=>{
+    res.set('Cache-Control','no-store');
+    try{const snap=await db.collection('marketplace_offers').limit(50).get();return res.json({offers:publicOffers(snap.docs.map(d=>d.data()))});}
+    catch{return res.status(503).json({offers:[],error:'Offer status unavailable'});}
+  });
+  app.get('/api/admin/marketplace-offers', requireDb, requireAdmin, async (_req,res)=>{
+    res.set('Cache-Control','private, no-store');
+    try{const snap=await db.collection('marketplace_offers').limit(50).get();return res.json({offers:snap.docs.map(d=>d.data())});}
+    catch{return res.status(503).json({error:'Unable to read offers'});}
+  });
+  app.post('/api/admin/marketplace-offers', requireDb, requireAdmin, async (req,res)=>{
+    res.set('Cache-Control','private, no-store');
+    try{
+      if(req.body?.action==='pause'){
+        const slug=req.body.slug;if(typeof slug!=='string'||!bySlug(slug))return res.status(400).json({error:'Unknown merchant'});
+        const ref=db.collection('marketplace_offers').doc(slug);const snap=await ref.get();if(!snap.exists)return res.status(404).json({error:'Offer not found'});
+        await ref.update({verified:false,pausedAt:new Date().toISOString()});return res.json({success:true});
+      }
+      if(req.body?.action!=='publish')return res.status(400).json({error:'Unsupported action'});
+      const offer=normalizeOffer(req.body?.offer);if(!offer)return res.status(400).json({error:'Valid merchant, official terms URL, future expiry and owner-attested evidence are required.'});
+      await db.collection('marketplace_offers').doc(offer.slug).set(offer);
+      return res.json({success:true,offer:publicOffers([offer])[0]});
+    }catch{return res.status(503).json({error:'Unable to update offer'});}
+  });
+
   app.get('/api/admin/primary-partners', requireDb, requireAdmin, async (_req, res) => {
     res.set('Cache-Control','private, no-store');
     try {
