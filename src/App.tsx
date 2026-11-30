@@ -5,6 +5,8 @@ import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
 import { SearchModal } from './components/common/SearchModal';
 import { CookieConsent } from './components/common/CookieConsent';
+import { MarketplaceView } from './views/MarketplaceView';
+import { marketplacePages } from './data/marketplaceCatalog.js';
 import { HomeView } from './views/HomeView';
 import { HostingerView } from './views/HostingerView';
 import { DecisionHubView } from './views/DecisionHubView';
@@ -208,10 +210,11 @@ export default function App() {
       return <HomeView onNavigate={navigate} />;
     }
 
+    if (marketplacePages().some(p=>'/'+p.path===path)) return <MarketplaceView path={path}/>;
     if (path === '/hostinger') return <HostingerView onNavigate={navigate} />;
     if (path === '/decisions') return <BuyingGuidesView />;
     if (path.startsWith('/decisions/')) return <BuyingGuidesView slug={path.slice('/decisions/'.length)} />;
-    if (path === '/compare' || path === '/business-software') return <DecisionHubView onNavigate={navigate} mode="compare" />;
+    if (path === '/compare' || path === '/business-software') { const pair=new URLSearchParams(window.location.search).get('pair'); return pair&&pair!=='highlevel-systeme' ? <MarketplaceView path="/compare-tools"/> : <DecisionHubView onNavigate={navigate} mode="compare" />; }
     if (path === '/stack-calculator') return <DecisionHubView onNavigate={navigate} mode="calculator" />;
 
     // 2. Tools & Programs Directory

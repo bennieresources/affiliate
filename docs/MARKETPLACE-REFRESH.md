@@ -7,3 +7,11 @@
 
 ## Brand alignment
 The independently chosen green palette is superseded by the existing Bennie Studio public brand source (`bennietayhh/bennietay-studio/src/styles/publicBrand.css`, main commit 895c40b5d8c8df07e2c52b81f01ca747fa50a0b5). Use the cobalt accent #1741ed, off-white #f8f8f5, ink #141821, muted #526071, border #dfe2ea, soft accent #e9edff and dark #0b1020. Geist/Inter typography and cobalt B mark match the Studio public chrome. Public palette tokens live in the Resources stylesheet; static fallback and organic CSS are aligned as well. Product-specific identity, semantic success/error colors, admin and existing affiliate routing remain untouched. Apex live computed styles could not be captured; verify actual desktop/mobile parity before merge. Do not introduce a separate Resources brand palette.
+
+## Integrated marketplace extension
+- 25 editorial profiles and 9 categories; no new merchant approval or commission assertions. Primary partner campaign routes remain in the existing verified comparison workflow.
+- Search and category filters, free-entry investigation filter, comparison basket (up to four), quote-aware finder, stack costing, reviews, pricing checklists, alternatives and category routes. Existing provider guides stay canonical at their existing paths and are linked rather than replaced. New pages are prerendered and included in sitemap only if built; empty deals and query comparison pages are noindex.
+- Offers use an empty owner-maintained evidence registry until actual verified terms and dates are provided; expiry and merchant-domain validation prevent stale/unverified offers. No live deal ingestion or admin UI claimed.
+- Provider plan labels are research hypotheses, not verified current pricing; no current price amount is assumed. Quotes are supplied by users and unknown prices never pass a budget cap.
+- Consent-gated finder completion telemetry and distinct affiliate/ordinary outbound events. No invented ratings or screenshots. Official provider links are included; original screenshots/logo rights still require owner verification.
+- Run npm run test:marketplace, npm run lint, npm run test:launch and npm run build, then desktop/mobile and real referral verification before production.

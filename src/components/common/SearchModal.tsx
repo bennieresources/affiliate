@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, X, BookOpen, Wrench, FileText, ArrowRight, CornerDownLeft } from 'lucide-react';
 import { allGuides, caseStudiesList } from '../../data/guidesData';
-import { toolsRegistry } from '../../config/affiliateConfig';
+import { catalog, categoryName } from '../../data/marketplaceCatalog.js';
 import { SearchResult } from '../../types';
 
 interface SearchModalProps {
@@ -70,23 +70,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, onNav
     });
 
     // 2. Tools
-    Object.values(toolsRegistry).forEach((tool) => {
-      if (
-        tool.name.toLowerCase().includes(q) ||
-        tool.description.toLowerCase().includes(q) ||
-        tool.tagline.toLowerCase().includes(q) ||
-        tool.bestFor.toLowerCase().includes(q)
-      ) {
-        results.push({
-          id: tool.slug,
-          title: `${tool.name} - Tool Overview`,
-          snippet: tool.tagline,
-          slug: `/tools#${tool.slug}`,
-          category: tool.category.replace('-', ' '),
-          type: 'tool',
-        });
-      }
-    });
+    catalog.forEach(tool=>{if([tool.name,tool.summary,tool.best,categoryName(tool.category),...tool.features].join(' ').toLowerCase().includes(q)){results.push({id:tool.slug,title:tool.name+' - Tool overview',snippet:tool.summary,slug:'/reviews/'+tool.slug,category:categoryName(tool.category),type:'tool'});}});
 
     // 3. Case Studies
     caseStudiesList.forEach((cs) => {
@@ -124,6 +108,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, onNav
           <input
             ref={inputRef}
             type="text"
+            aria-label="Search guides and software"
             placeholder="Search guides, tools, Printify, Etsy, case studies..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}

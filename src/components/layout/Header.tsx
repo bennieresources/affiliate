@@ -27,11 +27,12 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
 
   const navLinks = [
     { label: 'Explore tools', path: '/tools' },
-    { label: 'Compare software', path: '/compare' },
+    { label: 'Compare', path: '/compare-tools' },
+    { label: 'Find tools', path: '/find-tools' },
     { label: 'Buying guides', path: '/decisions' },
     { label: 'Calculators', path: '/calculators' },
-    { label: 'Guides', path: '/guides' },
-    { label: 'About', path: '/about' },
+    { label: 'Stacks', path: '/stacks' },
+    { label: 'Deals', path: '/deals' },
   ];
 
   const handleNav = (path: string) => {

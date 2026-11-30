@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import { ArrowRight, ArrowUpRight, Search, Globe, ShoppingBag, Palette, Layers, GitCompareArrows, Calculator, ShieldCheck, BookOpen, Users } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Search, Globe, ShoppingBag, Palette, Layers, GitCompareArrows, Calculator, ShieldCheck, BookOpen, Users, Sparkles, Mail, Workflow } from 'lucide-react';
 import { SeoHead } from '../components/common/SeoHead';
 import { MarketplaceProductCard } from '../components/common/MarketplaceProductCard';
 import { getAllPrograms } from '../services/programService';
@@ -8,11 +8,14 @@ import { useHostingerLink } from '../config/hostingerReferral';
 
 interface Props { onNavigate: (path:string)=>void }
 const categories=[
- {title:'CRM & funnels',detail:'Capture and follow up leads',href:'/compare',icon:Users},
+ {title:'CRM & funnels',detail:'Capture and follow up leads',href:'/categories/crm',icon:Users},
  {title:'Website & hosting',detail:'Build your online presence',href:'/tools?category=website-tools',icon:Globe},
  {title:'Ecommerce',detail:'Sell through your own store',href:'/tools?category=ecommerce',icon:ShoppingBag},
  {title:'Print on demand',detail:'Compare fulfilment options',href:'/tools?category=print-on-demand',icon:Layers},
  {title:'Creator tools',detail:'Research and design products',href:'/tools?category=creator-tools',icon:Palette},
+ {title:'AI tools',detail:'Explore AI-assisted workflows',href:'/categories/ai',icon:Sparkles},
+ {title:'Email marketing',detail:'Build subscriber workflows',href:'/categories/email',icon:Mail},
+ {title:'Automation',detail:'Connect business processes',href:'/categories/automation',icon:Workflow},
  {title:'Business calculators',detail:'Understand the real costs',href:'/calculators',icon:Calculator},
 ];
 const resources=[
@@ -25,7 +28,7 @@ const resources=[
 ];
 export const HomeView:React.FC<Props>=()=>{
  const [query,setQuery]=useState('');
- const [goal,setGoal]=useState('/compare');
+ const [goal,setGoal]=useState('/categories/crm');
  const {ready}=useHostingerLink();
  const programs=getAllPrograms();
  const featured=['hostinger','printify','shopify','leadpages'].flatMap(slug=>programs[slug]?[programs[slug]]:[]);
@@ -34,13 +37,14 @@ export const HomeView:React.FC<Props>=()=>{
   <section className="market-hero">
     <div className="market-hero-content"><p className="market-kicker">Independent software decision guides</p><h1>Find the right tools to grow your business.</h1><p className="market-hero-intro">Discover software, compare trade-offs and build a practical business stack without wasting money on subscriptions you don't need.</p>
       <form action="/tools" method="get" className="market-search" role="search"><Search size={21} aria-hidden="true"/><input name="q" aria-label="Search software directory" placeholder="Search tools, categories or workflows" value={query} onChange={e=>setQuery(e.target.value)}/><button className="market-primary" type="submit">Search</button></form>
-      <div className="market-hero-links"><a href="/tools" className="market-primary">Explore tools <ArrowRight size={17}/></a><a href="#tool-finder" className="market-secondary">Find my software <ArrowRight size={17}/></a></div>
+      <div className="market-hero-links"><a href="/tools" className="market-primary">Explore tools <ArrowRight size={17}/></a><a href="/find-tools" className="market-secondary">Find my software <ArrowRight size={17}/></a></div>
       <p className="market-note">Research-led guides · Transparent referral disclosure · Free calculators</p>
     </div>
     <aside className="market-hero-panel" aria-label="Quick software decisions"><p className="market-kicker">Start with a decision</p><h2>Build a better stack.</h2>{resources.slice(0,3).map(({title,detail,href,icon:Icon})=><a className="market-quick-link" key={href} href={href}><span className="market-icon"><Icon size={22}/></span><span><strong>{title}</strong><small>{detail}</small></span><ArrowUpRight size={17}/></a>)}</aside>
   </section>
   <section className="market-section"><div className="market-section-head"><div><p className="market-kicker">Browse by goal</p><h2>What are you looking for?</h2></div><a className="market-text-link" href="/tools">All tools <ArrowRight size={16}/></a></div><div className="market-category-grid">{categories.map(({title,detail,href,icon:Icon})=><a className="market-category" key={href} href={href}><span className="market-icon"><Icon size={23}/></span><strong>{title}</strong><small>{detail}</small><ArrowUpRight size={16} className="market-category-arrow"/></a>)}</div></section>
   <section className="market-section"><div className="market-section-head"><div><p className="market-kicker">Product discovery</p><h2>Explore featured tools</h2><p>Options to investigate, not a paid ranking. Check current plans and terms before buying.</p></div><a className="market-text-link" href="/tools">View directory <ArrowRight size={16}/></a></div><div className="market-product-grid">{featured.map(program=><MarketplaceProductCard key={program.slug} program={program} placement="home-featured"/>)}</div><p className="market-note">We may earn commissions through qualifying referral links. <a href="/affiliate-disclosure">Read our disclosure</a>.</p></section>
+  <section className="market-section"><div className="market-section-head"><div><p className="market-kicker">Decision tools</p><h2>Make your shortlist actionable.</h2></div></div><div className="market-resource-grid"><a href="/compare-tools" className="market-resource"><h3>Compare up to four tools</h3><p>Review use cases and your own monthly quotes.</p></a><a href="/stacks" className="market-resource"><h3>Build a business stack</h3><p>Calculate costs without overlapping subscriptions.</p></a><a href="/deals" className="market-resource"><h3>Offers and deals</h3><p>Check verified promotions and official pricing.</p></a></div></section>
   <section id="tool-finder" className="market-finder"><div><p className="market-kicker">Quick tool finder</p><h2>Start with the job you need done.</h2><p>Choose your goal to find relevant software and decision guides. No signup required.</p></div><form onSubmit={e=>{e.preventDefault();window.location.assign(goal);}}><label htmlFor="market-goal">What do you want to achieve?</label><select id="market-goal" value={goal} onChange={e=>setGoal(e.target.value)}>{categories.map(c=><option key={c.href} value={c.href}>{c.title}</option>)}</select><button type="submit" className="market-primary">Explore matching resources <ArrowRight size={16}/></button></form></section>
   <section className="market-section"><div className="market-section-head"><div><p className="market-kicker">Decision library</p><h2>Compare before you subscribe.</h2></div><a className="market-text-link" href="/decisions">All buying guides <ArrowRight size={16}/></a></div><div className="market-resource-grid">{resources.map(({title,detail,href,icon:Icon,label})=><a className="market-resource" key={href} href={href}><span className="market-icon"><Icon size={21}/></span><p className="market-kicker">{label}</p><h3>{title}</h3><p>{detail}</p><span className="market-text-link">Explore resource <ArrowRight size={16}/></span></a>)}</div></section>
   <section className="market-partner"><div><p className="market-kicker">Hosting guide</p><h2>Planning a website?</h2><p>Compare Hostinger's hosting options, resource limits and renewal costs before paying.</p><p className="market-note">{ready?'Referral link: we may earn a commission.':'Official provider link; referral not configured.'}</p></div><div className="market-hero-links"><a className="market-secondary" href="/hostinger">Read hosting guide</a><HostingerReferralLink placement="home-hostinger-feature" className="market-primary">See Hostinger plans</HostingerReferralLink></div></section>

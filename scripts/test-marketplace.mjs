@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {catalog, categories, matchProducts, compareSlugs, totalCost, activeOffers, marketplacePages, stacks, bySlug} from '../src/data/marketplaceCatalog.js';
+assert.equal(new Set(catalog.map(p=>p.slug)).size,catalog.length);
+assert.ok(catalog.every(p=>categories.some(c=>c.id===p.category)&&p.website.startsWith('https://')&&p.pricing.startsWith('https://')));
+assert.ok(matchProducts({category:'ai'}).every(p=>p.category==='ai'));
+assert.ok(matchProducts({query:'printify'}).some(p=>p.slug==='printify'));
+assert.equal(matchProducts({category:'crm',budget:10,quotes:{}}).length,0);
+assert.deepEqual(matchProducts({category:'crm',budget:10,quotes:{'systeme-io':0,highlevel:11}}).map(p=>p.slug),['systeme-io']);
+assert.ok(matchProducts({team:'agency',required:['crm']}).every(p=>p.teams.includes('agency')&&p.features.includes('crm')));
+assert.deepEqual(compareSlugs('printify,printify,unknown,printful'),['printify','printful']);
+assert.equal(compareSlugs(catalog.map(p=>p.slug).join(',')).length,4);
+assert.equal(totalCost({a:3,b:4,c:-5,d:NaN}),7);
+const now=Date.parse('2026-11-30T00:00:00Z');const offer={slug:'printify',title:'Test offer',source:'https://printify.com/pricing/',verified:true,evidence:'Test evidence fixture only',verifiedAt:'2026-11-29',expiresAt:'2026-12-01'};
+assert.equal(activeOffers([offer],now).length,1);assert.equal(activeOffers([{...offer,expiresAt:'2026-11-29'}],now).length,0);assert.equal(activeOffers([{...offer,source:'https://evil.example/'}],now).length,0);assert.equal(activeOffers([{...offer,verified:false}],now).length,0);
+assert.ok(stacks.every(s=>s.slugs.every(bySlug)));
+assert.equal(new Set(marketplacePages().map(p=>p.path)).size,marketplacePages().length);
+assert.ok(marketplacePages().find(p=>p.path==='deals').noindex);
+console.log('Marketplace catalogue, filtering, quote safety, comparisons, offer expiry and route tests passed');

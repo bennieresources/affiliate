@@ -1,3 +1,4 @@
+import { marketplacePages } from './src/data/marketplaceCatalog.js';
 import {queueLaunchResearch} from './server/launchResearchPipeline.ts';
 import {persistCallApplication,updateCallApplication,sanitizeCallAttribution,safeBookingUrl,getCallsOverview} from './server/callsPipeline.ts';
 import {expansionProgram} from './src/data/affiliateExpansion.ts';
@@ -3172,7 +3173,7 @@ export async function startServer() {
       '/affiliate-disclosure', '/privacy', '/terms', '/cookie-policy'
     ];
     
-    const programRoutes = Object.keys(programsRegistry).map(slug => `/${slug}`);
+    const programRoutes = [...Object.keys(programsRegistry).map(slug => `/${slug}`),...marketplacePages().filter(p=>!p.noindex&&p.path!=='compare-tools'&&fs.existsSync(path.join(process.cwd(),'dist',p.path,'index.html'))).map(p=>'/'+p.path)];
     
     const guideRoutes = builtGuideRoutes(allGuides);
     const caseStudyRoutes = caseStudiesList.map(c => c.slug.startsWith('case-studies/') ? `/${c.slug}` : `/case-studies/${c.slug}`);
@@ -3206,7 +3207,7 @@ ${organicArticles.map(a => `<url><loc>https://resources.bennietay.com/learn/${es
       '/affiliate-disclosure', '/sitemap', '/privacy', '/terms', '/cookie-policy', '/admin', '/toolkit', '/free-pod-resources', '/compare', '/business-software', '/decisions', '/products', '/stack-calculator', '/pod-profit-calculator', '/calculators', '/printify-premium-calculator', '/pod-provider-cost-calculator', '/kdp-royalty-calculator', '/digital-product-pricing-calculator', '/etsy-vs-shopify-cost-calculator', '/advertising-break-even-calculator'
     ];
     
-    if (staticRoutes.includes(normalized)) return true;
+    if (staticRoutes.includes(normalized) || marketplacePages().some(p=>'/'+p.path===normalized)) return true;
     
     const cleanSlug = normalized.substring(1); // remove leading slash
     

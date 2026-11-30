@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
-import { MarketplaceProductCard } from '../components/common/MarketplaceProductCard';
+import React from 'react';
+import { Catalogue } from './MarketplaceView';
 import { SeoHead } from '../components/common/SeoHead';
 import { AffiliateDisclosureNotice } from '../components/common/AffiliateDisclosureNotice';
-import { getAllPrograms } from '../services/programService';
 import { LeadMagnetsSection } from '../components/common/LeadMagnetsSection';
 import { ServiceCTA } from '../components/common/ServiceCTA';
 import { Search, ArrowRight, Sparkles } from 'lucide-react';
@@ -26,11 +25,10 @@ interface ToolsDirectoryViewProps {
 
 export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = () => {
   const { ready } = useHostingerLink();
-  const [selectedCategory, setSelectedCategory] = useState<string>(() => { const value=new URLSearchParams(window.location.search).get('category'); return ['print-on-demand','ecommerce','creator-tools','website-tools'].includes(value || '') ? value! : 'all'; });
-  const [searchQuery, setSearchQuery] = useState<string>(() => new URLSearchParams(window.location.search).get('q') || '');
+  const selectedCategory=new URLSearchParams(window.location.search).get('category')||'all';
+  const searchQuery=new URLSearchParams(window.location.search).get('q')||'';
 
   const merchandising = affiliateOSPublicService.getConfig().adaptiveMerchandising;
-  const allPrograms = affiliateOSPublicService.orderPrograms(Object.values(getAllPrograms()));
   const orderedLaunchStack = [...launchStack].sort((a, b) => {
     const preferred = merchandising.enabled ? merchandising.recommendedProgram : null;
     if (!preferred) return 0;
@@ -38,25 +36,6 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = () => {
     if (b[0] === preferred && a[0] !== preferred) return 1;
     return 0;
   });
-
-  const categories = [
-    { id: 'all', label: 'All Tools' },
-    { id: 'print-on-demand', label: 'Print on Demand' },
-    { id: 'ecommerce', label: 'Marketplace & Storefront' },
-    { id: 'creator-tools', label: 'Design & Visuals' },
-    { id: 'website-tools', label: 'Website & Hosting' },
-  ];
-
-  const filteredPrograms = allPrograms.filter((prog) => {
-    const matchesCategory = selectedCategory === 'all' || prog.categorySlug === selectedCategory;
-    const matchesSearch = 
-      prog.name.toLowerCase().includes(searchQuery.trim().toLowerCase()) ||
-      prog.description.toLowerCase().includes(searchQuery.trim().toLowerCase()) ||
-      prog.tagline.toLowerCase().includes(searchQuery.trim().toLowerCase()) ||
-      prog.category.toLowerCase().includes(searchQuery.trim().toLowerCase()) || prog.bestFor.toLowerCase().includes(searchQuery.trim().toLowerCase());
-    return matchesCategory && matchesSearch;
-  });
-
 
   return (
     <div className="tools-directory-view market-directory min-h-screen">
@@ -85,47 +64,10 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = () => {
             Start with the job to be done: research demand, protect your margins, create the product, publish the offer, capture interest, and improve from measured clicks.
           </p>
 
-          {/* Search & Filter Controls */}
-          <div className="pt-4 max-w-xl mx-auto space-y-4">
-            <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-4 top-3.5" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                aria-label="Search tools by name, category, or workflow"
-                placeholder="Search tools by name, category, or workflow..."
-                className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all shadow-xs"
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              {categories.map((cat) => (
-                <button
-                  key={cat.id}
-                  aria-pressed={selectedCategory === cat.id}
-                  onClick={() => setSelectedCategory(cat.id)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                    selectedCategory === cat.id
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
       </section>
 
-      {/* Directory Grid */}
-      <section className="tools-directory-listing py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        <div className="market-section-head"><div><p className="market-kicker">Software catalogue</p><h2>Browse tools</h2><p role="status">{filteredPrograms.length} matching {filteredPrograms.length===1?'tool':'tools'}</p></div>{(selectedCategory!=='all'||searchQuery) && <button className="market-secondary" onClick={()=>{setSelectedCategory('all');setSearchQuery('');}}>Clear filters</button>}</div>
-        {filteredPrograms.length===0 ? <p className="market-empty">No matching tools. Try a shorter search or clear the filters.</p> : <div className="market-product-grid">{filteredPrograms.map(program=><MarketplaceProductCard key={program.slug} program={program} placement="tools-directory"/>)}</div>
-
-      </section>
-
+      <div className="market-page"><Catalogue/></div>
       {selectedCategory === 'all' && !searchQuery.trim() && <section className="tools-stack-section py-10 sm:py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="rounded-3xl bg-slate-900 p-7 sm:p-9 text-white">
           <span className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-300">Start with the 6-tool stack</span>
