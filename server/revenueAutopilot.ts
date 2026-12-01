@@ -63,7 +63,7 @@ export async function createToolkitCheckout(data: Record<string, any>) {
   const acquisition = safeAcquisitionFields(data);
   const body = new URLSearchParams();
   body.set('mode', 'payment');
-  body.set('payment_method_types[0]', 'card');
+  // Let Stripe present the eligible payment methods configured for this account.
   body.set('line_items[0][price_data][currency]', 'usd');
   body.set('line_items[0][price_data][unit_amount]', String(product.priceCents));
   body.set('line_items[0][price_data][product_data][name]', product.name);

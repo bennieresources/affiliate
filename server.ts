@@ -514,6 +514,8 @@ export async function startServer() {
     if (!checkoutReady(db)) return res.status(503).json({ error: 'Secure checkout is not configured yet.' });
     if (req.body?.productId !== REVENUE_PRODUCT.id && !getDigitalProduct(String(req.body?.productId || ''))) return res.status(400).json({ error: 'Unsupported product.' });
     try {
+      const control=(await db.collection('affiliate_os').doc('control').get()).data();
+      if(control?.killSwitches?.maintenanceMode===true||control?.killSwitches?.externalRequests===true)return res.status(503).json({error:'Checkout temporarily paused.'});
       const outcome = await createToolkitCheckout(req.body || {});
       res.set('Cache-Control', 'no-store');
       return res.json(outcome);
