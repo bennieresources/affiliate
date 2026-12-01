@@ -203,7 +203,7 @@ export const CategoryView: React.FC<CategoryViewProps> = ({ categoryId = 'all', 
                       <span><Clock className="w-3.5 h-3.5" /> {leadGuide.readTimeMinutes} min read</span>
                     </div>
 
-                    <h3>{leadGuide.title}</h3>
+                    <h3><a href={`/${leadGuide.slug}`} onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&e.button===0){e.preventDefault();e.stopPropagation();openGuide(leadGuide);}else{e.stopPropagation();}}}>{leadGuide.title}</a></h3>
                     <p>{leadGuide.excerpt}</p>
 
                     {leadGuide.tags.length > 0 && (
@@ -248,7 +248,7 @@ export const CategoryView: React.FC<CategoryViewProps> = ({ categoryId = 'all', 
                         <span>{guide.category.replace('-', ' ')}</span>
                         <span><Clock className="w-3.5 h-3.5" /> {guide.readTimeMinutes} min</span>
                       </div>
-                      <h3>{guide.title}</h3>
+                      <h3><a href={`/${guide.slug}`} onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&e.button===0){e.preventDefault();e.stopPropagation();openGuide(guide);}else{e.stopPropagation();}}}>{guide.title}</a></h3>
                       <p>{guide.excerpt}</p>
                     </div>
 
