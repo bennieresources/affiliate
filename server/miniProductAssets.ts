@@ -1,3 +1,4 @@
+import {starterSheets,starterGuides} from '../src/data/commercialV2Products.js';
 import { DIGITAL_PRODUCTS, getDigitalProduct } from '../src/data/digitalProducts.ts';
 import { buildToolkitWorkbook } from './toolkitWorkbook.ts';
 import { createZipArchive } from './toolkitZip.ts';
@@ -234,6 +235,7 @@ const digital:Record<string,Rows>={
  '06-decision-review.csv':[['Date','Hypothesis','Observed result','Costs','Decision','Next test'],['','','','','HOLD','Collect genuine evidence before scaling']]
 };
 const guides:Record<string,{title:string;intro:string;sections:[string,string][]}>={
+ ...starterGuides as Record<string,{title:string;intro:string;sections:[string,string][]}> ,
  'kdp-publishing-planner':{title:'KDP Publishing Economics Manual',intro:'Use the six worksheets to compare genuine marketplace terms and plan a release. Examples are hypothetical, not current KDP fees.',sections:[
  ['1. Royalty scenarios','Check KDP’s current royalty tiers, format, market and printing quote. Enter the rate as a decimal, subtract print cost and separately model any additional variable cost. Do not assume a paperback rate applies to expanded distribution or another format.'],
  ['2. Book budget','Include editing, artwork, proofs and marketing costs. Preserve supplier invoices and work in one currency. Separate author labour and taxes if you want a broader profitability calculation.'],
@@ -296,6 +298,8 @@ function guideHtml(id:string):string {
  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escapeHtml(g.title)+'</title><style>body{font:16px/1.7 system-ui,sans-serif;max-width:820px;margin:36px auto;padding:22px;color:#20304a}h1{font-size:36px;line-height:1.2}h2{font-size:23px;margin-top:34px}p{margin:12px 0 18px}section{border-top:1px solid #d7dfeb}aside{padding:18px;background:#edf3fb;border-left:4px solid #304e86}</style></head><body><small>BENNIE TAY RESOURCES · CUSTOMER EDITION</small><h1>'+escapeHtml(g.title)+'</h1><aside>'+escapeHtml(g.intro)+'</aside>'+sections+'<p><small>Original educational templates. Examples are hypothetical. Verify current marketplace policies, supplier fees, taxes, design rights and local requirements. Not legal, tax or financial advice.</small></p></body></html>';
 }
 const SHEETS: Record<string,Record<string,Rows>> = {
+ ...starterSheets,
+ 'creator-launch-bundle':Object.fromEntries([...Object.entries(kdp).map(([n,r])=>['book-'+n.replace(/^\d\d-/,''),r]),...Object.entries(digital).map(([n,r])=>['digital-'+n.replace(/^\d\d-/,''),r])]),
  'kdp-publishing-planner':kdp,
  'digital-product-launch-planner':digital,
  'etsy-pod-pricing-pack':pricing,
@@ -307,7 +311,7 @@ export function getMiniProductFiles(id:string){
  if(!getDigitalProduct(id))throw Error('Unknown digital product');
  if(cached.has(id))return cached.get(id)!;
  const sheets=Object.fromEntries(Object.entries(SHEETS[id]).map(([k,rows])=>[k,csv(rows)]));
- const workbook=buildToolkitWorkbook(sheets);
+ const workbook=buildToolkitWorkbook(sheets,{editorial:true});
  const workbookName=id+'.xlsx';
  const archiveName=id+'.zip';
  const files={...sheets,'START-HERE.html':guideHtml(id)};
@@ -317,3 +321,6 @@ export function getMiniProductFiles(id:string){
  return res;
 }
 export const MINI_PRODUCT_IDS=DIGITAL_PRODUCTS.map(p=>p.id);
+
+// Public excerpts are restricted to the header and first example row, first four columns. No complete paid sheet or formula is exposed.
+export function getMiniProductPreview(id:string){if(!getDigitalProduct(id))throw Error('Unknown product');const [filename,rows]=Object.entries(SHEETS[id])[0];const previewRows=rows.slice(0,2).map(row=>row.slice(0,4).map(cell=>String(cell).startsWith('=')?'[formula in paid workbook]':cell));return {sheet:filename.replace(/\.csv$/,'').replace(/^\d\d-/,'').replace(/-/g,' '),headers:previewRows[0],row:previewRows[1],csv:csv(previewRows)};}

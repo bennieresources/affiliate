@@ -19,8 +19,8 @@ function zipEntries(buffer: Buffer): Map<string,Buffer> {
  assert.equal(buffer.readUInt32LE(offset),0x02014b50,'ZIP has central directory');
  return files;
 }
-assert.equal(DIGITAL_PRODUCTS.length,5);
-assert.deepEqual(DIGITAL_PRODUCTS.map(p=>p.priceCents),[2900,3900,4900,1900,1900]);
+assert.equal(DIGITAL_PRODUCTS.length,9);
+assert.deepEqual(DIGITAL_PRODUCTS.map(p=>p.priceCents),[2900,3900,4900,1900,1900,999,999,999,3200]);
 const ids=new Set<string>();
 for(const product of DIGITAL_PRODUCTS){
  assert.ok(!ids.has(product.id));ids.add(product.id);
@@ -61,4 +61,4 @@ const api=readFileSync('server.ts','utf8');
 assert.match(api,/product\.id !== REVENUE_PRODUCT\.id/,'Cross-product download restriction');
 assert.match(api,/purchased\.archiveName/,'Mini ZIP download');
 assert.match(api,/getPurchasedProduct\(session\)/,'Server session proof');
-console.log('Digital products: five authentic packs, Excel formulas, protected ZIP files, verified SKU entitlements and refund guards passed.');
+console.log('Digital products: nine authentic packs, Excel formulas, protected ZIP files, verified SKU entitlements and refund guards passed.');

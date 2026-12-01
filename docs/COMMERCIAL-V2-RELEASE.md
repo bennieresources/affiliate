@@ -1,0 +1,5 @@
+# Commercial Growth V2
+
+Three original $9.99 starter workbooks (9 total worksheets) and a $32 combined book/digital planning bundle (12 sheets, both existing $19 planners). Existing prices unchanged. Every paid SKU uses the existing verified entitlement mechanism, not public static files. Public previews include only two rows and four columns; covers use actual excerpt content. Mobile purchase bar only appears for available checkout, scrolls to options, and cannot create a checkout by itself. No live payment or email sent.
+
+New product prices are an explicit merchandising experiment, not a verified willingness to pay. Bundle buyers get a single combined workbook and CSVs under the bundle SKU. Existing owners should avoid duplicate purchases. No false discounts or urgency. Production verification of payment and SMTP requires account access and a sandbox. Actual author photography, vendor screenshots and real customer case studies require supplied evidence and rights; do not invent them.
