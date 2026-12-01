@@ -78,7 +78,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               <li><a href="/stack-calculator" className="text-emerald-300 hover:text-white">Software Cost Calculator</a></li>
               <li><a href="/downloads/software-stack-planner.csv" className="hover:text-white">Download Software Budget Sheet</a></li>
               <li><a href="/pod-profit-calculator" className="hover:text-white">POD Profit Calculator</a></li>
-              <li><a href="/resource-centre">Free resource workbench</a></li><li><a href="/free-pod-resources" className="hover:text-white">POD Starter Resources</a></li>
+              <li><a href="/launch-kits">Business launch kits</a></li><li><a href="/resource-centre">Free resource workbench</a></li><li><a href="/free-pod-resources" className="hover:text-white">POD Starter Resources</a></li>
               <li><a href="/products" className="hover:text-white">Seller Workbooks</a></li>
               <li><a href="/toolkit" className="hover:text-white">POD Operating Kit</a></li>
             </ul>

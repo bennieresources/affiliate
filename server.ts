@@ -1,3 +1,4 @@
+import { businessLaunchKits,launchKitAsset,launchKitId,launchKitPath } from './src/data/businessLaunchKits.js';
 import { referralResources } from './src/data/referralResources.js';
 import { marketplacePages, bySlug, normalizeOffer, publicOffers } from './src/data/marketplaceCatalog.js';
 import {queueLaunchResearch} from './server/launchResearchPipeline.ts';
@@ -173,6 +174,7 @@ const deriveIntentProfile = (input: { program?: unknown; leadMagnet?: unknown; s
 
 // Canonical Lead Magnet Asset Registry
 const LEAD_MAGNET_ASSETS: Record<string, { filename: string; url: string; title: string; sequenceId: string }> = {
+  ...Object.fromEntries(businessLaunchKits.map(k=>[launchKitId(k.slug),{filename:launchKitAsset(k.slug),url:'/downloads/'+launchKitAsset(k.slug),title:k.title,sequenceId:k.sequence}])),
   ...Object.fromEntries(referralResources.map(k => [k.id, {filename:k.slug+'-implementation-workbook.xlsx',url:'/downloads/'+k.slug+'-implementation-workbook.xlsx',title:k.title,sequenceId:k.sequence}])),
   ...Object.fromEntries(Object.entries(FREE_POD_KITS).map(([id, meta]) => [id, {
     filename: meta.filename,
@@ -3244,7 +3246,7 @@ export async function startServer() {
     // Keep core pages discoverable during transient Firestore outages.
     const organicArticles = db ? await publishedArticles(db).catch(() => []) : [];
     const staticRoutes = [
-      '/', '/resource-centre', '/learn', '/guides', '/decisions', '/compare', '/stack-calculator', ...buyingGuides.filter(g => g.slug !== 'kit-vs-beehiiv').map(g => '/decisions/' + g.slug), '/tools', '/programs', '/services', '/toolkit', '/free-pod-resources', '/pod-profit-calculator', '/calculators', '/printify-premium-calculator', '/pod-provider-cost-calculator', '/kdp-royalty-calculator', '/digital-product-pricing-calculator', '/etsy-vs-shopify-cost-calculator', '/advertising-break-even-calculator', '/products',
+      '/', '/launch-kits', ...businessLaunchKits.map(k=>launchKitPath(k.slug)), '/resource-centre', '/learn', '/guides', '/decisions', '/compare', '/stack-calculator', ...buyingGuides.filter(g => g.slug !== 'kit-vs-beehiiv').map(g => '/decisions/' + g.slug), '/tools', '/programs', '/services', '/toolkit', '/free-pod-resources', '/pod-profit-calculator', '/calculators', '/printify-premium-calculator', '/pod-provider-cost-calculator', '/kdp-royalty-calculator', '/digital-product-pricing-calculator', '/etsy-vs-shopify-cost-calculator', '/advertising-break-even-calculator', '/products',
       ...DIGITAL_PRODUCTS.map(product => '/products/' + product.slug),
       '/print-on-demand', '/ecommerce',
       '/creator-tools', '/website-tools', '/about', '/contact', 
@@ -3282,7 +3284,7 @@ ${organicArticles.map(a => `<url><loc>https://resources.bennietay.com/learn/${es
     const staticRoutes = [
       '/tools', '/programs', '/software', '/print-on-demand', '/ecommerce', 
       '/creator-tools', '/website-tools', '/guides', '/programs', '/services', '/about', '/contact',
-      '/resource-centre', '/affiliate-disclosure', '/sitemap', '/privacy', '/terms', '/cookie-policy', '/admin', '/toolkit', '/free-pod-resources', '/compare', '/business-software', '/decisions', '/products', '/stack-calculator', '/pod-profit-calculator', '/calculators', '/printify-premium-calculator', '/pod-provider-cost-calculator', '/kdp-royalty-calculator', '/digital-product-pricing-calculator', '/etsy-vs-shopify-cost-calculator', '/advertising-break-even-calculator'
+      '/launch-kits', ...businessLaunchKits.map(k=>launchKitPath(k.slug)), '/resource-centre', '/affiliate-disclosure', '/sitemap', '/privacy', '/terms', '/cookie-policy', '/admin', '/toolkit', '/free-pod-resources', '/compare', '/business-software', '/decisions', '/products', '/stack-calculator', '/pod-profit-calculator', '/calculators', '/printify-premium-calculator', '/pod-provider-cost-calculator', '/kdp-royalty-calculator', '/digital-product-pricing-calculator', '/etsy-vs-shopify-cost-calculator', '/advertising-break-even-calculator'
     ];
     
     if (staticRoutes.includes(normalized) || marketplacePages().some(p=>'/'+p.path===normalized)) return true;

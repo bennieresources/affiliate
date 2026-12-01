@@ -161,7 +161,7 @@ class TrackingService {
     });
   }
 
-  public trackMarketplace(eventName: 'tool_finder_complete'|'comparison_open'|'stack_quote', params: Record<string, string|number|boolean>): void { this.sendToGA4(eventName, {...params,page_path:window.location.pathname}); }
+  public trackMarketplace(eventName: 'tool_finder_complete'|'comparison_open'|'stack_quote'|'launch_path_complete'|'launch_provider_open', params: Record<string, string|number|boolean>): void { this.sendToGA4(eventName, {...params,page_path:window.location.pathname}); }
 
   public trackComparisonOpen(guideSlug: string, targetUrl: string): void {
     this.sendToGA4('comparison_open', {

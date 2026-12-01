@@ -1,3 +1,4 @@
+import { LaunchPathFinder } from '../components/common/LaunchPathFinder';
 import { ReferralResourceLibrary } from '../components/common/ReferralResourcePanel';
 import React, {useState} from 'react';
 import { ArrowRight, Search, Calculator, ArrowUpRight } from 'lucide-react';
@@ -30,12 +31,13 @@ export const HomeView:React.FC<Props>=()=>{
   <div className="editorial-edition"><span>THE RESOURCE DESK</span><span>Independent guides for small businesses & creators</span></div>
   <section className="editorial-cover">
     <div className="editorial-cover-copy"><p className="editorial-label">Start here</p><h1>Practical advice for building an online business.</h1><p className="editorial-lede">The decisions behind a small online business matter more than the tools you buy. Explore practical guides, work through the numbers and choose what makes sense for your next step.</p>
-      <div className="editorial-cover-actions"><a className="editorial-button" href="/guides">Browse the guides <ArrowRight size={18}/></a><a className="editorial-inline" href="/calculators">Try a free calculator <ArrowRight size={16}/></a></div>
+      <div className="editorial-cover-actions"><a className="editorial-button" href="/launch-kits">Find your launch kit <ArrowRight size={18}/></a><a className="editorial-inline" href="/calculators">Try a free calculator <ArrowRight size={16}/></a></div>
       <p className="editorial-credit">Edited by Bennie Tay · <a href="/about">About this publication</a></p>
     </div>
     <figure className="editorial-cover-media"><img src="/images/editorial/field-guide-hero.jpg" alt="Illustrative workspace with a laptop and planning materials" width="760" height="460" fetchPriority="high"/><figcaption>Planning the work before buying the tools.</figcaption></figure>
   </section>
   <nav className="editorial-topic-nav" aria-label="Explore by topic">{topics.map(t=><a href={t.href} key={t.href}><strong>{t.title}</strong><span>{t.detail}</span><ArrowUpRight size={17} aria-hidden="true"/></a>)}</nav>
+  <LaunchPathFinder/>
   <section className="editorial-newsroom" aria-label="Featured articles">
     <div className="editorial-section-title"><h2>From the resource desk</h2><a href="/decisions" className="editorial-inline">All buying guides <ArrowRight size={16}/></a></div>
     <div className="editorial-news-grid"><article className="editorial-lead-story"><a href="/ecommerce/etsy-pricing-strategy"><img src="/images/editorial/field-guide-worktable.jpg" alt="Illustrative worktable for planning product prices" width="760" height="460" loading="lazy"/></a><p className="editorial-label">THE NUMBERS / ETSY & POD</p><h3><a href="/ecommerce/etsy-pricing-strategy">Your price is not your profit.</a></h3><p>What remains after production, shipping, marketplace fees and advertising? Start with a worked order, then use your own numbers.</p><a className="editorial-inline" href="/ecommerce/etsy-pricing-strategy">Read the pricing guide <ArrowRight size={16}/></a></article>

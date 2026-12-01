@@ -25,10 +25,10 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [
+    { label: 'Start here', path: '/launch-kits' },
     { label: 'Guides', path: '/guides' },
     { label: 'Buying advice', path: '/decisions' },
     { label: 'Software', path: '/tools' },
-    { label: 'Compare', path: '/compare-tools' },
     { label: 'Calculators', path: '/calculators' },
     { label: 'Resources', path: '/resource-centre' },
     { label: 'Workbooks', path: '/products' },
