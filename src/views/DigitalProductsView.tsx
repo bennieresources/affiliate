@@ -23,7 +23,7 @@ export const DigitalProductsView: React.FC<Navigation> = ({onNavigate}) => {
  return (
  <div className="min-h-screen bg-slate-50 pb-20">
   <SeoHead title="Business, POD & Publishing Workbooks and Pricing Tools | Bennie Tay" description="Compare editable business, POD, digital-product and KDP workbooks from $19, with free tools and clear one-time prices." canonicalPath="/products"/>
-  <section className="bg-[#101d35] text-white px-5 py-16 sm:py-20">
+  <section className="decision-hero bg-[#101d35] text-white px-5 py-16 sm:py-20">
    <div className="max-w-6xl mx-auto">
     <p className="text-sky-300 text-xs uppercase tracking-[.2em] font-bold">Editable resources · one-time pricing · no income promises</p>
     <h1 className="text-4xl sm:text-6xl font-black leading-tight mt-4 max-w-4xl">Less guessing. More <span className="text-sky-300">seller-ready decisions.</span></h1>
@@ -39,7 +39,7 @@ export const DigitalProductsView: React.FC<Navigation> = ({onNavigate}) => {
    <div className="flex flex-wrap justify-between items-end gap-4"><div><p className="text-xs uppercase tracking-widest text-indigo-700 font-bold">Product catalog</p><h2 className="text-3xl font-black mt-2 text-slate-900">Free tools and six paid products, without overlapping subscriptions.</h2></div><p className="text-slate-600 text-sm max-w-sm">All paid products are one-time USD purchases. Smaller workbooks are task-specific; the flagship is the broader operating system.</p></div>
    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-8">
     {common.map((item)=><article key={item.title} className={'flex flex-col rounded-3xl bg-white border p-6 shadow-sm '+(item.link==='/toolkit'?'border-indigo-400 ring-1 ring-indigo-100':'border-slate-200')}>
-      <div className="flex justify-between gap-3 items-start"><span className="text-xs font-bold uppercase text-indigo-700">{item.tag}</span><FileSpreadsheet size={20} className="text-indigo-500"/></div>
+      <div className="workbook-preview" aria-hidden="true"><div className="workbook-preview-sheet"><div className="workbook-preview-head"><FileSpreadsheet size={18}/><span>WORKBOOK</span></div><div className="workbook-preview-grid">{Array.from({length:20},(_,i)=><span key={i}/>)}</div><div className="workbook-preview-bars"><i/><i/><i/><i/></div></div></div><div className="flex justify-between gap-3 items-start"><span className="text-xs font-bold uppercase text-indigo-700">{item.tag}</span><FileSpreadsheet size={20} className="text-indigo-500"/></div>
       <h3 className="text-xl font-black text-slate-900 mt-5">{item.title}</h3>
       <p className="text-sm text-slate-600 mt-3 flex-1">{item.subtitle}</p>
       <div className="border-t border-slate-100 mt-6 pt-4 flex items-center justify-between gap-3"><span className="text-3xl font-black text-slate-900">{item.price}</span><a href={item.link} className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2.5 bg-slate-900 text-white text-sm font-bold hover:bg-indigo-700">See what’s inside <ArrowRight size={15}/></a></div>
