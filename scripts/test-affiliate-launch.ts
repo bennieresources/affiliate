@@ -9,7 +9,15 @@ import { validateHighLevelCustomerReferral, getPrimaryLinkState, SYSTEME_REFERRA
 assert.ok(primaryComparisonDetails.length>=6,'Primary comparison needs useful research sections');
 assert.ok(primaryComparisonDetails.map(item=>item.body).join(' ').split(/\s+/).length>700,'Primary comparison should have substantive decision guidance');
 const active=buyingGuides.filter(g=>g.slug!=='kit-vs-beehiiv');
-assert.equal(active.length,12,'Expected 12 primary-software buying guides');
+const editorialSlugs=['etsy-listing-conversion-audit','pod-provider-order-cost','kdp-advertising-budget','hosting-renewal-budget','crm-follow-up-economics'];
+assert.equal(active.length,17,'Expected 12 established buying guides plus five December editorial guides');
+for(const slug of editorialSlugs){
+ const guide=active.find(g=>g.slug===slug);
+ assert.ok(guide,slug+' missing');
+ const links=(guide as {resourceLinks?:string[][]}).resourceLinks||[];
+ assert.ok(links.length>=3,slug+' requires relevant conversion resources');
+ for(const [label,url] of links){assert.ok(label.length>4);assert.match(url,/^\/(?!\/)/,slug+' resource must be a site-relative URL');}
+}
 assert.equal(new Set(buyingGuides.map(g=>g.slug)).size,buyingGuides.length,'Duplicate article slug');
 for(const guide of active) {
  assert.match(guide.slug,/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
