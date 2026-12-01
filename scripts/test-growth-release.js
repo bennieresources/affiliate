@@ -1,3 +1,5 @@
+import * as XLSX from 'xlsx';
+import {workbookModels,calculateWorkbookScenario} from '../src/data/workbookModels.js';
 import {workbenchKits} from '../src/data/resourceWorkbench.js';
 import { referralResources } from '../src/data/referralResources.js';
 import fs from 'fs';
@@ -22,3 +24,6 @@ console.log('Crawlable SEO release tests passed');
 for(const kit of referralResources){const html=fs.readFileSync(path.join('dist','downloads',kit.id+'.html'),'utf8');const sheet=fs.readFileSync(path.join('dist','downloads',kit.id+'.csv'),'utf8');assert.match(html,/no purchase or referral requirement/);assert.ok(html.includes(kit.id+'.csv'));assert.equal((html.match(/STEP [1-6]/g)||[]).length,6);assert.ok(sheet.split(/\r?\n/).length>=5,kit.id+' worksheet too short');assert.ok(fs.readFileSync('dist/index.html','utf8').includes(kit.id+'.html'),kit.id+' not discoverable in crawler HTML');}
 
 const workbenchHtml=fs.readFileSync('dist/resource-centre/index.html','utf8');assert.match(workbenchHtml,/rel="canonical"/);assert.equal(workbenchKits.length,6);for(const k of workbenchKits){assert.equal(k.steps.length,4);assert.equal(k.prompts.length,3);for(const suffix of ['-implementation-workflow.csv','-prompt-library.txt']){const file=k.slug+suffix;assert.ok(fs.statSync(path.join('dist','downloads',file)).size>200);assert.ok(workbenchHtml.includes(file),file+' absent from crawlable HTML');}}
+
+const expected={printify:6,printful:7,shopify:246,hostinger:312,highlevel:20,'systeme-io':33};
+for(const model of workbookModels){const file=model.slug+'-implementation-workbook.xlsx';const bytes=fs.readFileSync(path.join('dist','downloads',file));const wb=XLSX.read(bytes,{type:'buffer',cellFormula:true});assert.equal(wb.SheetNames.length,6,file+' sheet count');assert.deepEqual(wb.SheetNames,['Start Here','Scenario','Checklist','Workflow','Review Log','Prompts']);assert.equal(wb.Sheets.Scenario.B7.f,model.formula,file+' formula');assert.equal(wb.Sheets.Checklist.B6.f,'COUNTIF(B2:B5,"Done")');assert.equal(calculateWorkbookScenario(model.slug,model.inputs.map(r=>r[1])),expected[model.slug]);assert.ok(workbenchHtml.includes(file),file+' absent from crawlable HTML');assert.ok(bytes.length>2000);}

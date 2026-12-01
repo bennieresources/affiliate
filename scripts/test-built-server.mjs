@@ -22,6 +22,7 @@ try{
  }
  const workbench=await fetch(base+'/resource-centre');assert.equal(workbench.status,200);assert.match(await workbench.text(),/Free Business Resource Workbench/);
  for(const slug of ['printify','printful','shopify','hostinger','highlevel','systeme-io'])for(const suffix of ['-implementation-workflow.csv','-prompt-library.txt']){const response=await fetch(base+'/downloads/'+slug+suffix);assert.equal(response.status,200,slug+suffix);assert.ok((await response.text()).length>200,slug+suffix+' missing resource data');}
+ for(const [slug,id] of [['printify','printify-first-product-kit'],['printful','printful-sample-qa-kit'],['shopify','shopify-first-store-kit'],['hostinger','hosting-three-year-budget-kit'],['highlevel','highlevel-crm-readiness-kit'],['systeme-io','systeme-first-funnel-kit']]){for(const endpoint of ['/downloads/'+slug+'-implementation-workbook.xlsx','/download/'+id]){const response=await fetch(base+endpoint);assert.equal(response.status,200,endpoint);assert.equal(Buffer.from(await response.arrayBuffer()).subarray(0,2).toString(),'PK',endpoint+' must deliver real XLSX bytes');}}
  const sitemap=await fetch(base+'/sitemap.xml');assert.equal(sitemap.status,200);const xml=await sitemap.text();assert.ok(xml.includes('<loc>https://resources.bennietay.com/resource-centre</loc>'),'Resource centre sitemap missing');
  for(const p of marketplacePages())assert.equal(xml.includes('<loc>https://resources.bennietay.com/'+p.path+'</loc>'),!p.noindex,p.path+' sitemap indexing mismatch');
  for(const method of ['GET','POST']){

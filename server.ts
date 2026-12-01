@@ -173,7 +173,7 @@ const deriveIntentProfile = (input: { program?: unknown; leadMagnet?: unknown; s
 
 // Canonical Lead Magnet Asset Registry
 const LEAD_MAGNET_ASSETS: Record<string, { filename: string; url: string; title: string; sequenceId: string }> = {
-  ...Object.fromEntries(referralResources.map(k => [k.id, {filename:k.id+'.html',url:'/downloads/'+k.id+'.html',title:k.title,sequenceId:k.sequence}])),
+  ...Object.fromEntries(referralResources.map(k => [k.id, {filename:k.slug+'-implementation-workbook.xlsx',url:'/downloads/'+k.slug+'-implementation-workbook.xlsx',title:k.title,sequenceId:k.sequence}])),
   ...Object.fromEntries(Object.entries(FREE_POD_KITS).map(([id, meta]) => [id, {
     filename: meta.filename,
     url: '/download/' + id,
@@ -895,7 +895,7 @@ export async function startServer() {
       }
     }
 
-    const filePath = path.join(__dirname, 'dist', asset.url.replace(/^\//, ''));
+    const filePath = path.join(process.cwd(), 'dist', asset.url.replace(/^\//, ''));
     if (!fs.existsSync(filePath)) return res.status(404).type('text/plain').send('Asset unavailable');
     res.set({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
     return res.download(filePath, asset.filename);
