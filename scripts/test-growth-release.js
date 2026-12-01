@@ -1,3 +1,4 @@
+import {workbenchKits} from '../src/data/resourceWorkbench.js';
 import { referralResources } from '../src/data/referralResources.js';
 import fs from 'fs';
 import path from 'path';
@@ -19,3 +20,5 @@ for(const [slug,resource] of [['etsy-listing-conversion-audit','/pod-profit-calc
 console.log('Crawlable SEO release tests passed');
 
 for(const kit of referralResources){const html=fs.readFileSync(path.join('dist','downloads',kit.id+'.html'),'utf8');const sheet=fs.readFileSync(path.join('dist','downloads',kit.id+'.csv'),'utf8');assert.match(html,/no purchase or referral requirement/);assert.ok(html.includes(kit.id+'.csv'));assert.equal((html.match(/STEP [1-6]/g)||[]).length,6);assert.ok(sheet.split(/\r?\n/).length>=5,kit.id+' worksheet too short');assert.ok(fs.readFileSync('dist/index.html','utf8').includes(kit.id+'.html'),kit.id+' not discoverable in crawler HTML');}
+
+const workbenchHtml=fs.readFileSync('dist/resource-centre/index.html','utf8');assert.match(workbenchHtml,/rel="canonical"/);assert.equal(workbenchKits.length,6);for(const k of workbenchKits){assert.equal(k.steps.length,4);assert.equal(k.prompts.length,3);for(const suffix of ['-implementation-workflow.csv','-prompt-library.txt']){const file=k.slug+suffix;assert.ok(fs.statSync(path.join('dist','downloads',file)).size>200);assert.ok(workbenchHtml.includes(file),file+' absent from crawlable HTML');}}

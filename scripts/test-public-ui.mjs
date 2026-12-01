@@ -5,7 +5,7 @@ import {chromium} from 'playwright';
 const base=process.env.PUBLIC_UI_BASE_URL||'http://127.0.0.1:32189';
 const local=!process.env.PUBLIC_UI_BASE_URL;
 const child=local?spawn(process.execPath,['dist/server.cjs'],{env:{PATH:process.env.PATH,HOME:process.env.HOME,NODE_ENV:'production',PORT:'32189'},stdio:'inherit'}):null;
-const routes=['/','/calculators','/tools','/stack-calculator','/pod-provider-cost-calculator','/etsy-vs-shopify-cost-calculator','/compare-tools','/reviews/printify','/printify','/guides','/print-on-demand/printify-review','/products','/products/etsy-pod-pricing','/free-pod-resources','/toolkit','/hostinger','/pod-profit-calculator','/decisions','/services','/about','/ecommerce/etsy-pricing-strategy','/decisions/etsy-listing-conversion-audit','/decisions/pod-provider-order-cost','/decisions/kdp-advertising-budget','/decisions/hosting-renewal-budget','/decisions/crm-follow-up-economics'];
+const routes=['/','/calculators','/tools','/stack-calculator','/pod-provider-cost-calculator','/etsy-vs-shopify-cost-calculator','/compare-tools','/reviews/printify','/printify','/guides','/print-on-demand/printify-review','/products','/products/etsy-pod-pricing','/free-pod-resources','/toolkit','/hostinger','/pod-profit-calculator','/decisions','/services','/about','/ecommerce/etsy-pricing-strategy','/decisions/etsy-listing-conversion-audit','/decisions/pod-provider-order-cost','/decisions/kdp-advertising-budget','/decisions/hosting-renewal-budget','/decisions/crm-follow-up-economics','/resource-centre'];
 const errors=[], failures=[];let browser;
 try{
  if(local){let ready=false;for(let i=0;i<80;i++){try{if((await fetch(base+'/api/health',{signal:AbortSignal.timeout(1000)})).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,250));}assert.ok(ready,'Local production server unavailable');}
@@ -37,6 +37,13 @@ try{
     assert.ok(contrast>=4.5,route+' heading contrast '+contrast);
    }
    if(['/hostinger','/printify','/reviews/printify'].includes(route)){assert.ok(await page.locator('.referral-resource-panel').count(),route+' companion kit missing');assert.ok(await page.getByText('The resources are free for everyone',{exact:false}).count(),route+' unconditional access disclosure missing');}
+   if(route==='/resource-centre'){
+    await page.getByRole('button',{name:'Hostinger',exact:true}).click();assert.match(await page.locator('.workbench-tutorial h2').innerText(),/website launch/i);
+    await page.getByRole('button',{name:'Next',exact:true}).click();assert.match(await page.locator('.workbench-tutorial [role=status]').innerText(),/Step 2 of 4/);
+    const remember=page.getByLabel('Remember my checklist on this device (optional)');await remember.check();await page.locator('.workbench-checklist input[type=checkbox]').first().check();assert.match(await page.locator('.workbench-checklist h2').innerText(),/1 \/ 4/);
+    await page.reload();await page.getByRole('button',{name:'Hostinger',exact:true}).click();assert.ok(await page.locator('.workbench-checklist input[type=checkbox]').first().isChecked());await page.getByRole('button',{name:'Clear all saved progress'}).click();assert.equal(await page.evaluate(()=>localStorage.getItem('resource-desk-progress-v1')),null);
+    const download=page.waitForEvent('download');await page.getByRole('link',{name:'Download the workflow template (CSV)'}).click();assert.match((await download).suggestedFilename(),/hosting|hostinger/);
+   }
    if(route==='/calculators'){
     const range=page.locator('#monthly-preview');await range.focus();await range.press('End');
     assert.match(await page.locator('.decision-value').innerText(),/3,600/);

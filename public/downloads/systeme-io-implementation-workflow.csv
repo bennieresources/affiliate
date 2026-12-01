@@ -1,0 +1,6 @@
+﻿"Stage","Acceptance criterion","Evidence to collect","Next action","Owner","Due date","Status"
+"Landing page","Offer and CTA clear","Page preview","Verify mobile","","","Not started"
+"Signup","Valid form and consent choice","Synthetic submission","Optional marketing only","","","Not started"
+"Delivery","Requested resource accessible","Download test","No marketing required","","","Not started"
+"Checkout","Payment success and failure","Test mode logs","Verify actual plan limits","","","Not started"
+"Follow-up","Unsubscribe respected","Test subscriber","Review attribution and paid orders","","","Not started"

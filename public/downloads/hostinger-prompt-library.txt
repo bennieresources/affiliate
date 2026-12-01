@@ -1,0 +1,14 @@
+BENNIE TAY RESOURCES — Hostinger practical prompt library
+
+Use anonymised data. Never paste secrets, customer contact details or unredacted records. Verify outputs against official documentation and your own evidence. Bracketed inputs must be replaced.
+
+1. Compare actual quotes
+Using [hosting quotes with durations, renewal rates, currency, taxes and add-ons], calculate 36-month cash payments. Do not assume promotional prices apply after the first term.
+
+2. Requirements checklist
+Given [website type, runtime, traffic estimate and email needs], create a hosting requirements checklist. Mark unknowns and avoid recommending a plan without documented support.
+
+3. Launch QA
+Create a safe launch test plan for [website stack]. Include DNS, TLS, forms, backups, privacy, accessibility and rollback. Do not request secrets or credentials.
+
+Free for everyone. No referral or purchase required.

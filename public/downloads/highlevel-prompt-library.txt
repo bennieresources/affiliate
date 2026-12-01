@@ -1,0 +1,14 @@
+BENNIE TAY RESOURCES — HighLevel practical prompt library
+
+Use anonymised data. Never paste secrets, customer contact details or unredacted records. Verify outputs against official documentation and your own evidence. Bracketed inputs must be replaced.
+
+1. Pipeline blueprint
+Given [anonymised lead sources, roles and stages], design a small CRM pipeline with owners, entry criteria and exit criteria. No fake customer data. Flag missing permissions and usage costs.
+
+2. Consent-safe test matrix
+Create synthetic tests for duplicate enquiries, owner absence, replies and marketing opt-out. Specify expected results and evidence, without sending messages to real contacts.
+
+3. Migration decision
+Compare [observed staff time, subscription costs, migration costs, current problems]. Estimate break-even and identify which assumptions require a real pilot. Do not claim predicted savings are realised.
+
+Free for everyone. No referral or purchase required.

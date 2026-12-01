@@ -8,6 +8,7 @@ import { SeoHead } from '../components/common/SeoHead';
 export const SitemapView: React.FC<{ onNavigate: (path: string) => void }> = ({ onNavigate }) => {
   const links = [
     { name: 'Home', path: '/' },
+    { name: 'Free Resource Workbench', path: '/resource-centre' },
     { name: 'Compare Business Software', path: '/compare' },
     { name: 'Business Software Buying Guides', path: '/decisions' },
     { name: 'Software Stack Cost Calculator', path: '/stack-calculator' },
