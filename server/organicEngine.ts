@@ -131,7 +131,7 @@ export async function publishOrganicArticleNow(db:Firestore,input:any,actor:stri
     tx.update(ref,{status:'published',publishedAt:at,updatedAt:at,revision:article.revision+1});
     tx.set(db.collection('organic_distribution').doc(article.slug),{
       title:article.title,articleSlug:article.slug,status:'draft',createdAt:at,
-      caption:article.description+' Read: '+ORGANIC_ORIGIN+'/learn/'+article.slug,
+      caption:article.description+' Read: '+ORGANIC_ORIGIN+'/learn/'+article.slug+'?utm_source=pinterest&utm_medium=organic_social&utm_campaign=organic_playbooks&utm_content='+encodeURIComponent(article.slug),
       source:'manual_editorial_publication',publishedBy:actor
     },{merge:true});
     return {slug:article.slug,publishedAt:at,revision:article.revision+1,

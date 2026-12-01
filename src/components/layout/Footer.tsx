@@ -52,7 +52,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             </div>
             
             <p className="text-xs text-slate-400 leading-relaxed max-w-sm">
-              Independent, research-led software comparisons and practical cost tools for businesses, creators and online sellers. Compare before you subscribe.
+              Practical guides for people building an online business. Research, worked examples, useful tools and editable workbooks.
             </p>
 
             <div className="pt-2 text-xs text-slate-400 flex items-center gap-2">
@@ -69,7 +69,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               <li><a href="/compare?pair=pod-platforms" className="hover:text-white">Printify vs Printful</a></li>
               <li><a href="/tools" className="hover:text-white">Software Directory</a></li><li><a href="/find-tools">Software finder</a></li><li><a href="/compare-tools">Compare tools</a></li><li><a href="/stacks">Business stacks</a></li><li><a href="/deals">Verified offers</a></li>
               <li><a href="/decisions" className="hover:text-white">Software Buying Guides</a></li>
-              <li><a href="/guides" className="hover:text-white">All Guides</a></li>
+              <li><a href="/guides" className="hover:text-white">All Guides</a></li><li><a href="/learn">Published playbooks</a></li>
             </ul>
           </div>
           <div className="space-y-3">
@@ -78,13 +78,13 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               <li><a href="/stack-calculator" className="text-emerald-300 hover:text-white">Software Cost Calculator</a></li>
               <li><a href="/downloads/software-stack-planner.csv" className="hover:text-white">Download Software Budget Sheet</a></li>
               <li><a href="/pod-profit-calculator" className="hover:text-white">POD Profit Calculator</a></li>
-              <li><a href="/free-pod-resources" className="hover:text-white">POD Starter Resources</a></li>
+              <li><a href="/#starter-kits">Free companion kits</a></li><li><a href="/free-pod-resources" className="hover:text-white">POD Starter Resources</a></li>
               <li><a href="/products" className="hover:text-white">Seller Workbooks</a></li>
               <li><a href="/toolkit" className="hover:text-white">POD Operating Kit</a></li>
             </ul>
           </div>
 
-          {/* Trust & Legal */}
+          {/* About & policies */}
           <div className="space-y-3">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200">
               Trust & Legal
@@ -150,7 +150,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
 
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-slate-900 text-slate-400">
             <p>© {new Date().getFullYear()} Bennie Tay. All rights reserved.</p>
-            <p className="font-mono text-[11px]">resources.bennietay.com</p>
+            <p className="text-[11px]"><a href="/admin">Publisher sign-in</a> · resources.bennietay.com</p>
           </div>
         </div>
       </div>

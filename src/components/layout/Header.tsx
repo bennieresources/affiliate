@@ -25,13 +25,12 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [
-    { label: 'Explore tools', path: '/tools' },
+    { label: 'Guides', path: '/guides' },
+    { label: 'Buying advice', path: '/decisions' },
+    { label: 'Software', path: '/tools' },
     { label: 'Compare', path: '/compare-tools' },
-    { label: 'Find tools', path: '/find-tools' },
-    { label: 'Buying guides', path: '/decisions' },
     { label: 'Calculators', path: '/calculators' },
-    { label: 'Stacks', path: '/stacks' },
-    { label: 'Deals', path: '/deals' },
+    { label: 'Workbooks', path: '/products' },
   ];
 
   const handleNav = (path: string) => {
@@ -66,7 +65,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
                 Bennie Tay <span className="font-medium text-slate-500">Resources</span>
               </span>
               <span className="hidden sm:block text-[10px] font-mono font-medium text-slate-500 tracking-wider">
-                resources.bennietay.com
+                The Resource Desk
               </span>
             </div>
           </button>
@@ -101,19 +100,10 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
               className="flex items-center gap-2 px-3.5 py-1.5 text-xs font-medium text-slate-600 bg-transparent hover:bg-white rounded-md border border-slate-300 transition-all cursor-pointer hover:border-slate-900"
             >
               <Search className="w-3.5 h-3.5 text-slate-400" />
-              <span className="hidden sm:inline">Search tools</span>
+              <span className="hidden sm:inline">Search resources</span>
               <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-white rounded-full border border-slate-200 text-slate-400">
                 ⌘K
               </kbd>
-            </button>
-
-            <button
-              onClick={() => handleNav('/admin')}
-              title="Open Admin Control Room (Firebase Auth Protected)"
-              className="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-700 hover:text-white bg-transparent hover:bg-slate-900 rounded-md border border-slate-300 hover:border-slate-900 transition-all cursor-pointer"
-            >
-              <Shield className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Admin</span>
             </button>
 
             {/* Mobile Hamburger Toggle */}
@@ -158,17 +148,6 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
                   </a>
                 );
               })}
-
-              <button
-                onClick={() => handleNav('/admin')}
-                className="w-full flex items-center justify-between px-4 py-3 rounded-xl text-base font-semibold text-indigo-700 bg-indigo-50/50 border border-indigo-100"
-              >
-                <div className="flex items-center gap-2">
-                  <Shield className="w-4 h-4 text-indigo-600" />
-                  <span>Admin Panel (Firebase Auth)</span>
-                </div>
-                <ChevronRight className="w-4 h-4 text-indigo-400" />
-              </button>
 
               {/* Main Agency business link notice */}
               <div className="pt-4 mt-4 border-t border-slate-100">

@@ -562,42 +562,24 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
     if (cleanSlug === 'ecommerce/etsy-pricing-strategy') {
       return (
         <div className="space-y-10">
+          <p>Price for contribution per order, not just the difference between the retail price and the blank product cost. The worked example below is illustrative, in USD, not a claim about actual seller results.</p>
           <section id="hidden-fees-breakdown" className="space-y-4">
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">The 5 Hidden Deductions on Every Etsy Sale</h2>
-            <p>
-              To maintain healthy profit margins, you must understand all standard Etsy seller deductions:
-            </p>
-            <div className="space-y-2 text-sm">
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg flex justify-between">
-                <span>1. Listing Fee:</span>
-                <strong>$0.20 per item (renews every 4 months or upon sale)</strong>
-              </div>
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg flex justify-between">
-                <span>2. Transaction Fee:</span>
-                <strong>6.5% of total order value (item price + shipping charged)</strong>
-              </div>
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg flex justify-between">
-                <span>3. Payment Processing Fee:</span>
-                <strong>3.0% + $0.25 (US standard rate)</strong>
-              </div>
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg flex justify-between">
-                <span>4. Offsite Ads (Optional / Tiered):</span>
-                <strong>15% (for shops under $10k annual sales) or 12% mandatory if over $10k</strong>
-              </div>
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg flex justify-between">
-                <span>5. Regulatory Operating Fees:</span>
-                <strong>0.25% - 0.5% in select EU/UK regions</strong>
-              </div>
-            </div>
+            <h2>Which Etsy fees should you include?</h2>
+            <ul className="list-disc pl-5 space-y-2"><li>Listing fee: generally USD 0.20 per listing or renewal, subject to Etsy's rules.</li><li>Transaction fee: 6.5% of the applicable order amount, including buyer-paid shipping.</li><li>Payment processing: depends on the seller's payment-account country; US 3% + USD 0.25 is only an example.</li><li>Offsite Ads: applicable attributed orders can incur 15% or 12%, depending on shop sales and enrollment rules.</li><li>Other charges: verify applicable regulatory, currency conversion, tax, advertising and refund costs separately.</li></ul>
+            <p>Source checks (1 December 2026): <a href="https://help.etsy.com/hc/en-us/articles/115014483627-What-are-the-Fees-and-Taxes-for-Selling-on-Etsy">Etsy fee schedule</a>, <a href="https://help.etsy.com/hc/en-us/articles/115015628847-What-are-Payment-Processing-Fees-for-Selling-on-Etsy">country-specific processing fees</a>, and <a href="https://help.printify.com/hc/en-us/articles/4483608897041-How-much-does-shipping-cost">Printify shipping costs</a>. Check current terms before pricing.</p>
           </section>
-
           <section id="the-pricing-formula" className="space-y-4">
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">The Exact POD Pricing Formula</h2>
-            <div className="p-5 bg-slate-900 text-white rounded-2xl font-mono text-xs sm:text-sm">
-              Target Retail Price = (Printify Base Cost + Shipping Cost + Desired Net Profit + $0.45) / (1 - 0.095)
-            </div>
+            <h2>Calculate the minimum order revenue</h2>
+            <div className="p-5 bg-slate-900 text-white rounded-2xl break-words">Required order revenue = (production + seller-paid shipping + fixed fees + other per-order costs + desired contribution) ÷ (1 − total applicable percentage fees)</div>
+            <p>This simplified model assumes percentage fees use the same revenue base. When taxes or marketplace fees use different bases, calculate each line separately. Contribution excludes business overhead and income tax unless explicitly included.</p>
           </section>
-
+          <section id="free-shipping-psychology" className="space-y-4"><h2>Free shipping vs buyer-paid shipping</h2><p>Charging shipping separately does not automatically increase margin: marketplace percentage fees can apply to shipping charged to the buyer. Compare the total delivered price and the actual supplier shipping cost for the destination. At equal total revenue and equal fee bases, the two pricing presentations have the same modeled contribution.</p></section>
+          <section id="real-world-worked-example" className="space-y-4"><h2>Worked example: a hypothetical USD 25 order</h2>
+            <p>Assume production $10, shipping $5, listing plus fixed processing $0.45, and combined transaction and processing rates of 9.5%. Contribution is $25 − $10 − $5 − $0.45 − $2.375 = $7.175, or about $7.18. If a 15% Offsite Ads fee applies on the same $25 base, contribution falls to about $3.43.</p>
+            <p>To earn $5 contribution under those assumptions, the price floor is about $22.60 without the additional advertising fee and $27.09 with it. Round upward and verify actual charges before listing.</p>
+            <p><a href="/pod-profit-calculator?utm_source=etsy_pricing_guide&utm_medium=internal&utm_campaign=december_content">Model your own costs with the free POD profit calculator</a>.</p>
+          </section>
+          <section id="discount-and-sale-buffers" className="space-y-4"><h2>Set a discount floor and track real orders</h2><p>Model the discounted revenue before advertising a sale. Reserve an amount for replacements or refunds using your actual experience, and separate recurring software subscriptions from the contribution of each order. Reconcile the model with your payment account and fulfilment invoice after the first sales.</p><p><a href="/free-pod-resources?utm_source=etsy_pricing_guide&utm_medium=internal&utm_campaign=december_content">Get the free pricing worksheets</a> or <a href="/products/etsy-pod-pricing?utm_source=etsy_pricing_guide&utm_medium=internal&utm_campaign=december_content">compare the editable pricing workbook</a> if you need to evaluate several listings.</p></section>
           <InteractiveProfitCalculator />
         </div>
       );

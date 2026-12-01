@@ -5,7 +5,7 @@ import {chromium} from 'playwright';
 const base=process.env.PUBLIC_UI_BASE_URL||'http://127.0.0.1:32189';
 const local=!process.env.PUBLIC_UI_BASE_URL;
 const child=local?spawn(process.execPath,['dist/server.cjs'],{env:{PATH:process.env.PATH,HOME:process.env.HOME,NODE_ENV:'production',PORT:'32189'},stdio:'inherit'}):null;
-const routes=['/','/calculators','/tools','/stack-calculator','/pod-provider-cost-calculator','/etsy-vs-shopify-cost-calculator','/compare-tools','/reviews/printify','/printify','/guides','/print-on-demand/printify-review','/products','/products/etsy-pod-pricing','/free-pod-resources','/toolkit','/hostinger','/pod-profit-calculator','/decisions','/services'];
+const routes=['/','/calculators','/tools','/stack-calculator','/pod-provider-cost-calculator','/etsy-vs-shopify-cost-calculator','/compare-tools','/reviews/printify','/printify','/guides','/print-on-demand/printify-review','/products','/products/etsy-pod-pricing','/free-pod-resources','/toolkit','/hostinger','/pod-profit-calculator','/decisions','/services','/about','/ecommerce/etsy-pricing-strategy','/decisions/etsy-listing-conversion-audit','/decisions/pod-provider-order-cost','/decisions/kdp-advertising-budget','/decisions/hosting-renewal-budget','/decisions/crm-follow-up-economics'];
 const errors=[], failures=[];let browser;
 try{
  if(local){let ready=false;for(let i=0;i<80;i++){try{if((await fetch(base+'/api/health',{signal:AbortSignal.timeout(1000)})).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,250));}assert.ok(ready,'Local production server unavailable');}
@@ -36,13 +36,15 @@ try{
     });
     assert.ok(contrast>=4.5,route+' heading contrast '+contrast);
    }
+   if(['/hostinger','/printify','/reviews/printify'].includes(route)){assert.ok(await page.locator('.referral-resource-panel').count(),route+' companion kit missing');assert.ok(await page.getByText('The resources are free for everyone',{exact:false}).count(),route+' unconditional access disclosure missing');}
    if(route==='/calculators'){
     const range=page.locator('#monthly-preview');await range.focus();await range.press('End');
     assert.match(await page.locator('.decision-value').innerText(),/3,600/);
     const search=page.getByRole('searchbox',{name:'Find a calculator'});await search.fill('nonexistenttool123');assert.equal(await page.locator('.decision-card').count(),0);
     await page.getByRole('button',{name:'Clear search'}).click();assert.ok(await page.locator('.decision-card').count()>0);
    }
-   if(route==='/'){const range=page.locator('#home-budget');await range.focus();await range.press('End');assert.match(await page.locator('.home-budget-total').innerText(),/4,800/);}
+   if(route.startsWith('/decisions/')&&route!=='/decisions'){assert.ok(await page.locator('.editorial-next-steps a').count()>=3,route+' relevant resources missing');assert.ok(await page.locator('.buyer-sources a').count()>=2,route+' primary sources missing');assert.ok(await page.locator('.editorial-example tbody tr').count()>=4,route+' worked example missing');}
+   if(route==='/'){assert.ok(await page.locator('.editorial-cover-media img').isVisible(),'Editorial cover missing');assert.equal(await page.locator('.editorial-story-list article').count(),5,'Five editorial features required');assert.equal(await page.locator('#starter-kits article').count(),6,'Six companion kits required');const range=page.locator('#home-budget');await range.focus();await range.press('End');assert.match(await page.locator('.home-budget-total').innerText(),/4,800/);}
    if(route==='/pod-provider-cost-calculator'||route==='/etsy-vs-shopify-cost-calculator'){assert.ok(await page.getByText('Modeled monthly cost comparison').isVisible());const dl=page.waitForEvent('download');await page.getByRole('button',{name:'Export CSV'}).click();assert.match((await dl).suggestedFilename(),/\.csv$/);}
    console.log('PASS '+viewport.width+' '+route);
    }catch(error){const message=viewport.width+' '+route+': '+String(error);failures.push(message);console.error('FAIL '+message);await page.screenshot({path:'artifacts/public-ui/failure-'+viewport.width+'-'+(route==='/'?'home':route.slice(1).replaceAll('/','-'))+'.png',fullPage:true,timeout:10000}).catch(()=>{});}

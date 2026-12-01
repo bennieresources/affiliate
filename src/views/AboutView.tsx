@@ -1,136 +1,16 @@
 import React from 'react';
 import { SeoHead } from '../components/common/SeoHead';
 import { Breadcrumbs } from '../components/layout/Breadcrumbs';
-import { Compass, CheckCircle2, ShieldCheck, ExternalLink, Mail, Layers, Sparkles } from 'lucide-react';
+import { ArrowRight, ExternalLink } from 'lucide-react';
 import { siteConfig } from '../config/siteConfig';
-
-interface AboutViewProps {
-  onNavigate: (path: string) => void;
-}
-
-export const AboutView: React.FC<AboutViewProps> = ({ onNavigate }) => {
-  return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20">
-      <SeoHead
-        title="About Bennie Tay | Practical Online Business Resources"
-        description="Learn about Bennie Tay, the testing methodology behind resources.bennietay.com, and why this resource platform was built."
-        canonicalPath="/about"
-      />
-
-      <Breadcrumbs
-        items={[
-          { label: 'About Bennie Tay' },
-        ]}
-        onNavigate={onNavigate}
-      />
-
-      {/* Header */}
-      <header className="my-8 space-y-4">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-          <Compass className="w-3.5 h-3.5 text-emerald-600" />
-          <span>About the Platform & Author</span>
-        </div>
-
-        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-tight">
-          Practical Tools & Real Experiments for Building Online
-        </h1>
-
-        <p className="text-lg sm:text-xl text-slate-600 leading-relaxed">
-          I document what actually works in print on demand, ecommerce, creator tools, and digital workflows—focusing on practical testing rather than marketing hype.
-        </p>
-      </header>
-
-      {/* Content */}
-      <div className="prose prose-slate max-w-none space-y-10 text-slate-700 leading-relaxed text-base sm:text-lg">
-        
-        {/* Section: Who I Am */}
-        <section className="space-y-4">
-          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-            Who I Am
-          </h2>
-          <p>
-            Hello, I’m <strong>Bennie Tay</strong>. I am a digital builder, web specialist, and online business experimenter.
-          </p>
-          <p>
-            I run this resource platform to share tested workflows for creating physical products without holding inventory, optimizing ecommerce stores, and using modern software to launch online assets efficiently.
-          </p>
-          <p>
-            I do not claim to be the world's self-proclaimed "guru", nor do I make exaggerated income promises. Instead, I focus on the unglamorous, foundational work: calculating real profit margins, testing print provider print quality, understanding Etsy SEO mechanics, and configuring modern web infrastructure.
-          </p>
-        </section>
-
-        {/* Section: Why I Built This Site */}
-        <section className="space-y-4">
-          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-            Why I Built This Site
-          </h2>
-          <p>
-            The internet is flooded with generic software comparison blogs that list 50 random tools with shallow AI-spun descriptions and misleading "Make $10k/day passively" claims. Most of these sites have never uploaded an actual design file, ordered a physical sample, or handled a customer inquiry.
-          </p>
-          <p>
-            I created <strong>resources.bennietay.com</strong> to provide:
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-4">
-            <div className="p-5 bg-white border border-slate-200 rounded-xl shadow-2xs">
-              <h4 className="font-bold text-slate-900 text-base mb-1">🔍 Real Workflows & Tutorials</h4>
-              <p className="text-xs text-slate-600">Step-by-step guides showing the exact canvas sizing, DPI settings, export rules, and API connections required to succeed.</p>
-            </div>
-            <div className="p-5 bg-white border border-slate-200 rounded-xl shadow-2xs">
-              <h4 className="font-bold text-slate-900 text-base mb-1">📊 Honest Cost Math</h4>
-              <p className="text-xs text-slate-600">Formulas and interactive calculators that account for transaction fees, payment processing, shipping rates, and taxes.</p>
-            </div>
-            <div className="p-5 bg-white border border-slate-200 rounded-xl shadow-2xs">
-              <h4 className="font-bold text-slate-900 text-base mb-1">🧪 Documented Case Studies</h4>
-              <p className="text-xs text-slate-600">Real experiment logs like our Desk Mat product launch, showing both what succeeded and what required revision.</p>
-            </div>
-            <div className="p-5 bg-white border border-slate-200 rounded-xl shadow-2xs">
-              <h4 className="font-bold text-slate-900 text-base mb-1">🛡️ Commercial Transparency</h4>
-              <p className="text-xs text-slate-600">Clear disclosures on affiliate links with zero hidden agendas. If a tool has limitations, we state them openly.</p>
-            </div>
-          </div>
-        </section>
-
-        {/* Section: Business Separation */}
-        <section className="p-6 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
-          <h3 className="text-lg font-bold text-slate-900">
-            Looking for Custom Website Development?
-          </h3>
-          <p className="text-sm text-slate-600">
-            This resources website operates separately from my main client website-service business. If you need bespoke website design, custom web applications, or digital strategy consulting for your business:
-          </p>
-          <div className="pt-1">
-            <a
-              href={siteConfig.mainBusinessUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-colors"
-            >
-              <span>Visit bennietay.com (Main Agency Website)</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          </div>
-        </section>
-
-        {/* Section: Get In Touch */}
-        <section className="space-y-4">
-          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-            Get in Touch
-          </h2>
-          <p>
-            Have feedback on a tutorial, a question about a Printify workflow, or a suggestion for a tool we should test?
-          </p>
-          <p>
-            Reach out directly via email at{' '}
-            <a href={`mailto:${siteConfig.contactEmail}`} className="text-emerald-700 font-bold underline">
-              {siteConfig.contactEmail}
-            </a>{' '}
-            or visit our{' '}
-            <button onClick={() => onNavigate('/contact')} className="text-emerald-700 font-bold underline">
-              Contact Page
-            </button>.
-          </p>
-        </section>
-      </div>
-    </div>
-  );
-};
+interface AboutViewProps { onNavigate: (path:string)=>void }
+export const AboutView:React.FC<AboutViewProps>=({onNavigate})=><div className="editorial-about">
+ <SeoHead title="About Bennie Tay Resources | The Resource Desk" description="The editorial approach, author, research methodology and commercial disclosure behind Bennie Tay Resources." canonicalPath="/about"/>
+ <Breadcrumbs items={[{label:'About Bennie Tay'}]} onNavigate={onNavigate}/>
+ <header className="editorial-about-header"><p className="editorial-label">ABOUT THE PUBLICATION</p><h1>Useful work.<br/>Better decisions.</h1><p className="editorial-lede">Bennie Tay Resources is a practical guide to building, selling and operating a small online business.</p></header>
+ <div className="editorial-about-body"><article><h2>About Bennie</h2><p>Bennie Tay is a digital builder, web specialist and published author. This publication brings together practical resources for website owners, independent sellers, creators and people choosing software for their business.</p><p>The work here includes cost models, editable worksheets, software comparisons, publishing economics and operational guides. The emphasis is on decisions readers can put into practice rather than promises about what they might earn.</p>
+ <h2>How the guides are prepared</h2><p>There is an important distinction between researching a product and testing it. Research-led articles use official documentation and identify the factors to check. Worked examples use explicitly illustrative assumptions. Claims about firsthand use belong only in articles that identify the specific experience and supporting evidence.</p><p>Where a price, feature or fee varies by plan or country, the guide should explain how to check the correct terms. Corrections and reader feedback are welcome.</p>
+ <h2>How the site earns</h2><p>Some qualifying referrals may generate a commission. The site also offers paid workbooks and related services. You can use the calculators without buying a product. For more information, read the <a href="/affiliate-disclosure">affiliate disclosure</a>.</p>
+ <h2>Have a question or correction?</h2><p>If a calculation, source or explanation needs attention, send feedback through the <a href="/contact">contact page</a>. For custom website work, <a href={siteConfig.mainBusinessUrl} target="_blank" rel="noopener noreferrer">visit the main business site <ExternalLink size={15} className="inline"/></a>.</p></article>
+ <aside><figure><img src="/images/editorial/field-guide-worktable.jpg" alt="Illustrative workspace with planning materials" width="760" height="460" loading="lazy"/><figcaption>Research and planning are the starting point.</figcaption></figure><p className="editorial-label">START READING</p><a className="editorial-inline" href="/guides">Browse practical guides <ArrowRight size={16}/></a><a className="editorial-inline" href="/calculators">Use the calculators <ArrowRight size={16}/></a></aside></div>
+ </div>;

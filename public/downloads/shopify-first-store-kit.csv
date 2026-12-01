@@ -1,0 +1,6 @@
+﻿"Monthly cost item","Monthly amount","Required?","Evidence / action"
+"Store subscription","","Yes","Confirm billing cycle and region"
+"Domain","","Yes","Monthly equivalent of actual renewal"
+"Apps","","","Only essential apps"
+"Other fixed expenses","","","Include recurring costs"
+"TOTAL","=IF(COUNT(B2:B5)=0,"""",SUM(B2:B5))","","Excludes variable order costs"

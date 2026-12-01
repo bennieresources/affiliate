@@ -1,7 +1,8 @@
+import { referralResources } from '../src/data/referralResources.js';
 import fs from 'fs';
 import path from 'path';
 import assert from 'node:assert/strict';
-for(const slug of ['', 'free-pod-resources','toolkit','print-on-demand','services','tools','printify','shopify','calculators','printify-premium-calculator','pod-provider-cost-calculator','kdp-royalty-calculator','digital-product-pricing-calculator','etsy-vs-shopify-cost-calculator','advertising-break-even-calculator']) {
+for(const slug of ['', 'free-pod-resources','toolkit','print-on-demand','services','tools','printify','shopify','calculators','printify-premium-calculator','pod-provider-cost-calculator','kdp-royalty-calculator','digital-product-pricing-calculator','etsy-vs-shopify-cost-calculator','advertising-break-even-calculator','decisions/etsy-listing-conversion-audit','decisions/pod-provider-order-cost','decisions/kdp-advertising-budget','decisions/hosting-renewal-budget','decisions/crm-follow-up-economics']) {
   const html=fs.readFileSync(path.join('dist',slug,'index.html'),'utf8');
   assert.match(html,/<main><article>/,'Semantic main required');
   assert.match(html,/<h1>/,'H1 required');
@@ -9,4 +10,12 @@ for(const slug of ['', 'free-pod-resources','toolkit','print-on-demand','service
   assert.match(html,/rel="canonical"/,'Canonical required');
   assert.match(html,/data-static-page="true"/,'Crawler-visible content must be in initial HTML');
 }
+for(const [slug,resource] of [['etsy-listing-conversion-audit','/pod-profit-calculator'],['pod-provider-order-cost','/pod-provider-cost-calculator'],['kdp-advertising-budget','/kdp-royalty-calculator'],['hosting-renewal-budget','/hostinger'],['crm-follow-up-economics','/stack-calculator']]){
+ const html=fs.readFileSync(path.join('dist','decisions',slug,'index.html'),'utf8');
+ assert.ok(html.includes('href="'+resource+'"'),slug+' missing relevant crawlable link');
+ assert.match(html,/Worked decision example/,slug+' worked example missing from initial HTML');
+ assert.match(html,/Primary references/,slug+' sources missing');
+}
 console.log('Crawlable SEO release tests passed');
+
+for(const kit of referralResources){const html=fs.readFileSync(path.join('dist','downloads',kit.id+'.html'),'utf8');const sheet=fs.readFileSync(path.join('dist','downloads',kit.id+'.csv'),'utf8');assert.match(html,/no purchase or referral requirement/);assert.ok(html.includes(kit.id+'.csv'));assert.equal((html.match(/STEP [1-6]/g)||[]).length,6);assert.ok(sheet.split(/\r?\n/).length>=5,kit.id+' worksheet too short');assert.ok(fs.readFileSync('dist/index.html','utf8').includes(kit.id+'.html'),kit.id+' not discoverable in crawler HTML');}
