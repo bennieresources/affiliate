@@ -123,7 +123,7 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
  return (
  <div className="bg-slate-50 min-h-screen pb-20">
   <SeoHead title={product.name+' | Editable Business Workbook | Bennie Tay'} description={product.description} canonicalPath={'/products/'+product.slug}/>
-  <section className="bg-[#101d35] text-white px-5 py-16">
+  <section className="decision-hero product-detail-hero bg-[#101d35] text-white px-5 py-16">
    <div className="max-w-6xl mx-auto">
     <button onClick={()=>onNavigate('/products')} className="text-sky-200 text-sm hover:text-white">← All digital products</button>
     <div className="grid lg:grid-cols-[1.35fr_.8fr] gap-10 lg:gap-16 mt-7 items-start">
@@ -133,8 +133,8 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
       <p className="text-slate-300 mt-5 leading-relaxed">{product.description}</p>
       <ul className="grid sm:grid-cols-2 gap-4 mt-8">{product.bullets.map(item=><li key={item} className="flex gap-2 text-sm text-slate-200"><CheckCircle2 className="text-emerald-300 shrink-0" size={17}/>{item}</li>)}</ul>
      </div>
-     <div className="bg-white text-slate-900 rounded-3xl p-7 shadow-2xl">
-      <p className="text-xs uppercase tracking-widest font-bold text-slate-600">Complete editable ZIP + workbook</p>
+     <div className="product-checkout-card bg-white text-slate-900 rounded-3xl p-7 shadow-2xl">
+      <div className="product-pack-preview" aria-label={`${product.sheets} editable worksheets, schematic illustration`}><div className="product-pack-cover"><FileSpreadsheet size={28} aria-hidden="true"/><strong>{product.name}</strong><span>{product.sheets} editable worksheets</span></div><div className="product-pack-sheet" aria-hidden="true">{Array.from({length:30},(_,i)=><span key={i}/>)}</div></div><p className="text-xs text-slate-600 mt-3">Illustration of the workbook pack, not a screenshot.</p><p className="text-xs uppercase tracking-widest font-bold text-slate-600 mt-4">Complete editable ZIP + workbook</p>
       <p className="text-5xl font-black mt-3">{displayPrice(product.priceCents)} <span className="text-sm text-slate-500 font-normal">USD one-time</span></p>
       <p className="text-sm text-slate-600 mt-3">Includes {product.sheets} workbook sheets, individual CSVs and a detailed HTML operating manual. Illustrative numbers are clearly marked.</p>
       {ready?(
