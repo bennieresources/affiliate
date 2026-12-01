@@ -27,7 +27,7 @@ export const HomeView:React.FC<Props>=()=>{
  const [query,setQuery]=useState('');
  const [budget,setBudget]=useState(100);
  return <div className="editorial-home">
-  <SeoHead title="Bennie Tay Resources | Practical Guides for Online Business" description="Practical guides to selling online, publishing books, choosing website hosting and business software. Compare costs with free calculators and editable worksheets." canonicalPath="/"/>
+  <SeoHead title="Online Business Guides & Tools | Bennie Tay Resources" description="Practical guides to selling online, publishing books, choosing website hosting and business software. Compare costs with free calculators and editable worksheets." canonicalPath="/"/>
   <div className="editorial-edition"><span>THE RESOURCE DESK</span><span>Independent guides for small businesses & creators</span></div>
   <section className="editorial-cover">
     <div className="editorial-cover-copy"><p className="editorial-label">Start here</p><h1>Practical advice for building an online business.</h1><p className="editorial-lede">The decisions behind a small online business matter more than the tools you buy. Explore practical guides, work through the numbers and choose what makes sense for your next step.</p>

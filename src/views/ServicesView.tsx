@@ -106,7 +106,7 @@ export const ServicesView: React.FC<ServicesViewProps> = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-16 pb-24">
       <SeoHead
-        title="Done-for-You Website, Funnel & SEO Services | Bennie Tay Resources"
+        title="Website, Funnel & SEO Services | Bennie Tay Resources"
         description="Fixed-scope website, ecommerce, landing page, and SEO implementation services for creators and small businesses."
         canonicalPath="/services"
       />

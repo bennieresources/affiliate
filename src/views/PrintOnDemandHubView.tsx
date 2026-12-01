@@ -43,7 +43,7 @@ export const PrintOnDemandHubView: React.FC<PrintOnDemandHubViewProps> = ({ onNa
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20">
       <SeoHead
-        title="Print on Demand: The Complete Beginner’s Guide (2026)"
+        title="Print on Demand Guide (2026) | Bennie Tay Resources"
         description="Master print on demand with our comprehensive pillar guide: how fulfillment works, choosing high-margin products, Printify setup, Etsy sync, and pricing formulas."
         canonicalPath="/print-on-demand"
         ogType="article"

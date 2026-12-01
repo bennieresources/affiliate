@@ -40,7 +40,7 @@ export const ToolsDirectoryView: React.FC<ToolsDirectoryViewProps> = () => {
   return (
     <div className="tools-directory-view market-directory min-h-screen">
       <SeoHead
-        title="Business Software & Ecommerce Tool Directory | Bennie Tay"
+        title="Business Software Directory | Bennie Tay Resources"
         description="Browse research-led software tools for CRM, lead generation, ecommerce, website operations, and online sellers."
         canonicalPath="/tools"
       />
