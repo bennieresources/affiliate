@@ -464,6 +464,37 @@ function renderStaticLanding(page) {
 }
 const staticStyle='<style>[data-static-page]{font:16px/1.7 Geist,Inter,system-ui,sans-serif;color:#141821;background:#f8f8f5;min-height:100vh}[data-static-page] header{padding:20px max(20px,calc((100vw - 920px)/2));background:#fff;border-bottom:1px solid #dfe2ea}[data-static-page] a{color:#1741ed}[data-static-page] main{max-width:920px;margin:auto;padding:40px 22px}[data-static-page] h1{font-size:clamp(32px,5vw,52px);line-height:1.15;margin:12px 0 20px}[data-static-page] h2{font-size:24px;line-height:1.3;margin:30px 0 10px}[data-static-page] img{max-width:100%;height:auto;border-radius:15px;margin:20px 0}[data-static-page] .eyebrow{font-size:12px;font-weight:800;letter-spacing:.14em;color:#1741ed}[data-static-page] .intro{font-size:20px}[data-static-page] .links{display:flex;gap:12px;flex-wrap:wrap}[data-static-page] .links a{background:#e9edff;border-radius:8px;padding:9px 13px;font-weight:700}[data-static-page] .disclaimer{margin-top:30px;border-top:1px solid #dfe2ea;padding-top:18px;font-size:13px;color:#526071}</style>';
 
+// Route-level modulepreload: request only the destination's lazy code and
+// static dependencies alongside the entry module, rather than after parsing it.
+const releaseGraph=JSON.parse(fs.readFileSync(path.join(distDir,'.vite','release-graph.json'),'utf8'));
+const chunkMap=new Map(releaseGraph.map(c=>[c.file,c]));
+const marketRoutes=new Set(marketplacePages().map(p=>p.path));
+const routeModule=(p)=>{
+ if(!p)return null;
+ if(marketRoutes.has(p))return 'MarketplaceView';
+ if(p==='launch-kits'||p.startsWith('launch-kits/'))return 'BusinessLaunchView';
+ if(p==='decisions'||p.startsWith('decisions/'))return 'BuyingGuidesView';
+ if(p==='products'||p.startsWith('products/'))return 'DigitalProductsView';
+ if(['compare','business-software','stack-calculator'].includes(p))return 'DecisionHubView';
+ if(['tools','programs','software'].includes(p))return 'ToolsDirectoryView';
+ if(['guides','ecommerce','creator-tools','website-tools'].includes(p))return 'CategoryView';
+ if(p.startsWith('case-studies/'))return 'CaseStudyView';
+ if(p.includes('/'))return 'ArticleView';
+ const exact={'resource-centre':'ResourceWorkbenchView','hostinger':'HostingerView','services':'ServicesView','calculators':'CommercialCalculatorsView','pod-profit-calculator':'PODProfitCalculatorView','toolkit':'ToolkitView','free-pod-resources':'FreePODKitsView','print-on-demand':'PrintOnDemandHubView','about':'AboutView','contact':'ContactView','affiliate-disclosure':'AffiliateDisclosureView','sitemap':'SitemapView','privacy':'PrivacyPolicyView','terms':'TermsOfServiceView','cookie-policy':'CookiePolicyView'};
+ if(exact[p])return exact[p];
+ if(p.endsWith('-calculator'))return 'CommercialCalculatorsView';
+ return 'ProgramLandingPageView';
+};
+function routePreloads(html,p){
+ const name=routeModule(p);if(!name)return html;
+ const root=releaseGraph.find(c=>c.modules.includes('src/views/'+name+'.tsx'));if(!root)return html;
+ const seen=new Set();
+ function visit(file){if(seen.has(file))return;seen.add(file);for(const dep of chunkMap.get(file)?.imports||[])visit(dep);}
+ visit(root.file);
+ const tags=[...seen].filter(file=>!html.includes('href="/'+file+'"')).map(file=>'<link rel="modulepreload" crossorigin href="/'+escapeHtml(file)+'">').join('');
+ return html.replace('</head>',tags+'</head>');
+}
+
 function injectMetadata(template, page) {
   let html = template;
 
@@ -524,7 +555,7 @@ function injectMetadata(template, page) {
   html = html.replace('<div id="root"></div>', '<div id="root">' + renderStaticLanding(page) + '</div>');
   html = html.replace('</head>', staticStyle + '</head>');
 
-  return html;
+  return routePreloads(html,page.path);
 }
 
 let generatedCount = 0;

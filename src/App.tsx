@@ -1,44 +1,115 @@
-import React, { lazy, Suspense, useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useCallback, startTransition } from 'react';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
-const SearchModal = lazy(() => import('./components/common/SearchModal').then(m => ({default:m.SearchModal})));
+const loadSearchModal = memoRoute(() => import('./components/common/SearchModal').then(m => ({default:m.SearchModal})));
+const SearchModal = lazy(loadSearchModal);
 import { CookieConsent } from './components/common/CookieConsent';
-const MarketplaceView = lazy(() => import('./views/MarketplaceView').then(m => ({ default: m.MarketplaceView })));
+const loadMarketplaceView = memoRoute(() => import('./views/MarketplaceView').then(m => ({ default: m.MarketplaceView })));
+const MarketplaceView = lazy(loadMarketplaceView);
 import { marketplacePages, normalizeMarketplacePath } from './data/marketplaceCatalog.js';
 import { HomeView } from './views/HomeView';
-const BusinessLaunchView = lazy(() => import('./views/BusinessLaunchView').then(m=>({default:m.BusinessLaunchView})));
-const ResourceWorkbenchView = lazy(() => import('./views/ResourceWorkbenchView').then(m=>({default:m.ResourceWorkbenchView})));
-const HostingerView = lazy(() => import('./views/HostingerView').then(m => ({ default: m.HostingerView })));
-const DecisionHubView = lazy(() => import('./views/DecisionHubView').then(m => ({ default: m.DecisionHubView })));
-const BuyingGuidesView = lazy(() => import('./views/BuyingGuidesView').then(m => ({ default: m.BuyingGuidesView })));
-const PrintOnDemandHubView = lazy(() => import('./views/PrintOnDemandHubView').then(m => ({ default: m.PrintOnDemandHubView })));
-const CategoryView = lazy(() => import('./views/CategoryView').then(m => ({ default: m.CategoryView })));
-const ArticleView = lazy(() => import('./views/ArticleView').then(m => ({ default: m.ArticleView })));
-const CaseStudyView = lazy(() => import('./views/CaseStudyView').then(m => ({ default: m.CaseStudyView })));
-const AboutView = lazy(() => import('./views/AboutView').then(m => ({ default: m.AboutView })));
-const ContactView = lazy(() => import('./views/ContactView').then(m => ({ default: m.ContactView })));
-const AffiliateDisclosureView = lazy(() => import('./views/AffiliateDisclosureView').then(m => ({ default: m.AffiliateDisclosureView })));
-const PrivacyPolicyView = lazy(() => import('./views/PrivacyPolicyView').then(m => ({ default: m.PrivacyPolicyView })));
-const TermsOfServiceView = lazy(() => import('./views/TermsOfServiceView').then(m => ({ default: m.TermsOfServiceView })));
-const CookiePolicyView = lazy(() => import('./views/CookiePolicyView').then(m => ({ default: m.CookiePolicyView })));
-const SitemapView = lazy(() => import('./views/SitemapView').then(m => ({ default: m.SitemapView })));
-const NotFoundView = lazy(() => import('./views/NotFoundView').then(m => ({ default: m.NotFoundView })));
-const AdminAuth = lazy(() => import('./components/admin/AdminAuth').then(m => ({default:m.AdminAuth})));
-const AdminView = lazy(() => import('./views/AdminView').then(({ AdminView }) => ({ default: AdminView })));
-const ProgramLandingPageView = lazy(() => import('./views/ProgramLandingPageView').then(m => ({ default: m.ProgramLandingPageView })));
-const ToolsDirectoryView = lazy(() => import('./views/ToolsDirectoryView').then(m => ({ default: m.ToolsDirectoryView })));
-const ServicesView = lazy(() => import('./views/ServicesView').then(m => ({ default: m.ServicesView })));
-const ToolkitView = lazy(() => import('./views/ToolkitView').then(m => ({ default: m.ToolkitView })));
-const FreePODKitsView = lazy(() => import('./views/FreePODKitsView').then(m => ({ default: m.FreePODKitsView })));
-const DigitalProductsView = lazy(() => import('./views/DigitalProductsView').then(m => ({ default: m.DigitalProductsView })));
-const MiniProductDetailView = lazy(() => import('./views/DigitalProductsView').then(m => ({ default: m.MiniProductDetailView })));
-const PODProfitCalculatorView = lazy(() => import('./views/PODProfitCalculatorView').then(m => ({ default: m.PODProfitCalculatorView })));
+const loadBusinessLaunchView = memoRoute(() => import('./views/BusinessLaunchView').then(m=>({default:m.BusinessLaunchView})));
+const BusinessLaunchView = lazy(loadBusinessLaunchView);
+const loadResourceWorkbenchView = memoRoute(() => import('./views/ResourceWorkbenchView').then(m=>({default:m.ResourceWorkbenchView})));
+const ResourceWorkbenchView = lazy(loadResourceWorkbenchView);
+const loadHostingerView = memoRoute(() => import('./views/HostingerView').then(m => ({ default: m.HostingerView })));
+const HostingerView = lazy(loadHostingerView);
+const loadDecisionHubView = memoRoute(() => import('./views/DecisionHubView').then(m => ({ default: m.DecisionHubView })));
+const DecisionHubView = lazy(loadDecisionHubView);
+const loadBuyingGuidesView = memoRoute(() => import('./views/BuyingGuidesView').then(m => ({ default: m.BuyingGuidesView })));
+const BuyingGuidesView = lazy(loadBuyingGuidesView);
+const loadPrintOnDemandHubView = memoRoute(() => import('./views/PrintOnDemandHubView').then(m => ({ default: m.PrintOnDemandHubView })));
+const PrintOnDemandHubView = lazy(loadPrintOnDemandHubView);
+const loadCategoryView = memoRoute(() => import('./views/CategoryView').then(m => ({ default: m.CategoryView })));
+const CategoryView = lazy(loadCategoryView);
+const loadArticleView = memoRoute(() => import('./views/ArticleView').then(m => ({ default: m.ArticleView })));
+const ArticleView = lazy(loadArticleView);
+const loadCaseStudyView = memoRoute(() => import('./views/CaseStudyView').then(m => ({ default: m.CaseStudyView })));
+const CaseStudyView = lazy(loadCaseStudyView);
+const loadAboutView = memoRoute(() => import('./views/AboutView').then(m => ({ default: m.AboutView })));
+const AboutView = lazy(loadAboutView);
+const loadContactView = memoRoute(() => import('./views/ContactView').then(m => ({ default: m.ContactView })));
+const ContactView = lazy(loadContactView);
+const loadAffiliateDisclosureView = memoRoute(() => import('./views/AffiliateDisclosureView').then(m => ({ default: m.AffiliateDisclosureView })));
+const AffiliateDisclosureView = lazy(loadAffiliateDisclosureView);
+const loadPrivacyPolicyView = memoRoute(() => import('./views/PrivacyPolicyView').then(m => ({ default: m.PrivacyPolicyView })));
+const PrivacyPolicyView = lazy(loadPrivacyPolicyView);
+const loadTermsOfServiceView = memoRoute(() => import('./views/TermsOfServiceView').then(m => ({ default: m.TermsOfServiceView })));
+const TermsOfServiceView = lazy(loadTermsOfServiceView);
+const loadCookiePolicyView = memoRoute(() => import('./views/CookiePolicyView').then(m => ({ default: m.CookiePolicyView })));
+const CookiePolicyView = lazy(loadCookiePolicyView);
+const loadSitemapView = memoRoute(() => import('./views/SitemapView').then(m => ({ default: m.SitemapView })));
+const SitemapView = lazy(loadSitemapView);
+const loadNotFoundView = memoRoute(() => import('./views/NotFoundView').then(m => ({ default: m.NotFoundView })));
+const NotFoundView = lazy(loadNotFoundView);
+const loadAdminAuth = memoRoute(() => import('./components/admin/AdminAuth').then(m => ({default:m.AdminAuth})));
+const AdminAuth = lazy(loadAdminAuth);
+const loadAdminView = memoRoute(() => import('./views/AdminView').then(({ AdminView }) => ({ default: AdminView })));
+const AdminView = lazy(loadAdminView);
+const loadProgramLandingPageView = memoRoute(() => import('./views/ProgramLandingPageView').then(m => ({ default: m.ProgramLandingPageView })));
+const ProgramLandingPageView = lazy(loadProgramLandingPageView);
+const loadToolsDirectoryView = memoRoute(() => import('./views/ToolsDirectoryView').then(m => ({ default: m.ToolsDirectoryView })));
+const ToolsDirectoryView = lazy(loadToolsDirectoryView);
+const loadServicesView = memoRoute(() => import('./views/ServicesView').then(m => ({ default: m.ServicesView })));
+const ServicesView = lazy(loadServicesView);
+const loadToolkitView = memoRoute(() => import('./views/ToolkitView').then(m => ({ default: m.ToolkitView })));
+const ToolkitView = lazy(loadToolkitView);
+const loadFreePODKitsView = memoRoute(() => import('./views/FreePODKitsView').then(m => ({ default: m.FreePODKitsView })));
+const FreePODKitsView = lazy(loadFreePODKitsView);
+const loadDigitalProductsView = memoRoute(() => import('./views/DigitalProductsView').then(m => ({ default: m.DigitalProductsView })));
+const DigitalProductsView = lazy(loadDigitalProductsView);
+const loadMiniProductDetailView = memoRoute(() => import('./views/DigitalProductsView').then(m => ({ default: m.MiniProductDetailView })));
+const MiniProductDetailView = lazy(loadMiniProductDetailView);
+const loadPODProfitCalculatorView = memoRoute(() => import('./views/PODProfitCalculatorView').then(m => ({ default: m.PODProfitCalculatorView })));
+const PODProfitCalculatorView = lazy(loadPODProfitCalculatorView);
 import { calculatorDefinitions } from './data/calculatorDefinitions';
-const CommercialCalculatorsView = lazy(() => import('./views/CommercialCalculatorsView').then(m => ({ default: m.CommercialCalculatorsView })));
+const loadCommercialCalculatorsView = memoRoute(() => import('./views/CommercialCalculatorsView').then(m => ({ default: m.CommercialCalculatorsView })));
+const CommercialCalculatorsView = lazy(loadCommercialCalculatorsView);
 import { adminDataService } from './services/adminDataService';
 import { getGuideBySlug as getBuiltInGuide, getCaseStudyBySlug } from './data/guidesData';
 import { getProgramConfig } from './services/programService';
 import { trackingService } from './services/trackingService';
+
+// Cache successful imports and allow a later retry if the network failed.
+function memoRoute<T>(load:()=>Promise<T>){let pending:Promise<T>|undefined;return()=>pending||(pending=load().catch(error=>{pending=undefined;throw error;}));}
+const marketplacePaths=new Set(marketplacePages().map(p=>'/'+p.path));
+const categoryPaths=new Set(['/ecommerce','/creator-tools','/website-tools','/guides']);
+const staticRouteLoaders:Record<string,()=>Promise<unknown>>={
+ '/launch-kits':loadBusinessLaunchView,'/resource-centre':loadResourceWorkbenchView,'/hostinger':loadHostingerView,
+ '/decisions':loadBuyingGuidesView,'/compare':loadDecisionHubView,'/business-software':loadDecisionHubView,'/stack-calculator':loadDecisionHubView,
+ '/tools':loadToolsDirectoryView,'/programs':loadToolsDirectoryView,'/software':loadToolsDirectoryView,
+ '/services':loadServicesView,'/calculators':loadCommercialCalculatorsView,'/pod-profit-calculator':loadPODProfitCalculatorView,
+ '/products':loadDigitalProductsView,'/toolkit':loadToolkitView,'/free-pod-resources':loadFreePODKitsView,
+ '/print-on-demand':loadPrintOnDemandHubView,'/about':loadAboutView,'/contact':loadContactView,
+ '/affiliate-disclosure':loadAffiliateDisclosureView,'/sitemap':loadSitemapView,'/privacy':loadPrivacyPolicyView,
+ '/terms':loadTermsOfServiceView,'/cookie-policy':loadCookiePolicyView
+};
+function publicRouteLoader(pathname:string,search=''):undefined|(()=>Promise<unknown>){
+ const p=normalizeMarketplacePath(pathname),slug=p.slice(1);
+ if(marketplacePaths.has(p))return loadMarketplaceView;
+ if((p==='/compare'||p==='/business-software')&&new URLSearchParams(search).get('pair')&&new URLSearchParams(search).get('pair')!=='highlevel-systeme')return loadMarketplaceView;
+ if(staticRouteLoaders[p])return staticRouteLoaders[p];
+ if(categoryPaths.has(p))return loadCategoryView;
+ if(p.startsWith('/launch-kits/'))return loadBusinessLaunchView;
+ if(p.startsWith('/decisions/'))return loadBuyingGuidesView;
+ if(p.startsWith('/products/'))return loadMiniProductDetailView;
+ if(calculatorDefinitions.some(d=>d.slug===slug))return loadCommercialCalculatorsView;
+ if(getProgramConfig(slug))return loadProgramLandingPageView;
+ if(p.startsWith('/case-studies/')&&getCaseStudyBySlug(slug))return loadCaseStudyView;
+ if(adminDataService.getGuideBySlug(slug)||getBuiltInGuide(slug))return loadArticleView;
+ return undefined;
+}
+export function preloadPublicRoute(pathname:string,search=''){return publicRouteLoader(pathname,search)?.()||Promise.resolve();}
+function publicLink(anchor:HTMLAnchorElement|null){
+ if(!anchor||anchor.hasAttribute('download')||(anchor.target&&anchor.target!=='_self')||anchor.rel.split(' ').includes('external'))return null;
+ const url=new URL(anchor.href,window.location.href);
+ if(url.origin!==window.location.origin||url.protocol!==window.location.protocol)return null;
+ if(url.pathname===window.location.pathname&&url.search===window.location.search)return null;
+ // Never intercept payment/receipt, downloads, referral, admin or dynamic server routes.
+ if(url.searchParams.has('session_id')||url.searchParams.has('checkout')||url.pathname.startsWith('/admin')||url.pathname.startsWith('/api/')||url.pathname.startsWith('/go/')||url.pathname.startsWith('/r/')||url.pathname.startsWith('/learn')||url.pathname.startsWith('/download'))return null;
+ if(normalizeMarketplacePath(url.pathname)!=='/'&&!publicRouteLoader(url.pathname,url.search))return null;
+ return url;
+}
 
 function RouteLoading({admin=false}:{admin?:boolean}) {
  return <div role="status" aria-live="polite" className={'route-loading'+(admin?' route-loading-admin':'')}><span className="route-loading-spinner" aria-hidden="true"/>Loading page…</div>;
@@ -80,18 +151,28 @@ export default function App() {
     }
   }, [currentPath]);
 
-  const navigate = (path: string) => {
+  const navigate = useCallback((path: string) => {
     const destination = new URL(path.startsWith('/') ? path : '/'+path,window.location.origin);
     if(destination.origin!==window.location.origin)return;
     const normalized=normalizeMarketplacePath(destination.pathname);
     const next=normalized+destination.search+destination.hash;
     if(next!==window.location.pathname+window.location.search+window.location.hash){
       window.history.pushState({},'',next);
-      setCurrentPath(normalized);setRouteSearch(destination.search);
+      void preloadPublicRoute(normalized,destination.search).catch(()=>{});
+      startTransition(()=>{setCurrentPath(normalized);setRouteSearch(destination.search);});
       if(destination.hash){requestAnimationFrame(()=>document.getElementById(destination.hash.slice(1))?.scrollIntoView());}
-      else window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+      else window.scrollTo({top:0,behavior:'instant'});
     }
-  };
+  }, []);
+  // Intercept only known public SPA destinations; downloads and server routes
+  // retain native navigation. Warm the lazy bundle on real navigation intent.
+  useEffect(()=>{
+    const find=(target:EventTarget|null)=>target instanceof Element?target.closest<HTMLAnchorElement>('a[href]'):null;
+    const warm=(event:Event)=>{const url=publicLink(find(event.target));if(url)void preloadPublicRoute(url.pathname,url.search).catch(()=>{});};
+    const click=(event:MouseEvent)=>{if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;const url=publicLink(find(event.target));if(!url)return;event.preventDefault();navigate(url.pathname+url.search+url.hash);};
+    document.addEventListener('pointerover',warm);document.addEventListener('focusin',warm);document.addEventListener('click',click);
+    return()=>{document.removeEventListener('pointerover',warm);document.removeEventListener('focusin',warm);document.removeEventListener('click',click);};
+  },[navigate]);
 
   // Keyboard shortcut for Cmd+K / Ctrl+K
   useEffect(() => {
@@ -123,7 +204,7 @@ export default function App() {
       return <HomeView onNavigate={navigate} />;
     }
 
-    if (marketplacePages().some(p=>'/'+p.path===path)) return <MarketplaceView path={path}/>;
+    if (marketplacePaths.has(path)) return <MarketplaceView path={path}/>;
     if (path === '/launch-kits') return <BusinessLaunchView />;
     if (path.startsWith('/launch-kits/')) return <BusinessLaunchView key={path} slug={path.slice('/launch-kits/'.length)} />;
     if (path === '/resource-centre') return <ResourceWorkbenchView />;

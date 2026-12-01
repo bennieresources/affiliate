@@ -1,7 +1,7 @@
 
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
-import App from './App.tsx';
+import App, {preloadPublicRoute} from './App.tsx';
 import './index.css';
 import { adminDataService } from './services/adminDataService';
 import { affiliateOSPublicService } from './services/affiliateOSPublicService';
@@ -22,12 +22,17 @@ document.addEventListener('error', (event) => {
 // Render the shell immediately. Public settings and experiments are helpful
 // enhancements, but they must never block the first paint or make the site
 // look like it is still loading.
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+const mount=()=>createRoot(document.getElementById('root')!).render(
+  <StrictMode><App /></StrictMode>,
 );
+// Keep the already-rendered semantic article visible while its route loads.
+// Home is eager; admin and unrecognized URLs retain their normal behavior.
+if(document.querySelector('#root [data-static-page]')&&window.location.pathname!=='/'){
+  void preloadPublicRoute(window.location.pathname,window.location.search).then(mount,mount);
+}else mount();
 
-void Promise.all([adminDataService.init(), affiliateOSPublicService.init()]).then(() => {
-  window.dispatchEvent(new Event('public-settings-ready'));
-});
+// Resolve independent configuration requests separately so one slow API
+// cannot delay the other's settings update. Neither blocks the first paint.
+const notify=()=>window.dispatchEvent(new Event('public-settings-ready'));
+void adminDataService.init().then(notify,notify);
+void affiliateOSPublicService.init().then(notify,notify);
