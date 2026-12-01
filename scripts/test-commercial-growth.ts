@@ -88,7 +88,7 @@ assert.throws(()=>normalizeReleases(source,{},now),/Unexpected/);
 for(const id of ['kdp-publishing-planner','digital-product-launch-planner']){
  const product=getDigitalProduct(id)!;
  assert.equal(product.priceCents,1900);
- assert.equal(product.sheets,6);
+ assert.equal(product.sheets,16);
  const files=getMiniProductFiles(id);
  assert.equal(Object.keys(files.files).filter(n=>n.endsWith('.csv')).length,16);
  assert.ok(files.files['START-HERE.html'].includes('CUSTOMER EDITION'));

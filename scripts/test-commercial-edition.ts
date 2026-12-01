@@ -14,3 +14,6 @@ assert.equal(Math.ceil(280/(14*0.6-4-0.4)),70);
 assert.ok(Math.abs(9.99*30-30*(0.5+0.3+9.99*0.1)-50-195.73)<0.001);
 assert.equal(Math.ceil(50/(9.99*(1-0.1)-0.5-0.3)),7);
 console.log('PASS all ten commercial editions: sheet manifests, original and clean packages, cross-sheet references, chart relationships, PDF structure and independent demo arithmetic.');
+
+import {editionPreview} from '../server/productEditionPreview.ts';
+assert.equal(editionPreview('pod-margin-starter').metrics.find(x=>x[0]==='Contribution per order')?.[1],5);assert.equal(editionPreview('kdp-book-budget-starter').metrics.find(x=>x[0]==='Break-even copies')?.[1],70);assert.ok(Math.abs(Number(editionPreview('digital-offer-starter').metrics.find(x=>x[0]==='Modeled contribution')?.[1])-195.73)<.001);

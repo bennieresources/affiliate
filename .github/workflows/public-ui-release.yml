@@ -27,6 +27,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run verify:release
+      - name: Export private commercial edition QA packages
+        run: node --import tsx scripts/export-commercial-editions.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: commercial-edition-qa
+          path: artifacts/commercial-editions/
+          retention-days: 3
+          if-no-files-found: error
       - name: Install isolated browser test tooling
         run: |
           npm install --prefix "$RUNNER_TEMP/public-ui-tools" --no-save --ignore-scripts --no-audit --no-fund playwright@1.57.0
