@@ -8,7 +8,7 @@ type WeeklyReport = {
   productSales: number; productGrossUsd: number; affiliateApprovedUsd: number; affiliatePaidUsd: number;
   grossRecognizedUsd: number; cashAndPaidPayoutUsd: number; excludedForeignCurrencyCommissions: number;
   affiliateOutboundClicks: number; refundedOrDisputedOrders: number;
-  bySource: Array<{ source: string; orders: number; grossUsd: number }>; note: string;
+  bySource: Array<{ source: string; orders: number; grossUsd: number }>; byProduct?:Array<{key:string;orders:number;grossUsd:number}>;byCampaign?:Array<{key:string;orders:number;grossUsd:number}>;sampleCapped?:boolean; note: string;
 };
 
 export const RevenueAutopilotPanel: React.FC = () => {
@@ -67,6 +67,7 @@ export const RevenueAutopilotPanel: React.FC = () => {
           {report.bySource.slice(0, 8).map((source) => <div className="text-xs text-slate-300 flex justify-between" key={source.source}>
             <span>{source.source} · {source.orders} orders</span><span>{fmt(source.grossUsd)}</span></div>)}
         </div>}
+        {[ ['Paid orders by product',report.byProduct],['Paid orders by campaign',report.byCampaign] ].map(([label,rows])=>Array.isArray(rows)&&rows.length>0?<div className="space-y-2" key={String(label)}><h3 className="text-sm font-bold text-slate-200">{String(label)}</h3>{(rows as Array<{key:string;orders:number;grossUsd:number}>).slice(0,8).map(row=><div key={row.key} className="text-xs text-slate-300 flex justify-between gap-4"><span className="break-all">{row.key} · {row.orders} orders</span><span>{fmt(row.grossUsd)}</span></div>)}</div>:null)}{report.sampleCapped&&<p className="text-xs text-amber-200">Source query cap reached; these figures may be incomplete.</p>}
         <p className="text-xs text-amber-200 flex gap-2"><AlertTriangle size={15} className="shrink-0"/> {report.note}</p>
       </>}
       <div className="border-t border-slate-700 pt-4"><h3 className="font-semibold text-sm">Sales lifecycle</h3>{lifecycle?<div className="text-xs space-y-2 mt-2"><p>Paid-file delivery: {lifecycle.delivery.pending} pending · {lifecycle.delivery.sent} SMTP accepted</p><p>Checkout reminders: {lifecycle.recoveryEnabled?'enabled':'disabled'} · {lifecycle.recovery.pending} pending · {lifecycle.recovery.sent} SMTP accepted</p><p>{lifecycle.needsReview} ambiguous deliveries require review. {lifecycle.capped?'Latest 500 jobs only.':'Latest recorded jobs.'} Email acceptance is not revenue.</p></div>:<p className="text-xs mt-2">Lifecycle status unavailable.</p>}</div>

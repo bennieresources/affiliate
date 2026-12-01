@@ -5,7 +5,7 @@ import {chromium} from 'playwright';
 const base=process.env.PUBLIC_UI_BASE_URL||'http://127.0.0.1:32189';
 const local=!process.env.PUBLIC_UI_BASE_URL;
 const child=local?spawn(process.execPath,['dist/server.cjs'],{env:{PATH:process.env.PATH,HOME:process.env.HOME,NODE_ENV:'production',PORT:'32189'},stdio:'inherit'}):null;
-const routes=['/','/calculators','/tools','/stack-calculator','/pod-provider-cost-calculator','/etsy-vs-shopify-cost-calculator','/compare-tools','/reviews/printify','/printify','/guides','/print-on-demand/printify-review','/products','/products/etsy-pod-pricing','/free-pod-resources','/toolkit','/hostinger','/pod-profit-calculator','/decisions','/services','/about','/ecommerce/etsy-pricing-strategy','/decisions/etsy-listing-conversion-audit','/decisions/pod-provider-order-cost','/decisions/kdp-advertising-budget','/decisions/hosting-renewal-budget','/decisions/crm-follow-up-economics','/resource-centre','/launch-kits','/launch-kits/print-on-demand','/launch-kits/ecommerce','/launch-kits/website','/launch-kits/kdp','/launch-kits/automation','/decisions/pod-sample-budget','/decisions/store-payment-fee-comparison','/decisions/domain-email-renewal-budget','/decisions/kdp-paperback-price-floor','/decisions/crm-messaging-budget'];
+const routes=['/','/calculators','/tools','/stack-calculator','/pod-provider-cost-calculator','/etsy-vs-shopify-cost-calculator','/compare-tools','/reviews/printify','/printify','/guides','/print-on-demand/printify-review','/products','/products/etsy-pod-pricing','/products/pod-pinterest-system','/products/pod-launch-qa','/products/kdp-publishing-planner','/products/digital-product-launch-planner','/free-pod-resources','/toolkit','/hostinger','/pod-profit-calculator','/decisions','/services','/about','/ecommerce/etsy-pricing-strategy','/decisions/etsy-listing-conversion-audit','/decisions/pod-provider-order-cost','/decisions/kdp-advertising-budget','/decisions/hosting-renewal-budget','/decisions/crm-follow-up-economics','/resource-centre','/launch-kits','/launch-kits/print-on-demand','/launch-kits/ecommerce','/launch-kits/website','/launch-kits/kdp','/launch-kits/automation','/decisions/pod-sample-budget','/decisions/store-payment-fee-comparison','/decisions/domain-email-renewal-budget','/decisions/kdp-paperback-price-floor','/decisions/crm-messaging-budget'];
 const errors=[], failures=[];let browser;
 try{
  if(local){let ready=false;for(let i=0;i<80;i++){try{if((await fetch(base+'/api/health',{signal:AbortSignal.timeout(1000)})).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,250));}assert.ok(ready,'Local production server unavailable');}
@@ -26,7 +26,7 @@ try{
    assert.ok(!overflow,route+' horizontal viewport overflow at '+viewport.width+': '+JSON.stringify(overflow));
    assert.ok(await page.locator('link[rel=canonical]').count(),route+' canonical missing');
    await page.screenshot({path:'artifacts/public-ui/'+viewport.width+'-'+(route==='/'?'home':route.slice(1).replaceAll('/','-'))+'.png',fullPage:true});
-   if(['/calculators','/free-pod-resources','/toolkit','/products','/products/etsy-pod-pricing'].includes(route)){
+   if(['/calculators','/free-pod-resources','/toolkit','/products'].includes(route)||route.startsWith('/products/')){
     const contrast=await h1.evaluate(el=>{
      const lum=rgb=>{const s=rgb.slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});return .2126*s[0]+.7152*s[1]+.0722*s[2]};
      const parse=s=>s.match(/[\d.]+/g)?.map(Number)||[];
@@ -37,6 +37,12 @@ try{
     assert.ok(contrast>=4.5,route+' heading contrast '+contrast);
    }
    if(['/hostinger','/printify','/reviews/printify'].includes(route)){assert.ok(await page.locator('.referral-resource-panel').count(),route+' companion kit missing');assert.ok(await page.getByText('The resources are free for everyone',{exact:false}).count(),route+' unconditional access disclosure missing');}
+   if(route.startsWith('/products/')){
+    assert.ok(await page.locator('.commercial-product-hero').count(),route+' editorial product layout missing');
+    assert.ok(await page.locator('.workbook-sample tbody tr').count(),route+' real worksheet excerpt missing');
+    const checkout=page.locator('.commercial-buy-button');await checkout.waitFor({state:'visible'});assert.ok(await checkout.isDisabled(),route+' credentials-free checkout must fail closed');
+    const heading=await page.locator('.commercial-related h3').innerText();if(route.includes('kdp-publishing')||route.includes('digital-product-launch'))assert.match(heading,/free launch kit/i);else assert.match(heading,/POD 24-sheet system/i);
+   }
    if(route==='/resource-centre'){
     await page.getByRole('button',{name:'Hostinger',exact:true}).click();assert.match(await page.locator('.workbook-preview h2').innerText(),/36-Month Budget/i);
     assert.match(await page.locator('.workbook-result').innerText(),/312/);

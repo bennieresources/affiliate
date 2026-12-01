@@ -351,6 +351,7 @@ export function calculateWeeklyRevenueMetrics(orders: any[], commissions: any[],
     v.revenueUsd += Number(row.grossAmountCents || 0) / 100;
     trafficBySource.set(key, v);
   }
+  const groupPaid=(field:'productId'|'campaign')=>{const grouped=new Map<string,{orders:number;cents:number}>();for(const row of paid){const key=String(row[field]||'unattributed');const g=grouped.get(key)||{orders:0,cents:0};g.orders++;g.cents+=Number(row.grossAmountCents);grouped.set(key,g);}return [...grouped].map(([key,g])=>({key,orders:g.orders,grossUsd:g.cents/100})).sort((a,b)=>b.grossUsd-a.grossUsd);};
   const clickCount = clicks.filter((c) => c.isAffiliate !== false && parseDate(c) >= startMs && parseDate(c) < endMs).length;
   return {
     start: new Date(startMs).toISOString(), end: new Date(endMs).toISOString(),
@@ -361,6 +362,7 @@ export function calculateWeeklyRevenueMetrics(orders: any[], commissions: any[],
     excludedForeignCurrencyCommissions: ledger.excludedForeignCurrencyConversions,
     excludedCurrencies: ledger.excludedCurrencies,
     affiliateOutboundClicks: clickCount,
+    byProduct: groupPaid('productId'), byCampaign: groupPaid('campaign'),
     bySource: [...trafficBySource.entries()].map(([source, v]) => ({ source, orders: v.orders, grossUsd: Number(v.revenueUsd.toFixed(2)) }))
       .sort((a, b) => b.grossUsd - a.grossUsd),
     note: 'Gross figures are not net profit. Stripe fees, taxes, software costs, acquisition costs and unreported refunds are excluded. Paid affiliate commissions are distinct from approved commissions.',
@@ -370,7 +372,7 @@ export async function generateWeeklyRevenueReport(db: any, now = new Date()) {
   if (!db) throw new Error('Database unavailable');
   const endMs = now.getTime(), startMs = endMs - 7 * 86400000;
   const [snap, commissions, clicks] = await Promise.all([
-    db.collection('revenue_orders').limit(1000).get(),
+    db.collection('revenue_orders').orderBy('createdAt','desc').limit(1000).get(),
     fetchRecentCommissionSnapshot(db,1000),
     db.collection('tracking_clicks').orderBy('serverTimestamp','desc').limit(2000).get(),
   ]);

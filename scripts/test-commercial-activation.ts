@@ -4,7 +4,7 @@ import {chooseVariant,summarizeFunnel,funnelTargets} from '../server/funnelExper
 import {reconcileDelivery} from '../server/deliveryReconciliation.ts';
 const id='owned-funnel-kdp-royalty-calculator';
 assert.equal(chooseVariant('test-visitor-000001',id),chooseVariant('test-visitor-000001',id));
-assert.equal(funnelTargets.length,2);
+assert.equal(funnelTargets.length,5);assert.equal(funnelTargets.filter(t=>t.page.startsWith('/launch-kits/')).length,3);
 const rows=[...Array.from({length:200},(_,i)=>({variantId:'control',clicked:i<10})),...Array.from({length:200},(_,i)=>({variantId:'decision',clicked:i<60}))];
 assert.equal(summarizeFunnel(rows,false,false).reviewCandidate,null);
 assert.equal(summarizeFunnel(rows,true,true).reviewCandidate,null);

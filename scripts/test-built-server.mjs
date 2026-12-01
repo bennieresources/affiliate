@@ -14,7 +14,7 @@ try{
  for(const p of ['/calculators','/kdp-royalty-calculator','/products/kdp-publishing-planner','/products/digital-product-launch-planner']){
   const r=await fetch(base+p);assert.equal(r.status,200,p);assert.match(await r.text(),/<html/i,p);
  }
- for(const p of ['/api/commercial-growth/readiness','/api/commercial-growth/profit?period=2026-10','/api/commercial-opportunities/overview','/api/revenue/download?session_id=invalid&file=complete-pod-operating-kit.zip']){
+ for(const p of ['/api/commercial-growth/readiness','/api/commercial-growth/sales-lifecycle','/api/commercial-growth/profit?period=2026-10','/api/commercial-opportunities/overview','/api/revenue/download?session_id=invalid&file=complete-pod-operating-kit.zip']){
   const r=await fetch(base+p);assert.ok([400,401,403,404,503].includes(r.status),p+' unexpected '+r.status);assert.ok(!String(r.headers.get('content-type')).includes('application/zip'));
  }
  for(const p of marketplacePages()){

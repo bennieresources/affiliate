@@ -97,7 +97,7 @@ assert.equal(report.cashAndPaidPayoutUsd, 179);
 assert.equal(report.grossRecognizedUsd, 329);
 assert.equal(report.excludedForeignCurrencyCommissions, 1);
 assert.equal(report.affiliateOutboundClicks, 1);
-assert.equal(report.bySource[0].source, 'pinterest');
+assert.equal(report.bySource[0].source, 'pinterest');assert.deepEqual(report.byProduct,[{key:REVENUE_PRODUCT.id,orders:1,grossUsd:79}]);assert.deepEqual(report.byCampaign,[{key:'unattributed',orders:1,grossUsd:79}]);
 
 for (const name of ['margin-model.csv', 'provider-scorecard.csv', 'launch-operations.csv'] as const) {
   assert.ok(TOOLKIT_DOWNLOADS[name].length > 300);

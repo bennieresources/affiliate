@@ -1,11 +1,15 @@
+import {getDigitalProductBySlug} from '../src/data/digitalProducts.ts';
 import crypto from 'node:crypto';
 import {isLiveCheckoutOrder,validGrossCents} from './monetizationIntegrity.ts';
 export const funnelTargets=[
  {page:'/kdp-royalty-calculator',product:'/products/kdp-publishing-planner',control:'Explore the $19 KDP publishing planner',alternative:'Plan your publishing costs with the $19 workbook'},
- {page:'/digital-product-pricing-calculator',product:'/products/digital-product-launch-planner',control:'Explore the $19 digital product launch planner',alternative:'Build your launch budget with the $19 workbook'}
+ {page:'/digital-product-pricing-calculator',product:'/products/digital-product-launch-planner',control:'Explore the $19 digital product launch planner',alternative:'Build your launch budget with the $19 workbook'},
+ {page:'/launch-kits/print-on-demand',product:'/products/etsy-pod-pricing',control:'Preview the paid workbook',alternative:'See the seven-sheet pricing workbook'},
+ {page:'/launch-kits/ecommerce',product:'/products/digital-product-launch-planner',control:'Preview the paid workbook',alternative:'See the detailed digital product budget'},
+ {page:'/launch-kits/kdp',product:'/products/kdp-publishing-planner',control:'Preview the paid workbook',alternative:'See the six-sheet publishing planner'}
 ] as const;
 const scope='calculator-product-cta';
-const idFor=(page:string)=>'owned-funnel-'+page.slice(1);
+export const idFor=(page:string)=>'owned-funnel-'+page.slice(1).replaceAll('/','-');
 const hash=(text:string)=>crypto.createHash('sha256').update(text).digest('hex');
 export function chooseVariant(visitor:string,id:string){return (Math.abs([...visitor+':'+id].reduce((n,c)=>((n<<5)-n+c.charCodeAt(0))|0,0))%2)===0?'control':'decision';}
 const token=(v:any)=>typeof v==='string'&&/^[a-zA-Z0-9_-]{16,120}$/.test(v);
@@ -18,7 +22,7 @@ export async function startFunnelExperiment(db:any,input:any,actor:string,now=ne
  return db.runTransaction(async(tx:any)=>{
   const previous=(await tx.get(ref)).data();if(previous?.status==='active'&&Date.parse(previous.endsAt)>now.getTime())throw Error('Experiment already running.');
   const runId=crypto.randomUUID(),endsAt=new Date(now.getTime()+28*86400000).toISOString();
-  const data={key:ref.id,source:'owned_funnel',page:target.page,slot:scope,status:'active',runId,startedAt:now.toISOString(),endsAt,updatedAt:now.toISOString(),updatedBy:actor,hypothesis:'Decision-specific wording may improve clicks to the same paid product.',minimumExposuresPerVariant:200,variants:[{id:'control',name:'Control',content:{buttonText:target.control}},{id:'decision',name:'Decision',content:{buttonText:target.alternative}}]};
+  const data={key:ref.id,source:'owned_funnel',page:target.page,slot:scope,status:'active',runId,startedAt:now.toISOString(),endsAt,updatedAt:now.toISOString(),updatedBy:actor,hypothesis:'Decision-specific wording may improve qualified clicks to the same paid product. Review separately reported campaign-tagged paid orders.',minimumExposuresPerVariant:200,variants:[{id:'control',name:'Control',content:{buttonText:target.control}},{id:'decision',name:'Decision',content:{buttonText:target.alternative}}]};
   tx.set(ref,data);tx.create(db.collection('owned_funnel_runs').doc(runId),{...data,experimentId:ref.id});return {id:ref.id,runId,endsAt};
  });
 }
@@ -58,14 +62,14 @@ export function summarizeFunnel(rows:any[],capped:boolean,ended:boolean,min=200)
  const [a,b]=variants;
  const eligible=!capped&&ended&&variants.every(v=>v.exposures>=min);
  const candidate=eligible&&a.interval&&b.interval?(b.interval[0]>a.interval[1]?'decision':a.interval[0]>b.interval[1]?'control':null):null;
- return {variants,capped,ended,eligible,reviewCandidate:candidate,note:'Unique consented browser exposures and first CTA clicks only. Conservative non-overlap of 95% Wilson intervals, not verified purchases or proof of revenue lift. No automatic winner promotion.'};
+ return {variants,capped,ended,eligible,reviewCandidate:candidate,note:'Unique consented browser exposures and first CTA clicks only. Conservative non-overlap of 95% Wilson intervals; purchase attribution is reported separately, not proof of revenue lift. No automatic winner promotion.'};
 }
 export async function getFunnelExperiments(db:any,now=new Date()){
  return {experiments:await Promise.all(funnelTargets.map(async t=>{
   const id=idFor(t.page),row=(await db.collection('experiments').doc(id).get()).data();
   if(!row?.runId)return {...t,id,status:'not_started',report:null};
   const [snap,orderSnap]=await Promise.all([db.collection('owned_funnel_runs').doc(row.runId).collection('participants').limit(5000).get(),db.collection('revenue_orders').where('campaign','in',['funnel_'+row.runId+'_control','funnel_'+row.runId+'_decision']).limit(500).get()]);
-  const orders=orderSnap.docs.map((d:any)=>({...d.data(),id:d.id})).filter((o:any)=>isLiveCheckoutOrder(o)&&o.status==='paid'&&String(o.currency).toUpperCase()==='USD'&&validGrossCents(o.grossAmountCents)&&o.source==='calculator'&&o.sourcePage===t.product&&o.productId===t.product.split('/').pop());
+  const orders=orderSnap.docs.map((d:any)=>({...d.data(),id:d.id})).filter((o:any)=>isLiveCheckoutOrder(o)&&o.status==='paid'&&String(o.currency).toUpperCase()==='USD'&&validGrossCents(o.grossAmountCents)&&o.source===(t.page.startsWith('/launch-kits/')?'launch_kit':'calculator')&&o.sourcePage===t.product&&o.productId===getDigitalProductBySlug(t.product.split('/').pop()||'')?.id);
   const purchaseAttribution=['control','decision'].map(variantId=>{const matched=orders.filter((o:any)=>o.campaign==='funnel_'+row.runId+'_'+variantId);return {variantId,orders:matched.length,grossUsd:Math.round(matched.reduce((sum:number,o:any)=>sum+o.grossAmountCents,0))/100};});
   return {...t,id,runId:row.runId,status:row.status==='active'&&Date.parse(row.endsAt)<=now.getTime()?'window_ended':row.status,startedAt:row.startedAt,endsAt:row.endsAt,purchaseAttribution,purchaseSampleCapped:orderSnap.size>=500,report:summarizeFunnel(snap.docs.map((d:any)=>d.data()),snap.size>=5000,Date.parse(row.endsAt)<=now.getTime()&&row.status==='active',row.minimumExposuresPerVariant||200)};
  })),note:'28-day fixed window. Same product and price in both variants; owner must review evidence before any permanent copy change.'};

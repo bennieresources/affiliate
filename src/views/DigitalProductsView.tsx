@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, BadgeCheck, CheckCircle2, Download, ExternalLink, FileSpreadsheet, LockKeyhole, ShieldCheck, ShoppingBag, AlertTriangle } from 'lucide-react';
 import { SeoHead } from '../components/common/SeoHead';
-import { DIGITAL_PRODUCTS, getDigitalProductBySlug } from '../data/digitalProducts';
+import { DIGITAL_PRODUCTS, getDigitalProductBySlug, getDigitalProduct } from '../data/digitalProducts';
 
 type Navigation = { onNavigate: (path:string) => void };
 type CheckoutState = {checkoutReady:boolean; recoveryEnabled?:boolean; productId:string; productName:string; priceUsd:number};
@@ -135,6 +135,8 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
  if(!product)return <div className="max-w-3xl mx-auto py-24 px-6"><h1 className="font-black text-3xl">Product not found</h1><a href="/products" className="text-indigo-700 underline">Browse products</a></div>;
  const ready=receipt?.paid===true && receipt.productId===product.id;
  const isPod=product.id.startsWith('pod-')||product.id.startsWith('etsy-');
+ const complementaryId=product.id==='etsy-pod-pricing-pack'||product.id==='pod-first-launch-qa-pack'?'pod-pinterest-conversion-pack':product.id==='pod-pinterest-conversion-pack'?'etsy-pod-pricing-pack':null;
+ const complementary=ready&&complementaryId?getDigitalProduct(complementaryId):undefined;
  const freePath=product.id==='kdp-publishing-planner'?'/launch-kits/kdp':product.id==='digital-product-launch-planner'?'/launch-kits/ecommerce':'/launch-kits/print-on-demand';
  const zip=product.id+'.zip',workbook=product.id+'.xlsx';
  const href=(name:string)=>'/api/revenue/download?session_id='+encodeURIComponent(receipt?.sessionId||'')+'&file='+encodeURIComponent(name);
@@ -163,7 +165,7 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
         <details className="border border-slate-200 p-3 rounded-lg text-sm"><summary className="font-bold cursor-pointer">Individual files</summary><div className="mt-3 space-y-2">
          {receipt!.files.filter(name=>name!==zip&&name!==workbook).map(name=><a key={name} className="block text-indigo-700 underline" href={href(name)}>{name}</a>)}
         </div></details>
-        <p className="text-xs text-slate-500">Save your files and retain the Stripe receipt for support. Start with the included operating manual and work through one real decision.</p><a href={freePath} className="text-sm underline">Use the matching free calculators and launch checklist</a>
+        <p className="text-xs text-slate-500">Save your files and retain the Stripe receipt for support. Start with the included operating manual and work through one real decision.</p><a href={freePath} rel="noreferrer" className="text-sm underline">Use the matching free calculators and launch checklist</a>{complementary&&<aside className="commercial-next-step"><p className="editorial-label">OPTIONAL NEXT STEP</p><h3 className="font-semibold">{complementary.name}</h3><p className="text-sm">{complementary.tagline} Only consider this separate pack if your next task needs it.</p><a rel="noreferrer" href={'/products/'+complementary.slug+'?utm_source=post_purchase&utm_medium=internal&utm_campaign=related_workbook'} className="text-sm underline">Preview · USD {(complementary.priceCents/100).toFixed(2)} <ArrowRight size={15} className="inline"/></a></aside>}
        </div>
       ):(
        <div className="mt-6 space-y-3">
@@ -191,9 +193,9 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
       <li>Follow the included operating manual, reviewing formula outputs, quality checks and applicable policies.</li>
       <li>Decide on a specific next step; review results after real orders or qualified traffic.</li>
      </ol>
-     <p className="text-sm text-slate-500 mt-7">Every product is designed for planning and execution, not the promise of a sale or passive income. The $79 kit is an alternative for POD sellers wanting the broader integrated operating system; the publishing and digital-product planners are separate workflows.</p>
+     <p className="text-sm text-slate-500 mt-7">Every product is designed for planning and execution, not the promise of a sale or passive income. Choose the pack that matches the task. The free launch kits cover initial planning without requiring a purchase.</p>
     </div>
-    <div className="bg-indigo-50 border border-indigo-100 rounded-3xl p-7 flex flex-col">
+    <div className="commercial-related border p-7 flex flex-col">
      <p className="text-xs uppercase text-indigo-700 font-bold">Compare before buying</p>
      <h3 className="text-2xl font-black text-slate-900 mt-3">{isPod?'Need the complete POD 24-sheet system?':'Start with the free launch kit'}</h3>
      <p className="text-sm text-slate-600 mt-3 flex-1">{isPod?'The $79 flagship combines pricing, supplier, listing, Pinterest and operations sheets. Choose one solution before buying overlapping packs.':'Try the free workbook and calculator first. Buy the detailed planner only if you need its additional worksheets and evidence register.'}</p>
