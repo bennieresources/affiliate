@@ -12,8 +12,8 @@ export const AffiliateDisclosureView: React.FC<AffiliateDisclosureViewProps> = (
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20">
       <SeoHead
-        title="Affiliate & Commercial Disclosure Policy | Bennie Tay Resources"
-        description="Our comprehensive disclosure policy regarding affiliate partnerships, referral links, editorial integrity, and how we monetize resources.bennietay.com."
+        title="Affiliate Disclosure | Bennie Tay Resources"
+        description="How affiliate links work, how partnerships are disclosed, and how editorial decisions are made on Bennie Tay Resources."
         canonicalPath="/affiliate-disclosure"
       />
 

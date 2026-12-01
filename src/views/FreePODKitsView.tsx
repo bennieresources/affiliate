@@ -74,7 +74,7 @@ export const FreePODKitsView: React.FC<{ onNavigate: (path: string) => void }> =
   return (
     <div className="min-h-[75vh] bg-[#f7f9fc]">
       <SeoHead
-        title="Free POD Profit, Launch & Pinterest Starter Kits"
+        title="Free POD Launch Kits | Bennie Tay Resources"
         description="Download free, practical POD starter packs: an Excel profit calculator, seven-day launch checklist and Pinterest content planner, with worked examples and templates."
         canonicalPath="/free-pod-resources"
       />
