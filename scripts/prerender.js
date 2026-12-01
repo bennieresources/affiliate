@@ -194,7 +194,7 @@ pages.push(
   { path: 'print-on-demand/etsy-printify', title: 'How to Connect & Use Printify With Etsy (Step-by-Step Guide)', description: 'Learn how to connect Printify to Etsy, publish listings, set up production partner disclosures, automate order routing, and handle customer service.', ogImage: 'https://resources.bennietay.com/og-printify.png', canonical: 'https://resources.bennietay.com/print-on-demand/etsy-printify' },
   { path: 'print-on-demand/canva-to-printify', title: 'Canva to Printify: Artwork Export and Product Workflow', description: 'A practical Canva to Printify workflow for creating, exporting, checking, and publishing print-on-demand artwork.', ogImage: 'https://resources.bennietay.com/og-printify.png', canonical: 'https://resources.bennietay.com/print-on-demand/canva-to-printify' },
   { path: 'print-on-demand/best-products', title: 'Best Print-on-Demand Products for New Sellers (2026)', description: 'A practical framework for choosing print-on-demand products using demand, fulfilment risk, differentiation, and margin checks.', ogImage: 'https://resources.bennietay.com/og-printify.png', canonical: 'https://resources.bennietay.com/print-on-demand/best-products' },
-  { path: 'ecommerce/etsy-pricing-strategy', title: 'Etsy Pricing Strategy: Fees, Margins, and Break-Even Math', description: 'Calculate Etsy listing fees, transaction costs, fulfilment costs, discounts, and a sustainable contribution margin before publishing.', ogImage: 'https://resources.bennietay.com/og-image.png', canonical: 'https://resources.bennietay.com/ecommerce/etsy-pricing-strategy' },
+  { path: 'ecommerce/etsy-pricing-strategy', title: 'Etsy POD Pricing: Fees, Profit Margin & Break-Even', description: 'Calculate Etsy listing fees, transaction costs, fulfilment costs, discounts, and a sustainable contribution margin before publishing.', ogImage: 'https://resources.bennietay.com/og-image.png', canonical: 'https://resources.bennietay.com/ecommerce/etsy-pricing-strategy' },
   { path: 'creator-tools/best-design-tools-pod', title: 'Best Design Tools for Print-on-Demand Sellers', description: 'Compare practical design and mockup workflows for creating print-ready products without adding unnecessary software costs.', ogImage: 'https://resources.bennietay.com/og-image.png', canonical: 'https://resources.bennietay.com/creator-tools/best-design-tools-pod' },
   { path: 'website-tools/essential-stack', title: 'Essential Website Stack for a Manageable Online Business', description: 'A practical stack for domains, hosting, email capture, analytics, content, and affiliate attribution.', ogImage: 'https://resources.bennietay.com/og-image.png', canonical: 'https://resources.bennietay.com/website-tools/essential-stack' }
 );
@@ -249,6 +249,18 @@ const STATIC_PAGES = {
       ...hostingerPlans.map(plan => ['Check ' + plan.title.toLowerCase() + ' details', plan.url]),
       ['Compare Hostinger and Bluehost', '/learn/hostinger-vs-bluehost-small-business-site'],
     ],
+  },
+  'ecommerce/etsy-pricing-strategy': {
+    heading:'Etsy Pricing Strategy & Profit Margin Formula for Print on Demand',
+    intro:'Calculate contribution per order after production, shipping and selling fees. All worked numbers are illustrative USD assumptions, not actual seller earnings.',
+    sections:[
+      ['Which Etsy fees should you include?','Record the USD 0.20 listing fee where applicable, 6.5% transaction fee, country-specific payment processing, applicable Offsite Ads and other regional charges. The US example uses 3% + USD 0.25 processing, which is not a universal rate. Check the official fee schedules linked below.'],
+      ['Calculate the minimum order revenue','Add production, seller-paid shipping, fixed fees, other per-order costs and desired contribution. Divide by one minus applicable percentage fees when they share the same revenue base. Otherwise calculate each line separately.'],
+      ['Free shipping vs buyer-paid shipping','At equal total order revenue and equal fee bases, changing the presentation of shipping does not change modeled contribution. Compare total delivered price and the actual destination-specific supplier charge.'],
+      ['Worked example: a hypothetical USD 25 order','Assume production $10, shipping $5, fixed fees $0.45 and percentage fees 9.5%. Contribution is approximately $7.18 before overhead and income tax. An additional 15% advertising fee reduces contribution to approximately $3.43. To target $5 contribution, the price floor is about $22.60 without the added fee or $27.09 with it. Round upward.'],
+      ['Set a discount floor and track real orders','Include an evidence-based reserve for replacements and refunds, and reconcile the model with invoices and the payment account after the first sales. Keep subscription costs separate from per-order contribution.']
+    ],
+    links:[['Free POD profit calculator','/pod-profit-calculator'],['Free pricing worksheets','/free-pod-resources'],['Editable pricing workbook','/products/etsy-pod-pricing'],['Etsy official fee schedule','https://help.etsy.com/hc/en-us/articles/115014483627-What-are-the-Fees-and-Taxes-for-Selling-on-Etsy'],['Etsy payment processing fees','https://help.etsy.com/hc/en-us/articles/115015628847-What-are-Payment-Processing-Fees-for-Selling-on-Etsy'],['Printify shipping costs','https://help.printify.com/hc/en-us/articles/4483608897041-How-much-does-shipping-cost']]
   },
   '': {
     heading:'Find the right tools to build, run and grow your business',
