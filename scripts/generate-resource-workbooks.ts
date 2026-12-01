@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {buildToolkitWorkbook} from '../server/toolkitWorkbook.ts';
 import {workbenchKits} from '../src/data/resourceWorkbench.js';
-import {workbookModels} from '../src/data/workbookModels.js';
+import {workbookModels,calculateWorkbookScenario} from '../src/data/workbookModels.js';
 import {referralResources} from '../src/data/referralResources.js';
 type Cell=string|number;
 const csv=(rows:Cell[][])=>rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n')+'\r\n';
@@ -20,6 +20,8 @@ for(const kit of workbenchKits){
  // Toolkit accepts conservative filenames; names are normalised to valid Excel sheet labels.
  const normalised=Object.fromEntries(Object.entries(sheets).map(([name,body])=>[name.replace(/ /g,'-'),body]));
  const dest=path.join(dir,kit.slug+'-implementation-workbook.xlsx');
- fs.writeFileSync(dest,buildToolkitWorkbook(normalised,{editorial:true}));
+ const cached=calculateWorkbookScenario(model.slug,model.inputs.map(r=>Number(r[1])));
+ if(cached===null||!Number.isFinite(cached))throw new Error('Invalid default scenario for '+model.slug);
+ fs.writeFileSync(dest,buildToolkitWorkbook(normalised,{editorial:true,cachedValues:{Scenario:{B7:cached},Checklist:{B6:0,B7:0}}}));
  console.log('Generated '+path.basename(dest)+' with '+Object.keys(sheets).length+' sheets');
 }
