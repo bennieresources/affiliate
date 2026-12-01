@@ -5,7 +5,7 @@ import {chromium} from 'playwright';
 const base=process.env.PUBLIC_UI_BASE_URL||'http://127.0.0.1:32189';
 const local=!process.env.PUBLIC_UI_BASE_URL;
 const child=local?spawn(process.execPath,['dist/server.cjs'],{env:{PATH:process.env.PATH,HOME:process.env.HOME,NODE_ENV:'production',PORT:'32189'},stdio:'inherit'}):null;
-const routes=['/','/calculators','/tools','/stack-calculator','/pod-provider-cost-calculator','/etsy-vs-shopify-cost-calculator','/compare-tools','/reviews/printify','/printify','/guides','/print-on-demand/printify-review','/products','/products/etsy-pod-pricing','/free-pod-resources','/toolkit','/hostinger','/pod-profit-calculator','/decisions','/services','/about','/ecommerce/etsy-pricing-strategy','/decisions/etsy-listing-conversion-audit','/decisions/pod-provider-order-cost','/decisions/kdp-advertising-budget','/decisions/hosting-renewal-budget','/decisions/crm-follow-up-economics','/resource-centre'];
+const routes=['/','/calculators','/tools','/stack-calculator','/pod-provider-cost-calculator','/etsy-vs-shopify-cost-calculator','/compare-tools','/reviews/printify','/printify','/guides','/print-on-demand/printify-review','/products','/products/etsy-pod-pricing','/free-pod-resources','/toolkit','/hostinger','/pod-profit-calculator','/decisions','/services','/about','/ecommerce/etsy-pricing-strategy','/decisions/etsy-listing-conversion-audit','/decisions/pod-provider-order-cost','/decisions/kdp-advertising-budget','/decisions/hosting-renewal-budget','/decisions/crm-follow-up-economics','/resource-centre','/launch-kits','/launch-kits/print-on-demand','/launch-kits/ecommerce','/launch-kits/website','/launch-kits/kdp','/launch-kits/automation','/decisions/pod-sample-budget','/decisions/store-payment-fee-comparison','/decisions/domain-email-renewal-budget','/decisions/kdp-paperback-price-floor','/decisions/crm-messaging-budget'];
 const errors=[], failures=[];let browser;
 try{
  if(local){let ready=false;for(let i=0;i<80;i++){try{if((await fetch(base+'/api/health',{signal:AbortSignal.timeout(1000)})).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,250));}assert.ok(ready,'Local production server unavailable');}
@@ -48,13 +48,25 @@ try{
     const download=page.waitForEvent('download');await page.getByRole('link',{name:'Download Excel workbook',exact:true}).click();const exported=await download;assert.equal(exported.suggestedFilename(),'hostinger-implementation-workbook.xlsx');assert.equal(await exported.failure(),null);
     const file=await exported.path();const {readFile}=await import('node:fs/promises');assert.equal((await readFile(file)).subarray(0,2).toString(),'PK');
    }
+   if(route==='/launch-kits'){
+    const finder=page.locator('.launch-finder');
+    await finder.getByLabel('Business goal',{exact:true}).selectOption('website');await finder.getByLabel('Current stage',{exact:true}).selectOption('operating');await finder.getByLabel('Monthly software budget (USD equivalent)',{exact:true}).selectOption('mid');await finder.getByRole('button',{name:'Find my launch path'}).click();
+    assert.match(await finder.locator('.launch-finder-result').innerText(),/Small Business Website Launch Kit/);assert.match(await finder.locator('.launch-finder-result').innerText(),/actual costs and recent results/);assert.equal(await finder.getByRole('link',{name:'Open your launch plan'}).getAttribute('href'),'/launch-kits/website?stage=operating&budget=mid');
+    assert.equal(await page.locator('.launch-library article').count(),5);
+   }
+   if(route.startsWith('/launch-kits/')){
+    assert.ok(await page.locator('.launch-output output').isVisible());const initial=await page.locator('.launch-output output').innerText();
+    const input=page.locator('.launch-model input').first();const original=await input.inputValue();await input.fill(String(Number(original)+10));assert.notEqual(await page.locator('.launch-output output').innerText(),initial,route+' live model not updated');await page.getByRole('button',{name:'Reset illustrative inputs'}).click();assert.equal(await page.locator('.launch-output output').innerText(),initial);
+    await page.locator('.launch-readiness input[type=checkbox]').first().check();assert.match(await page.locator('.launch-readiness h2').innerText(),/1 \/ 4/);
+    if(route==='/launch-kits/kdp'){const download=page.waitForEvent('download');await page.getByRole('link',{name:'Download free Excel kit',exact:true}).click();const exported=await download;assert.equal(exported.suggestedFilename(),'kdp-business-launch-kit.xlsx');assert.equal(await exported.failure(),null);}
+   }
    if(route==='/calculators'){
     const range=page.locator('#monthly-preview');await range.focus();await range.press('End');
     assert.match(await page.locator('.decision-value').innerText(),/3,600/);
     const search=page.getByRole('searchbox',{name:'Find a calculator'});await search.fill('nonexistenttool123');assert.equal(await page.locator('.decision-card').count(),0);
     await page.getByRole('button',{name:'Clear search'}).click();assert.ok(await page.locator('.decision-card').count()>0);
    }
-   if(route.startsWith('/decisions/')&&route!=='/decisions'){assert.ok(await page.locator('.editorial-next-steps a').count()>=3,route+' relevant resources missing');assert.ok(await page.locator('.buyer-sources a').count()>=2,route+' primary sources missing');assert.ok(await page.locator('.editorial-example tbody tr').count()>=4,route+' worked example missing');}
+   if(route.startsWith('/decisions/')&&route!=='/decisions'){assert.ok(await page.locator('.editorial-next-steps a').count()>=3,route+' relevant resources missing');assert.ok(await page.locator('.buyer-sources a').count()>=2,route+' primary sources missing');assert.ok(await page.locator('.buyer-exercise').count(),route+' worked example missing');if(['/decisions/etsy-listing-conversion-audit','/decisions/pod-provider-order-cost','/decisions/kdp-advertising-budget','/decisions/hosting-renewal-budget','/decisions/crm-follow-up-economics'].includes(route))assert.ok(await page.locator('.editorial-example tbody tr').count()>=4,route+' original example table missing');}
    if(route==='/'){assert.ok(await page.locator('.editorial-cover-media img').isVisible(),'Editorial cover missing');assert.equal(await page.locator('.editorial-story-list article').count(),5,'Five editorial features required');assert.equal(await page.locator('#starter-kits article').count(),6,'Six companion kits required');const range=page.locator('#home-budget');await range.focus();await range.press('End');assert.match(await page.locator('.home-budget-total').innerText(),/4,800/);}
    if(route==='/pod-provider-cost-calculator'||route==='/etsy-vs-shopify-cost-calculator'){assert.ok(await page.getByText('Modeled monthly cost comparison').isVisible());const dl=page.waitForEvent('download');await page.getByRole('button',{name:'Export CSV'}).click();assert.match((await dl).suggestedFilename(),/\.csv$/);}
    console.log('PASS '+viewport.width+' '+route);
