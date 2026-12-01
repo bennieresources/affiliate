@@ -13,12 +13,14 @@ type WeeklyReport = {
 
 export const RevenueAutopilotPanel: React.FC = () => {
   const [lifecycle,setLifecycle]=useState<any>(null);
+  const [commercialReview,setCommercialReview]=useState<any>(null);
   const [report, setReport] = useState<WeeklyReport | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const refresh = async () => {
     setLoading(true);
     setError('');
+    try{const r=await fetch('/api/commercial-growth/daily-review',{headers:await getAuthHeaders(),cache:'no-store'});setCommercialReview(r.ok?(await r.json()).report:null);}catch{setCommercialReview(null);}
     try {
       const response = await affiliateOSService.weeklyRevenue() as { report: WeeklyReport };
       setReport(response.report);
@@ -70,6 +72,7 @@ export const RevenueAutopilotPanel: React.FC = () => {
         {[ ['Paid orders by product',report.byProduct],['Paid orders by campaign',report.byCampaign] ].map(([label,rows])=>Array.isArray(rows)&&rows.length>0?<div className="space-y-2" key={String(label)}><h3 className="text-sm font-bold text-slate-200">{String(label)}</h3>{(rows as Array<{key:string;orders:number;grossUsd:number}>).slice(0,8).map(row=><div key={row.key} className="text-xs text-slate-300 flex justify-between gap-4"><span className="break-all">{row.key} · {row.orders} orders</span><span>{fmt(row.grossUsd)}</span></div>)}</div>:null)}{report.sampleCapped&&<p className="text-xs text-amber-200">Source query cap reached; these figures may be incomplete.</p>}
         <p className="text-xs text-amber-200 flex gap-2"><AlertTriangle size={15} className="shrink-0"/> {report.note}</p>
       </>}
+      <div className="border-t border-slate-700 pt-4"><h3 className="font-semibold text-sm">Daily commercial exceptions</h3>{commercialReview?<div className="space-y-2 mt-3"><p className="text-xs text-slate-400">Snapshot: {new Date(commercialReview.generatedAt).toLocaleString()}</p>{commercialReview.issues.length===0?<p className="text-xs">No exceptions detected in the sampled records. Live transaction proof is still separate.</p>:commercialReview.issues.map((issue:any,i:number)=><div key={i} className="border-b border-slate-700 py-2 text-xs"><strong>{issue.priority} · {issue.area}</strong><p>{issue.message}</p><p className="text-slate-400">{issue.action}</p></div>)}{commercialReview.campaigns?.length>0&&<div className="text-xs"><strong>Top campaign-tagged verified gross sales</strong>{commercialReview.campaigns.map((c:any)=><p key={c.key}>{c.key}: {c.orders} orders · {fmt(c.grossUsd)}</p>)}</div>}<p className="text-xs text-slate-400">{commercialReview.note}</p></div>:<p className="text-xs mt-2">No daily snapshot available. Check scheduled execution.</p>}</div>
       <div className="border-t border-slate-700 pt-4"><h3 className="font-semibold text-sm">Sales lifecycle</h3>{lifecycle?<div className="text-xs space-y-2 mt-2"><p>Paid-file delivery: {lifecycle.delivery.pending} pending · {lifecycle.delivery.sent} SMTP accepted</p><p>Checkout reminders: {lifecycle.recoveryEnabled?'enabled':'disabled'} · {lifecycle.recovery.pending} pending · {lifecycle.recovery.sent} SMTP accepted</p><p>{lifecycle.needsReview} ambiguous deliveries require review. {lifecycle.capped?'Latest 500 jobs only.':'Latest recorded jobs.'} Email acceptance is not revenue.</p></div>:<p className="text-xs mt-2">Lifecycle status unavailable.</p>}</div>
       <a className="inline-flex text-xs font-bold text-sky-300 items-center gap-2 hover:text-sky-100" href="/pinterest-feed.xml" target="_blank" rel="noopener noreferrer">View approval-gated Pinterest RSS feed <ArrowUpRight size={15}/></a>
     </section>

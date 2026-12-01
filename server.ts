@@ -1,3 +1,4 @@
+import {generateCommercialReview} from './server/commercialReview.ts';
 import {processSalesLifecycle,summarizeLifecycle} from './server/salesLifecycle.ts';
 import {retrieveSalesSession} from './server/revenueAutopilot.ts';
 import {stageLaunchCreative,readLaunchCreative} from './server/launchCreativeHosting.ts';
@@ -2824,8 +2825,10 @@ export async function startServer() {
       }
 
       let revenueAutopilot = null;
+      let commercialReview=null;
       try {
         revenueAutopilot = await generateWeeklyRevenueReport(db);
+        try{const cfg=await getEffectiveSmtpConfig(db);commercialReview=await generateCommercialReview(db,{checkoutConfigured:checkoutReady(db),smtpConfigured:cfg.isConfigured===true,revenue:revenueAutopilot});}catch{console.warn('[Commercial review] Daily snapshot unavailable.');}
         // The dashboard refreshes daily; only the Monday run sends one digest.
         if (new Date().getUTCDay() === 1) {
           const weekKey = new Date().toISOString().slice(0, 10);
@@ -2848,7 +2851,7 @@ export async function startServer() {
                     + ', product orders ' + revenueAutopilot.productSales
                     + ', outbound affiliate clicks ' + revenueAutopilot.affiliateOutboundClicks
                     + ', foreign currency commissions excluded ' + revenueAutopilot.excludedForeignCurrencyCommissions
-                    + '. Gross is not profit. Review /admin > Affiliate OS for details.',
+                    + '. Gross is not profit. Review /admin > Affiliate OS for details.' + (commercialReview?'\n\nCommercial exceptions:\n'+commercialReview.issues.map(i=>i.priority+' '+i.area+': '+i.message+' '+i.action).join('\n')+'\n'+commercialReview.note:'\nCommercial exception report unavailable.'),
                 });
                 await marker.set({ status: 'sent', finishedAt: new Date().toISOString() }, { merge: true });
               } catch (sendError) {
@@ -2869,6 +2872,7 @@ export async function startServer() {
         success: true,
         timestamp: new Date().toISOString(),
         revenueAutopilot: revenueAutopilot || { unavailable: true },
+        commercialReview: commercialReview || {unavailable:true},
         freeKitDelivery,
         salesLifecycle,
         emails: emailResult,
@@ -3062,6 +3066,7 @@ export async function startServer() {
   app.post('/api/commercial-growth/payment-check',requireDb,requireAdmin,async(_req,res)=>{
     try{res.set('Cache-Control','private, no-store').json(await runPaymentDiagnostic(db));}catch{res.status(503).json({error:'Payment diagnostic unavailable.'});}
   });
+  app.get('/api/commercial-growth/daily-review',requireDb,requireAdmin,async(_req,res)=>{try{const report=(await db.collection('commercial_growth').doc('daily-review').get()).data();res.set('Cache-Control','private, no-store').json({report:report||null});}catch{res.status(503).json({error:'Commercial review unavailable.'});}});
   app.get('/api/commercial-growth/readiness',requireDb,requireAdmin,async(_req,res)=>{
     try{
       const checks=await Promise.allSettled([db.collection('commercial_growth').doc('keyword-settings').get(),getEffectiveSmtpConfig(db),getEffectiveWebhookSecrets(db),getAffiliateProgramRuntimeStatus(db),getPinterestStatus(),getXPublishingStatus(),db.collection('organic_config').doc('search').get(),db.collection('commercial_growth').doc('payment-check').get(),db.collection('automation_health').doc('organic-cron').get()]);

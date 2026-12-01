@@ -1,4 +1,4 @@
-import {starterSheets,starterGuides} from '../src/data/commercialV2Products.js';
+import {starterSheets,starterGuides} from './commercialV2Assets.js';
 import { DIGITAL_PRODUCTS, getDigitalProduct } from '../src/data/digitalProducts.ts';
 import { buildToolkitWorkbook } from './toolkitWorkbook.ts';
 import { createZipArchive } from './toolkitZip.ts';
@@ -235,7 +235,7 @@ const digital:Record<string,Rows>={
  '06-decision-review.csv':[['Date','Hypothesis','Observed result','Costs','Decision','Next test'],['','','','','HOLD','Collect genuine evidence before scaling']]
 };
 const guides:Record<string,{title:string;intro:string;sections:[string,string][]}>={
- ...starterGuides as Record<string,{title:string;intro:string;sections:[string,string][]}> ,
+ ...starterGuides as unknown as Record<string,{title:string;intro:string;sections:[string,string][]}> ,
  'kdp-publishing-planner':{title:'KDP Publishing Economics Manual',intro:'Use the six worksheets to compare genuine marketplace terms and plan a release. Examples are hypothetical, not current KDP fees.',sections:[
  ['1. Royalty scenarios','Check KDP’s current royalty tiers, format, market and printing quote. Enter the rate as a decimal, subtract print cost and separately model any additional variable cost. Do not assume a paperback rate applies to expanded distribution or another format.'],
  ['2. Book budget','Include editing, artwork, proofs and marketing costs. Preserve supplier invoices and work in one currency. Separate author labour and taxes if you want a broader profitability calculation.'],

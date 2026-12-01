@@ -202,3 +202,7 @@ assert.equal(docs.sales_lifecycle_jobs['delivery-'+lifecycleLive.id].status,'pen
 await processStripeRevenueEvent(fakeDb,{id:'evt_live_expired_fixture',type:'checkout.session.expired',data:{object:expired}});
 assert.equal(docs.sales_lifecycle_jobs['recovery-'+lifecycleLive.id].status,'pending');
 console.log('PASS sales lifecycle eligibility, test/live isolation, webhook queue and private entitlement message');
+
+import {buildCommercialReview} from '../server/commercialReview.ts';
+const day=new Date('2026-12-01T00:00:00Z');const missing=buildCommercialReview({},day);assert.ok(missing.issues.some(i=>i.area==='Payments'&&i.priority==='P0'));assert.equal(missing.weekly,null);assert.equal(missing.campaigns,null);
+const reviewed=buildCommercialReview({checkoutConfigured:true,smtpConfigured:true,payment:{checkedAt:day.toISOString(),providerStatus:'authenticated'},heartbeat:{state:'complete',completedAt:day.toISOString()},search:{isLiveGsc:true,checkedAt:day.toISOString()},traffic:{generatedAt:day.toISOString()},refresh:{pending:2},distribution:{pending:1},lifecycle:{needsReview:0,delivery:{pending:0},capped:false},revenue:{productSales:1,productGrossUsd:9.99,affiliateApprovedUsd:0,affiliatePaidUsd:0,byCampaign:[{key:'starter',orders:1,grossUsd:9.99}]}},day);assert.ok(reviewed.issues.every(i=>i.priority!=='P0'));assert.equal(reviewed.campaigns?.[0].grossUsd,9.99);assert.ok(reviewed.issues.some(i=>i.area==='SEO'));console.log('PASS commercial exception report with missing-data and actual campaign checks');
