@@ -2603,3 +2603,17 @@ h1, h2, h3, h4, .font-display {
 .site-public [data-page-content] .product-pack-sheet{min-width:0;flex:0 1 42%;}
 @media(min-width:1024px){.site-public [data-page-content] .product-detail-grid{grid-template-columns:minmax(0,1.35fr) minmax(0,.8fr);}}
 @media(max-width:420px){.site-public [data-page-content] .product-pack-preview{padding:12px;}.site-public [data-page-content] .product-checkout-card{padding:16px;}.site-public [data-page-content] .product-checkout-card button{white-space:normal;}}
+
+/* Retire the legacy horizontal guide-row grid, whose important columns
+   survived the card redesign and extended the final column past the viewport. */
+.site-public [data-page-content] .category-library-view{min-width:0;width:100%;max-width:80rem;box-sizing:border-box;}
+.site-public [data-page-content] .category-guide-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));min-width:0;max-width:100%;}
+.site-public [data-page-content] .category-guide-row{display:flex!important;flex-direction:column;grid-template-columns:none!important;gap:14px!important;min-width:0;max-width:100%;align-items:stretch!important;box-sizing:border-box;}
+.site-public [data-page-content] .category-guide-row>*{grid-column:auto!important;grid-row:auto!important;min-width:0;max-width:100%;align-self:stretch!important;}
+.site-public [data-page-content] .category-guide-row .category-guide-media{width:100%;min-width:0;min-height:0;}
+.site-public [data-page-content] .category-guide-row>.category-row-link{justify-content:flex-start;width:auto;margin-top:auto!important;}
+.site-public [data-page-content] .category-guide-copy h3,.site-public [data-page-content] .category-feature-copy h3{max-width:100%;white-space:normal;overflow-wrap:anywhere;}
+.site-public [data-page-content] .category-guide-copy h3 a,.site-public [data-page-content] .category-feature-copy h3 a{white-space:normal;overflow-wrap:anywhere;}
+.site-public [data-page-content] .category-feature-layout,.site-public [data-page-content] .category-feature-story,.site-public [data-page-content] .category-feature-copy{min-width:0;max-width:100%;}
+.site-public [data-page-content] .category-feature-story{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr)!important;}
+@media(max-width:640px){.site-public [data-page-content] .category-feature-story{grid-template-columns:minmax(0,1fr)!important;}.site-public [data-page-content] .category-feature-story>.category-feature-copy{grid-column:1!important;grid-row:2!important;}}
