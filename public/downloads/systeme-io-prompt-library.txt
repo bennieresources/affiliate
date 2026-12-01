@@ -1,0 +1,14 @@
+BENNIE TAY RESOURCES — Systeme.io practical prompt library
+
+Use anonymised data. Never paste secrets, customer contact details or unredacted records. Verify outputs against official documentation and your own evidence. Bracketed inputs must be replaced.
+
+1. Funnel copy
+Draft a landing page for [offer, audience, evidence and exact deliverables]. Use specific benefits and avoid invented results, scarcity or testimonials.
+
+2. Email sequence
+Write one transactional resource-delivery email and three separately consented educational follow-ups for [offer]. Include unsubscribe language and useful tasks, not unsupported urgency.
+
+3. Funnel review
+Given [tagged visits, opt-ins, checkout starts, confirmed orders and net contribution], calculate observed stage rates, flag small samples and suggest one measurable improvement. Do not infer missing data.
+
+Free for everyone. No referral or purchase required.

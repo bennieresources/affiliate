@@ -1,0 +1,6 @@
+﻿"Stage","Acceptance criterion","Evidence to collect","Next action","Owner","Due date","Status"
+"Specification","Document target product","Product page","Check print template","","","Not started"
+"Sample","Record order and destination","Invoice","Use exact variant","","","Not started"
+"Inspection","Check dimensions and alignment","Photos and measurements","Record actual observations","","","Not started"
+"Delivery","Compare quoted vs observed","Tracking record","Do not generalise one sample","","","Not started"
+"Decision","Approve or revise","QA scorecard","Confirm replacement terms","","","Not started"

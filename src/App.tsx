@@ -6,6 +6,7 @@ import { CookieConsent } from './components/common/CookieConsent';
 const MarketplaceView = lazy(() => import('./views/MarketplaceView').then(m => ({ default: m.MarketplaceView })));
 import { marketplacePages, normalizeMarketplacePath } from './data/marketplaceCatalog.js';
 import { HomeView } from './views/HomeView';
+const ResourceWorkbenchView = lazy(() => import('./views/ResourceWorkbenchView').then(m=>({default:m.ResourceWorkbenchView})));
 const HostingerView = lazy(() => import('./views/HostingerView').then(m => ({ default: m.HostingerView })));
 const DecisionHubView = lazy(() => import('./views/DecisionHubView').then(m => ({ default: m.DecisionHubView })));
 const BuyingGuidesView = lazy(() => import('./views/BuyingGuidesView').then(m => ({ default: m.BuyingGuidesView })));
@@ -122,6 +123,7 @@ export default function App() {
     }
 
     if (marketplacePages().some(p=>'/'+p.path===path)) return <MarketplaceView path={path}/>;
+    if (path === '/resource-centre') return <ResourceWorkbenchView />;
     if (path === '/hostinger') return <HostingerView onNavigate={navigate} />;
     if (path === '/decisions') return <BuyingGuidesView />;
     if (path.startsWith('/decisions/')) return <BuyingGuidesView slug={path.slice('/decisions/'.length)} />;

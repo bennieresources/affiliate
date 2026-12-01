@@ -1,0 +1,14 @@
+BENNIE TAY RESOURCES — Shopify practical prompt library
+
+Use anonymised data. Never paste secrets, customer contact details or unredacted records. Verify outputs against official documentation and your own evidence. Bracketed inputs must be replaced.
+
+1. Product page audit
+Review [product page copy] for a [target buyer]. Check specifications, evidence, delivered price, returns, CTA and mobile clarity. Do not fabricate reviews, guarantees or scarcity.
+
+2. Store budget
+Using [plan quote, apps, domain, monthly order assumptions, fees], separate recurring costs and per-order costs. Calculate break-even orders if contribution is positive, otherwise flag the deficit.
+
+3. Checkout test plan
+Create a test matrix for [store region, payment methods, fulfilment type]. Include successful payment, declined payment, confirmation and mobile checkout. Use test mode only; note what requires official documentation.
+
+Free for everyone. No referral or purchase required.

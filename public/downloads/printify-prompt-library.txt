@@ -1,0 +1,14 @@
+BENNIE TAY RESOURCES — Printify practical prompt library
+
+Use anonymised data. Never paste secrets, customer contact details or unredacted records. Verify outputs against official documentation and your own evidence. Bracketed inputs must be replaced.
+
+1. Compare providers
+Using only these current quotes [paste product, destination, production, shipping, extras], compare delivered cost. State missing inputs and calculate contribution at [price] using [fee assumptions]. Do not invent provider prices.
+
+2. Listing quality review
+Review [listing text] against [actual sample specifications and photos described in words]. Identify claims that need evidence, confusing variant information, and missing delivery details. Suggest revised copy without inventing reviews.
+
+3. Sample acceptance criteria
+Create a QA checklist for [product, material, print design, expected measurements]. Specify observable acceptance criteria, evidence to collect, and next action if a sample fails. Do not claim a sample was tested.
+
+Free for everyone. No referral or purchase required.

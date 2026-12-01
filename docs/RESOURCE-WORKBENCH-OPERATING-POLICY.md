@@ -1,0 +1,7 @@
+# Workbook-first resource centre
+
+Six downloadable, formula-enabled Excel workbooks are produced during the existing asset generation stage. Each contains Start Here, Scenario, Checklist, Workflow, Review Log and Prompts. No new dependencies. Public preview inputs remain on the device during the session and can be exported as a separate CSV. The Excel download has editable illustrative defaults; it is not dynamically personalised. Optional checklist persistence is local-only. Existing HTML, CSV and TXT resources remain accessible for compatibility.
+
+All resources are free regardless of referral, payment, signup or purchase proof. The optional email lead form delivers the complete workbook, and promotional consent remains separate. No purchase-exclusive benefits, cashback, price guarantees, receipts or merchant attribution claims. Obtain written program approval before changing that policy. Service enquiries use existing intake; no appointment or capacity promised. Genuine product case studies require owner evidence; only the verified engineering example is published. No registration or member portal is necessary for this simplified model. Video export is intentionally removed.
+
+The release verifies workbook sheet names, formulas, default scenario calculations, actual ZIP bytes through both direct and email-delivery endpoints, crawler discovery, responsive input/reset/sheet switching, checklist persistence and browser download. Live SMTP and merchant-side attribution remain external verification tasks.

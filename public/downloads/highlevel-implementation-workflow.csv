@@ -1,0 +1,6 @@
+﻿"Stage","Acceptance criterion","Evidence to collect","Next action","Owner","Due date","Status"
+"New enquiry","Create once and assign","Synthetic test lead","Use permitted communications","","","Not started"
+"Qualified","Record scope and next step","Qualification fields","Avoid unnecessary sensitive fields","","","Not started"
+"Quotation","Owner sends relevant reply","Task and status","Prevent duplicate reminders","","","Not started"
+"Won or closed","Record outcome","Pipeline record","Stop inappropriate follow-up","","","Not started"
+"Exception","Export, rollback and suppress","QA result","Confirm access permissions","","","Not started"

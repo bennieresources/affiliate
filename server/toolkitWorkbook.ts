@@ -34,27 +34,27 @@ function col(index: number): string {
   while (i > 0) { i--; out = String.fromCharCode(65 + (i % 26)) + out; i = Math.floor(i / 26); }
   return out;
 }
-function worksheetXml(rows: string[][]): string {
+function worksheetXml(rows: string[][], editorial=false, title='', cached: Record<string,number> = {}): string {
   if (!rows.length || rows.length > 500 || rows[0].length > 40) throw new Error('Invalid worksheet dimensions');
   const lastCol = col(Math.max(...rows.map(row => row.length)) - 1);
   const cols = Math.max(...rows.map(row => row.length));
   const data = rows.map((row, ri) => {
     const cells = row.map((v, ci) => {
-      if (!v) return '';
+      if (!v && !editorial) return '';
       const r = col(ci) + (ri + 1);
-      const style = ri === 0 ? 1 : ri === 1 && /DEMO/.test(row[0] || '') ? 2 : v[0] === '=' ? 3 : 0;
-      if (ri > 0 && v.startsWith('=')) return '<c r="' + r + '" s="' + style + '"><f>' + xml(v.slice(1)) + '</f></c>';
+      const style = ri === 0 ? 1 : v[0] === '=' ? 3 : editorial && title === 'Scenario' && ci === 1 && ri >= 1 && ri <= 5 ? 2 : ri === 1 && /DEMO/.test(row[0] || '') ? 2 : editorial && (!v || title === 'Checklist' && ci === 1 && ri <= 4) ? 2 : 0;
+      if (ri > 0 && v.startsWith('=')) return '<c r="' + r + '" s="' + style + '"><f>' + xml(v.slice(1)) + '</f>' + (Number.isFinite(cached[r]) ? '<v>' + cached[r] + '</v>' : '') + '</c>';
       if (ri > 0 && /^-?(?:\d+|\d*\.\d+)$/.test(v)) return '<c r="' + r + '" s="' + style + '"><v>' + v + '</v></c>';
       return '<c r="' + r + '" s="' + style + '" t="inlineStr"><is><t xml:space="preserve">' + xml(v) + '</t></is></c>';
     }).join('');
-    return '<row r="' + (ri + 1) + '" ht="' + (ri === 0 ? '38' : '29') + '" customHeight="1">' + cells + '</row>';
+    return '<row r="' + (ri + 1) + '" ht="' + (ri === 0 ? '38' : editorial ? String(Math.min(120,Math.max(30,Math.ceil(Math.max(...row.map(v=>v.length))/52)*17))) : '29') + '" customHeight="1">' + cells + '</row>';
   }).join('');
   return xmlHead + '<worksheet xmlns="' + ns + '"><dimension ref="A1:' + lastCol + rows.length + '"/>'
     + '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
     + '<sheetFormatPr defaultRowHeight="22"/>'
-    + '<cols>' + Array.from({ length: cols }, (_v, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + (i === 0 ? 30 : 23) + '" customWidth="1"/>').join('') + '</cols>'
+    + '<cols>' + Array.from({ length: cols }, (_v, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + (editorial ? (i === 0 ? 35 : title === 'Start Here' || title === 'Prompts' ? (i===1?75:40) : title === 'Scenario' ? (i===1?20:65) : i===2?48:28) : i === 0 ? 30 : 23) + '" customWidth="1"/>').join('') + '</cols>'
     + '<sheetData>' + data + '</sheetData><autoFilter ref="A1:' + lastCol + rows.length + '"/>'
-    + '</worksheet>';
+    + (editorial && title==='Checklist' ? '<dataValidations count="1"><dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="B2:B5"><formula1>"Not started,In progress,Done"</formula1></dataValidation></dataValidations>' : '') + '</worksheet>';
 }
 
 const styles = xmlHead + '<styleSheet xmlns="' + ns + '">'
@@ -76,7 +76,7 @@ const preferredSheetNames: Record<string, string> = {
   'provider-scorecard.csv': 'Supplier Scorecard',
   'launch-operations.csv': '30-Day Launch',
 };
-export function buildToolkitWorkbook(sheets: Readonly<Record<string, string>>): Buffer {
+export function buildToolkitWorkbook(sheets: Readonly<Record<string, string>>, options: {editorial?:boolean; cachedValues?:Record<string,Record<string,number>>} = {}): Buffer {
   const files = Object.entries(sheets).filter(([name]) => name.endsWith('.csv'));
   if (!files.length || files.length > 40) throw new Error('Invalid workbook size');
   const names = new Set<string>();
@@ -107,10 +107,10 @@ export function buildToolkitWorkbook(sheets: Readonly<Record<string, string>>): 
     + files.map((_f, i) => '<Relationship Id="rId' + (i + 1) + '" Type="' + relNs + '/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>').join('')
     + '<Relationship Id="rId' + (files.length + 1) + '" Type="' + relNs + '/styles" Target="styles.xml"/>'
     + '</Relationships>';
-  archives['xl/styles.xml'] = styles;
+  archives['xl/styles.xml'] = options.editorial ? styles.replace('FF223F70','FF285C45').replace('FF1D2D47','FF272B25').replace('<xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>\n','<xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>\n').replace('<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>','<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf>') : styles;
   files.forEach(([filename, content], i) => {
     if (!/^[a-zA-Z0-9_.-]+\.csv$/.test(filename)) throw new Error('Unexpected premium sheet name');
-    archives['xl/worksheets/sheet' + (i + 1) + '.xml'] = worksheetXml(parseCsv(content));
+    archives['xl/worksheets/sheet' + (i + 1) + '.xml'] = worksheetXml(parseCsv(content), options.editorial===true, titles[i], options.cachedValues?.[titles[i]]);
   });
   return createZipArchive(archives);
 }
