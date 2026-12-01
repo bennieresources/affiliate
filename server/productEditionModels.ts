@@ -6,11 +6,11 @@ const R=(h:string[],rows:(string|number)[][]):Rows=>[h,...rows.map(r=>r.map(Stri
 const S=(n:string)=>"'"+n.replace(/-/g,' ')+"'";
 const cells=(count:number,fn:(r:number,i:number)=> (string|number)[])=>Array.from({length:count},(_,i)=>fn(i+2,i));
 const count=(range:string,n:number,formula:string)=>'=IF(COUNT('+range+')='+n+','+formula+',"")';
-const bar=(ref:string,scale:string)=>'=IFERROR(REPT("|",MIN(25,MAX(0,ROUND('+ref+'/'+scale+'*25,0)))),"")';
+const bar=(ref:string,scale:string)=>'=IFERROR(REPT("■",MIN(12,MAX(0,ROUND('+ref'/'+scale+'*12,0)))),"")';
 const sources=(topic:string,items:string[][])=>R(['Input or evidence','Official reference / quotation','Date checked','Market or edition','Actual value','Next decision'],items.map(x=>[x[0],x[1]||'','','','','Verify before use']).concat([['Other '+topic,'','','','','Record your own source']]));
 const monthly=(label:string,example=[1200,40,450,120,80])=>R(['Month','Revenue received','Refunds','Variable costs','Advertising','Fixed costs','Operating contribution','Running contribution','Decision'],cells(12,(r,i)=>[String(i+1).padStart(2,'0'),...((i===0?example:Array(5).fill(''))),count('B'+r+':F'+r,5,'B'+r+'-SUM(C'+r+':F'+r+')'),'=IF(G'+r+'="","",SUM(G$2:G'+r+'))',label+' review']));
 const plan=(tasks:string[],days=30)=>R(['Day','Action','Evidence / acceptance','Owner','Status','Result / next step'],Array.from({length:days},(_,i)=>[i+1,tasks[i%tasks.length],i<tasks.length?'Record the actual evidence':'Review previous result; change one variable','','Not started','']));
-const dashboard=(title:string,metrics:(string|number)[][])=>R(['Decision dashboard','Result','Interpretation','Visual comparison'],metrics.map(x=>[x[0],x[1],x[2],x[3]||'']));
+const dashboard=(title:string,metrics:(string|number)[][])=>{const visual=metrics.some(x=>!!x[3]);return R([title+' / Decision dashboard','Result','Interpretation',...(visual?['Visual comparison']:[])],metrics.map(x=>[x[0],x[1],x[2],...(visual?[x[3]||'']:[])]));};
 const pod=():Sheets=>({
  'pod-dashboard.csv':dashboard('POD',[
  ['Monthly sales modeled','=SUM('+S('pod-unit-model')+'!L2:L21)','Revenue includes customer shipping; not profit',bar('B2','MAX(B2,B3,1)')],
@@ -32,8 +32,8 @@ const book=(advanced=false):Sheets=>{
  const base:Sheets={
  'book-dashboard.csv':dashboard('Publishing',[
  ['Modeled release cost','=SUM('+S('book-release-cash')+'!B2:B13)','Planned fixed cash costs',bar('B2','MAX(B2,B3,1)')],
- ['Modeled royalties','=SUM('+S('book-format-model')+'!J2:J13)','Units x royalty after printing',bar('B3','MAX(B2,B3,1)')],
- ['Modeled contribution before fixed','=SUM('+S('book-format-model')+'!K2:K13)','After per-copy expenses'],
+ ['Scenario 1 modeled royalties','='+S('book-format-model')+'!J2','Selected edition only; alternatives are not additive',bar('B3','MAX(B2,B3,1)')],
+ ['Scenario 1 contribution before fixed','='+S('book-format-model')+'!K2','After per-copy expenses; selected edition only'],
  ['Release contribution after budget','=B4-B2','Illustrative only; exclude tax'],
  ['Nonpositive contribution scenarios','=COUNTIF('+S('book-format-model')+'!L2:L13,"HOLD")','Review price and cost quote'],
  ['Actual monthly contribution','=SUM('+S('book-monthly-ledger')+'!G2:G13)','Reconciled amounts only']
