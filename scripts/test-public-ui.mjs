@@ -16,6 +16,18 @@ try{
   // Tests do not grant tracking consent or contact external providers.
   await context.route('**/*',route=>new URL(route.request().url()).origin===new URL(base).origin?route.continue():route.abort());
   const page=await context.newPage();page.on('pageerror',err=>errors.push(err.message));
+  if(viewport.width===1440){
+    await page.goto(base+'/',{waitUntil:'domcontentloaded'});
+    await page.locator('#root h1').first().waitFor({state:'visible'});
+    await page.evaluate(()=>{window.__spaNavigationTest='retained';});
+    await page.locator('.editorial-cover-actions a[href="/launch-kits"]').click();
+    await page.waitForURL('**/launch-kits');
+    await page.locator('#root [data-page-content] h1').first().waitFor({state:'visible'});
+    assert.equal(await page.evaluate(()=>window.__spaNavigationTest),'retained','Internal link reloaded the whole document');
+    await page.goBack();
+    await page.waitForURL(base+'/');
+    assert.equal(await page.evaluate(()=>window.__spaNavigationTest),'retained','Back navigation reloaded the document');
+  }
   for(const route of routes){
    try{
    const response=await page.goto(base+route,{waitUntil:'domcontentloaded'});assert.equal(response?.status(),200,route);
@@ -25,6 +37,10 @@ try{
    const overflow=await page.evaluate(()=>{const width=window.innerWidth,docWidth=document.documentElement.scrollWidth;if(docWidth<=width+2)return null;return {width,docWidth,elements:[...document.querySelectorAll('body *')].filter(el=>{const rect=el.getBoundingClientRect();return rect.width>0&&rect.right>width+2&&!el.closest('.workbook-sample-scroll,.market-table-wrap')&&getComputedStyle(el).position!=='fixed';}).slice(0,12).map(el=>({tag:el.tagName,class:typeof el.className==='string'?el.className.slice(0,160):'',right:Math.round(el.getBoundingClientRect().right),width:Math.round(el.getBoundingClientRect().width)}))};});
    assert.ok(!overflow,route+' horizontal viewport overflow at '+viewport.width+': '+JSON.stringify(overflow));
    assert.ok(await page.locator('link[rel=canonical]').count(),route+' canonical missing');
+   if(route==='/print-on-demand/printify-review'||route==='/products'){
+     const preloads=await page.locator('link[rel=modulepreload]').count();
+     assert.ok(preloads>=2,route+' missing destination chunk preload');
+   }
    // Force lazy-loaded content images to decode before screenshots. A fallback
    // must not turn a missing original asset into a passing release test.
    const brokenImages=await page.locator('#root img').evaluateAll(async images=>{
