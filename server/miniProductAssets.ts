@@ -1,3 +1,5 @@
+import {editionSheets,cleanEdition,editionCsv} from './productEditionModels.ts';
+import {commercialManualPdf} from './productEditionManual.ts';
 import {starterSheets,starterGuides} from './commercialV2Assets.js';
 import { DIGITAL_PRODUCTS, getDigitalProduct } from '../src/data/digitalProducts.ts';
 import { buildToolkitWorkbook } from './toolkitWorkbook.ts';
@@ -306,17 +308,23 @@ const SHEETS: Record<string,Record<string,Rows>> = {
  'pod-pinterest-conversion-pack':pin,
  'pod-first-launch-qa-pack':qa,
 };
-const cached=new Map<string,{files:Record<string,string>; workbook:Buffer; bundle:Buffer; workbookName:string; archiveName:string; fileNames:string[]}>();
+const cached=new Map<string,{files:Record<string,string>; workbook:Buffer; cleanWorkbook:Buffer; manualPdf:Buffer; cleanName:string; pdfName:string; bundle:Buffer; workbookName:string; archiveName:string; fileNames:string[]}>();
 export function getMiniProductFiles(id:string){
  if(!getDigitalProduct(id))throw Error('Unknown digital product');
  if(cached.has(id))return cached.get(id)!;
- const sheets=Object.fromEntries(Object.entries(SHEETS[id]).map(([k,rows])=>[k,csv(rows)]));
- const workbook=buildToolkitWorkbook(sheets,{editorial:true});
+ const product=getDigitalProduct(id)!;
+ const combined={...editionSheets(id),...SHEETS[id]};
+ const sheets=Object.fromEntries(Object.entries(combined).map(([k,rows])=>[k,editionCsv(rows)]));
+ if(Object.keys(sheets).length!==product.sheets)throw Error('Catalogue and delivered workbook mismatch');
+ const workbook=buildToolkitWorkbook(sheets,{editorial:true,commercial:true});
+ const cleanWorkbook=buildToolkitWorkbook(Object.fromEntries(Object.entries(cleanEdition(combined)).map(([k,rows])=>[k,editionCsv(rows)])),{editorial:true,commercial:true});
+ const manualPdf=commercialManualPdf(id,product.name);
+ const cleanName=id+'-clean.xlsx',pdfName=id+'-operating-guide.pdf';
  const workbookName=id+'.xlsx';
  const archiveName=id+'.zip';
  const files={...sheets,'START-HERE.html':guideHtml(id)};
- const bundle=createZipArchive({[workbookName]:workbook,...files});
- const res={files,workbook,bundle,workbookName,archiveName,fileNames:[archiveName,workbookName,...Object.keys(files)]};
+ const bundle=createZipArchive({[workbookName]:workbook,[cleanName]:cleanWorkbook,[pdfName]:manualPdf,...files});
+ const res={files,workbook,cleanWorkbook,manualPdf,cleanName,pdfName,bundle,workbookName,archiveName,fileNames:[archiveName,workbookName,cleanName,pdfName,...Object.keys(files)]};
  cached.set(id,res);
  return res;
 }

@@ -27,14 +27,14 @@ for(const product of DIGITAL_PRODUCTS){
  assert.equal(getDigitalProduct(product.id),product);
  assert.equal(getDigitalProductBySlug(product.slug),product);
  const kit=getMiniProductFiles(product.id);
- assert.equal(kit.fileNames.length,product.sheets+3);
+ assert.equal(kit.fileNames.length,product.sheets+5);
  const archive=zipEntries(kit.bundle);
  assert.ok(archive.has(kit.workbookName));
- assert.ok(archive.has('START-HERE.html'));
- assert.equal(archive.size,product.sheets+2);
+ assert.ok(archive.has('START-HERE.html'));assert.ok(archive.has(kit.cleanName));assert.ok(archive.has(kit.pdfName));assert.equal(kit.manualPdf.subarray(0,8).toString(),'%PDF-1.4');assert.ok(kit.manualPdf.toString().includes('%%EOF'));
+ assert.equal(archive.size,product.sheets+4);
  const xlsx=zipEntries(kit.workbook);
  const sheets=[...xlsx.keys()].filter(name=>/^xl\/worksheets\/sheet[0-9]+\.xml$/.test(name));
- assert.equal(sheets.length,product.sheets,product.name+' sheet count');
+ assert.equal(sheets.length,product.sheets,product.name+' sheet count');assert.equal([...zipEntries(kit.cleanWorkbook).keys()].filter(name=>/^xl\/worksheets\/sheet[0-9]+\.xml$/.test(name)).length,product.sheets);assert.ok([...xlsx.keys()].some(name=>/^xl\/charts\/chart\d+\.xml$/.test(name)));
  assert.ok(sheets.some(name=>xlsx.get(name)!.toString().includes('<f>')),'Formula-based worksheets');
  for(const [file,content] of Object.entries(kit.files)) {
   assert.ok(archive.has(file),'All files included in the bundle');

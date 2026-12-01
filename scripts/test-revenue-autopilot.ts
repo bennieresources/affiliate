@@ -128,8 +128,8 @@ console.log('Revenue Autopilot security, checkout, entitlement, RSS and report r
 assert.equal(Object.keys(TOOLKIT_BONUS_DOWNLOADS).length, 19);
 assert.equal(Object.keys(TOOLKIT_COPY_VAULT_DOWNLOADS).length, 2);
 assert.equal(Object.keys(TOOLKIT_GUIDES).length, 3);
-assert.equal(Object.keys(TOOLKIT_COMPLETE_FILES).length, 28); // 24 CSVs, 4 guides
-assert.equal(TOOLKIT_DOWNLOAD_FILE_NAMES.length, 30); // all files plus workbook and archive
+assert.equal(Object.keys(TOOLKIT_COMPLETE_FILES).length, 36); // 32 CSVs, 4 original guides
+assert.equal(TOOLKIT_DOWNLOAD_FILE_NAMES.length, 40); // all files plus example, clean, PDF and archive
 assert.ok(TOOLKIT_DOWNLOAD_FILE_NAMES.includes(TOOLKIT_ARCHIVE_NAME));
 assert.ok(TOOLKIT_DOWNLOAD_FILE_NAMES.includes(TOOLKIT_WORKBOOK_NAME));
 assert.match(TOOLKIT_COMPLETE_FILES['START-HERE.html'], /first 30 minutes/i);
@@ -168,13 +168,13 @@ function readZipEntries(buffer: Buffer): Map<string, Buffer> {
 
 const xlsx = createToolkitWorkbook();
 const xlsxParts = readZipEntries(xlsx);
-assert.equal([...xlsxParts.keys()].filter(name => /^xl\/worksheets\/sheet\d+\.xml$/.test(name)).length, 24);
+assert.equal([...xlsxParts.keys()].filter(name => /^xl\/worksheets\/sheet\d+\.xml$/.test(name)).length, 32);
 assert.match(xlsxParts.get('xl/workbook.xml')!.toString('utf8'), /Margin Model/);
 assert.match(xlsxParts.get('xl/workbook.xml')!.toString('utf8'), /pinterest copy vault/);
-assert.match(xlsxParts.get('xl/styles.xml')!.toString('utf8'), /fgColor rgb="FF223F70"/);
+assert.match(xlsxParts.get('xl/styles.xml')!.toString('utf8'), /fgColor rgb="FF285C45"/);
 assert.match(xlsxParts.get('xl/worksheets/sheet1.xml')!.toString('utf8'), /<f>/, 'Workbook must contain real spreadsheet formula cells');
 const all = readZipEntries(createCompleteToolkitArchive());
-assert.equal(all.size, 29, 'Bundle contains Excel workbook plus 28 buyer files');
+assert.equal(all.size, 39, 'Bundle contains example workbook, clean workbook, PDF and 36 original/supporting buyer files');
 assert.deepEqual(all.get(TOOLKIT_WORKBOOK_NAME), xlsx);
 for (const [name, content] of Object.entries(TOOLKIT_COMPLETE_FILES)) {
   assert.equal(all.get(name)?.toString('utf8'), content, 'Delivered ZIP file must match promised asset ' + name);
@@ -185,7 +185,7 @@ const srcServer = readFileSync(new URL('../server.ts', import.meta.url), 'utf8')
 assert.match(srcServer, /filename === TOOLKIT_ARCHIVE_NAME/);
 assert.match(srcServer, /filename === TOOLKIT_WORKBOOK_NAME/);
 assert.match(srcServer, /await verifyDelivery\(req.query.session_id\)/);
-console.log('Premium bundle validated: 24 Excel worksheets with formulas, 30 copy briefs, 20 prompts, 4 guides, 29 ZIP contents.');
+console.log('Premium bundle validated: 32 worksheets, original copy vault, clean-input workbook and PDF guide.');
 
 assert.match(TOOLKIT_PUBLIC_PREVIEW_CSV, /HYPOTHETICAL ONLY/);
 assert.match(srcServer, /app.get\('\/api\/revenue\/sample'/);

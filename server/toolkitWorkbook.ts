@@ -6,7 +6,7 @@ const xmlHead = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 const relNs = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 
-function parseCsv(data: string): string[][] {
+export function parseCsv(data: string): string[][] {
   const result: string[][] = [];
   let field = '', row: string[] = [], quoted = false;
   const raw = data.replace(/^\uFEFF/, '');
@@ -34,7 +34,7 @@ function col(index: number): string {
   while (i > 0) { i--; out = String.fromCharCode(65 + (i % 26)) + out; i = Math.floor(i / 26); }
   return out;
 }
-function worksheetXml(rows: string[][], editorial=false, title='', cached: Record<string,number> = {}): string {
+function worksheetXml(rows: string[][], editorial=false, title='', cached: Record<string,number> = {}, commercial=false, chart=false): string {
   if (!rows.length || rows.length > 500 || rows[0].length > 40) throw new Error('Invalid worksheet dimensions');
   const lastCol = col(Math.max(...rows.map(row => row.length)) - 1);
   const cols = Math.max(...rows.map(row => row.length));
@@ -42,21 +42,36 @@ function worksheetXml(rows: string[][], editorial=false, title='', cached: Recor
     const cells = row.map((v, ci) => {
       if (!v && !editorial) return '';
       const r = col(ci) + (ri + 1);
-      const style = ri === 0 ? 1 : v[0] === '=' ? 3 : editorial && title === 'Scenario' && ci === 1 && ri >= 1 && ri <= 5 ? 2 : ri === 1 && /DEMO/.test(row[0] || '') ? 2 : editorial && (!v || title === 'Checklist' && ci === 1 && ri <= 4) ? 2 : 0;
+      const basicStyle = ri === 0 ? 1 : v[0] === '=' ? 3 : editorial && title === 'Scenario' && ci === 1 && ri >= 1 && ri <= 5 ? 2 : ri === 1 && /DEMO/.test(row[0] || '') ? 2 : editorial && (!v || title === 'Checklist' && ci === 1 && ri <= 4) ? 2 : 0;
+      const header=(rows[0][ci]||'').toLowerCase();const numeric=/^-?(?:\d+|\d*\.\d+)$/.test(v);const percent=/(decimal|%)/.test(header);const money=/usd|revenue|receipts|contribution|cost|royalty|spend|price|budget|fee|refund|overhead|cash|cpa|quote/.test(header)&&!percent&&!/decision|source|evidence|status|note|date|per copy|rate/.test(header);const style=!commercial||ri===0?basicStyle:v.startsWith('=')?(percent?7:money?6:3):numeric||!v?(percent?5:money?4:2):0;
       if (ri > 0 && v.startsWith('=')) return '<c r="' + r + '" s="' + style + '"><f>' + xml(v.slice(1)) + '</f>' + (Number.isFinite(cached[r]) ? '<v>' + cached[r] + '</v>' : '') + '</c>';
       if (ri > 0 && /^-?(?:\d+|\d*\.\d+)$/.test(v)) return '<c r="' + r + '" s="' + style + '"><v>' + v + '</v></c>';
       return '<c r="' + r + '" s="' + style + '" t="inlineStr"><is><t xml:space="preserve">' + xml(v) + '</t></is></c>';
     }).join('');
-    return '<row r="' + (ri + 1) + '" ht="' + (ri === 0 ? '38' : editorial ? String(Math.min(120,Math.max(30,Math.ceil(Math.max(...row.map(v=>v.length))/52)*17))) : '29') + '" customHeight="1">' + cells + '</row>';
+    return '<row r="' + (ri + 1) + '" ht="' + (ri === 0 ? '38' : editorial ? String(Math.min(120,Math.max(30,Math.ceil(Math.max(...row.map(v=>v.startsWith('=')?12:v.length))/52)*17))) : '29') + '" customHeight="1">' + cells + '</row>';
   }).join('');
-  return xmlHead + '<worksheet xmlns="' + ns + '"><dimension ref="A1:' + lastCol + rows.length + '"/>'
-    + '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+  return xmlHead + '<worksheet xmlns="' + ns + '" xmlns:r="'+relNs+'"><dimension ref="A1:' + lastCol + rows.length + '"/>'
+    + '<sheetViews><sheetView workbookViewId="0"'+(commercial?' showGridLines="0"':'')+'><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
     + '<sheetFormatPr defaultRowHeight="22"/>'
-    + '<cols>' + Array.from({ length: cols }, (_v, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + (editorial ? (i === 0 ? 35 : title === 'Start Here' || title === 'Prompts' ? (i===1?75:40) : title === 'Scenario' ? (i===1?20:65) : i===2?48:28) : i === 0 ? 30 : 23) + '" customWidth="1"/>').join('') + '</cols>'
+    + '<cols>' + Array.from({ length: cols }, (_v, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + (commercial ? (i===0?32:/source|evidence|decision|action|note|interpretation|url|question/i.test(rows[0][i]||'')?38:19) : editorial ? (i === 0 ? 35 : title === 'Start Here' || title === 'Prompts' ? (i===1?75:40) : title === 'Scenario' ? (i===1?20:65) : i===2?48:28) : i === 0 ? 30 : 23) + '" customWidth="1"/>').join('') + '</cols>'
     + '<sheetData>' + data + '</sheetData><autoFilter ref="A1:' + lastCol + rows.length + '"/>'
-    + (editorial && title==='Checklist' ? '<dataValidations count="1"><dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="B2:B5"><formula1>"Not started,In progress,Done"</formula1></dataValidation></dataValidations>' : '') + '</worksheet>';
+    + (commercial?commercialValidation(rows,lastCol):'')
+    + (!commercial && editorial && title==='Checklist' ? '<dataValidations count="1"><dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="B2:B5"><formula1>"Not started,In progress,Done"</formula1></dataValidation></dataValidations>' : '') + (chart?'<drawing r:id="rId1"/>':'') + '</worksheet>';
 }
 
+function commercialValidation(rows:string[][],lastCol:string){
+ const ranges=rows[0].map((h,i)=>({h:h.toLowerCase(),i})).filter(x=>x.h==='status'||x.h==='review status'||x.h==='pass / fail');
+ if(!ranges.length)return '';
+ return '<dataValidations count="'+ranges.length+'">'+ranges.map(({i})=>'<dataValidation type="list" allowBlank="1" showErrorMessage="1" errorStyle="warning" sqref="'+col(i)+'2:'+col(i)+rows.length+'"><formula1>"Not started,In progress,Done,Pass,Fail,Hold,Review,Reconciled,Investigate"</formula1></dataValidation>').join('')+'</dataValidations>';
+}
+function commercialChart(title:string,category:string,columns:string[],length:number){
+ const ref=(c:string)=>"'"+title+"'!$"+c+"$2:$"+c+"$"+length;
+ const series=columns.map((c,i)=>'<c:ser><c:idx val="'+i+'"/><c:order val="'+i+'"/><c:tx><c:strRef><c:f>'+xml("'"+title+"'!$"+c+"$1")+'</c:f></c:strRef></c:tx><c:spPr><a:solidFill><a:srgbClr val="'+(i===0?'285C45':'A8BCA9')+'"/></a:solidFill></c:spPr><c:cat><c:strRef><c:f>'+xml(ref(category))+'</c:f></c:strRef></c:cat><c:val><c:numRef><c:f>'+xml(ref(c))+'</c:f></c:numRef></c:val></c:ser>').join('');
+ return xmlHead+'<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><c:chart><c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>Receipts and contribution</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title><c:plotArea><c:layout/><c:barChart><c:barDir val="col"/><c:grouping val="clustered"/>'+series+'<c:axId val="101"/><c:axId val="102"/></c:barChart><c:catAx><c:axId val="101"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:axPos val="b"/><c:crossAx val="102"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/></c:catAx><c:valAx><c:axId val="102"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:axPos val="l"/><c:majorGridlines/><c:crossAx val="101"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx></c:plotArea><c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend><c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart></c:chartSpace>';
+}
+function commercialDrawing(){
+ return xmlHead+'<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><xdr:twoCellAnchor><xdr:from><xdr:col>10</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>1</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>19</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>16</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="1" name="Commercial chart"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="'+relNs+'" r:id="rId1"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor></xdr:wsDr>';
+}
 const styles = xmlHead + '<styleSheet xmlns="' + ns + '">'
   + '<fonts count="2"><font><sz val="11"/><color rgb="FF1D2D47"/><name val="Aptos"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Aptos"/></font></fonts>'
   + '<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'
@@ -76,7 +91,7 @@ const preferredSheetNames: Record<string, string> = {
   'provider-scorecard.csv': 'Supplier Scorecard',
   'launch-operations.csv': '30-Day Launch',
 };
-export function buildToolkitWorkbook(sheets: Readonly<Record<string, string>>, options: {editorial?:boolean; cachedValues?:Record<string,Record<string,number>>} = {}): Buffer {
+export function buildToolkitWorkbook(sheets: Readonly<Record<string, string>>, options: {editorial?:boolean; commercial?:boolean; cachedValues?:Record<string,Record<string,number>>} = {}): Buffer {
   const files = Object.entries(sheets).filter(([name]) => name.endsWith('.csv'));
   if (!files.length || files.length > 40) throw new Error('Invalid workbook size');
   const names = new Set<string>();
@@ -87,6 +102,7 @@ export function buildToolkitWorkbook(sheets: Readonly<Record<string, string>>, o
     names.add(title);
     return title;
   });
+  const charts=titles.map((title,i)=>({title,i})).filter(x=>options.commercial===true&&/^(pod cash plan|book monthly ledger|offer monthly ledger|qa launch cash|pin campaign ledger)$/.test(x.title));
   const archives: Record<string, string> = {};
   const sheetTypes = files.map((_v, i) =>
     '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('');
@@ -96,7 +112,7 @@ export function buildToolkitWorkbook(sheets: Readonly<Record<string, string>>, o
     + '<Default Extension="xml" ContentType="application/xml"/>'
     + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
     + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
-    + sheetTypes + '</Types>';
+    + sheetTypes + charts.map(({i})=>'<Override PartName="/xl/charts/chart'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/><Override PartName="/xl/drawings/drawing'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>').join('') + '</Types>';
   archives['_rels/.rels'] = xmlHead + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
     + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
     + '</Relationships>';
@@ -108,9 +124,22 @@ export function buildToolkitWorkbook(sheets: Readonly<Record<string, string>>, o
     + '<Relationship Id="rId' + (files.length + 1) + '" Type="' + relNs + '/styles" Target="styles.xml"/>'
     + '</Relationships>';
   archives['xl/styles.xml'] = options.editorial ? styles.replace('FF223F70','FF285C45').replace('FF1D2D47','FF272B25').replace('<xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>\n','<xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>\n').replace('<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>','<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf>') : styles;
+  if(options.commercial){archives['xl/styles.xml']=archives['xl/styles.xml'].replace('<cellXfs count="4">','<cellXfs count="8">').replace('</cellXfs>',[
+ '<xf numFmtId="4" fontId="0" fillId="3" borderId="0" applyFill="1" applyNumberFormat="1" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf>',
+ '<xf numFmtId="10" fontId="0" fillId="3" borderId="0" applyFill="1" applyNumberFormat="1" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf>',
+ '<xf numFmtId="4" fontId="0" fillId="4" borderId="0" applyFill="1" applyNumberFormat="1" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf>',
+ '<xf numFmtId="10" fontId="0" fillId="4" borderId="0" applyFill="1" applyNumberFormat="1" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf>'
+ ].join('')+'</cellXfs>');}
   files.forEach(([filename, content], i) => {
     if (!/^[a-zA-Z0-9_.-]+\.csv$/.test(filename)) throw new Error('Unexpected premium sheet name');
-    archives['xl/worksheets/sheet' + (i + 1) + '.xml'] = worksheetXml(parseCsv(content), options.editorial===true, titles[i], options.cachedValues?.[titles[i]]);
+    archives['xl/worksheets/sheet' + (i + 1) + '.xml'] = worksheetXml(parseCsv(content), options.editorial===true, titles[i], options.cachedValues?.[titles[i]],options.commercial===true,charts.some(c=>c.i===i));
   });
+  for(const {i,title} of charts){const n=i+1;
+    const relationship=(type:string,target:string)=>xmlHead+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="'+relNs+'/'+type+'" Target="'+target+'"/></Relationships>';
+    archives['xl/worksheets/_rels/sheet'+n+'.xml.rels']=relationship('drawing','../drawings/drawing'+n+'.xml');
+    archives['xl/drawings/drawing'+n+'.xml']=commercialDrawing();
+    archives['xl/drawings/_rels/drawing'+n+'.xml.rels']=relationship('chart','../charts/chart'+n+'.xml');
+    archives['xl/charts/chart'+n+'.xml']=commercialChart(title,'A',title==='pin campaign ledger'?['E','I']:['B','G'],13);
+  }
   return createZipArchive(archives);
 }

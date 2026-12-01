@@ -1,3 +1,6 @@
+import {editionSheets,cleanEdition,editionCsv} from './productEditionModels.ts';
+import {commercialManualPdf} from './productEditionManual.ts';
+import {parseCsv} from './toolkitWorkbook.ts';
 import {buyerKey,lifecycleJob} from './salesLifecycle.ts';
 import crypto from 'node:crypto';
 import { TOOLKIT_BONUS_DOWNLOADS, TOOLKIT_GUIDES } from './toolkitExpansion.ts';
@@ -13,7 +16,7 @@ import {getMiniProductFiles,MINI_PRODUCT_IDS} from './miniProductAssets.ts';
 export const REVENUE_PRODUCT = {
   id: 'pod-operating-kit',
   name: 'POD Launch & Profit Operating Kit',
-  description: 'Complete 24-sheet POD business workbook, 4 practical guides and ready-to-edit marketing scripts for launch, pricing and marketing.',
+  description: 'Complete 32-sheet POD business workbook, connected contribution dashboard, clean-input edition, PDF guide and original marketing scripts.',
   currency: 'usd',
   priceCents: 7900,
 } as const;
@@ -263,8 +266,10 @@ export function toolkitManualHtml(): string {
 }
 
 /** The premium library is never served from public/. Stripe verification gates every response. */
+const commercialToolkitSheets=Object.fromEntries(Object.entries(editionSheets('pod-operating-kit')).map(([k,rows])=>[k,editionCsv(rows)]));
 export const TOOLKIT_COMPLETE_FILES: Readonly<Record<string, string>> = Object.freeze({
   'operating-manual.html': toolkitManualHtml(),
+  ...commercialToolkitSheets,
   ...TOOLKIT_DOWNLOADS,
   ...TOOLKIT_BONUS_DOWNLOADS,
   ...TOOLKIT_COPY_VAULT_DOWNLOADS,
@@ -272,15 +277,21 @@ export const TOOLKIT_COMPLETE_FILES: Readonly<Record<string, string>> = Object.f
 });
 export const TOOLKIT_WORKBOOK_NAME = 'pod-business-workbook.xlsx';
 export const TOOLKIT_ARCHIVE_NAME = 'complete-pod-operating-kit.zip';
-export const TOOLKIT_DOWNLOAD_FILE_NAMES = [TOOLKIT_ARCHIVE_NAME, TOOLKIT_WORKBOOK_NAME, ...Object.keys(TOOLKIT_COMPLETE_FILES)];
+export const TOOLKIT_CLEAN_NAME='pod-business-workbook-clean.xlsx';
+export const TOOLKIT_PDF_NAME='pod-operating-guide.pdf';
+export const TOOLKIT_DOWNLOAD_FILE_NAMES = [TOOLKIT_ARCHIVE_NAME, TOOLKIT_WORKBOOK_NAME, TOOLKIT_CLEAN_NAME, TOOLKIT_PDF_NAME,...Object.keys(TOOLKIT_COMPLETE_FILES)];
 
 export function createToolkitWorkbook(): Buffer {
-  return buildToolkitWorkbook({ ...TOOLKIT_DOWNLOADS, ...TOOLKIT_BONUS_DOWNLOADS, ...TOOLKIT_COPY_VAULT_DOWNLOADS });
+  return buildToolkitWorkbook({...commercialToolkitSheets, ...TOOLKIT_DOWNLOADS, ...TOOLKIT_BONUS_DOWNLOADS, ...TOOLKIT_COPY_VAULT_DOWNLOADS },{editorial:true,commercial:true});
 }
+export function createToolkitCleanWorkbook(){const rows=Object.fromEntries(Object.entries({...commercialToolkitSheets,...TOOLKIT_DOWNLOADS,...TOOLKIT_BONUS_DOWNLOADS,...TOOLKIT_COPY_VAULT_DOWNLOADS}).map(([k,v])=>[k,parseCsv(v)]));return buildToolkitWorkbook(Object.fromEntries(Object.entries(cleanEdition(rows)).map(([k,r])=>[k,editionCsv(r)])),{editorial:true,commercial:true});}
+export function createToolkitManualPdf(){return commercialManualPdf('pod-operating-kit',REVENUE_PRODUCT.name);}
 let cachedCompleteBundle: Buffer | undefined;
 export function createCompleteToolkitArchive(): Buffer {
   cachedCompleteBundle ??= createZipArchive({
     [TOOLKIT_WORKBOOK_NAME]: createToolkitWorkbook(),
+    [TOOLKIT_CLEAN_NAME]:createToolkitCleanWorkbook(),
+    [TOOLKIT_PDF_NAME]:createToolkitManualPdf(),
     ...TOOLKIT_COMPLETE_FILES,
   });
   return cachedCompleteBundle;

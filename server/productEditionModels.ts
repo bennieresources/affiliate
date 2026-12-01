@@ -18,7 +18,7 @@ const pod=():Sheets=>({
  ['Contribution modeled','=SUM('+S('pod-unit-model')+'!N2:N21)','Before fixed overhead and tax',bar('B4','MAX(B2,B3,1)')],
  ['Contribution margin','=IFERROR(B4/B2,"")','Decimal: 0.20 means 20%'],
  ['Negative unit contribution SKUs','=COUNTIF('+S('pod-unit-model')+'!O2:O21,"REPRICE")','Check before publishing'],
- ['Cash plan end balance','=SUM('+S('pod-cash-plan')+'!G2:G13)','Net cash movements only; opening cash excluded']
+ ['Cash plan operating contribution','=SUM('+S('pod-cash-plan')+'!G2:G13)','Reconciled operating receipts less recorded expenses; not bank balance']
  ]),
  'pod-unit-model.csv':R(['SKU / market','Price USD','Buyer shipping USD','Production USD','Seller shipping USD','Revenue fee decimal','Flat fee USD','Ads per order USD','Return reserve USD','Units','Unit contribution','Revenue USD','Variable costs USD','Contribution USD','Decision'],cells(20,(r,i)=>[i===0?'DEMO mug US':i===1?'DEMO shirt US':'SKU '+(i+1),...(i===0?[25,0,9,5,0.1,0.5,2,1,40]:i===1?[30,0,12,5,0.1,0.5,2,1,25]:Array(9).fill('')),count('B'+r+':J'+r,9,'B'+r+'+C'+r+'-D'+r+'-E'+r+'-(B'+r+'+C'+r+')*F'+r+'-SUM(G'+r+':I'+r+')'),'=IF(K'+r+'="","",(B'+r+'+C'+r+')*J'+r+')','=IF(K'+r+'="","",(D'+r+'+E'+r+'+(B'+r+'+C'+r+')*F'+r+'+SUM(G'+r+':I'+r+'))*J'+r+')','=IF(K'+r+'="","",K'+r+'*J'+r+')','=IF(K'+r+'="","",IF(K'+r+'<=0,"REPRICE","REVIEW"))'])),
  'pod-fee-assumptions.csv':R(['Market / platform','Transaction fee decimal','Processing decimal','Flat USD','Listing USD','Other revenue fee decimal','Combined rate','Source / fee basis','Date checked'],[['DEMO only',0.065,0.03,0.3,0.2,0,'=SUM(B2:C2,F2)','https://www.etsy.com/legal/fees/',''],...cells(7,(r,i)=>['Market '+(i+1),'','','','','',count('B'+(r+1)+':F'+(r+1),5,'SUM(B'+(r+1)+':C'+(r+1)+',F'+(r+1)+')'),'',''])]),
@@ -52,7 +52,7 @@ const book=(advanced=false):Sheets=>{
 const offer=(advanced=false):Sheets=>{
  const base:Sheets={
  'offer-dashboard.csv':dashboard('Digital offer',[
- ['Gross modeled revenue','=SUM('+S('offer-price-model')+'!H2:H13)','Across alternative scenarios, not additive forecast'],
+ ['Scenario 1 gross modeled revenue','='+S('offer-price-model')+'!H2','Alternative scenarios are not additive'],
  ['Scenario 1 contribution','='+S('offer-price-model')+'!I2','After modeled variable and fixed costs'],
  ['Scenario 1 break-even units','='+S('offer-price-model')+'!J2','Positive per-sale contribution required'],
  ['Measured paid orders','=SUM('+S('offer-funnel-review')+'!D2:D13)','Actual orders entered by owner'],
@@ -134,7 +134,7 @@ export function editionSheets(id:string):Sheets{
 export function cleanEdition(sheets:Sheets):Sheets{
  return Object.fromEntries(Object.entries(sheets).map(([name,rows])=>[name,rows.map((row,i)=>i===0?row.slice():row.map((v,j)=>{
   const demo=/\bDEMO\b|hypothetical/i.test(row[0]||'')||/monthly-ledger|cash-plan|launch-cash/.test(name)&&i===1;
-  if(!demo)return v;if(j===0)return /^\d+$/.test(v)?v:'Your entry';return /^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(v)?'':v;
+  if(j===0)return demo&&!/^\d+$/.test(v)?'Your entry':v;if(v.startsWith('='))return v;return /^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(v)?'':v;
  }))]));
 }
 export function editionCsv(rows:Rows){return '\uFEFF'+rows.map(row=>row.map(v=>'"'+v.replace(/"/g,'""')+'"').join(',')).join('\r\n')+'\r\n';}

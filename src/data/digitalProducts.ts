@@ -1,9 +1,10 @@
+import {productEdition} from './productEdition.js';
 import {commercialV2Products} from './commercialV2Products.js';
 export type DigitalProduct = {
   id: string; slug: string; name: string; priceCents: number; tagline: string;
   description: string; audience: string; sheets: number; bullets: string[];
 };
-export const DIGITAL_PRODUCTS: readonly DigitalProduct[] = [
+const BASE_DIGITAL_PRODUCTS: readonly DigitalProduct[] = [
   {
     id: 'etsy-pod-pricing-pack', slug: 'etsy-pod-pricing', name: 'Etsy & POD Pricing Decision Pack',
     priceCents: 2900, tagline: 'Price a product from actual costs, not wishful margins.',
@@ -32,5 +33,6 @@ export const DIGITAL_PRODUCTS: readonly DigitalProduct[] = [
   {id:'digital-product-launch-planner',slug:'digital-product-launch-planner',name:'Digital Product Launch Planner',priceCents:1900,tagline:'Validate a digital product before spending on launch.',description:'Six editable worksheets covering buyer evidence, product economics, price scenarios, launch tasks, funnel metrics and decision reviews.',audience:'Independent creators preparing their first downloadable product.',sheets:6,bullets:['Six-sheet Excel workbook','Price and contribution scenarios','Buyer evidence and launch checklist','Funnel metrics with formulas']},
   ...commercialV2Products,
 ] as const;
+export const DIGITAL_PRODUCTS:readonly DigitalProduct[]=BASE_DIGITAL_PRODUCTS.map(p=>{const e=productEdition[p.id as keyof typeof productEdition];return {...p,sheets:e.sheets,tagline:e.headline,description:e.headline+'. '+e.features.join('. ')+'. Includes the original supporting worksheets, an example Excel workbook, a clean-input Excel edition and a PDF operating guide.',bullets:[...e.features,'Example workbook, clean-input edition and PDF guide']};});
 export const getDigitalProduct = (id: string) => DIGITAL_PRODUCTS.find(p => p.id === id);
 export const getDigitalProductBySlug = (slug: string) => DIGITAL_PRODUCTS.find(p => p.slug === slug);
