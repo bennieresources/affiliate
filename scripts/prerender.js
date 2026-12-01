@@ -1,3 +1,4 @@
+import {productEdition} from '../src/data/productEdition.js';
 import {commercialV2Products} from '../src/data/commercialV2Products.js';
 import {businessLaunchKits,launchKitPath,launchKitAsset} from '../src/data/businessLaunchKits.js';
 import { workbenchKits } from '../src/data/resourceWorkbench.js';
@@ -207,8 +208,8 @@ pages.push(
 pages.push(
  { path:'products',title:'Business, POD and Publishing Workbooks | Bennie Tay',description:'Compare six paid business resources from $19: KDP, digital products, Etsy, Pinterest, POD launch and the complete operating kit.',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/products' },
  { path:'products/etsy-pod-pricing',title:'Etsy & POD Pricing Decision Pack — $29 | Bennie Tay',description:'Seven editable financial decision sheets for marketplace fees, contribution, discount scenarios, ad break-even, supplier shipping and fee evidence.',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/products/etsy-pod-pricing' },
- { path:'products/pod-pinterest-system',title:'POD Pinterest Content & Conversion System — $39 | Bennie Tay',description:'24 distinct buyer-intent Pin briefs, 30-day content calendar, creative QA, landing checks and attribution formulas in a seven-sheet workbook.',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/products/pod-pinterest-system' },
- { path:'products/pod-launch-qa',title:'First Product POD Launch & QA System — $49 | Bennie Tay',description:'Thirty-five evidence-led launch checks, supplier sample scorecard, SKU readiness, artwork rights and customer support plans in an eight-sheet workbook.',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/products/pod-launch-qa' }
+ { path:'products/pod-pinterest-system',title:'POD Pinterest Content & Conversion System — $39 | Bennie Tay',description:'24 distinct buyer-intent Pin briefs, 30-day content calendar, creative QA, landing checks and attribution formulas in a fifteen-sheet workbook.',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/products/pod-pinterest-system' },
+ { path:'products/pod-launch-qa',title:'First Product POD Launch & QA System — $49 | Bennie Tay',description:'Thirty-five evidence-led launch checks, supplier sample scorecard, SKU readiness, artwork rights and customer support plans in an sixteen-sheet workbook.',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/products/pod-launch-qa' }
 );
 
 pages.push(
@@ -232,9 +233,9 @@ pages.push({path:'products/kdp-publishing-planner',title:'KDP Publishing Economi
 pages.push(...marketplacePages().map(p=>({...p,title:p.title+' | Bennie Tay Resources',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/'+p.path})));
 pages.push({path:'resource-centre',title:'Free Business Resource Workbench | Bennie Tay Resources',description:'Free Excel implementation workbooks with live scenario previews, readiness checklists and editable workflows.',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/resource-centre'});
 pages.push({path:'launch-kits',title:'Free Business Launch Kits | Bennie Tay Resources',description:'Five free Excel launch kits, cost calculators and independent buying guides.',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/launch-kits'},...businessLaunchKits.map(k=>({path:launchKitPath(k.slug).slice(1),title:k.title+' | Bennie Tay Resources',description:k.description,ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com'+launchKitPath(k.slug)})));
-pages.push(...commercialV2Products.map(p=>({path:'products/'+p.slug,title:p.name+' | Bennie Tay Resources',description:p.description,ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/products/'+p.slug})));
+pages.push(...commercialV2Products.map(p=>({path:'products/'+p.slug,title:p.name+' | Bennie Tay Resources',description:productEdition[p.id].headline+'; '+productEdition[p.id].sheets+' worksheets, clean-input workbook and PDF guide.',ogImage:'https://resources.bennietay.com/og-image.png',canonical:'https://resources.bennietay.com/products/'+p.slug})));
 const STATIC_PAGES = {
- ...Object.fromEntries(commercialV2Products.map(p=>['products/'+p.slug,{heading:p.name,intro:p.description+' USD '+(p.priceCents/100).toFixed(2)+' one-time when secure checkout is available.',sections:p.bullets.map(b=>[b,'Use the editable workbook with your own evidence and figures. Illustrative inputs are not business results.']),links:[['Download a limited CSV sample','/product-previews/'+p.slug+'.csv'],['Matching free launch kit',p.freePath],['All products','/products']]}])),
+ ...Object.fromEntries(commercialV2Products.map(p=>['products/'+p.slug,{heading:p.name,intro:productEdition[p.id].headline+'. '+productEdition[p.id].sheets+' connected and supporting worksheets, clean-input workbook and PDF guide. USD '+(p.priceCents/100).toFixed(2)+' one-time when secure checkout is available.',sections:productEdition[p.id].features.map(b=>[b,'Use the editable workbook with your own evidence and figures. Illustrative inputs are not business results.']),links:[['Download a limited CSV sample','/product-previews/'+p.slug+'.csv'],['Matching free launch kit',p.freePath],['All products','/products']]}])),
  'launch-kits':{heading:'Plan the business you want to build.',intro:'Five free business launch kits; no purchase or signup required.',sections:businessLaunchKits.map(k=>[k.title,k.description]),links:businessLaunchKits.flatMap(k=>[[k.title,launchKitPath(k.slug)],['Download '+k.name+' Excel kit','/downloads/'+launchKitAsset(k.slug)]])},
  ...Object.fromEntries(businessLaunchKits.map(k=>[launchKitPath(k.slug).slice(1),{heading:k.title,intro:k.description,sections:[...k.steps,['Try the cost model',k.result+'. '+k.note],['Free workbook','Five editable worksheets: Start Here, Scenario, Checklist, Resources and Review Log. No purchase or referral required.']],links:[['Download free Excel kit','/downloads/'+launchKitAsset(k.slug)],...k.tools,...k.guides,...k.offers,k.paid,...k.articles.map(s=>[buyingGuides.find(g=>g.slug===s)?.title||s,'/decisions/'+s]),...k.sources]}])),
  'resource-centre': {heading:'Free business workbooks',intro:'Six free implementation paths. No referral or purchase required.',sections:workbenchKits.map(k=>[k.name+': '+k.title,k.steps.map(s=>s[0]+': '+s[1]).join(' ')]),links:workbenchKits.flatMap(k=>[[k.name+' Excel workbook','/downloads/'+k.slug+'-implementation-workbook.xlsx'],[k.name+' setup guide','/downloads/'+k.kit+'.html'],[k.name+' workflow template','/downloads/'+k.slug+'-implementation-workflow.csv'],[k.name+' prompt library','/downloads/'+k.slug+'-prompt-library.txt'],[k.name+' provider guide',k.guide]])},
@@ -321,7 +322,7 @@ const STATIC_PAGES = {
   intro:'Compare free starter kits and five task-specific paid products, from $19 to $49, plus the $79 complete operating kit. Each paid pack contains a genuine Excel workbook, individual editable CSV sheets and a multi-step manual. The products are not courses or guaranteed-income systems.',
   sections:[
    ['Choose a specific business problem','The Etsy and POD Pricing Decision Pack is designed for realistic contribution, marketplace fee assumptions, discounts and advertising limits. The Pinterest Content and Conversion System helps plan original Pin briefs, avoid misleading visuals, match destination promises and measure paid orders. The First Product Launch and Quality Assurance System helps document buyer evidence, sample quality, intellectual property rights and listing operations.'],
-   ['Publishing and digital-product planning','The $19 KDP workbook covers print royalties, release checks and actual book costs. The $19 digital product planner covers buyer validation, price scenarios and measurable funnel performance. Both include six editable sheets and a manual.'],
+   ['Publishing and digital-product planning','The $19 KDP workbook covers print royalties, release checks and actual book costs. The $19 digital product planner covers buyer validation, price scenarios and measurable funnel performance. Both include sixteen worksheets, clean-input workbook and a PDF guide.'],
    ['Understand what the $79 kit adds','The complete operating kit has a broader twenty-four-sheet workbook covering research, pricing, operations, Pinterest and more. Buyers do not need to purchase individual packs to benefit from the free resources and should select the offer that most directly solves their problem.'],
    ['Secure payment and direct delivery','Payments are accepted only when the Stripe integration and server-side verification are configured. After a verified purchase the server releases the selected product files. A payment for one product does not grant access to another pack.'],
    ['Earnings and policy limits','All examples use illustrative values, not actual commercial results. Marketplace fees and local payment processing can differ by region. Verify current official policies, production quotes and taxes before relying on a calculation.']
@@ -330,7 +331,7 @@ const STATIC_PAGES = {
  },
  'products/etsy-pod-pricing':{
   heading:'Etsy and POD Pricing Decision Pack: editable contribution and fee models',
-  intro:'A $29 one-time workbook for evaluating whether a print-on-demand product has positive contribution after production, seller-paid shipping, marketplace fees, transaction processing, advertising and return allowances. Seven independently editable sheets and an implementation guide are included.',
+  intro:'A $29 one-time workbook for evaluating whether a print-on-demand product has positive contribution after production, seller-paid shipping, marketplace fees, transaction processing, advertising and return allowances. Fifteen worksheets, a connected dashboard, clean-input workbook and PDF operating guide are included.',
   sections:[
    ['Model real order contribution','Calculate a price using separate customer shipping, manufacturing, seller paid shipping, transaction fees, processing fees, listing fees, advertising and reserves. A positive contribution is not equivalent to net profit after overhead, taxes and time.'],
    ['Check the price under pressure','Compare discount scenarios, advertising acquisition budgets and different delivery regions. Record actual evidence from official Etsy policy and your own supplier quotes.'],
@@ -340,7 +341,7 @@ const STATIC_PAGES = {
  },
  'products/pod-pinterest-system':{
   heading:'POD Pinterest Content and Conversion System: creative planning and real results',
-  intro:'A $39 one-time seven-sheet workbook and manual for sellers who need original content briefs, a thirty-day Pin schedule and attribution decisions. Includes twenty-four distinct buyer-intent concepts and a transparent performance-tracking model.',
+  intro:'A $39 one-time fifteen-sheet workbook and manual for sellers who need original content briefs, a thirty-day Pin schedule and attribution decisions. Includes twenty-four distinct buyer-intent concepts and a transparent performance-tracking model.',
   sections:[
    ['Plan Pins around a specific question','Create visuals that help a buyer understand materials, use, pricing, shipping or product quality. Use real photographs or clearly representative imagery. Never fabricate orders or endorsements.'],
    ['Match Pins with destination pages','Give each content idea a relevant destination and verify the landing page matches the claim, works on mobile and has a clear next step.'],
@@ -350,7 +351,7 @@ const STATIC_PAGES = {
  },
  'products/pod-launch-qa':{
   heading:'First Product POD Launch and Quality Assurance: thirty-five readiness checks',
-  intro:'A $49 seller execution system with an eight-sheet workbook, sample quality scorecard, marketplace readiness checks, customer service scripts and a practical guide. It helps reduce avoidable mistakes, not guarantee orders.',
+  intro:'A $49 seller execution system with an sixteen-sheet workbook, sample quality scorecard, marketplace readiness checks, customer service scripts and a practical guide. It helps reduce avoidable mistakes, not guarantee orders.',
   sections:[
    ['Check buyer and supplier evidence','Define one buyer, verify relevant product listings, compare real manufacturing and shipping quotations and request test samples where practical. Record whether a provider can deliver each offered variation.'],
    ['Clear design rights and listing risks','Inspect artwork dimensions, licensing, trademarks, personalization inputs, product care instructions, mobile imagery and relevant marketplace production-partner declarations.'],
@@ -383,8 +384,8 @@ const STATIC_PAGES = {
     links: [['Choose a free mini-kit','/free-pod-resources'],['Read the product guide','/print-on-demand'],['Compare with the $79 kit','/toolkit']]
   },
   'toolkit': {
-    heading: 'POD Launch and Profit Operating Kit: 24-sheet editable Excel system',
-    intro: 'The $79 one-time toolkit combines pricing calculators, supplier evaluation, competitor research, listing preparation and a thirty-day operating schedule. It includes a 24-tab Excel workbook, practical guides, Pinterest drafts and evidence-first AI prompts. It is an operating resource, not a guaranteed income system.',
+    heading: 'POD Launch and Profit Operating Kit: 32-sheet editable Excel system',
+    intro: 'The $79 one-time toolkit combines pricing calculators, supplier evaluation, competitor research, listing preparation and a thirty-day operating schedule. It includes a 32-tab Excel workbook, practical guides, Pinterest drafts and evidence-first AI prompts. It is an operating resource, not a guaranteed income system.',
     sections: [
       ['Know where your selling price goes','Enter production, seller-paid shipping, marketplace fees, payment processing, marketing spend and allowance for refunds. Use the spreadsheet to evaluate margin and discount sensitivity from real costs, not generic claims.'],
       ['Make an evidence-based supplier choice','Record current prices and availability, production regions, shipping policies, samples, customer problems and alternative providers. This makes it easier to compare operational constraints before committing to a listing.'],

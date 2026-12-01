@@ -1,3 +1,4 @@
+import {TOOLKIT_CLEAN_NAME,TOOLKIT_PDF_NAME,createToolkitCleanWorkbook,createToolkitManualPdf} from './server/revenueAutopilot.ts';
 import {generateCommercialReview} from './server/commercialReview.ts';
 import {processSalesLifecycle,summarizeLifecycle} from './server/salesLifecycle.ts';
 import {retrieveSalesSession} from './server/revenueAutopilot.ts';
@@ -564,6 +565,8 @@ export async function startServer() {
       if (product.id !== REVENUE_PRODUCT.id) {
         const purchased = getMiniProductFiles(product.id);
         if (filename === purchased.archiveName) return res.type('application/zip').send(purchased.bundle);
+        if(filename===purchased.cleanName)return res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').send(purchased.cleanWorkbook);
+        if(filename===purchased.pdfName)return res.type('application/pdf').send(purchased.manualPdf);
         if (filename === purchased.workbookName) {
           return res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').send(purchased.workbook);
         }
@@ -574,6 +577,8 @@ export async function startServer() {
       }
       // One-click ZIP and the native workbook are the primary delivery options.
       if (filename === TOOLKIT_ARCHIVE_NAME) return res.type('application/zip').send(createCompleteToolkitArchive());
+      if(filename===TOOLKIT_CLEAN_NAME)return res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').send(createToolkitCleanWorkbook());
+      if(filename===TOOLKIT_PDF_NAME)return res.type('application/pdf').send(createToolkitManualPdf());
       if (filename === TOOLKIT_WORKBOOK_NAME) {
         return res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').send(createToolkitWorkbook());
       }

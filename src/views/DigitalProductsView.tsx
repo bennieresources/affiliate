@@ -30,7 +30,7 @@ const common = [
  ...DIGITAL_PRODUCTS.map(product=>({
    title:product.name,price:displayPrice(product.priceCents),subtitle:product.tagline,link:'/products/'+product.slug,tag:product.sheets+' editable sheets'
  })),
- {title:'Complete POD Launch & Profit Operating Kit',price:'$79',subtitle:'24-sheet integrated operating workbook, four guides and marketing workflow assets.',link:'/toolkit',tag:'Full operating system'}
+ {title:'Complete POD Launch & Profit Operating Kit',price:'$79',subtitle:'32-sheet integrated operating workbook, four guides and marketing workflow assets.',link:'/toolkit',tag:'Full operating system'}
 ];
 
 export const DigitalProductsView: React.FC<Navigation> = ({onNavigate}) => {
@@ -157,9 +157,9 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
       <img className="product-detail-cover" src={"/product-previews/"+product.slug+".svg"} alt={product.name+" cover and illustrative worksheet excerpt"} width={900} height={620}/><ul className="commercial-product-list space-y-3 mt-7">{product.bullets.map(item=><li key={item} className="flex gap-2 text-sm"><CheckCircle2 className="text-emerald-800 shrink-0" size={17}/>{item}</li>)}</ul>
      </div>
      <div className="product-checkout-card commercial-checkout min-w-0 max-w-full bg-white text-slate-900 p-4 sm:p-7">
-      <p className="editorial-label">LOOK INSIDE THE WORKBOOK</p><WorkbookSample id={product.id}/><a className="product-sample-download" href={"/product-previews/"+product.slug+".csv"} download><Download size={16}/> Download a free CSV sample (limited excerpt)</a><p className="text-xs uppercase tracking-widest font-bold text-slate-600 mt-4">Complete editable ZIP + workbook</p>
+      <p className="editorial-label">LOOK INSIDE THE WORKBOOK</p><figure className="mt-3"><img className="product-real-cover" src={"/product-previews/"+product.slug+"-dashboard.svg"} alt="Illustrative values from the included decision model" width={900} height={570}/><figcaption className="text-xs text-slate-600">Model output excerpt from the included example; not actual business results.</figcaption></figure><WorkbookSample id={product.id}/><a className="product-sample-download" href={"/product-previews/"+product.slug+".csv"} download><Download size={16}/> Download a free CSV sample (limited excerpt)</a><p className="text-xs uppercase tracking-widest font-bold text-slate-600 mt-4">Complete editable ZIP + workbook</p>
       <p className="text-5xl font-black mt-3">{displayPrice(product.priceCents)} <span className="text-sm text-slate-500 font-normal">USD one-time</span></p>
-      {product.id==='creator-launch-bundle'&&<p className="text-sm text-emerald-800 mt-3">USD 32 one-time versus USD 38 if purchased separately at current catalogue prices. Includes both complete planners; existing owners should avoid duplicate purchases.</p>}<p className="text-sm text-slate-600 mt-3">Includes {product.sheets} workbook sheets, individual CSVs and a detailed HTML operating manual. Illustrative numbers are clearly marked.</p>
+      {product.id==='creator-launch-bundle'&&<p className="text-sm text-emerald-800 mt-3">USD 32 one-time versus USD 38 if purchased separately at current catalogue prices. Includes both expanded planners plus three integrated creator-management sheets; existing owners should avoid duplicate purchases.</p>}<p className="text-sm text-slate-600 mt-3">Includes {product.sheets} workbook sheets, connected dashboards, an example workbook, a clean-input workbook, CSVs and a PDF operating guide. Illustrative numbers are clearly marked.</p>
       {ready?(
        <div className="space-y-3 mt-6" role="status">
         <p className="rounded-lg bg-emerald-50 text-emerald-800 p-3 text-sm font-semibold flex gap-2"><BadgeCheck size={18}/> Payment verified. Your files are ready.</p>
@@ -200,7 +200,7 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
     </div>
     <div className="commercial-related border p-7 flex flex-col">
      <p className="text-xs uppercase text-indigo-700 font-bold">Compare before buying</p>
-     <h3 className="text-2xl font-black text-slate-900 mt-3">{isPod?'Need the complete POD 24-sheet system?':'Start with the free launch kit'}</h3>
+     <h3 className="text-2xl font-black text-slate-900 mt-3">{isPod?'Need the complete POD 32-sheet system?':'Start with the free launch kit'}</h3>
      <p className="text-sm text-slate-600 mt-3 flex-1">{isPod?'The $79 flagship combines pricing, supplier, listing, Pinterest and operations sheets. Choose one solution before buying overlapping packs.':'Try the free workbook and calculator first. Buy the detailed planner only if you need its additional worksheets and evidence register.'}</p>
      <button onClick={()=>onNavigate(isPod?'/toolkit':freePath)} className="mt-5 px-5 py-3 rounded-xl bg-slate-900 text-white font-bold text-sm">{isPod?'Compare the flagship':'Open the free launch kit'} <ArrowRight size={16} className="inline"/></button>
     </div>

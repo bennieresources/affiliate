@@ -49,9 +49,9 @@ try{
    if(route.startsWith('/products/')){
     assert.ok(await page.locator('.commercial-product-hero').count(),route+' editorial product layout missing');
     assert.ok(await page.locator('.workbook-sample tbody tr').count(),route+' real worksheet excerpt missing');
-    const preview=page.locator('.product-sample-download');assert.ok(await preview.isVisible());const cover=page.locator('.product-detail-cover');await cover.waitFor({state:'visible'});assert.ok(await cover.evaluate(img=>img.complete&&img.naturalWidth===900));
+    const dashboardPreview=page.locator('img[src$="-dashboard.svg"]');await dashboardPreview.waitFor({state:'visible'});await dashboardPreview.evaluate(img=>img.decode());assert.ok(await dashboardPreview.evaluate(img=>img.naturalWidth===900));const preview=page.locator('.product-sample-download');assert.ok(await preview.isVisible());const cover=page.locator('.product-detail-cover');await cover.waitFor({state:'visible'});assert.ok(await cover.evaluate(img=>img.complete&&img.naturalWidth===900));
     const checkout=page.locator('.commercial-buy-button');await checkout.waitFor({state:'visible'});assert.ok(await checkout.isDisabled(),route+' credentials-free checkout must fail closed');
-    const heading=await page.locator('.commercial-related h3').innerText();if(route.includes('kdp-')||route.includes('digital-')||route.includes('creator-launch'))assert.match(heading,/free launch kit/i);else assert.match(heading,/POD 24-sheet system/i);
+    const heading=await page.locator('.commercial-related h3').innerText();if(route.includes('kdp-')||route.includes('digital-')||route.includes('creator-launch'))assert.match(heading,/free launch kit/i);else assert.match(heading,/POD 32-sheet system/i);
    }
    if(route==='/resource-centre'){
     await page.getByRole('button',{name:'Hostinger',exact:true}).click();assert.match(await page.locator('.workbook-preview h2').innerText(),/36-Month Budget/i);

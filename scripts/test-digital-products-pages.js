@@ -16,3 +16,5 @@ assert.match(app,/DigitalProductsView/);
 console.log('Public digital product pages prerender and routes verified.');
 
 for(const slug of ['pod-margin-starter','kdp-book-budget-starter','digital-offer-starter','creator-launch-bundle']){const sample=readFileSync(join('dist','product-previews',slug+'.csv'),'utf8');assert.equal(sample.trim().split('\r\n').length,2);assert.ok(readFileSync(join('dist','product-previews',slug+'.svg'),'utf8').includes('SAMPLE EXCERPT'));}
+
+import {existsSync} from 'node:fs';for(const id of ['pod-margin-starter','kdp-book-budget-starter','digital-offer-starter','creator-launch-bundle','kdp-publishing-planner','digital-product-launch-planner','etsy-pod-pricing-pack','pod-first-launch-qa-pack','pod-pinterest-conversion-pack','pod-business-workbook']){for(const dir of ['public','dist','public/product-previews','dist/product-previews','public/downloads','dist/downloads']){assert.equal(existsSync(join(dir,id+'.xlsx')),false,'Paid workbook must not be public: '+id);assert.equal(existsSync(join(dir,id+'-clean.xlsx')),false,'Clean paid workbook must not be public: '+id);}}
