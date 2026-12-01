@@ -43,6 +43,7 @@ try{
     const remember=page.getByLabel('Remember my checklist on this device (optional)');await remember.check();await page.locator('.workbench-checklist input[type=checkbox]').first().check();assert.match(await page.locator('.workbench-checklist h2').innerText(),/1 \/ 4/);
     await page.reload();await page.getByRole('button',{name:'Hostinger',exact:true}).click();assert.ok(await page.locator('.workbench-checklist input[type=checkbox]').first().isChecked());await page.getByRole('button',{name:'Clear all saved progress'}).click();assert.equal(await page.evaluate(()=>localStorage.getItem('resource-desk-progress-v1')),null);
     const download=page.waitForEvent('download');await page.getByRole('link',{name:'Download the workflow template (CSV)'}).click();assert.match((await download).suggestedFilename(),/hosting|hostinger/);
+    if(viewport.width===1440){const video=page.waitForEvent('download',{timeout:35000});await page.getByRole('button',{name:'Export silent WebM video'}).click();const exported=await video;assert.equal(exported.suggestedFilename(),'hostinger-walkthrough.webm');assert.equal(await exported.failure(),null);const path=await exported.path();const {stat}=await import('node:fs/promises');assert.ok((await stat(path)).size>1000,'Recorded WebM must contain actual video data');}
    }
    if(route==='/calculators'){
     const range=page.locator('#monthly-preview');await range.focus();await range.press('End');
