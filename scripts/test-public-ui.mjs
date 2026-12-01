@@ -25,6 +25,17 @@ try{
    const overflow=await page.evaluate(()=>{const width=window.innerWidth,docWidth=document.documentElement.scrollWidth;if(docWidth<=width+2)return null;return {width,docWidth,elements:[...document.querySelectorAll('body *')].filter(el=>{const rect=el.getBoundingClientRect();return rect.width>0&&rect.right>width+2&&!el.closest('.workbook-sample-scroll,.market-table-wrap')&&getComputedStyle(el).position!=='fixed';}).slice(0,12).map(el=>({tag:el.tagName,class:typeof el.className==='string'?el.className.slice(0,160):'',right:Math.round(el.getBoundingClientRect().right),width:Math.round(el.getBoundingClientRect().width)}))};});
    assert.ok(!overflow,route+' horizontal viewport overflow at '+viewport.width+': '+JSON.stringify(overflow));
    assert.ok(await page.locator('link[rel=canonical]').count(),route+' canonical missing');
+   // Force lazy-loaded content images to decode before screenshots. A fallback
+   // must not turn a missing original asset into a passing release test.
+   const brokenImages=await page.locator('#root img').evaluateAll(async images=>{
+     const content=images.filter(img=>img.getClientRects().length>0 && !(img.width===1&&img.height===1));
+     return (await Promise.all(content.map(async img=>{
+       img.loading='eager';
+       try { await Promise.race([img.decode(),new Promise((_,reject)=>setTimeout(()=>reject(Error('decode timeout')),8000))]); } catch { return img.dataset.imageFailed||img.currentSrc||img.src||'(empty src)'; }
+       return img.dataset.imageFailed||(!img.naturalWidth||!img.naturalHeight?(img.currentSrc||img.src||'(empty src)'):null);
+     }))).filter(Boolean);
+   });
+   assert.deepEqual(brokenImages,[],route+' broken content images at '+viewport.width);
    await page.screenshot({path:'artifacts/public-ui/'+viewport.width+'-'+(route==='/'?'home':route.slice(1).replaceAll('/','-'))+'.png',fullPage:true});
    {
     const contrast=await h1.evaluate(el=>{
