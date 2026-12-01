@@ -1,0 +1,4 @@
+﻿"Provider","Revenue","Production","Shipping","Other variable costs","Contribution","Evidence / next action"
+"Example A","25","10","6","3","=B2-C2-D2-E2","Hypothetical; replace all inputs"
+"Example B","25","12","3","3","=B3-C3-D3-E3","Hypothetical; same destination"
+"Your provider","","","","","=IF(COUNT(B4:E4)=4,B4-C4-D4-E4,"""")","Record quote date and sample result"

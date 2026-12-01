@@ -1,3 +1,4 @@
+import { ReferralResourcePanel } from '../components/common/ReferralResourcePanel';
 import React, {useEffect, useMemo, useState} from 'react';
 import { trackingService } from '../services/trackingService';
 import { LeadMagnetCTA } from '../components/common/LeadMagnetCTA';
@@ -95,6 +96,7 @@ export const DecisionHubView:React.FC<Props>=({mode='compare'})=>{
    <div className="primary-comparison-sources"><strong>Official references</strong> {primaryComparisonSources.map(source=><a href={source.url} target="_blank" rel="noopener noreferrer" key={source.url}>{source.title} <ArrowUpRight size={14}/></a>)}</div>
  </section>
  <p className="affiliate-fineprint"><Info size={15}/> Research-led comparison; not a claim that these products were personally tested. Features, pricing and eligibility can change. The Systeme.io button uses the publisher-provided affiliate link and may generate a commission. HighLevel uses the owner's confirmed referral URL unless an administrator explicitly pauses or overrides it. Affiliate commissions still require merchant attribution. No hands-on testing or commission income is claimed.</p>
+ <div className="referral-comparison-kits">{selected.choices.map(choice=>choice.slug?<ReferralResourcePanel key={choice.slug} slug={choice.slug} referralReady={usesReferral(choice)} capture={false}/>:null)}</div>
  <section className="affiliate-download-capture"><LeadMagnetCTA resourceId="crm-decision-scorecard" resourceTitle="Free CRM Decision Scorecard" resourceSubtitle="An editable scorecard for comparing HighLevel, Systeme.io and your existing stack on lead ownership, usability, follow-up and total annual cost. Marketing email is optional." sourceArticle="highlevel-vs-systeme-io"/></section>
  <div className="affiliate-next"><div><p className="field-eyebrow">The next step</p><h2>Make sure the numbers work.</h2><p>Model monthly and annual software costs before adding another subscription.</p></div><a className="field-button" href="/stack-calculator">Open the software cost calculator <Calculator size={16}/></a></div>
  </main>;

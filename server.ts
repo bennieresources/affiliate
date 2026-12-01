@@ -1,3 +1,4 @@
+import { referralResources } from './src/data/referralResources.js';
 import { marketplacePages, bySlug, normalizeOffer, publicOffers } from './src/data/marketplaceCatalog.js';
 import {queueLaunchResearch} from './server/launchResearchPipeline.ts';
 import {persistCallApplication,updateCallApplication,sanitizeCallAttribution,safeBookingUrl,getCallsOverview} from './server/callsPipeline.ts';
@@ -172,6 +173,7 @@ const deriveIntentProfile = (input: { program?: unknown; leadMagnet?: unknown; s
 
 // Canonical Lead Magnet Asset Registry
 const LEAD_MAGNET_ASSETS: Record<string, { filename: string; url: string; title: string; sequenceId: string }> = {
+  ...Object.fromEntries(referralResources.map(k => [k.id, {filename:k.id+'.html',url:'/downloads/'+k.id+'.html',title:k.title,sequenceId:k.sequence}])),
   ...Object.fromEntries(Object.entries(FREE_POD_KITS).map(([id, meta]) => [id, {
     filename: meta.filename,
     url: '/download/' + id,

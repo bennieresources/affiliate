@@ -1,0 +1,4 @@
+﻿"Plan","Initial payment","Renewals through month 36","Domain + email","Other cost","36-month total","Notes"
+"Example A","36","216","0","0","=SUM(B2:E2)","Hypothetical 12 months at $3 then 24 at $9"
+"Example B","216","0","0","0","=SUM(B3:E3)","Hypothetical 36 months at $6"
+"Your plan","","","","","=IF(COUNT(B4:E4)=0,"""",SUM(B4:E4))","Include tax and correct renewal dates"

@@ -1,3 +1,4 @@
+import { referralResources } from '../src/data/referralResources.js';
 import fs from 'fs';
 import path from 'path';
 import assert from 'node:assert/strict';
@@ -16,3 +17,5 @@ for(const [slug,resource] of [['etsy-listing-conversion-audit','/pod-profit-calc
  assert.match(html,/Primary references/,slug+' sources missing');
 }
 console.log('Crawlable SEO release tests passed');
+
+for(const kit of referralResources){const html=fs.readFileSync(path.join('dist','downloads',kit.id+'.html'),'utf8');const sheet=fs.readFileSync(path.join('dist','downloads',kit.id+'.csv'),'utf8');assert.match(html,/no purchase or referral requirement/);assert.ok(html.includes(kit.id+'.csv'));assert.equal((html.match(/STEP [1-6]/g)||[]).length,6);assert.ok(sheet.split(/\r?\n/).length>=5,kit.id+' worksheet too short');assert.ok(fs.readFileSync('dist/index.html','utf8').includes(kit.id+'.html'),kit.id+' not discoverable in crawler HTML');}

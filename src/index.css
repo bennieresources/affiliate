@@ -2746,3 +2746,30 @@ h1, h2, h3, h4, .font-display {
 .editorial-example tbody th{font-weight:600}
 .editorial-example tbody tr:last-child{background:#edf0e4;font-weight:650}
 @media(max-width:460px){.editorial-example th,.editorial-example td{padding:8px;font-size:.76rem}}
+
+/* Companion resources: an editorial working kit, not a promotional bonus badge. */
+.referral-resource-panel{margin:38px 0;padding:clamp(18px,3vw,34px);background:#edf0e4;border-top:3px solid #285c45;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;color:#272b25;min-width:0}
+.site-public [data-page-content] .referral-resource-panel h2{font:500 clamp(1.6rem,3vw,2.3rem)/1.15 Georgia,serif!important;letter-spacing:-.025em!important;margin:6px 0 12px}
+.referral-resource-intro>p:not(.editorial-label),.referral-library>p{color:#535e54;line-height:1.6;font-size:.94rem}
+.referral-support{border-left:2px solid #285c45;padding:11px 13px;margin:18px 0;background:#fffdf8}
+.referral-support p{font-size:.85rem;line-height:1.6;margin-top:6px;color:#414e42}
+.referral-note{font-size:.78rem!important;color:#535e54!important;line-height:1.55;margin:12px 0}
+.referral-resource-files{min-width:0;align-self:center}
+.referral-resource-files>a{display:grid;grid-template-columns:24px minmax(0,1fr) 16px;align-items:center;gap:12px;padding:15px 0;border-bottom:1px solid #c8cebc;color:#285c45;text-decoration:none}
+.referral-resource-files>a:first-child{border-top:1px solid #c8cebc}
+.referral-resource-files strong,.referral-resource-files small{display:block;overflow-wrap:anywhere}
+.referral-resource-files small{font-size:.76rem;color:#535e54;margin-top:3px}
+.referral-resource-files>a:hover strong{text-decoration:underline}
+.referral-calculator-icon{font-size:1.4rem;font-weight:700}
+.referral-email{grid-column:1/-1;min-width:0}
+.referral-email [data-lead-magnet]{margin:0}
+.referral-comparison-kits{display:grid;gap:0}
+.referral-library{margin:46px 0 20px}
+.referral-library-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 24px;margin:18px 0}
+.referral-library-grid article{border-top:1px solid #bfc7b6;padding:20px 0;min-width:0}
+.site-public [data-page-content] .referral-library-grid h3{font:500 1.35rem/1.25 Georgia,serif!important;letter-spacing:-.02em!important;margin:8px 0}
+.referral-library-grid article>p:not(.editorial-label){font-size:.84rem;line-height:1.6;color:#535e54}
+.referral-library-grid article>div{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:14px}
+.referral-library-grid article a{display:inline-flex;align-items:center;gap:4px;font-size:.78rem;font-weight:650;color:#285c45;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:800px){.referral-library-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.referral-resource-panel{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.referral-library-grid{grid-template-columns:minmax(0,1fr)}}

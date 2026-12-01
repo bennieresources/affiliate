@@ -1,0 +1,7 @@
+﻿"Test case","Expected result","Owner","Observed result","Pass / revise"
+"New enquiry","One record; assigned owner","","",""
+"Duplicate contact","Correct deduplication","","",""
+"Overdue lead","Owner receives reminder","","",""
+"Reply","Inappropriate follow-up stops","","",""
+"Unsubscribe","Marketing suppression respected","","",""
+"Export / rollback","Data and consent recoverable","","",""
