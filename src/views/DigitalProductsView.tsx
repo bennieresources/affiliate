@@ -1,3 +1,4 @@
+import {commercialV2Products,starterPreviews} from '../data/commercialV2Products.js';
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, BadgeCheck, CheckCircle2, Download, ExternalLink, FileSpreadsheet, LockKeyhole, ShieldCheck, ShoppingBag, AlertTriangle } from 'lucide-react';
 import { SeoHead } from '../components/common/SeoHead';
@@ -6,7 +7,7 @@ import { DIGITAL_PRODUCTS, getDigitalProductBySlug, getDigitalProduct } from '..
 type Navigation = { onNavigate: (path:string) => void };
 type CheckoutState = {checkoutReady:boolean; recoveryEnabled?:boolean; productId:string; productName:string; priceUsd:number};
 type Receipt = {paid:boolean; productId:string; sessionId:string; files:string[]};
-const displayPrice = (cents:number) => '$' + (cents/100).toFixed(0);
+const displayPrice = (cents:number) => '$' + (cents/100).toFixed(cents%100===0?0:2);
 
 // A limited excerpt of the real included worksheets; every number is from the
 // illustrative DEMO row in server/miniProductAssets.ts, never a live outcome.
@@ -18,7 +19,7 @@ const workbookSamples: Record<string,{sheet:string;headers:string[];row:string[]
  'digital-product-launch-planner':{sheet:'Price model',headers:['Scenario','Expected units','Fixed costs','Variable per sale'],row:['DEMO only','50','50','0.5']}
 };
 function WorkbookSample({id}:{id:string}){
- const sample=workbookSamples[id];if(!sample)return null;
+ const sample=workbookSamples[id]||starterPreviews[id as keyof typeof starterPreviews]||(id==='creator-launch-bundle'?workbookSamples['kdp-publishing-planner']:null);if(!sample)return null;
  return <figure className="workbook-sample mt-5 min-w-0 max-w-full rounded-xl border border-slate-200 bg-white overflow-hidden"><figcaption className="p-4 border-b border-slate-200"><strong className="block text-sm text-slate-900">{sample.sheet}</strong><span className="text-xs text-slate-600">Excerpt from the included worksheet · illustrative data only</span></figcaption><div className="workbook-sample-scroll min-w-0 max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label={sample.sheet+' sample table'}><table className="w-full text-left text-xs"><thead className="bg-indigo-50"><tr>{sample.headers.map(h=><th key={h} scope="col" className="p-3 border-b border-slate-200 text-slate-900">{h}</th>)}</tr></thead><tbody><tr>{sample.row.map((cell,i)=><td key={i} className="p-3 border-b border-slate-100 text-slate-700">{cell}</td>)}</tr></tbody></table></div><p className="p-3 text-xs text-slate-600">The full workbook includes additional columns, worksheets and formulas.</p></figure>;
 }
 
@@ -34,10 +35,11 @@ const common = [
 
 export const DigitalProductsView: React.FC<Navigation> = ({onNavigate}) => {
  const [checkoutReady,setCheckoutReady] = useState<boolean|null>(null);
+ const [tier,setTier]=useState('all');
  useEffect(()=>{let active=true;fetch('/api/revenue/status',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{if(active)setCheckoutReady(data?.checkoutReady===true)}).catch(()=>{if(active)setCheckoutReady(false)});return()=>{active=false};},[]);
  return (
  <div className="min-h-screen bg-slate-50 pb-20">
-  <SeoHead title="Business, POD & Publishing Workbooks and Pricing Tools | Bennie Tay" description="Compare editable business, POD, digital-product and KDP workbooks from $19, with free tools and clear one-time prices." canonicalPath="/products"/>
+  <SeoHead title="Business, POD & Publishing Workbooks and Pricing Tools | Bennie Tay" description="Compare editable business, POD, digital-product and KDP workbooks from $9.99, with free tools and clear one-time prices." canonicalPath="/products"/>
   <section className="rd-product-index-intro rd-light-intro px-5 py-12 sm:py-16">
    <div className="max-w-6xl mx-auto">
     <p className="text-sky-300 text-xs uppercase tracking-[.2em] font-bold">THE RESOURCE DESK / EDITABLE WORKBOOKS</p>
@@ -51,10 +53,10 @@ export const DigitalProductsView: React.FC<Navigation> = ({onNavigate}) => {
   </section>
   {checkoutReady!==true&&<div className="max-w-6xl mx-auto px-5 pt-7"><div className="bg-amber-50 border border-amber-200 text-amber-950 rounded-xl p-5"><p className="font-bold">{checkoutReady===null?"Checking payment availability…":"Secure checkout is currently offline."}</p><p className="text-sm mt-1">Browse the product details now. Until payment setup is confirmed, the free browser calculator still works without a database or email.</p><a href="/pod-profit-calculator" className="inline-block text-sm font-bold underline mt-2">Open free calculator →</a></div></div>}
   <section id="digital-products" className="max-w-6xl mx-auto px-5 py-12">
-   <div className="flex flex-wrap justify-between items-end gap-4"><div><p className="text-xs uppercase tracking-widest text-indigo-700 font-bold">Product catalog</p><h2 className="text-3xl font-black mt-2 text-slate-900">Free tools and six paid products, without overlapping subscriptions.</h2></div><p className="text-slate-600 text-sm max-w-sm">All paid products are one-time USD purchases. Smaller workbooks are task-specific; the flagship is the broader operating system.</p></div>
-   <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-8">
-    {common.map((item)=><article key={item.title} className={'flex flex-col rounded-3xl bg-white border p-6 shadow-sm '+(item.link==='/toolkit'?'border-indigo-400 ring-1 ring-indigo-100':'border-slate-200')}>
-      <div className="workbook-preview" aria-hidden="true"><div className="workbook-preview-sheet"><div className="workbook-preview-head"><FileSpreadsheet size={18}/><span>WORKBOOK</span></div><div className="workbook-preview-grid">{Array.from({length:20},(_,i)=><span key={i}/>)}</div><div className="workbook-preview-bars"><i/><i/><i/><i/></div></div></div><div className="flex justify-between gap-3 items-start"><span className="text-xs font-bold uppercase text-indigo-700">{item.tag}</span><FileSpreadsheet size={20} className="text-indigo-500"/></div>
+   <div className="flex flex-wrap justify-between items-end gap-4"><div><p className="text-xs uppercase tracking-widest text-indigo-700 font-bold">Product catalog</p><h2 className="text-3xl font-black mt-2 text-slate-900">Choose a focused starter, complete planner or bundle.</h2></div><p className="text-slate-600 text-sm max-w-sm">All paid products are one-time USD purchases. Start at $9.99, or compare the larger packs if you need additional worksheets.</p></div>
+   <div className="product-tier-tabs" role="group" aria-label="Product type">{[["all","All products"],["starter","$9.99 starters"],["complete","Complete workbooks"],["bundle","Bundles"],["free","Free resources"]].map(([id,label])=><button key={id} type="button" aria-pressed={tier===id} onClick={()=>setTier(id)}>{label}</button>)}</div><div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-8">
+    {common.filter(item=>{const p=DIGITAL_PRODUCTS.find(p=>item.link==="/products/"+p.slug);return tier==="all"||tier==="starter"&&p?.priceCents===999||tier==="bundle"&&(item.link==="/toolkit"||p?.id==="creator-launch-bundle")||tier==="complete"&&!!p&&p.priceCents!==999&&p.id!=="creator-launch-bundle"||tier==="free"&&item.price==="FREE";}).map((item)=><article key={item.title} className={'flex flex-col rounded-3xl bg-white border p-6 shadow-sm '+(item.link==='/toolkit'?'border-indigo-400 ring-1 ring-indigo-100':'border-slate-200')}>
+      {item.link.startsWith('/products/')?<img className="product-real-cover" src={'/product-previews/'+item.link.slice('/products/'.length)+'.svg'} width={900} height={620} alt={item.title+' cover and illustrative worksheet excerpt'} loading="lazy"/>:<div className="product-text-cover"><FileSpreadsheet size={30}/><span>{item.tag}</span></div>}<div className="flex justify-between gap-3 items-start"><span className="text-xs font-bold uppercase text-indigo-700">{item.tag}</span><FileSpreadsheet size={20} className="text-indigo-500"/></div>
       <h3 className="text-xl font-black text-slate-900 mt-5">{item.title}</h3>
       <p className="text-sm text-slate-600 mt-3 flex-1">{item.subtitle}</p>
       <div className="border-t border-slate-100 mt-6 pt-4 flex items-center justify-between gap-3"><span className="text-3xl font-black text-slate-900">{item.price}</span><a href={item.link} className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2.5 bg-slate-900 text-white text-sm font-bold hover:bg-indigo-700">See what’s inside <ArrowRight size={15}/></a></div>
@@ -65,7 +67,7 @@ export const DigitalProductsView: React.FC<Navigation> = ({onNavigate}) => {
    </div>
   </section>
   <section className="max-w-6xl mx-auto px-5 pb-8">
-   <h2 className="text-2xl font-black text-slate-900">Which pack fits my task?</h2>
+   <h2 className="text-2xl font-black text-slate-900">Which pack fits my task?</h2><p className="text-sm mt-3">For a smaller task, start with the $9.99 workbook. The $32 author and digital creator bundle includes both $19 complete planners.</p>
    <div className="overflow-x-auto bg-white border border-slate-200 rounded-2xl mt-5">
     <table className="w-full text-left text-sm text-slate-700">
      <thead><tr className="bg-slate-100 text-slate-900"><th className="p-4">Your immediate problem</th><th className="p-4">Recommended first step</th><th className="p-4">Why</th></tr></thead>
@@ -134,15 +136,16 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
  };
  if(!product)return <div className="max-w-3xl mx-auto py-24 px-6"><h1 className="font-black text-3xl">Product not found</h1><a href="/products" className="text-indigo-700 underline">Browse products</a></div>;
  const ready=receipt?.paid===true && receipt.productId===product.id;
+ const extension=commercialV2Products.find(p=>p.id===product.id);
  const isPod=product.id.startsWith('pod-')||product.id.startsWith('etsy-');
  const complementaryId=product.id==='etsy-pod-pricing-pack'||product.id==='pod-first-launch-qa-pack'?'pod-pinterest-conversion-pack':product.id==='pod-pinterest-conversion-pack'?'etsy-pod-pricing-pack':null;
- const complementary=ready&&complementaryId?getDigitalProduct(complementaryId):undefined;
- const freePath=product.id==='kdp-publishing-planner'?'/launch-kits/kdp':product.id==='digital-product-launch-planner'?'/launch-kits/ecommerce':'/launch-kits/print-on-demand';
+ const complementary=ready&&(complementaryId||(extension&&'next' in extension?extension.next:undefined))?(complementaryId?getDigitalProduct(complementaryId):getDigitalProductBySlug(extension?.next||'')):undefined;
+ const freePath=extension?.freePath||(product.id==='kdp-publishing-planner'?'/launch-kits/kdp':product.id==='digital-product-launch-planner'?'/launch-kits/ecommerce':'/launch-kits/print-on-demand');
  const zip=product.id+'.zip',workbook=product.id+'.xlsx';
  const href=(name:string)=>'/api/revenue/download?session_id='+encodeURIComponent(receipt?.sessionId||'')+'&file='+encodeURIComponent(name);
  return (
  <div className="bg-slate-50 min-h-screen pb-20">
-  <SeoHead title={product.name+' | Editable Business Workbook | Bennie Tay'} description={product.description} canonicalPath={'/products/'+product.slug}/>
+  {!ready&&status?.checkoutReady&&<div className="mobile-purchase-bar"><span><strong>{displayPrice(product.priceCents)}</strong> <small>USD one-time</small></span><a href="#purchase-workbook">View purchase options <ArrowRight size={16}/></a></div>}<SeoHead title={product.name+' | Editable Business Workbook | Bennie Tay'} description={product.description} canonicalPath={'/products/'+product.slug}/>
   <section className="commercial-product-hero product-detail-hero px-5 py-12">
    <div className="max-w-6xl mx-auto">
     <button onClick={()=>onNavigate('/products')} className="commercial-back text-sm">← All digital products</button>
@@ -151,12 +154,12 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
       <h1 className="text-4xl lg:text-5xl font-black mt-4 leading-tight">{product.name}</h1>
       <p className="commercial-product-tagline mt-5 text-xl font-semibold">{product.tagline}</p>
       <p className="commercial-product-description mt-5 leading-relaxed">{product.description}</p>
-      <ul className="commercial-product-list space-y-3 mt-7">{product.bullets.map(item=><li key={item} className="flex gap-2 text-sm"><CheckCircle2 className="text-emerald-800 shrink-0" size={17}/>{item}</li>)}</ul>
+      <img className="product-detail-cover" src={"/product-previews/"+product.slug+".svg"} alt={product.name+" cover and illustrative worksheet excerpt"} width={900} height={620}/><ul className="commercial-product-list space-y-3 mt-7">{product.bullets.map(item=><li key={item} className="flex gap-2 text-sm"><CheckCircle2 className="text-emerald-800 shrink-0" size={17}/>{item}</li>)}</ul>
      </div>
      <div className="product-checkout-card commercial-checkout min-w-0 max-w-full bg-white text-slate-900 p-4 sm:p-7">
-      <p className="editorial-label">LOOK INSIDE THE WORKBOOK</p><WorkbookSample id={product.id}/><p className="text-xs uppercase tracking-widest font-bold text-slate-600 mt-4">Complete editable ZIP + workbook</p>
+      <p className="editorial-label">LOOK INSIDE THE WORKBOOK</p><WorkbookSample id={product.id}/><a className="product-sample-download" href={"/product-previews/"+product.slug+".csv"} download><Download size={16}/> Download a free CSV sample (limited excerpt)</a><p className="text-xs uppercase tracking-widest font-bold text-slate-600 mt-4">Complete editable ZIP + workbook</p>
       <p className="text-5xl font-black mt-3">{displayPrice(product.priceCents)} <span className="text-sm text-slate-500 font-normal">USD one-time</span></p>
-      <p className="text-sm text-slate-600 mt-3">Includes {product.sheets} workbook sheets, individual CSVs and a detailed HTML operating manual. Illustrative numbers are clearly marked.</p>
+      {product.id==='creator-launch-bundle'&&<p className="text-sm text-emerald-800 mt-3">USD 32 one-time versus USD 38 if purchased separately at current catalogue prices. Includes both complete planners; existing owners should avoid duplicate purchases.</p>}<p className="text-sm text-slate-600 mt-3">Includes {product.sheets} workbook sheets, individual CSVs and a detailed HTML operating manual. Illustrative numbers are clearly marked.</p>
       {ready?(
        <div className="space-y-3 mt-6" role="status">
         <p className="rounded-lg bg-emerald-50 text-emerald-800 p-3 text-sm font-semibold flex gap-2"><BadgeCheck size={18}/> Payment verified. Your files are ready.</p>
@@ -168,7 +171,7 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
         <p className="text-xs text-slate-500">Save your files and retain the Stripe receipt for support. Start with the included operating manual and work through one real decision.</p><a href={freePath} rel="noreferrer" className="text-sm underline">Use the matching free calculators and launch checklist</a>{complementary&&<aside className="commercial-next-step"><p className="editorial-label">OPTIONAL NEXT STEP</p><h3 className="font-semibold">{complementary.name}</h3><p className="text-sm">{complementary.tagline} Only consider this separate pack if your next task needs it.</p><a rel="noreferrer" href={'/products/'+complementary.slug+'?utm_source=post_purchase&utm_medium=internal&utm_campaign=related_workbook'} className="text-sm underline">Preview · USD {(complementary.priceCents/100).toFixed(2)} <ArrowRight size={15} className="inline"/></a></aside>}
        </div>
       ):(
-       <div className="mt-6 space-y-3">
+       <div className="mt-6 space-y-3" id="purchase-workbook">
         <button disabled={busy||checking||!status?.checkoutReady} onClick={buy} className="commercial-buy-button disabled:opacity-50 disabled:cursor-not-allowed w-full px-5 py-4 font-bold flex justify-center gap-2 items-center"><ShoppingBag size={17}/>{busy?'Connecting…':checking?'Verifying payment…':status?.checkoutReady?'Buy workbook · '+displayPrice(product.priceCents):'Checkout currently offline'} <ArrowRight size={17}/></button>
         {!status?.checkoutReady&&<p className="flex gap-2 text-xs text-amber-800 bg-amber-50 p-3 rounded-lg"><AlertTriangle size={17} className="shrink-0"/> Secure checkout is not active. Digital products can be reviewed, but payment requires verified Stripe and database setup.</p>}
         {checkout==='cancelled'&&<p className="text-xs text-slate-500">Payment was cancelled.</p>}
