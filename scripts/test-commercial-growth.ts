@@ -99,7 +99,7 @@ for(const id of ['kdp-publishing-planner','digital-product-launch-planner']){
  assert.equal(getPurchasedProduct({...session,amount_total:1800}),null);
  assert.equal(getPurchasedProduct({...session,payment_status:'unpaid'}),null);
 }
-assert.equal(DIGITAL_PRODUCTS.length,5);
+assert.equal(DIGITAL_PRODUCTS.length,9);
 
 const costs=validateCostRecord({period:'2026-10',costs:{paymentFees:2,advertising:5,softwareHosting:3,contentProduction:4,taxesOther:1,refundAdjustments:0},source:'Reconciled fixture statement',reviewed:true});
 const order={id:'cs_live_fixture12345678',productId:'kdp-publishing-planner',status:'paid',currency:'USD',grossAmountCents:2090,subtotalAmountCents:1900,livemode:true,createdAt:'2026-10-10T00:00:00Z'};
@@ -132,5 +132,5 @@ assert.match(traffic,/return reportableCommission\(item\)/);
 assert.match(traffic,/validSearch/);
 assert.match(traffic,/review_scale_candidate/);
 const routes=readFileSync(new URL('./prerender.js',import.meta.url),'utf8');
-for(const p of DIGITAL_PRODUCTS)assert.ok(routes.includes('products/'+p.slug),p.slug+' missing prerender');
+assert.match(routes,/commercialV2Products\.map\(p=>\(\{path:'products\/'\+p.slug/);for(const p of DIGITAL_PRODUCTS.slice(0,5))assert.ok(routes.includes('products/'+p.slug),p.slug+' missing prerender');assert.equal(DIGITAL_PRODUCTS.filter(p=>p.priceCents===999).length,3);
 console.log('PASS commercial growth: blueprint, release deduplication and schedule gate, product entitlements, verified revenue and cost reconciliation, authenticated routes.');
