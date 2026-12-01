@@ -2577,3 +2577,16 @@ h1, h2, h3, h4, .font-display {
 .site-public [data-page-content] .vendor-capability-grid{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px;}
 .vendor-capability-grid span{background:#eef2ff;color:#1236b9;border:1px solid #d7e0ff;padding:7px 11px;border-radius:6px;font-size:.83rem;font-weight:600;}
 @media(max-width:760px){.site-public [data-page-content] .article-public-header{padding:18px}.product-pack-preview{min-height:160px}.product-pack-cover{min-height:130px}}
+
+/* Dark surfaces used by the free resources, toolkit and calculator pages. */
+.site-public [data-page-content] :is([class~="bg-[#10213b]"],.bg-slate-800,.bg-indigo-800){--ink:#f8fafc;--muted:#cbd5e1;--accent:#a5b4fc;--accent-dark:#c7d2fe;color:var(--ink);}
+.site-public [data-page-content] :is([class~="bg-[#10213b]"],.bg-slate-800,.bg-indigo-800) :is(.text-slate-300,.text-slate-400,.text-slate-500,.text-slate-600){color:var(--muted)!important;}
+.site-public [data-page-content] :is([class~="bg-[#10213b]"],.bg-slate-800,.bg-indigo-800) :is(h1,h2,h3,h4){color:var(--ink);}
+.site-public [data-page-content] :is([class~="bg-[#10213b]"],.bg-slate-800,.bg-indigo-800) :is(.bg-white,.bg-slate-50,.bg-slate-100,.bg-indigo-50){--ink:var(--brand-ink);--muted:var(--brand-muted);--accent:var(--brand-accent);--accent-dark:var(--brand-accent-hover);color:var(--ink);}
+.site-public [data-page-content] .product-checkout-card figure table{min-width:340px;border-collapse:collapse;}
+.site-public [data-page-content] .product-checkout-card figure td,.site-public [data-page-content] .product-checkout-card figure th{overflow-wrap:anywhere;}
+.site-public [data-page-content] .vendor-fit-grid{grid-template-columns:1fr;}
+.site-public [data-page-content] .vendor-fit-grid>div{display:grid;gap:8px;grid-template-columns:24px minmax(0,1fr);align-items:start;}
+.site-public [data-page-content] .vendor-fit-grid>div h3{margin:0;}
+.site-public [data-page-content] .vendor-fit-grid>div p{grid-column:2;}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important;}}
