@@ -1,3 +1,4 @@
+import {buyerKey,lifecycleJob} from './salesLifecycle.ts';
 import crypto from 'node:crypto';
 import { TOOLKIT_BONUS_DOWNLOADS, TOOLKIT_GUIDES } from './toolkitExpansion.ts';
 import { TOOLKIT_COPY_VAULT_DOWNLOADS } from './toolkitCopyVault.ts';
@@ -63,7 +64,8 @@ export async function createToolkitCheckout(data: Record<string, any>) {
   const acquisition = safeAcquisitionFields(data);
   const body = new URLSearchParams();
   body.set('mode', 'payment');
-  body.set('payment_method_types[0]', 'card');
+  // Let Stripe present the eligible payment methods configured for this account.
+  if(process.env.STRIPE_CHECKOUT_RECOVERY_ENABLED==='true'&&data.recoveryRequested===true){body.set('consent_collection[promotions]','auto');body.set('metadata[recoveryRequested]','yes');}
   body.set('line_items[0][price_data][currency]', 'usd');
   body.set('line_items[0][price_data][unit_amount]', String(product.priceCents));
   body.set('line_items[0][price_data][product_data][name]', product.name);
@@ -112,9 +114,10 @@ export function getPurchasedProduct(session: any) {
   return product;
 }
 
+export async function retrieveSalesSession(sessionId:string){if(!/^cs_(test_|live_)[a-zA-Z0-9_]{12,200}$/.test(sessionId))throw Error('Invalid checkout session');return stripeCall('checkout/sessions/'+encodeURIComponent(sessionId)+'?expand[]=payment_intent.latest_charge');}
 export async function retrieveToolkitPayment(sessionId: string) {
   if (!/^cs_(test_|live_)[a-zA-Z0-9_]{12,200}$/.test(sessionId)) throw new Error('Invalid checkout session.');
-  const session = await stripeCall('checkout/sessions/' + encodeURIComponent(sessionId) + '?expand[]=payment_intent.latest_charge');
+  const session = await retrieveSalesSession(sessionId);
   if (!getPurchasedProduct(session)) throw new Error('Payment is not confirmed or the order is no longer eligible for delivery.');
   return session;
 }
@@ -141,6 +144,7 @@ export async function recordToolkitOrder(db: any, session: any) {
       subtotalAmountCents: typeof session.amount_subtotal==='number'?session.amount_subtotal:null,
       livemode: session.livemode===true && id.startsWith('cs_live_'),
       paymentIntent: typeof paymentIntent === 'string' ? paymentIntent : String(paymentIntent?.id || ''),
+      buyerKey: buyerKey(session),
       source: String(session.metadata?.source || 'direct'),
       campaign: String(session.metadata?.campaign || ''),
       sourcePage: String(session.metadata?.page || '/toolkit'),
@@ -166,7 +170,7 @@ export async function processStripeRevenueEvent(db: any, event: any) {
   const type = String(event.type || '');
   const obj = event.data?.object || {};
   const marker = db.collection('revenue_payment_events').doc(event.id);
-  const relevant = ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'charge.refunded', 'charge.dispute.created'].includes(type);
+  const relevant = ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.expired', 'charge.refunded', 'charge.dispute.created'].includes(type);
   if (!relevant) return { accepted: true, skipped: true };
   return db.runTransaction(async (tx: any) => {
     const done = await tx.get(marker);
@@ -177,7 +181,12 @@ export async function processStripeRevenueEvent(db: any, event: any) {
       const pi=typeof obj.payment_intent==='string'?obj.payment_intent:String(obj.payment_intent?.id||'');
       const reversal=pi?(await tx.get(db.collection('revenue_payment_reversals').doc(pi))).data():null;
       if (!old.exists || !['refunded', 'disputed','cancelled'].includes(String(old.data()?.status))) {
+        const job=!reversal?lifecycleJob('delivery',obj):null;
+        const jobRef=job?db.collection('sales_lifecycle_jobs').doc('delivery-'+obj.id):null;
+        const existingJob=jobRef?await tx.get(jobRef):null;
+        if(job&&jobRef&&!existingJob?.exists)tx.set(jobRef,job);
         tx.set(ref, {
+          buyerKey: buyerKey(obj),
           productId: String(obj.metadata.productId), status: reversal?.status||'paid', currency: 'USD',
           grossAmountCents: Number(obj.amount_total),
           subtotalAmountCents: typeof obj.amount_subtotal==='number'?obj.amount_subtotal:null,
@@ -190,6 +199,8 @@ export async function processStripeRevenueEvent(db: any, event: any) {
           lastVerifiedAt: new Date().toISOString(),
         }, { merge: true });
       }
+    } else if(type==='checkout.session.expired'){
+      const job=lifecycleJob('recovery',obj);if(job){const ref=db.collection('sales_lifecycle_jobs').doc('recovery-'+obj.id);const previous=await tx.get(ref);if(!previous.exists)tx.set(ref,job);}
     } else if (type === 'charge.refunded' || type === 'charge.dispute.created') {
       // Stripe charge events identify the payment intent. Find existing order
       // outside this transaction in the route if necessary; do not guess a buyer.
@@ -340,6 +351,7 @@ export function calculateWeeklyRevenueMetrics(orders: any[], commissions: any[],
     v.revenueUsd += Number(row.grossAmountCents || 0) / 100;
     trafficBySource.set(key, v);
   }
+  const groupPaid=(field:'productId'|'campaign')=>{const grouped=new Map<string,{orders:number;cents:number}>();for(const row of paid){const key=String(row[field]||'unattributed');const g=grouped.get(key)||{orders:0,cents:0};g.orders++;g.cents+=Number(row.grossAmountCents);grouped.set(key,g);}return [...grouped].map(([key,g])=>({key,orders:g.orders,grossUsd:g.cents/100})).sort((a,b)=>b.grossUsd-a.grossUsd);};
   const clickCount = clicks.filter((c) => c.isAffiliate !== false && parseDate(c) >= startMs && parseDate(c) < endMs).length;
   return {
     start: new Date(startMs).toISOString(), end: new Date(endMs).toISOString(),
@@ -350,6 +362,7 @@ export function calculateWeeklyRevenueMetrics(orders: any[], commissions: any[],
     excludedForeignCurrencyCommissions: ledger.excludedForeignCurrencyConversions,
     excludedCurrencies: ledger.excludedCurrencies,
     affiliateOutboundClicks: clickCount,
+    byProduct: groupPaid('productId'), byCampaign: groupPaid('campaign'),
     bySource: [...trafficBySource.entries()].map(([source, v]) => ({ source, orders: v.orders, grossUsd: Number(v.revenueUsd.toFixed(2)) }))
       .sort((a, b) => b.grossUsd - a.grossUsd),
     note: 'Gross figures are not net profit. Stripe fees, taxes, software costs, acquisition costs and unreported refunds are excluded. Paid affiliate commissions are distinct from approved commissions.',
@@ -359,7 +372,7 @@ export async function generateWeeklyRevenueReport(db: any, now = new Date()) {
   if (!db) throw new Error('Database unavailable');
   const endMs = now.getTime(), startMs = endMs - 7 * 86400000;
   const [snap, commissions, clicks] = await Promise.all([
-    db.collection('revenue_orders').limit(1000).get(),
+    db.collection('revenue_orders').orderBy('createdAt','desc').limit(1000).get(),
     fetchRecentCommissionSnapshot(db,1000),
     db.collection('tracking_clicks').orderBy('serverTimestamp','desc').limit(2000).get(),
   ]);

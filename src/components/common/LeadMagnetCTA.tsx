@@ -112,7 +112,7 @@ export const LeadMagnetCTA: React.FC<LeadMagnetCTAProps> = ({
                         {successMessage || 'Your guide is ready.'}
                       </p>
                       {downloadUrl && <a href={downloadUrl} target="_blank" rel="noopener noreferrer" className="inline-flex bg-emerald-700 text-white rounded-lg px-4 py-2 text-xs font-bold">Open your resource</a>}
-                      {resourceId.startsWith('pod-') && <p className="text-[11px] text-slate-600">{emailStatus === 'sent' ? 'A copy was sent to your email.' : emailStatus === 'waiting_for_smtp' ? 'Email delivery is not yet configured. Your download is available above.' : 'Your email is queued for automatic retry; download your files now.'}</p>}
+                      {emailStatus && emailStatus!=='not_applicable' && <p className="text-[11px] text-slate-600">{emailStatus === 'sent' ? 'A copy was sent to your email.' : emailStatus === 'waiting_for_smtp' ? 'Email delivery is not yet configured. Your download is available above.' : emailStatus==='queued' ? 'Your email is queued for automatic retry; download your files now.' : 'Email delivery was not confirmed. Download your file above.'}</p>}
                     </div>
                   </motion.div>
                 ) : (

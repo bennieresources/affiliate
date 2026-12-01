@@ -97,7 +97,7 @@ assert.equal(report.cashAndPaidPayoutUsd, 179);
 assert.equal(report.grossRecognizedUsd, 329);
 assert.equal(report.excludedForeignCurrencyCommissions, 1);
 assert.equal(report.affiliateOutboundClicks, 1);
-assert.equal(report.bySource[0].source, 'pinterest');
+assert.equal(report.bySource[0].source, 'pinterest');assert.deepEqual(report.byProduct,[{key:REVENUE_PRODUCT.id,orders:1,grossUsd:79}]);assert.deepEqual(report.byCampaign,[{key:'unattributed',orders:1,grossUsd:79}]);
 
 for (const name of ['margin-model.csv', 'provider-scorecard.csv', 'launch-operations.csv'] as const) {
   assert.ok(TOOLKIT_DOWNLOADS[name].length > 300);
@@ -189,3 +189,16 @@ console.log('Premium bundle validated: 24 Excel worksheets with formulas, 30 cop
 
 assert.match(TOOLKIT_PUBLIC_PREVIEW_CSV, /HYPOTHETICAL ONLY/);
 assert.match(srcServer, /app.get\('\/api\/revenue\/sample'/);
+
+import {eligiblePaidDelivery,eligibleRecovery,lifecycleJob,lifecycleMessage,summarizeLifecycle} from '../server/salesLifecycle.ts';
+const lifecycleLive={...paid,id:'cs_live_'+'a'.repeat(24),livemode:true,customer_details:{email:'buyer@example.com'}};
+assert.equal(eligiblePaidDelivery(lifecycleLive),true);assert.equal(eligiblePaidDelivery(paid),false);
+const expired={...lifecycleLive,status:'expired',payment_status:'unpaid',metadata:{...lifecycleLive.metadata,recoveryRequested:'yes'},consent:{promotions:'opt_in'}};
+assert.equal(eligibleRecovery(expired),true);assert.equal(eligibleRecovery({...expired,consent:{promotions:'opt_out'}}),false);assert.equal(eligibleRecovery({...expired,metadata:{productId:REVENUE_PRODUCT.id}}),false);assert.equal(lifecycleJob('delivery',expired),null);
+assert.ok(lifecycleMessage('delivery',lifecycleLive).html.includes('checkout=success&amp;session_id='));assert.doesNotMatch(lifecycleMessage('delivery',lifecycleLive).html,/utm_campaign/);assert.match(lifecycleMessage('recovery',expired,'a'.repeat(32)).html,/Unsubscribe/);
+assert.equal(summarizeLifecycle([{kind:'delivery',status:'pending'},{kind:'recovery',status:'smtp_accepted'}]).delivery.pending,1);
+await processStripeRevenueEvent(fakeDb,{id:'evt_live_delivery_fixture',type:'checkout.session.completed',data:{object:lifecycleLive}});
+assert.equal(docs.sales_lifecycle_jobs['delivery-'+lifecycleLive.id].status,'pending');
+await processStripeRevenueEvent(fakeDb,{id:'evt_live_expired_fixture',type:'checkout.session.expired',data:{object:expired}});
+assert.equal(docs.sales_lifecycle_jobs['recovery-'+lifecycleLive.id].status,'pending');
+console.log('PASS sales lifecycle eligibility, test/live isolation, webhook queue and private entitlement message');

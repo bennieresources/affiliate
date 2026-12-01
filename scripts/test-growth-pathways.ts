@@ -11,7 +11,8 @@ class DB{
 }
 const db=new DB(),now=new Date('2026-11-27T12:00:00Z');
 const drafts=buildStaticDistribution(now);
-assert.equal(drafts.length,24);assert.equal(new Set(drafts.map(r=>r.id)).size,24);
+assert.equal(drafts.length,49);assert.equal(new Set(drafts.map(r=>r.id)).size,49);
+const launch=drafts.filter(r=>r.destinationPath.startsWith('/launch-kits/'));assert.equal(launch.length,25);assert.equal(launch.filter(r=>r.channel==='pinterest').length,15);for(const r of launch){assert.equal(distributionPath(r.destinationUrl),r.destinationPath);if(r.channel==='pinterest'){assert.equal(r.assetStatus,'master_ready_for_export');assert.match((r as any).creativeMaster,/^\/marketing\/launch-[a-z-]+-[1-3]\.svg$/);}}
 assert.equal((await createNewDistribution(db,drafts,3)).created,3);
 assert.equal((await createNewDistribution(db,drafts,3)).created,3);
 assert.equal(db.rows.size,6);

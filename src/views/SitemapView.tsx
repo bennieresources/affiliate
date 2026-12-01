@@ -1,3 +1,4 @@
+import {businessLaunchKits,launchKitPath} from '../data/businessLaunchKits.js';
 import React from 'react';
 import { motion } from 'motion/react';
 import { FileText, ChevronRight } from 'lucide-react';
@@ -8,6 +9,8 @@ import { SeoHead } from '../components/common/SeoHead';
 export const SitemapView: React.FC<{ onNavigate: (path: string) => void }> = ({ onNavigate }) => {
   const links = [
     { name: 'Home', path: '/' },
+    {name:'Business Launch Kits',path:'/launch-kits'},
+    ...businessLaunchKits.map(k=>({name:k.title,path:launchKitPath(k.slug)})),
     { name: 'Free Resource Workbench', path: '/resource-centre' },
     { name: 'Compare Business Software', path: '/compare' },
     { name: 'Business Software Buying Guides', path: '/decisions' },

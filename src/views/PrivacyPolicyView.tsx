@@ -48,7 +48,7 @@ export const PrivacyPolicyView: React.FC<{ onNavigate: (path: string) => void }>
           <li>Where we need to comply with a legal obligation.</li>
         </ul>
 
-        <h2>4. Data Security</h2>
+        <h3>Orders, delivery and optional reminders</h3><p>Stripe processes payments. We receive the information necessary to verify your order and deliver the purchased files. We retain order references and a private hashed email identifier to reconcile purchases and avoid inappropriate reminders. A purchase delivery email is transactional. Optional checkout reminders require separate consent at checkout and an active marketing subscription; you can withdraw marketing consent using the unsubscribe link. We do not automatically enrol you in marketing because you bought a workbook.</p><h2>4. Data Security</h2>
         <p>
           We have put in place appropriate security measures to prevent your personal data from being accidentally lost, used, or accessed in an unauthorized way, altered, or disclosed.
         </p>

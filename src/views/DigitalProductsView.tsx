@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, BadgeCheck, CheckCircle2, Download, ExternalLink, FileSpreadsheet, LockKeyhole, ShieldCheck, ShoppingBag, AlertTriangle } from 'lucide-react';
 import { SeoHead } from '../components/common/SeoHead';
-import { DIGITAL_PRODUCTS, getDigitalProductBySlug } from '../data/digitalProducts';
+import { DIGITAL_PRODUCTS, getDigitalProductBySlug, getDigitalProduct } from '../data/digitalProducts';
 
 type Navigation = { onNavigate: (path:string) => void };
-type CheckoutState = {checkoutReady:boolean; productId:string; productName:string; priceUsd:number};
+type CheckoutState = {checkoutReady:boolean; recoveryEnabled?:boolean; productId:string; productName:string; priceUsd:number};
 type Receipt = {paid:boolean; productId:string; sessionId:string; files:string[]};
 const displayPrice = (cents:number) => '$' + (cents/100).toFixed(0);
 
@@ -96,6 +96,7 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
  const [receipt,setReceipt] = useState<Receipt|null>(null);
  const [checking,setChecking] = useState(false);
  const [busy,setBusy] = useState(false);
+ const [recoveryRequested,setRecoveryRequested] = useState(false);
  const [error,setError] = useState('');
  const sessionId = new URLSearchParams(window.location.search).get('session_id') || '';
  const checkout = new URLSearchParams(window.location.search).get('checkout') || '';
@@ -124,7 +125,7 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
   try {
    const qs=new URLSearchParams(window.location.search);
    const response=await fetch('/api/revenue/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-     productId:product.id,source:qs.get('utm_source')||'site',campaign:qs.get('utm_campaign')||'digital_products',page:window.location.pathname
+     productId:product.id,recoveryRequested,source:qs.get('utm_source')||'site',campaign:qs.get('utm_campaign')||'digital_products',page:window.location.pathname
    })});
    const data=await response.json().catch(()=>({}));
    if(!response.ok||!/^https:\/\/checkout\.stripe\.com\//.test(data.url||''))throw Error(data.error||'Checkout unavailable');
@@ -133,23 +134,27 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
  };
  if(!product)return <div className="max-w-3xl mx-auto py-24 px-6"><h1 className="font-black text-3xl">Product not found</h1><a href="/products" className="text-indigo-700 underline">Browse products</a></div>;
  const ready=receipt?.paid===true && receipt.productId===product.id;
+ const isPod=product.id.startsWith('pod-')||product.id.startsWith('etsy-');
+ const complementaryId=product.id==='etsy-pod-pricing-pack'||product.id==='pod-first-launch-qa-pack'?'pod-pinterest-conversion-pack':product.id==='pod-pinterest-conversion-pack'?'etsy-pod-pricing-pack':null;
+ const complementary=ready&&complementaryId?getDigitalProduct(complementaryId):undefined;
+ const freePath=product.id==='kdp-publishing-planner'?'/launch-kits/kdp':product.id==='digital-product-launch-planner'?'/launch-kits/ecommerce':'/launch-kits/print-on-demand';
  const zip=product.id+'.zip',workbook=product.id+'.xlsx';
  const href=(name:string)=>'/api/revenue/download?session_id='+encodeURIComponent(receipt?.sessionId||'')+'&file='+encodeURIComponent(name);
  return (
  <div className="bg-slate-50 min-h-screen pb-20">
   <SeoHead title={product.name+' | Editable Business Workbook | Bennie Tay'} description={product.description} canonicalPath={'/products/'+product.slug}/>
-  <section className="decision-hero product-detail-hero bg-[#101d35] text-white px-5 py-16">
+  <section className="commercial-product-hero product-detail-hero px-5 py-12">
    <div className="max-w-6xl mx-auto">
-    <button onClick={()=>onNavigate('/products')} className="text-sky-200 text-sm hover:text-white">← All digital products</button>
+    <button onClick={()=>onNavigate('/products')} className="commercial-back text-sm">← All digital products</button>
     <div className="product-detail-grid grid grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,.8fr)] gap-10 lg:gap-16 mt-7 items-start">
-     <div><p className="text-xs tracking-widest uppercase text-sky-300 font-bold">One-time digital product · No subscription</p>
+     <div><p className="editorial-label">One-time digital product · No subscription</p>
       <h1 className="text-4xl lg:text-5xl font-black mt-4 leading-tight">{product.name}</h1>
-      <p className="text-sky-200 mt-5 text-xl font-semibold">{product.tagline}</p>
-      <p className="text-slate-300 mt-5 leading-relaxed">{product.description}</p>
-      <ul className="grid sm:grid-cols-2 gap-4 mt-8">{product.bullets.map(item=><li key={item} className="flex gap-2 text-sm text-slate-200"><CheckCircle2 className="text-emerald-300 shrink-0" size={17}/>{item}</li>)}</ul>
+      <p className="commercial-product-tagline mt-5 text-xl font-semibold">{product.tagline}</p>
+      <p className="commercial-product-description mt-5 leading-relaxed">{product.description}</p>
+      <ul className="commercial-product-list space-y-3 mt-7">{product.bullets.map(item=><li key={item} className="flex gap-2 text-sm"><CheckCircle2 className="text-emerald-800 shrink-0" size={17}/>{item}</li>)}</ul>
      </div>
-     <div className="product-checkout-card min-w-0 max-w-full bg-white text-slate-900 rounded-3xl p-4 sm:p-7 shadow-2xl">
-      <div className="product-pack-preview" aria-label={`${product.sheets} editable worksheets, schematic illustration`}><div className="product-pack-cover"><FileSpreadsheet size={28} aria-hidden="true"/><strong>{product.name}</strong><span>{product.sheets} editable worksheets</span></div><div className="product-pack-sheet" aria-hidden="true">{Array.from({length:30},(_,i)=><span key={i}/>)}</div></div><p className="text-xs text-slate-600 mt-3">Illustration of the workbook pack, not a screenshot.</p><WorkbookSample id={product.id}/><p className="text-xs uppercase tracking-widest font-bold text-slate-600 mt-4">Complete editable ZIP + workbook</p>
+     <div className="product-checkout-card commercial-checkout min-w-0 max-w-full bg-white text-slate-900 p-4 sm:p-7">
+      <p className="editorial-label">LOOK INSIDE THE WORKBOOK</p><WorkbookSample id={product.id}/><p className="text-xs uppercase tracking-widest font-bold text-slate-600 mt-4">Complete editable ZIP + workbook</p>
       <p className="text-5xl font-black mt-3">{displayPrice(product.priceCents)} <span className="text-sm text-slate-500 font-normal">USD one-time</span></p>
       <p className="text-sm text-slate-600 mt-3">Includes {product.sheets} workbook sheets, individual CSVs and a detailed HTML operating manual. Illustrative numbers are clearly marked.</p>
       {ready?(
@@ -160,17 +165,17 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
         <details className="border border-slate-200 p-3 rounded-lg text-sm"><summary className="font-bold cursor-pointer">Individual files</summary><div className="mt-3 space-y-2">
          {receipt!.files.filter(name=>name!==zip&&name!==workbook).map(name=><a key={name} className="block text-indigo-700 underline" href={href(name)}>{name}</a>)}
         </div></details>
-        <p className="text-xs text-slate-500">Save your files and retain the Stripe receipt for support.</p>
+        <p className="text-xs text-slate-500">Save your files and retain the Stripe receipt for support. Start with the included operating manual and work through one real decision.</p><a href={freePath} rel="noreferrer" className="text-sm underline">Use the matching free calculators and launch checklist</a>{complementary&&<aside className="commercial-next-step"><p className="editorial-label">OPTIONAL NEXT STEP</p><h3 className="font-semibold">{complementary.name}</h3><p className="text-sm">{complementary.tagline} Only consider this separate pack if your next task needs it.</p><a rel="noreferrer" href={'/products/'+complementary.slug+'?utm_source=post_purchase&utm_medium=internal&utm_campaign=related_workbook'} className="text-sm underline">Preview · USD {(complementary.priceCents/100).toFixed(2)} <ArrowRight size={15} className="inline"/></a></aside>}
        </div>
       ):(
        <div className="mt-6 space-y-3">
-        <button disabled={busy||checking||!status?.checkoutReady} onClick={buy} className="bg-indigo-700 hover:bg-indigo-600 disabled:opacity-50 disabled:cursor-not-allowed text-white w-full rounded-xl px-5 py-4 font-bold flex justify-center gap-2 items-center"><ShoppingBag size={17}/>{busy?'Connecting…':checking?'Verifying payment…':status?.checkoutReady?'Get this product':'Checkout currently offline'} <ArrowRight size={17}/></button>
+        <button disabled={busy||checking||!status?.checkoutReady} onClick={buy} className="commercial-buy-button disabled:opacity-50 disabled:cursor-not-allowed w-full px-5 py-4 font-bold flex justify-center gap-2 items-center"><ShoppingBag size={17}/>{busy?'Connecting…':checking?'Verifying payment…':status?.checkoutReady?'Buy workbook · '+displayPrice(product.priceCents):'Checkout currently offline'} <ArrowRight size={17}/></button>
         {!status?.checkoutReady&&<p className="flex gap-2 text-xs text-amber-800 bg-amber-50 p-3 rounded-lg"><AlertTriangle size={17} className="shrink-0"/> Secure checkout is not active. Digital products can be reviewed, but payment requires verified Stripe and database setup.</p>}
         {checkout==='cancelled'&&<p className="text-xs text-slate-500">Payment was cancelled.</p>}
         {error&&<p role="alert" className="text-rose-700 text-sm">{error}</p>}
-        <div className="flex gap-2 text-xs text-slate-500"><ShieldCheck size={17}/> Secure Stripe-hosted checkout when enabled. Downloads are gated to the purchased product.</div>
+        {status?.checkoutReady&&status.recoveryEnabled&&<label className="flex items-start gap-2 text-xs text-slate-600"><input type="checkbox" checked={recoveryRequested} onChange={e=>setRecoveryRequested(e.target.checked)}/> If I leave checkout, I may receive one reminder if I also opt in at checkout and have an active email subscription.</label>}<div className="flex gap-2 text-xs text-slate-500"><ShieldCheck size={17}/> Secure Stripe-hosted checkout when enabled. Downloads are gated to the purchased product.</div>
         <button onClick={()=>onNavigate(product.id==='kdp-publishing-planner'?'/kdp-royalty-calculator':product.id==='digital-product-launch-planner'?'/digital-product-pricing-calculator':'/pod-profit-calculator')} className="block text-sm font-bold text-indigo-700 underline">Use the relevant free calculator without signing up</button>
-        <button onClick={()=>onNavigate('/free-pod-resources')} className="block text-sm font-bold text-indigo-700 underline">Explore the free downloadable kits</button>
+        <button onClick={()=>onNavigate(freePath)} className="block text-sm font-bold text-indigo-700 underline">Explore the matching free launch kit</button>
        </div>
       )}
      </div>
@@ -188,13 +193,13 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
       <li>Follow the included operating manual, reviewing formula outputs, quality checks and applicable policies.</li>
       <li>Decide on a specific next step; review results after real orders or qualified traffic.</li>
      </ol>
-     <p className="text-sm text-slate-500 mt-7">Every product is designed for planning and execution, not the promise of a sale or passive income. The $79 kit is an alternative for POD sellers wanting the broader integrated operating system; the publishing and digital-product planners are separate workflows.</p>
+     <p className="text-sm text-slate-500 mt-7">Every product is designed for planning and execution, not the promise of a sale or passive income. Choose the pack that matches the task. The free launch kits cover initial planning without requiring a purchase.</p>
     </div>
-    <div className="bg-indigo-50 border border-indigo-100 rounded-3xl p-7 flex flex-col">
+    <div className="commercial-related border p-7 flex flex-col">
      <p className="text-xs uppercase text-indigo-700 font-bold">Compare before buying</p>
-     <h3 className="text-2xl font-black text-slate-900 mt-3">Need the complete POD 24-sheet system?</h3>
-     <p className="text-sm text-slate-600 mt-3 flex-1">The $79 flagship combines a larger set of pricing, supplier, listing, Pinterest and operations sheets. Choose one solution to your actual task before buying several overlapping packs.</p>
-     <button onClick={()=>onNavigate('/toolkit')} className="mt-5 px-5 py-3 rounded-xl bg-slate-900 text-white font-bold text-sm">Compare the flagship <ArrowRight size={16} className="inline"/></button>
+     <h3 className="text-2xl font-black text-slate-900 mt-3">{isPod?'Need the complete POD 24-sheet system?':'Start with the free launch kit'}</h3>
+     <p className="text-sm text-slate-600 mt-3 flex-1">{isPod?'The $79 flagship combines pricing, supplier, listing, Pinterest and operations sheets. Choose one solution before buying overlapping packs.':'Try the free workbook and calculator first. Buy the detailed planner only if you need its additional worksheets and evidence register.'}</p>
+     <button onClick={()=>onNavigate(isPod?'/toolkit':freePath)} className="mt-5 px-5 py-3 rounded-xl bg-slate-900 text-white font-bold text-sm">{isPod?'Compare the flagship':'Open the free launch kit'} <ArrowRight size={16} className="inline"/></button>
     </div>
    </div>
   </section>

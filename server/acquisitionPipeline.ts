@@ -1,3 +1,5 @@
+import {businessLaunchKits,launchKitPath} from '../src/data/businessLaunchKits.js';
+import {launchCampaigns,campaignMasterPath} from '../src/data/launchCampaigns.js';
 import crypto from 'node:crypto';
 export const acquisitionAssets=[
  {path:'/decisions/highlevel-pricing-total-cost',title:'HighLevel total CRM cost',description:'Compare platform fees, communication charges and implementation before committing to a CRM.',program:'highlevel',goal:'affiliate'},
@@ -10,7 +12,7 @@ export const acquisitionAssets=[
  {path:'/services',title:'Website, SEO and funnel implementation',description:'Request a fit review for a defined website, store launch or conversion project.',program:null,goal:'calls'}
 ] as const;
 const origin='https://resources.bennietay.com';
-export function isAcquisitionPath(path:string){return acquisitionAssets.some(p=>p.path===path);}
+export function isAcquisitionPath(path:string){return acquisitionAssets.some(p=>p.path===path)||businessLaunchKits.some(k=>launchKitPath(k.slug)===path);}
 export function distributionPath(url:string){
  const u=new URL(url);
  if(u.origin!==origin||u.username||u.password||u.hash||(!/^\/learn\/[a-z0-9-]+$/.test(u.pathname)&&!isAcquisitionPath(u.pathname)))throw Error('Choose an approved first-party acquisition destination.');
@@ -28,11 +30,13 @@ export async function assertDistributionDestination(tx:any,db:any,draft:any){
  return path;
 }
 export function buildStaticDistribution(now=new Date()){
- return acquisitionAssets.flatMap(a=>['x','pinterest','email'].map(channel=>{
+ const existing=acquisitionAssets.flatMap(a=>['x','pinterest','email'].map(channel=>{
   const id='dist_'+crypto.createHash('sha256').update('static|'+a.path+'|'+channel).digest('hex').slice(0,24);
   const query=new URLSearchParams({utm_source:channel,utm_medium:channel==='email'?'newsletter':'organic_social',utm_campaign:'commercial_acquisition',utm_content:a.path.slice(1).replaceAll('/','_')});
   return {id,version:3,destinationType:'static',destinationPath:a.path,articleSlug:null,program:a.program,goal:a.goal,channel,variant:'decision',title:a.title,copy:a.description,destinationUrl:origin+a.path+'?'+query,assetStatus:channel==='pinterest'?'needs_image':'copy_ready',status:'ready',createdAt:now.toISOString(),updatedAt:now.toISOString()};
  }));
+ const launchDrafts=launchCampaigns.flatMap(c=>{const k=businessLaunchKits.find(k=>k.slug===c.slug)!;const path=launchKitPath(c.slug);return ['pinterest','pinterest','pinterest','x','email'].map((channel,i)=>{const index=i<3?i:0;const variant=channel==='pinterest'?'launch_'+(index+1):'launch';const id='dist_'+crypto.createHash('sha256').update('static|'+path+'|'+channel+'|'+variant).digest('hex').slice(0,24);const query=new URLSearchParams({utm_source:channel,utm_medium:channel==='email'?'newsletter':'organic_social',utm_campaign:'business_launch_kits',utm_content:c.slug+'_'+variant});return {id,version:4,destinationType:'static',destinationPath:path,articleSlug:null,program:c.program,goal:c.program==='owned-kdp'?'owned':'affiliate',channel,variant,title:channel==='email'?k.title:c.titles[index],copy:c.copies[index],destinationUrl:origin+path+'?'+query,creativeMaster:channel==='pinterest'?campaignMasterPath(c.slug,index):null,creativeAlt:channel==='pinterest'?c.alt[index]:null,assetStatus:channel==='pinterest'?'master_ready_for_export':'copy_ready',status:'ready',createdAt:now.toISOString(),updatedAt:now.toISOString()};});});
+ return [...existing,...launchDrafts];
 }
 export async function createNewDistribution(db:any,candidates:any[],max:number){
  let created=0;

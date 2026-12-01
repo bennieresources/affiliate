@@ -1,3 +1,8 @@
+import {processSalesLifecycle,summarizeLifecycle} from './server/salesLifecycle.ts';
+import {retrieveSalesSession} from './server/revenueAutopilot.ts';
+import {stageLaunchCreative,readLaunchCreative} from './server/launchCreativeHosting.ts';
+import { LAUNCH_NURTURE_SEQUENCES, isLaunchNurture } from './server/launchNurture.ts';
+import { businessLaunchKits,launchKitAsset,launchKitId,launchKitPath } from './src/data/businessLaunchKits.js';
 import { referralResources } from './src/data/referralResources.js';
 import { marketplacePages, bySlug, normalizeOffer, publicOffers } from './src/data/marketplaceCatalog.js';
 import {queueLaunchResearch} from './server/launchResearchPipeline.ts';
@@ -173,6 +178,7 @@ const deriveIntentProfile = (input: { program?: unknown; leadMagnet?: unknown; s
 
 // Canonical Lead Magnet Asset Registry
 const LEAD_MAGNET_ASSETS: Record<string, { filename: string; url: string; title: string; sequenceId: string }> = {
+  ...Object.fromEntries(businessLaunchKits.map(k=>[launchKitId(k.slug),{filename:launchKitAsset(k.slug),url:'/downloads/'+launchKitAsset(k.slug),title:k.title,sequenceId:k.sequence}])),
   ...Object.fromEntries(referralResources.map(k => [k.id, {filename:k.slug+'-implementation-workbook.xlsx',url:'/downloads/'+k.slug+'-implementation-workbook.xlsx',title:k.title,sequenceId:k.sequence}])),
   ...Object.fromEntries(Object.entries(FREE_POD_KITS).map(([id, meta]) => [id, {
     filename: meta.filename,
@@ -493,7 +499,7 @@ export async function startServer() {
     const product = id === REVENUE_PRODUCT.id ? REVENUE_PRODUCT : getDigitalProduct(id);
     if (!product) return res.status(400).json({ error: 'Unsupported product.' });
     return res.json({
-      checkoutReady: checkoutReady(db), productId: product.id,
+      checkoutReady: checkoutReady(db), recoveryEnabled: process.env.STRIPE_CHECKOUT_RECOVERY_ENABLED==='true', productId: product.id,
       productName: product.name, priceUsd: product.priceCents / 100,
     });
   });
@@ -510,6 +516,8 @@ export async function startServer() {
     if (!checkoutReady(db)) return res.status(503).json({ error: 'Secure checkout is not configured yet.' });
     if (req.body?.productId !== REVENUE_PRODUCT.id && !getDigitalProduct(String(req.body?.productId || ''))) return res.status(400).json({ error: 'Unsupported product.' });
     try {
+      const control=(await db.collection('affiliate_os').doc('control').get()).data();
+      if(control?.killSwitches?.maintenanceMode===true||control?.killSwitches?.externalRequests===true)return res.status(503).json({error:'Checkout temporarily paused.'});
       const outcome = await createToolkitCheckout(req.body || {});
       res.set('Cache-Control', 'no-store');
       return res.json(outcome);
@@ -1236,7 +1244,7 @@ export async function startServer() {
       let assignedSequenceId = canonicalAsset.sequenceId;
       let nextSendAt = new Date().toISOString();
       // Curated sequence works even for accounts that have not seeded admin settings.
-      const builtInSequence = FREE_POD_NURTURE_SEQUENCES.find((item) => item.id === assignedSequenceId);
+      const builtInSequence = [...FREE_POD_NURTURE_SEQUENCES,...LAUNCH_NURTURE_SEQUENCES].find((item) => item.id === assignedSequenceId);
       if (builtInSequence) {
         const firstDelay = Number(builtInSequence.steps[0]?.delayDays || 1);
         nextSendAt = new Date(Date.now() + firstDelay * 86400000).toISOString();
@@ -1260,7 +1268,7 @@ export async function startServer() {
 
           // Preserve each lead magnet's program-specific nurture sequence.
           const sequence = sequences.find((s: any) => s.id === assignedSequenceId) ||
-            FREE_POD_NURTURE_SEQUENCES.find((s) => s.id === assignedSequenceId);
+            [...FREE_POD_NURTURE_SEQUENCES,...LAUNCH_NURTURE_SEQUENCES].find((s) => s.id === assignedSequenceId);
           if (sequence && sequence.steps && sequence.steps.length > 0) {
             const firstStep = sequence.steps[0];
             const firstDelay = firstStep.delayDays !== undefined && firstStep.delayDays !== null ? Number(firstStep.delayDays) : 1;
@@ -1382,6 +1390,7 @@ export async function startServer() {
       const smtp = await getEffectiveSmtpConfig(db);
       const publicBase = await getEffectivePublicUrl(db);
       let immediateDeliverySent = false;
+      if(!isFreePodKit(resolvedLeadMagnet))deliveryEmailStatus=smtp.isConfigured?'not_sent':'waiting_for_smtp';
       if (smtp.isConfigured && !isFreePodKit(resolvedLeadMagnet)) {
         const transporter = nodemailer.createTransport({
           host: smtp.host,
@@ -1426,6 +1435,7 @@ export async function startServer() {
             `
           });
           immediateDeliverySent = true;
+          deliveryEmailStatus = 'sent';
         } catch (mailErr) {
           console.error('Nodemailer immediate delivery note:', mailErr);
         }
@@ -1433,7 +1443,7 @@ export async function startServer() {
 
       // The asset was already sent inline. Advance the sequence cursor so the
       // scheduler cannot send the Day 0 delivery a second time.
-      if (immediateDeliverySent && db && marketingConsent && !isFreePodKit(resolvedLeadMagnet)) {
+      if (immediateDeliverySent && db && marketingConsent && !isFreePodKit(resolvedLeadMagnet) && !isLaunchNurture(assignedSequenceId) && !FREE_POD_NURTURE_SEQUENCES.some(s=>s.id===assignedSequenceId)) {
         const sequenceSnap = await db.collection('admin_settings').doc('public').get();
         const sequence = sequenceSnap.data()?.sequences?.find((item: any) => item.id === assignedSequenceId);
         const nextStep = sequence?.steps?.[1];
@@ -2399,7 +2409,7 @@ export async function startServer() {
       const snap = await dbRef.collection('admin_settings').doc('public').get();
       let sequences: any[] = [];
       if (snap.exists) sequences = snap.data()?.sequences || [];
-      for (const builtIn of FREE_POD_NURTURE_SEQUENCES) {
+      for (const builtIn of [...FREE_POD_NURTURE_SEQUENCES,...LAUNCH_NURTURE_SEQUENCES]) {
         if (!sequences.some((seq: any) => seq.id === builtIn.id)) sequences.push(builtIn);
       }
       const smtp = await getEffectiveSmtpConfig(dbRef);
@@ -2736,6 +2746,7 @@ export async function startServer() {
     return { evaluated, winners };
   }
 
+  app.get('/api/commercial-growth/sales-lifecycle',requireDb,(req,res,next)=>requireAdmin(req,res,next),async(_req,res)=>{try{const snap=await db.collection('sales_lifecycle_jobs').orderBy('createdAt','desc').limit(500).get();return res.set('Cache-Control','private, no-store').json({...summarizeLifecycle(snap.docs.map(d=>d.data()),snap.size>=500),recoveryEnabled:process.env.STRIPE_CHECKOUT_RECOVERY_ENABLED==='true'});}catch{return res.status(503).json({error:'Sales lifecycle status unavailable.'});}});
   app.get('/api/lead-delivery/status', requireDb, (req, res, next) => requireAdmin(req, res, next), async (_req, res) => {
     try {
       res.set('Cache-Control', 'private, no-store');
@@ -2781,6 +2792,7 @@ export async function startServer() {
       } catch (deliveryError) {
         console.warn('[LeadKitDelivery] Scheduled retry pass unavailable.');
       }
+      let salesLifecycle=null;try{salesLifecycle=await processSalesLifecycle(db,{...leadDeliveryDeps,retrieve:retrieveSalesSession,send:async(smtp,message)=>{const transport=nodemailer.createTransport({host:smtp.host,port:smtp.port,secure:smtp.secure,auth:{user:smtp.user,pass:smtp.pass},connectionTimeout:10000,greetingTimeout:10000,socketTimeout:15000,tls:{rejectUnauthorized:true}});try{const info=await transport.sendMail(message);if(!info.accepted?.length)throw Error('SMTP acceptance unconfirmed');}finally{transport.close();}}},6);}catch{console.warn('[Sales lifecycle] Scheduled processing unavailable.');}
       const emailResult = await processEmailSequences(db);
       const contentQueue = await serverDataStore.ensureWeeklyContentQueue(db);
       const weeklyOperations = await processWeeklyOperations(db);
@@ -2858,6 +2870,7 @@ export async function startServer() {
         timestamp: new Date().toISOString(),
         revenueAutopilot: revenueAutopilot || { unavailable: true },
         freeKitDelivery,
+        salesLifecycle,
         emails: emailResult,
         decisionSnapshot: decisionResult ? 'updated' : 'skipped',
         contentCadence: { planned: contentQueue.length, approvalRequired: true },
@@ -2997,6 +3010,12 @@ export async function startServer() {
   });
   app.get('/api/commercial-growth/pinterest-status',requireDb,requireAdmin,async(_req,res)=>{
     res.set('Cache-Control','private, no-store').json(await getPinterestStatus());
+  });
+  app.post('/api/commercial-growth/launch-creative-stage',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await stageLaunchCreative(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.get(['/pins/:filename','/api/launch-creative/:filename'],requireDb,async(req,res)=>{
+    try{const bytes=await readLaunchCreative(db,String(req.params.filename));if(!bytes)return res.status(404).set('Cache-Control','no-store').end();return res.set('Cache-Control','public, max-age=86400, s-maxage=86400, immutable').set('X-Content-Type-Options','nosniff').type('png').send(bytes);}catch{return res.status(503).set('Cache-Control','no-store').end();}
   });
   app.post('/api/commercial-growth/pinterest-publish',requireDb,requireAdmin,async(req:any,res)=>{
     try{res.json(await publishReviewedPin(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
@@ -3244,7 +3263,7 @@ export async function startServer() {
     // Keep core pages discoverable during transient Firestore outages.
     const organicArticles = db ? await publishedArticles(db).catch(() => []) : [];
     const staticRoutes = [
-      '/', '/resource-centre', '/learn', '/guides', '/decisions', '/compare', '/stack-calculator', ...buyingGuides.filter(g => g.slug !== 'kit-vs-beehiiv').map(g => '/decisions/' + g.slug), '/tools', '/programs', '/services', '/toolkit', '/free-pod-resources', '/pod-profit-calculator', '/calculators', '/printify-premium-calculator', '/pod-provider-cost-calculator', '/kdp-royalty-calculator', '/digital-product-pricing-calculator', '/etsy-vs-shopify-cost-calculator', '/advertising-break-even-calculator', '/products',
+      '/', '/launch-kits', ...businessLaunchKits.map(k=>launchKitPath(k.slug)), '/resource-centre', '/learn', '/guides', '/decisions', '/compare', '/stack-calculator', ...buyingGuides.filter(g => g.slug !== 'kit-vs-beehiiv').map(g => '/decisions/' + g.slug), '/tools', '/programs', '/services', '/toolkit', '/free-pod-resources', '/pod-profit-calculator', '/calculators', '/printify-premium-calculator', '/pod-provider-cost-calculator', '/kdp-royalty-calculator', '/digital-product-pricing-calculator', '/etsy-vs-shopify-cost-calculator', '/advertising-break-even-calculator', '/products',
       ...DIGITAL_PRODUCTS.map(product => '/products/' + product.slug),
       '/print-on-demand', '/ecommerce',
       '/creator-tools', '/website-tools', '/about', '/contact', 
@@ -3282,7 +3301,7 @@ ${organicArticles.map(a => `<url><loc>https://resources.bennietay.com/learn/${es
     const staticRoutes = [
       '/tools', '/programs', '/software', '/print-on-demand', '/ecommerce', 
       '/creator-tools', '/website-tools', '/guides', '/programs', '/services', '/about', '/contact',
-      '/resource-centre', '/affiliate-disclosure', '/sitemap', '/privacy', '/terms', '/cookie-policy', '/admin', '/toolkit', '/free-pod-resources', '/compare', '/business-software', '/decisions', '/products', '/stack-calculator', '/pod-profit-calculator', '/calculators', '/printify-premium-calculator', '/pod-provider-cost-calculator', '/kdp-royalty-calculator', '/digital-product-pricing-calculator', '/etsy-vs-shopify-cost-calculator', '/advertising-break-even-calculator'
+      '/launch-kits', ...businessLaunchKits.map(k=>launchKitPath(k.slug)), '/resource-centre', '/affiliate-disclosure', '/sitemap', '/privacy', '/terms', '/cookie-policy', '/admin', '/toolkit', '/free-pod-resources', '/compare', '/business-software', '/decisions', '/products', '/stack-calculator', '/pod-profit-calculator', '/calculators', '/printify-premium-calculator', '/pod-provider-cost-calculator', '/kdp-royalty-calculator', '/digital-product-pricing-calculator', '/etsy-vs-shopify-cost-calculator', '/advertising-break-even-calculator'
     ];
     
     if (staticRoutes.includes(normalized) || marketplacePages().some(p=>'/'+p.path===normalized)) return true;
