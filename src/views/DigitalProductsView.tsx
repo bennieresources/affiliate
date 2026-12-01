@@ -4,7 +4,7 @@ import { SeoHead } from '../components/common/SeoHead';
 import { DIGITAL_PRODUCTS, getDigitalProductBySlug } from '../data/digitalProducts';
 
 type Navigation = { onNavigate: (path:string) => void };
-type CheckoutState = {checkoutReady:boolean; productId:string; productName:string; priceUsd:number};
+type CheckoutState = {checkoutReady:boolean; recoveryEnabled?:boolean; productId:string; productName:string; priceUsd:number};
 type Receipt = {paid:boolean; productId:string; sessionId:string; files:string[]};
 const displayPrice = (cents:number) => '$' + (cents/100).toFixed(0);
 
@@ -96,6 +96,7 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
  const [receipt,setReceipt] = useState<Receipt|null>(null);
  const [checking,setChecking] = useState(false);
  const [busy,setBusy] = useState(false);
+ const [recoveryRequested,setRecoveryRequested] = useState(false);
  const [error,setError] = useState('');
  const sessionId = new URLSearchParams(window.location.search).get('session_id') || '';
  const checkout = new URLSearchParams(window.location.search).get('checkout') || '';
@@ -124,7 +125,7 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
   try {
    const qs=new URLSearchParams(window.location.search);
    const response=await fetch('/api/revenue/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-     productId:product.id,source:qs.get('utm_source')||'site',campaign:qs.get('utm_campaign')||'digital_products',page:window.location.pathname
+     productId:product.id,recoveryRequested,source:qs.get('utm_source')||'site',campaign:qs.get('utm_campaign')||'digital_products',page:window.location.pathname
    })});
    const data=await response.json().catch(()=>({}));
    if(!response.ok||!/^https:\/\/checkout\.stripe\.com\//.test(data.url||''))throw Error(data.error||'Checkout unavailable');
@@ -170,7 +171,7 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
         {!status?.checkoutReady&&<p className="flex gap-2 text-xs text-amber-800 bg-amber-50 p-3 rounded-lg"><AlertTriangle size={17} className="shrink-0"/> Secure checkout is not active. Digital products can be reviewed, but payment requires verified Stripe and database setup.</p>}
         {checkout==='cancelled'&&<p className="text-xs text-slate-500">Payment was cancelled.</p>}
         {error&&<p role="alert" className="text-rose-700 text-sm">{error}</p>}
-        <div className="flex gap-2 text-xs text-slate-500"><ShieldCheck size={17}/> Secure Stripe-hosted checkout when enabled. Downloads are gated to the purchased product.</div>
+        {status?.checkoutReady&&status.recoveryEnabled&&<label className="flex items-start gap-2 text-xs text-slate-600"><input type="checkbox" checked={recoveryRequested} onChange={e=>setRecoveryRequested(e.target.checked)}/> If I leave checkout, I may receive one reminder if I also opt in at checkout and have an active email subscription.</label>}<div className="flex gap-2 text-xs text-slate-500"><ShieldCheck size={17}/> Secure Stripe-hosted checkout when enabled. Downloads are gated to the purchased product.</div>
         <button onClick={()=>onNavigate(product.id==='kdp-publishing-planner'?'/kdp-royalty-calculator':product.id==='digital-product-launch-planner'?'/digital-product-pricing-calculator':'/pod-profit-calculator')} className="block text-sm font-bold text-indigo-700 underline">Use the relevant free calculator without signing up</button>
         <button onClick={()=>onNavigate(freePath)} className="block text-sm font-bold text-indigo-700 underline">Explore the matching free launch kit</button>
        </div>

@@ -1,3 +1,4 @@
+import {buyerKey,lifecycleJob} from './salesLifecycle.ts';
 import crypto from 'node:crypto';
 import { TOOLKIT_BONUS_DOWNLOADS, TOOLKIT_GUIDES } from './toolkitExpansion.ts';
 import { TOOLKIT_COPY_VAULT_DOWNLOADS } from './toolkitCopyVault.ts';
@@ -64,6 +65,7 @@ export async function createToolkitCheckout(data: Record<string, any>) {
   const body = new URLSearchParams();
   body.set('mode', 'payment');
   // Let Stripe present the eligible payment methods configured for this account.
+  if(process.env.STRIPE_CHECKOUT_RECOVERY_ENABLED==='true'&&data.recoveryRequested===true){body.set('consent_collection[promotions]','auto');body.set('metadata[recoveryRequested]','yes');}
   body.set('line_items[0][price_data][currency]', 'usd');
   body.set('line_items[0][price_data][unit_amount]', String(product.priceCents));
   body.set('line_items[0][price_data][product_data][name]', product.name);
@@ -112,9 +114,10 @@ export function getPurchasedProduct(session: any) {
   return product;
 }
 
+export async function retrieveSalesSession(sessionId:string){if(!/^cs_(test_|live_)[a-zA-Z0-9_]{12,200}$/.test(sessionId))throw Error('Invalid checkout session');return stripeCall('checkout/sessions/'+encodeURIComponent(sessionId)+'?expand[]=payment_intent.latest_charge');}
 export async function retrieveToolkitPayment(sessionId: string) {
   if (!/^cs_(test_|live_)[a-zA-Z0-9_]{12,200}$/.test(sessionId)) throw new Error('Invalid checkout session.');
-  const session = await stripeCall('checkout/sessions/' + encodeURIComponent(sessionId) + '?expand[]=payment_intent.latest_charge');
+  const session = await retrieveSalesSession(sessionId);
   if (!getPurchasedProduct(session)) throw new Error('Payment is not confirmed or the order is no longer eligible for delivery.');
   return session;
 }
@@ -141,6 +144,7 @@ export async function recordToolkitOrder(db: any, session: any) {
       subtotalAmountCents: typeof session.amount_subtotal==='number'?session.amount_subtotal:null,
       livemode: session.livemode===true && id.startsWith('cs_live_'),
       paymentIntent: typeof paymentIntent === 'string' ? paymentIntent : String(paymentIntent?.id || ''),
+      buyerKey: buyerKey(session),
       source: String(session.metadata?.source || 'direct'),
       campaign: String(session.metadata?.campaign || ''),
       sourcePage: String(session.metadata?.page || '/toolkit'),
@@ -166,7 +170,7 @@ export async function processStripeRevenueEvent(db: any, event: any) {
   const type = String(event.type || '');
   const obj = event.data?.object || {};
   const marker = db.collection('revenue_payment_events').doc(event.id);
-  const relevant = ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'charge.refunded', 'charge.dispute.created'].includes(type);
+  const relevant = ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.expired', 'charge.refunded', 'charge.dispute.created'].includes(type);
   if (!relevant) return { accepted: true, skipped: true };
   return db.runTransaction(async (tx: any) => {
     const done = await tx.get(marker);
@@ -177,7 +181,12 @@ export async function processStripeRevenueEvent(db: any, event: any) {
       const pi=typeof obj.payment_intent==='string'?obj.payment_intent:String(obj.payment_intent?.id||'');
       const reversal=pi?(await tx.get(db.collection('revenue_payment_reversals').doc(pi))).data():null;
       if (!old.exists || !['refunded', 'disputed','cancelled'].includes(String(old.data()?.status))) {
+        const job=!reversal?lifecycleJob('delivery',obj):null;
+        const jobRef=job?db.collection('sales_lifecycle_jobs').doc('delivery-'+obj.id):null;
+        const existingJob=jobRef?await tx.get(jobRef):null;
+        if(job&&jobRef&&!existingJob?.exists)tx.set(jobRef,job);
         tx.set(ref, {
+          buyerKey: buyerKey(obj),
           productId: String(obj.metadata.productId), status: reversal?.status||'paid', currency: 'USD',
           grossAmountCents: Number(obj.amount_total),
           subtotalAmountCents: typeof obj.amount_subtotal==='number'?obj.amount_subtotal:null,
@@ -190,6 +199,8 @@ export async function processStripeRevenueEvent(db: any, event: any) {
           lastVerifiedAt: new Date().toISOString(),
         }, { merge: true });
       }
+    } else if(type==='checkout.session.expired'){
+      const job=lifecycleJob('recovery',obj);if(job){const ref=db.collection('sales_lifecycle_jobs').doc('recovery-'+obj.id);const previous=await tx.get(ref);if(!previous.exists)tx.set(ref,job);}
     } else if (type === 'charge.refunded' || type === 'charge.dispute.created') {
       // Stripe charge events identify the payment intent. Find existing order
       // outside this transaction in the route if necessary; do not guess a buyer.

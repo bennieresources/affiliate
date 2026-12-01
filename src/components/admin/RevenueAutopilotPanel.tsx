@@ -1,3 +1,4 @@
+import {getAuthHeaders} from '../../services/adminDataService';
 import React, { useEffect, useState } from 'react';
 import { ArrowUpRight, BarChart3, DollarSign, RefreshCw, AlertTriangle } from 'lucide-react';
 import { affiliateOSService } from '../../services/affiliateOSService';
@@ -11,6 +12,7 @@ type WeeklyReport = {
 };
 
 export const RevenueAutopilotPanel: React.FC = () => {
+  const [lifecycle,setLifecycle]=useState<any>(null);
   const [report, setReport] = useState<WeeklyReport | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -20,6 +22,7 @@ export const RevenueAutopilotPanel: React.FC = () => {
     try {
       const response = await affiliateOSService.weeklyRevenue() as { report: WeeklyReport };
       setReport(response.report);
+      try{const r=await fetch('/api/commercial-growth/sales-lifecycle',{headers:await getAuthHeaders(),cache:'no-store'});setLifecycle(r.ok?await r.json():null);}catch{setLifecycle(null);}
     } catch (err: any) {
       setError(err?.message || 'Revenue report is unavailable.');
     } finally { setLoading(false); }
@@ -66,6 +69,7 @@ export const RevenueAutopilotPanel: React.FC = () => {
         </div>}
         <p className="text-xs text-amber-200 flex gap-2"><AlertTriangle size={15} className="shrink-0"/> {report.note}</p>
       </>}
+      <div className="border-t border-slate-700 pt-4"><h3 className="font-semibold text-sm">Sales lifecycle</h3>{lifecycle?<div className="text-xs space-y-2 mt-2"><p>Paid-file delivery: {lifecycle.delivery.pending} pending · {lifecycle.delivery.sent} SMTP accepted</p><p>Checkout reminders: {lifecycle.recoveryEnabled?'enabled':'disabled'} · {lifecycle.recovery.pending} pending · {lifecycle.recovery.sent} SMTP accepted</p><p>{lifecycle.needsReview} ambiguous deliveries require review. {lifecycle.capped?'Latest 500 jobs only.':'Latest recorded jobs.'} Email acceptance is not revenue.</p></div>:<p className="text-xs mt-2">Lifecycle status unavailable.</p>}</div>
       <a className="inline-flex text-xs font-bold text-sky-300 items-center gap-2 hover:text-sky-100" href="/pinterest-feed.xml" target="_blank" rel="noopener noreferrer">View approval-gated Pinterest RSS feed <ArrowUpRight size={15}/></a>
     </section>
   );

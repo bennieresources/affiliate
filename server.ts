@@ -1,3 +1,5 @@
+import {processSalesLifecycle,summarizeLifecycle} from './server/salesLifecycle.ts';
+import {retrieveSalesSession} from './server/revenueAutopilot.ts';
 import {stageLaunchCreative,readLaunchCreative} from './server/launchCreativeHosting.ts';
 import { LAUNCH_NURTURE_SEQUENCES, isLaunchNurture } from './server/launchNurture.ts';
 import { businessLaunchKits,launchKitAsset,launchKitId,launchKitPath } from './src/data/businessLaunchKits.js';
@@ -497,7 +499,7 @@ export async function startServer() {
     const product = id === REVENUE_PRODUCT.id ? REVENUE_PRODUCT : getDigitalProduct(id);
     if (!product) return res.status(400).json({ error: 'Unsupported product.' });
     return res.json({
-      checkoutReady: checkoutReady(db), productId: product.id,
+      checkoutReady: checkoutReady(db), recoveryEnabled: process.env.STRIPE_CHECKOUT_RECOVERY_ENABLED==='true', productId: product.id,
       productName: product.name, priceUsd: product.priceCents / 100,
     });
   });
@@ -2744,6 +2746,7 @@ export async function startServer() {
     return { evaluated, winners };
   }
 
+  app.get('/api/commercial-growth/sales-lifecycle',requireDb,(req,res,next)=>requireAdmin(req,res,next),async(_req,res)=>{try{const snap=await db.collection('sales_lifecycle_jobs').orderBy('createdAt','desc').limit(500).get();return res.set('Cache-Control','private, no-store').json({...summarizeLifecycle(snap.docs.map(d=>d.data()),snap.size>=500),recoveryEnabled:process.env.STRIPE_CHECKOUT_RECOVERY_ENABLED==='true'});}catch{return res.status(503).json({error:'Sales lifecycle status unavailable.'});}});
   app.get('/api/lead-delivery/status', requireDb, (req, res, next) => requireAdmin(req, res, next), async (_req, res) => {
     try {
       res.set('Cache-Control', 'private, no-store');
@@ -2789,6 +2792,7 @@ export async function startServer() {
       } catch (deliveryError) {
         console.warn('[LeadKitDelivery] Scheduled retry pass unavailable.');
       }
+      let salesLifecycle=null;try{salesLifecycle=await processSalesLifecycle(db,{...leadDeliveryDeps,retrieve:retrieveSalesSession,send:async(smtp,message)=>{const transport=nodemailer.createTransport({host:smtp.host,port:smtp.port,secure:smtp.secure,auth:{user:smtp.user,pass:smtp.pass},connectionTimeout:10000,greetingTimeout:10000,socketTimeout:15000,tls:{rejectUnauthorized:true}});try{const info=await transport.sendMail(message);if(!info.accepted?.length)throw Error('SMTP acceptance unconfirmed');}finally{transport.close();}}},6);}catch{console.warn('[Sales lifecycle] Scheduled processing unavailable.');}
       const emailResult = await processEmailSequences(db);
       const contentQueue = await serverDataStore.ensureWeeklyContentQueue(db);
       const weeklyOperations = await processWeeklyOperations(db);
@@ -2866,6 +2870,7 @@ export async function startServer() {
         timestamp: new Date().toISOString(),
         revenueAutopilot: revenueAutopilot || { unavailable: true },
         freeKitDelivery,
+        salesLifecycle,
         emails: emailResult,
         decisionSnapshot: decisionResult ? 'updated' : 'skipped',
         contentCadence: { planned: contentQueue.length, approvalRequired: true },
