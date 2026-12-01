@@ -8,6 +8,21 @@ type CheckoutState = {checkoutReady:boolean; productId:string; productName:strin
 type Receipt = {paid:boolean; productId:string; sessionId:string; files:string[]};
 const displayPrice = (cents:number) => '$' + (cents/100).toFixed(0);
 
+// A limited excerpt of the real included worksheets; every number is from the
+// illustrative DEMO row in server/miniProductAssets.ts, never a live outcome.
+const workbookSamples: Record<string,{sheet:string;headers:string[];row:string[]}>={
+ 'etsy-pod-pricing-pack':{sheet:'Order contribution',headers:['Product / demo','Item price','Production','Shipping cost'],row:['DEMO desk mat','34.99','12.50','5.25']},
+ 'pod-pinterest-conversion-pack':{sheet:'Performance tracker',headers:['Pin ID','Impressions','Saves','Outbound clicks'],row:['DEMO-01','1000','25','30']},
+ 'pod-first-launch-qa-pack':{sheet:'SKU and listing readiness',headers:['SKU','Variation','Current unit cost','Current shipping'],row:['DEMO-MAT-BLK','Black desk mat','12.50','5.25']},
+ 'kdp-publishing-planner':{sheet:'Royalty scenarios',headers:['Scenario','List price','Royalty rate decimal','Print cost'],row:['DEMO only','14.99','0.6','4.5']},
+ 'digital-product-launch-planner':{sheet:'Price model',headers:['Scenario','Expected units','Fixed costs','Variable per sale'],row:['DEMO only','50','50','0.5']}
+};
+function WorkbookSample({id}:{id:string}){
+ const sample=workbookSamples[id];if(!sample)return null;
+ return <figure className="workbook-sample mt-5 min-w-0 max-w-full rounded-xl border border-slate-200 bg-white overflow-hidden"><figcaption className="p-4 border-b border-slate-200"><strong className="block text-sm text-slate-900">{sample.sheet}</strong><span className="text-xs text-slate-600">Excerpt from the included worksheet · illustrative data only</span></figcaption><div className="workbook-sample-scroll min-w-0 max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label={sample.sheet+' sample table'}><table className="w-full text-left text-xs"><thead className="bg-indigo-50"><tr>{sample.headers.map(h=><th key={h} scope="col" className="p-3 border-b border-slate-200 text-slate-900">{h}</th>)}</tr></thead><tbody><tr>{sample.row.map((cell,i)=><td key={i} className="p-3 border-b border-slate-100 text-slate-700">{cell}</td>)}</tr></tbody></table></div><p className="p-3 text-xs text-slate-600">The full workbook includes additional columns, worksheets and formulas.</p></figure>;
+}
+
+
 const common = [
  {title:'Free Live POD Profit Calculator', price:'FREE', subtitle:'Estimate per-order contribution and export a CSV, with no login or email.', link:'/pod-profit-calculator', tag:'Works without a database'},
  {title:'Free POD Starter Kits', price:'FREE', subtitle:'Editable pricing, launch and Pinterest mini-kits; email delivery needs Firestore.', link:'/free-pod-resources', tag:'Downloadable templates'},
@@ -23,7 +38,7 @@ export const DigitalProductsView: React.FC<Navigation> = ({onNavigate}) => {
  return (
  <div className="min-h-screen bg-slate-50 pb-20">
   <SeoHead title="Business, POD & Publishing Workbooks and Pricing Tools | Bennie Tay" description="Compare editable business, POD, digital-product and KDP workbooks from $19, with free tools and clear one-time prices." canonicalPath="/products"/>
-  <section className="bg-[#101d35] text-white px-5 py-16 sm:py-20">
+  <section className="decision-hero bg-[#101d35] text-white px-5 py-16 sm:py-20">
    <div className="max-w-6xl mx-auto">
     <p className="text-sky-300 text-xs uppercase tracking-[.2em] font-bold">Editable resources · one-time pricing · no income promises</p>
     <h1 className="text-4xl sm:text-6xl font-black leading-tight mt-4 max-w-4xl">Less guessing. More <span className="text-sky-300">seller-ready decisions.</span></h1>
@@ -39,7 +54,7 @@ export const DigitalProductsView: React.FC<Navigation> = ({onNavigate}) => {
    <div className="flex flex-wrap justify-between items-end gap-4"><div><p className="text-xs uppercase tracking-widest text-indigo-700 font-bold">Product catalog</p><h2 className="text-3xl font-black mt-2 text-slate-900">Free tools and six paid products, without overlapping subscriptions.</h2></div><p className="text-slate-600 text-sm max-w-sm">All paid products are one-time USD purchases. Smaller workbooks are task-specific; the flagship is the broader operating system.</p></div>
    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-8">
     {common.map((item)=><article key={item.title} className={'flex flex-col rounded-3xl bg-white border p-6 shadow-sm '+(item.link==='/toolkit'?'border-indigo-400 ring-1 ring-indigo-100':'border-slate-200')}>
-      <div className="flex justify-between gap-3 items-start"><span className="text-xs font-bold uppercase text-indigo-700">{item.tag}</span><FileSpreadsheet size={20} className="text-indigo-500"/></div>
+      <div className="workbook-preview" aria-hidden="true"><div className="workbook-preview-sheet"><div className="workbook-preview-head"><FileSpreadsheet size={18}/><span>WORKBOOK</span></div><div className="workbook-preview-grid">{Array.from({length:20},(_,i)=><span key={i}/>)}</div><div className="workbook-preview-bars"><i/><i/><i/><i/></div></div></div><div className="flex justify-between gap-3 items-start"><span className="text-xs font-bold uppercase text-indigo-700">{item.tag}</span><FileSpreadsheet size={20} className="text-indigo-500"/></div>
       <h3 className="text-xl font-black text-slate-900 mt-5">{item.title}</h3>
       <p className="text-sm text-slate-600 mt-3 flex-1">{item.subtitle}</p>
       <div className="border-t border-slate-100 mt-6 pt-4 flex items-center justify-between gap-3"><span className="text-3xl font-black text-slate-900">{item.price}</span><a href={item.link} className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2.5 bg-slate-900 text-white text-sm font-bold hover:bg-indigo-700">See what’s inside <ArrowRight size={15}/></a></div>
@@ -123,18 +138,18 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
  return (
  <div className="bg-slate-50 min-h-screen pb-20">
   <SeoHead title={product.name+' | Editable Business Workbook | Bennie Tay'} description={product.description} canonicalPath={'/products/'+product.slug}/>
-  <section className="bg-[#101d35] text-white px-5 py-16">
+  <section className="decision-hero product-detail-hero bg-[#101d35] text-white px-5 py-16">
    <div className="max-w-6xl mx-auto">
     <button onClick={()=>onNavigate('/products')} className="text-sky-200 text-sm hover:text-white">← All digital products</button>
-    <div className="grid lg:grid-cols-[1.35fr_.8fr] gap-10 lg:gap-16 mt-7 items-start">
+    <div className="product-detail-grid grid grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,.8fr)] gap-10 lg:gap-16 mt-7 items-start">
      <div><p className="text-xs tracking-widest uppercase text-sky-300 font-bold">One-time digital product · No subscription</p>
       <h1 className="text-4xl lg:text-5xl font-black mt-4 leading-tight">{product.name}</h1>
       <p className="text-sky-200 mt-5 text-xl font-semibold">{product.tagline}</p>
       <p className="text-slate-300 mt-5 leading-relaxed">{product.description}</p>
       <ul className="grid sm:grid-cols-2 gap-4 mt-8">{product.bullets.map(item=><li key={item} className="flex gap-2 text-sm text-slate-200"><CheckCircle2 className="text-emerald-300 shrink-0" size={17}/>{item}</li>)}</ul>
      </div>
-     <div className="bg-white text-slate-900 rounded-3xl p-7 shadow-2xl">
-      <p className="text-xs uppercase tracking-widest font-bold text-slate-600">Complete editable ZIP + workbook</p>
+     <div className="product-checkout-card min-w-0 max-w-full bg-white text-slate-900 rounded-3xl p-4 sm:p-7 shadow-2xl">
+      <div className="product-pack-preview" aria-label={`${product.sheets} editable worksheets, schematic illustration`}><div className="product-pack-cover"><FileSpreadsheet size={28} aria-hidden="true"/><strong>{product.name}</strong><span>{product.sheets} editable worksheets</span></div><div className="product-pack-sheet" aria-hidden="true">{Array.from({length:30},(_,i)=><span key={i}/>)}</div></div><p className="text-xs text-slate-600 mt-3">Illustration of the workbook pack, not a screenshot.</p><WorkbookSample id={product.id}/><p className="text-xs uppercase tracking-widest font-bold text-slate-600 mt-4">Complete editable ZIP + workbook</p>
       <p className="text-5xl font-black mt-3">{displayPrice(product.priceCents)} <span className="text-sm text-slate-500 font-normal">USD one-time</span></p>
       <p className="text-sm text-slate-600 mt-3">Includes {product.sheets} workbook sheets, individual CSVs and a detailed HTML operating manual. Illustrative numbers are clearly marked.</p>
       {ready?(
@@ -163,7 +178,7 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
    </div>
   </section>
   <section className="max-w-6xl mx-auto px-5 py-14">
-   <div className="grid lg:grid-cols-[1.3fr_.7fr] gap-8">
+   <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,.7fr)] gap-8">
     <div className="bg-white border border-slate-200 rounded-3xl p-7">
      <p className="uppercase tracking-widest text-indigo-700 font-bold text-xs">How to use the pack</p>
      <h2 className="text-3xl font-black mt-3">Start with your own evidence.</h2>

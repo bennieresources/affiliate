@@ -1,0 +1,41 @@
+name: Public UI release checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'scripts/**'
+      - 'package*.json'
+      - '.github/workflows/public-ui-release.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: public-ui-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run verify:release
+      - name: Install isolated browser test tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/public-ui-tools" --no-save --ignore-scripts --no-audit --no-fund playwright@1.57.0
+          "$RUNNER_TEMP/public-ui-tools/node_modules/.bin/playwright" install --with-deps chromium
+          ln -s "$RUNNER_TEMP/public-ui-tools/node_modules/playwright" node_modules/playwright
+      - run: node scripts/test-public-ui.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-ui-screenshots
+          path: artifacts/public-ui/
+          if-no-files-found: ignore

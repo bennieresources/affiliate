@@ -19,7 +19,7 @@ export const TableOfContents: React.FC<TableOfContentsProps> = ({ items }) => {
     if (element) {
       const yOffset = -80; // offset for sticky navbar
       const y = element.getBoundingClientRect().top + window.pageYOffset + yOffset;
-      window.scrollTo({ top: y, behavior: 'smooth' });
+      window.scrollTo({ top: y, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       // update hash without jumping
       window.history.pushState(null, '', `#${id}`);
     }
@@ -27,24 +27,18 @@ export const TableOfContents: React.FC<TableOfContentsProps> = ({ items }) => {
 
   return (
     <div className="my-8 p-5 bg-slate-50 border border-slate-200 rounded-2xl">
-      <div 
-        className="flex items-center justify-between cursor-pointer select-none"
-        onClick={() => setIsOpen(!isOpen)}
-      >
-        <div className="flex items-center gap-2 font-bold text-slate-900 text-sm sm:text-base">
+      <button type="button" aria-expanded={isOpen} aria-controls="article-toc" className="flex w-full items-center justify-between text-left cursor-pointer select-none" onClick={() => setIsOpen(v => !v)}>
+        <span className="flex items-center gap-2 font-bold text-slate-900 text-sm sm:text-base">
           <List className="w-4 h-4 text-emerald-600" />
           <span>In This Guide (Table of Contents)</span>
-        </div>
-        <button 
-          aria-label={isOpen ? 'Collapse table of contents' : 'Expand table of contents'}
-          className="text-slate-500 hover:text-slate-700 p-1"
-        >
+        </span>
+        <span aria-hidden="true" className="text-slate-500 hover:text-slate-700 p-1">
           {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-        </button>
-      </div>
+        </span>
+      </button>
 
       {isOpen && (
-        <nav aria-label="Table of contents" className="mt-4 pt-3 border-t border-slate-200/60">
+        <nav id="article-toc" aria-label="Table of contents" className="mt-4 pt-3 border-t border-slate-200/60">
           <ul className="space-y-2">
             {items.map((item) => (
               <li 
