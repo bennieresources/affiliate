@@ -42,7 +42,7 @@ try{
     const search=page.getByRole('searchbox',{name:'Find a calculator'});await search.fill('nonexistenttool123');assert.equal(await page.locator('.decision-card').count(),0);
     await page.getByRole('button',{name:'Clear search'}).click();assert.ok(await page.locator('.decision-card').count()>0);
    }
-   if(route.startsWith('/decisions/')&&route!=='/decisions'){assert.ok(await page.locator('.editorial-next-steps a').count()>=3,route+' relevant resources missing');assert.ok(await page.locator('.buyer-sources a').count()>=2,route+' primary sources missing');}
+   if(route.startsWith('/decisions/')&&route!=='/decisions'){assert.ok(await page.locator('.editorial-next-steps a').count()>=3,route+' relevant resources missing');assert.ok(await page.locator('.buyer-sources a').count()>=2,route+' primary sources missing');assert.ok(await page.locator('.editorial-example tbody tr').count()>=4,route+' worked example missing');}
    if(route==='/'){assert.ok(await page.locator('.editorial-cover-media img').isVisible(),'Editorial cover missing');assert.equal(await page.locator('.editorial-story-list article').count(),5,'Five editorial features required');const range=page.locator('#home-budget');await range.focus();await range.press('End');assert.match(await page.locator('.home-budget-total').innerText(),/4,800/);}
    if(route==='/pod-provider-cost-calculator'||route==='/etsy-vs-shopify-cost-calculator'){assert.ok(await page.getByText('Modeled monthly cost comparison').isVisible());const dl=page.waitForEvent('download');await page.getByRole('button',{name:'Export CSV'}).click();assert.match((await dl).suggestedFilename(),/\.csv$/);}
    console.log('PASS '+viewport.width+' '+route);

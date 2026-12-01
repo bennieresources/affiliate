@@ -2737,3 +2737,12 @@ h1, h2, h3, h4, .font-display {
 .editorial-library-grid h3 a:hover{color:#285c45;text-decoration:underline;text-underline-offset:4px}
 .site-public [data-page-content] .buyer-sidebar,.site-public [data-page-content] .buyer-content>article{min-width:0;max-width:100%;overflow-wrap:anywhere}
 @media(max-width:760px){.editorial-about{width:calc(100% - 32px)}.editorial-about-body,.editorial-library-grid{grid-template-columns:minmax(0,1fr);gap:28px}.editorial-library-grid>section:first-child,.editorial-about-body aside{border-left:0;border-right:0;padding:0}}
+
+.editorial-example-scroll{max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-inline:contain;margin:18px 0}
+.editorial-example{width:100%;border-collapse:collapse;text-align:left;font: .88rem/1.5 var(--font-ui);background:#fffdf8;color:#272b25}
+.editorial-example caption{font:.75rem/1.5 var(--font-ui);color:#535e54;text-align:left;padding:8px 0}
+.editorial-example th,.editorial-example td{padding:10px 12px;border-bottom:1px solid #d9d9cc;vertical-align:top;overflow-wrap:anywhere}
+.editorial-example thead th{background:#285c45;color:white;font-weight:650}
+.editorial-example tbody th{font-weight:600}
+.editorial-example tbody tr:last-child{background:#edf0e4;font-weight:650}
+@media(max-width:460px){.editorial-example th,.editorial-example td{padding:8px;font-size:.76rem}}

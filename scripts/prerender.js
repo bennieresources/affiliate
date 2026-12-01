@@ -263,7 +263,7 @@ const STATIC_PAGES = {
     links:[['Free POD profit calculator','/pod-profit-calculator'],['Free pricing worksheets','/free-pod-resources'],['Editable pricing workbook','/products/etsy-pod-pricing'],['Etsy official fee schedule','https://help.etsy.com/hc/en-us/articles/115014483627-What-are-the-Fees-and-Taxes-for-Selling-on-Etsy'],['Etsy payment processing fees','https://help.etsy.com/hc/en-us/articles/115015628847-What-are-Payment-Processing-Fees-for-Selling-on-Etsy'],['Printify shipping costs','https://help.printify.com/hc/en-us/articles/4483608897041-How-much-does-shipping-cost']]
   },
   '': {
-    heading:'Build something. Spend wisely.',
+    heading:'Practical advice for building an online business.',
     intro:'Independent research-led software comparisons, useful cost calculators and practical guides for service businesses, solo operators, online sellers and growing agencies. Start with the job you need done, compare alternatives and understand the real monthly commitment before subscribing.',
     sections:[
       ['Start with a business problem','If your website is generating enquiries but follow-up is inconsistent, compare CRM and automation software by the capabilities you actually need. If you are publishing a newsletter or selling digital products, choose an email platform built around your audience and customer lifecycle.'],
@@ -422,13 +422,14 @@ function renderStaticLanding(page) {
   if(guide){
     const sections=guide.sections.map(([h,p])=>'<section><h2>'+escapeHtml(h)+'</h2><p>'+escapeHtml(p)+'</p></section>').join('');
     const exercise=typeof guide.exercise==='string'&&guide.exercise.trim() ? '<section><h2>Worked decision example</h2><p>'+escapeHtml(guide.exercise)+'</p><p><em>Illustrative, not a tested customer result.</em></p></section>' : '';
+    const exampleTable=guide.exampleRows?.length>1?'<table><caption>Illustrative calculation — replace these assumptions with your own</caption><thead><tr>'+guide.exampleRows[0].map(cell=>'<th scope="col">'+escapeHtml(cell)+'</th>').join('')+'</tr></thead><tbody>'+guide.exampleRows.slice(1).map(row=>'<tr>'+row.map((cell,i)=>i===0?'<th scope="row">'+escapeHtml(cell)+'</th>':'<td>'+escapeHtml(cell)+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'';
     const checks=guide.checks.map(s=>'<li>'+escapeHtml(s)+'</li>').join('');
     const sources=guide.sources.map(([name,url])=>'<li><a href="'+escapeHtml(url)+'">'+escapeHtml(name)+'</a></li>').join('');
     const nextSteps = guide.resourceLinks?.length ? guide.resourceLinks.map(([label,url])=>'<a href="'+escapeHtml(url)+'">'+escapeHtml(label)+'</a>').join(' · ') : '<a href="/compare?pair='+escapeHtml(guide.pair)+'">Compare the alternatives</a> · <a href="/stack-calculator">Calculate cost</a>';
     const migrationComparison = guide.slug === 'agency-crm-migration-checklist'
       ? '<p><a href="/compare?pair='+escapeHtml(guide.pair)+'">Compare CRM options before you migrate</a></p>'
       : '';
-    return '<div data-static-page="true"><header><a href="/">Bennie Tay Resources</a> · <a href="/decisions">Buying guides</a> · <a href="/compare">Compare software</a></header><main><article><p class="eyebrow">'+escapeHtml(guide.category)+' · RESEARCH-LED</p><h1>'+escapeHtml(guide.title)+'</h1><p class="intro">'+escapeHtml(guide.lead)+'</p>'+migrationComparison+sections+exercise+'<h2>Before you act</h2><ul>'+checks+'</ul><h2>Primary references</h2><ul>'+sources+'</ul><p>Prices, features and eligibility may change. Research-led guidance; personal product testing is not claimed.</p><p>'+nextSteps+' · <a href="/affiliate-disclosure">Disclosure</a></p></article></main></div>';
+    return '<div data-static-page="true"><header><a href="/">Bennie Tay Resources</a> · <a href="/decisions">Buying guides</a> · <a href="/compare">Compare software</a></header><main><article><p class="eyebrow">'+escapeHtml(guide.category)+' · RESEARCH-LED</p><h1>'+escapeHtml(guide.title)+'</h1><p class="intro">'+escapeHtml(guide.lead)+'</p>'+migrationComparison+sections+exercise+exampleTable+'<h2>Before you act</h2><ul>'+checks+'</ul><h2>Primary references</h2><ul>'+sources+'</ul><p>Prices, features and eligibility may change. Research-led guidance; personal product testing is not claimed.</p><p>'+nextSteps+' · <a href="/affiliate-disclosure">Disclosure</a></p></article></main></div>';
   }
   if(page.path==='decisions'){
     const rows=buyingGuides.filter(g=>g.slug!=='kit-vs-beehiiv').map(g=>'<section><h2><a href="/decisions/'+escapeHtml(g.slug)+'">'+escapeHtml(g.title)+'</a></h2><p>'+escapeHtml(g.description)+'</p></section>').join('');
