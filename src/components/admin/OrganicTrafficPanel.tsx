@@ -42,6 +42,23 @@ export function OrganicTrafficPanel() {
   const dailyCap = Math.max(1,Math.min(5,Number(data?.config?.maxPerDay)||2));
   const approved = articles.filter(a=>a.status==='approved');
   const live = articles.filter(a=>a.status==='published');
+  const [releaseConfirmed,setReleaseConfirmed]=useState(false);
+  const releaseApprovedQueue=async()=>{
+    if(!releaseConfirmed||!approved.length)return;
+    setBusy(true);setError('');setNotice('');setReleaseConfirmed(false);
+    const snapshot=approved.map(a=>({slug:a.slug,revision:a.revision}));
+    const released:string[]=[],failed:string[]=[];
+    try{
+      for(const item of snapshot){
+        try{await request('publish-now',{...item,reviewed:true});released.push(item.slug);}
+        catch(e){failed.push(item.slug+': '+(e as Error).message);}
+      }
+      await refresh();
+      setNotice(released.length+' approved article(s) published; '+failed.length+' failed. Distribution drafts are ready for review.');
+      if(failed.length)setError(failed.join(' | '));
+    }catch(e){setError('Refresh failed after '+released.length+' confirmed publications: '+(e as Error).message);}
+    finally{setBusy(false);}
+  };
   const parseSources = () => sourceText.split('\n').filter(s=>s.trim()).map(line=>{
     const i=line.indexOf('|');if(i<0)throw new Error('Each source needs a label | HTTPS URL.');
     return {label:line.slice(0,i).trim(),url:line.slice(i+1).trim()};
@@ -122,6 +139,13 @@ export function OrganicTrafficPanel() {
         <button disabled={busy} className={buttonStyle} onClick={()=>act(async()=>{const result=await request('run',{});if(result.publishing.state==='paused')throw new Error('Publishing is paused. Search data refreshed; resume publishing to release due articles.');},`Check completed. Up to ${dailyCap} due article${dailyCap===1?'':'s'} may publish per UTC day; see the run log below.`)}>Run publishing + search check</button>
         <button disabled={busy} className={buttonStyle} onClick={()=>edit(newArticle())}>Write / upload article</button>
       </div>
+      {approved.length>0&&<section className="rounded-xl border border-indigo-200 bg-indigo-50 p-5 space-y-3" aria-label="Release approved queue">
+        <h3 className="font-bold">Release approved publication queue ({approved.length})</h3>
+        <p className="text-sm">Review this list before releasing. Drafts are excluded; scheduled dates are overridden only by this explicit manual action. The daily scheduler cap and pause setting are unchanged.</p>
+        <ul className="max-h-48 overflow-y-auto space-y-1 text-sm">{approved.map(a=><li key={a.slug}>{a.title} — {a.publishAt.slice(0,10)}</li>)}</ul>
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={releaseConfirmed} disabled={busy} onChange={e=>setReleaseConfirmed(e.target.checked)}/> I have reviewed these approved articles for factual accuracy, rights, usefulness and overlapping search intent, and authorize publishing them now.</label>
+        <button type="button" disabled={busy||!releaseConfirmed} className={buttonStyle} onClick={releaseApprovedQueue}>Publish all {approved.length} approved articles now</button>
+      </section>}
       <label className="flex flex-wrap items-center gap-2 text-sm">Maximum approved posts published by the daily scheduler
         <select className="rounded-lg border bg-white px-3 py-2" disabled={busy}
           value={dailyCap} onChange={e=>act(()=>request('settings',{
