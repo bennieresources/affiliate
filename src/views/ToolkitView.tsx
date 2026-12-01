@@ -94,6 +94,7 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
             </div>
           </div>
           <div className="rounded-3xl border border-slate-600 bg-white/10 p-7 shadow-2xl">
+            <img src="/product-previews/pod-operating-kit.svg" alt="POD Launch and Profit Operating Kit cover with illustrative model excerpt" width={900} height={620} className="w-full h-auto rounded-xl mb-5" />
             <p className="text-xs tracking-widest text-slate-300 font-bold">COMPLETE SELF-SERVICE BUSINESS KIT</p>
             <div className="flex items-baseline gap-2 mt-3"><span className="text-6xl font-black">$79</span><span className="text-slate-300">USD / once</span></div>
             <p className="text-slate-200 mt-3 text-sm">All 32 worksheets, the multi-tab Excel file, four original guides, a PDF operating guide, clean-input workbook and a single ZIP download. One purchase, no recurring fee. No earnings guarantee.</p>

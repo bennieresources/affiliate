@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx local-server.ts",
-    "build": "npm run test:launch && node scripts/generate-assets.js && node --import tsx scripts/generate-resource-workbooks.ts && node --import tsx scripts/generate-business-launch-kits.ts && node --import tsx scripts/generate-product-previews.ts && vite build && npm run test:performance && node scripts/prerender.js && npm run test:marketplace-pages && esbuild local-server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
+    "build": "npm run test:launch && node scripts/generate-assets.js && node --import tsx scripts/generate-resource-workbooks.ts && node --import tsx scripts/generate-business-launch-kits.ts && node --import tsx scripts/generate-product-previews.ts && vite build && node --import tsx scripts/test-image-assets.ts && npm run test:performance && node scripts/prerender.js && npm run test:marketplace-pages && esbuild local-server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
