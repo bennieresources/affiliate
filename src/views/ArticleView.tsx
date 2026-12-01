@@ -637,7 +637,7 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
       />
 
       {/* Article Header */}
-      <header className="my-8 space-y-4">
+      <header className="article-public-header my-8 space-y-4">
         <div className="flex items-center gap-2">
           <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
             {guide.category.replace('-', ' ')}
@@ -681,7 +681,7 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
 
       {/* Table of Contents */}
       {guide.tableOfContents && guide.tableOfContents.length > 0 && (
-        <TableOfContents items={guide.tableOfContents} />
+        <div className="article-toc-panel"><TableOfContents items={guide.tableOfContents} /></div>
       )}
 
       {/* Article Body */}
@@ -741,9 +741,7 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
                   <span className="related-guide-meta">
                     {rel.category.replace('-', ' ')}
                   </span>
-                  <h4 className="text-sm font-bold text-slate-900 transition-colors line-clamp-2">
-                    {rel.title}
-                  </h4>
+                  <h4 className="text-sm font-bold text-slate-900 transition-colors line-clamp-2"><a href={`/${rel.slug}`} onClick={e=>{e.stopPropagation();if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&e.button===0){e.preventDefault();onNavigate(`/${rel.slug}`);}}}>{rel.title}</a></h4>
                   <span className="related-guide-link">
                     <span>Read</span> <ChevronRight className="w-3 h-3" />
                   </span>
