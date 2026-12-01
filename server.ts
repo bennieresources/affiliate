@@ -1,3 +1,4 @@
+import { LAUNCH_NURTURE_SEQUENCES, isLaunchNurture } from './server/launchNurture.ts';
 import { businessLaunchKits,launchKitAsset,launchKitId,launchKitPath } from './src/data/businessLaunchKits.js';
 import { referralResources } from './src/data/referralResources.js';
 import { marketplacePages, bySlug, normalizeOffer, publicOffers } from './src/data/marketplaceCatalog.js';
@@ -1238,7 +1239,7 @@ export async function startServer() {
       let assignedSequenceId = canonicalAsset.sequenceId;
       let nextSendAt = new Date().toISOString();
       // Curated sequence works even for accounts that have not seeded admin settings.
-      const builtInSequence = FREE_POD_NURTURE_SEQUENCES.find((item) => item.id === assignedSequenceId);
+      const builtInSequence = [...FREE_POD_NURTURE_SEQUENCES,...LAUNCH_NURTURE_SEQUENCES].find((item) => item.id === assignedSequenceId);
       if (builtInSequence) {
         const firstDelay = Number(builtInSequence.steps[0]?.delayDays || 1);
         nextSendAt = new Date(Date.now() + firstDelay * 86400000).toISOString();
@@ -1262,7 +1263,7 @@ export async function startServer() {
 
           // Preserve each lead magnet's program-specific nurture sequence.
           const sequence = sequences.find((s: any) => s.id === assignedSequenceId) ||
-            FREE_POD_NURTURE_SEQUENCES.find((s) => s.id === assignedSequenceId);
+            [...FREE_POD_NURTURE_SEQUENCES,...LAUNCH_NURTURE_SEQUENCES].find((s) => s.id === assignedSequenceId);
           if (sequence && sequence.steps && sequence.steps.length > 0) {
             const firstStep = sequence.steps[0];
             const firstDelay = firstStep.delayDays !== undefined && firstStep.delayDays !== null ? Number(firstStep.delayDays) : 1;
@@ -1384,6 +1385,7 @@ export async function startServer() {
       const smtp = await getEffectiveSmtpConfig(db);
       const publicBase = await getEffectivePublicUrl(db);
       let immediateDeliverySent = false;
+      if(!isFreePodKit(resolvedLeadMagnet))deliveryEmailStatus=smtp.isConfigured?'not_sent':'waiting_for_smtp';
       if (smtp.isConfigured && !isFreePodKit(resolvedLeadMagnet)) {
         const transporter = nodemailer.createTransport({
           host: smtp.host,
@@ -1428,6 +1430,7 @@ export async function startServer() {
             `
           });
           immediateDeliverySent = true;
+          deliveryEmailStatus = 'sent';
         } catch (mailErr) {
           console.error('Nodemailer immediate delivery note:', mailErr);
         }
@@ -1435,7 +1438,7 @@ export async function startServer() {
 
       // The asset was already sent inline. Advance the sequence cursor so the
       // scheduler cannot send the Day 0 delivery a second time.
-      if (immediateDeliverySent && db && marketingConsent && !isFreePodKit(resolvedLeadMagnet)) {
+      if (immediateDeliverySent && db && marketingConsent && !isFreePodKit(resolvedLeadMagnet) && !isLaunchNurture(assignedSequenceId) && !FREE_POD_NURTURE_SEQUENCES.some(s=>s.id===assignedSequenceId)) {
         const sequenceSnap = await db.collection('admin_settings').doc('public').get();
         const sequence = sequenceSnap.data()?.sequences?.find((item: any) => item.id === assignedSequenceId);
         const nextStep = sequence?.steps?.[1];
@@ -2401,7 +2404,7 @@ export async function startServer() {
       const snap = await dbRef.collection('admin_settings').doc('public').get();
       let sequences: any[] = [];
       if (snap.exists) sequences = snap.data()?.sequences || [];
-      for (const builtIn of FREE_POD_NURTURE_SEQUENCES) {
+      for (const builtIn of [...FREE_POD_NURTURE_SEQUENCES,...LAUNCH_NURTURE_SEQUENCES]) {
         if (!sequences.some((seq: any) => seq.id === builtIn.id)) sequences.push(builtIn);
       }
       const smtp = await getEffectiveSmtpConfig(dbRef);

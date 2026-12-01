@@ -4,7 +4,7 @@ export const businessLaunchKits = [
     "name": "Print-on-demand",
     "title": "Print-on-Demand Business Launch Kit",
     "description": "Validate a product, compare fulfilment costs, price your first listing and organise a practical sample and launch plan.",
-    "sequence": "pod-nurture",
+    "sequence": "business-launch-print-on-demand-nurture",
     "partners": [
       "Printify",
       "Printful"
@@ -120,7 +120,7 @@ export const businessLaunchKits = [
     "name": "Online store",
     "title": "Ecommerce Business Launch Kit",
     "description": "Build an online store around a clear offer, sustainable contribution, tested checkout and a measurable first campaign.",
-    "sequence": "shopify-nurture",
+    "sequence": "business-launch-ecommerce-nurture",
     "partners": [
       "Shopify",
       "WooCommerce"
@@ -231,7 +231,7 @@ export const businessLaunchKits = [
     "name": "Business website",
     "title": "Small Business Website Launch Kit",
     "description": "Plan website requirements, compare three-year ownership costs, verify launch readiness and maintain the site after release.",
-    "sequence": "website-nurture",
+    "sequence": "business-launch-website-nurture",
     "partners": [
       "Hostinger",
       "WordPress"
@@ -338,7 +338,7 @@ export const businessLaunchKits = [
     "name": "Book publishing",
     "title": "Amazon KDP Publishing Launch Kit",
     "description": "Plan a book release, calculate royalty and advertising limits, organise publication checks and track real sales after release.",
-    "sequence": "software-stack-welcome",
+    "sequence": "business-launch-kdp-nurture",
     "partners": [
       "Amazon KDP"
     ],
@@ -438,7 +438,7 @@ export const businessLaunchKits = [
     "name": "Sales & automation",
     "title": "Business Automation Launch Kit",
     "description": "Map one lead or funnel workflow, compare software costs, test handoffs and measure the actual work before scaling.",
-    "sequence": "software-stack-welcome",
+    "sequence": "business-launch-automation-nurture",
     "partners": [
       "HighLevel",
       "Systeme.io"
