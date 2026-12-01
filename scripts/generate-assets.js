@@ -2,6 +2,7 @@ import * as XLSX from 'xlsx';
 import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
+import {editorialCovers,ogThemes,renderEditorialRgb,renderEditorialSvg} from './editorial-art.js';
 
 const publicDir = path.join(process.cwd(), 'public');
 const downloadsDir = path.join(publicDir, 'downloads');
@@ -13,35 +14,8 @@ if (!fs.existsSync(downloadsDir)) {
 // -------------------------------------------------------------
 // 1. Binary PNG Generator for 1200x630 High-Resolution OG Images
 // -------------------------------------------------------------
-function generateValidPng(width, height, r, g, b, accentR = 99, accentG = 102, accentB = 241) {
-  const rowSize = 1 + width * 3;
-  const raw = Buffer.alloc(rowSize * height);
-
-  for (let y = 0; y < height; y++) {
-    const rowOffset = y * rowSize;
-    raw[rowOffset] = 0; // Filter: None
-    const isHeaderBand = y < 14 || (y > height - 14);
-    const isLeftBar = y >= 14 && y <= height - 14 && (y % 40 < 2);
-
-    for (let x = 0; x < width; x++) {
-      const pxOffset = rowOffset + 1 + x * 3;
-      if (isHeaderBand || (x < 14) || (x > width - 14)) {
-        raw[pxOffset] = accentR;
-        raw[pxOffset + 1] = accentG;
-        raw[pxOffset + 2] = accentB;
-      } else if (isLeftBar && x < 40) {
-        raw[pxOffset] = accentR;
-        raw[pxOffset + 1] = accentG;
-        raw[pxOffset + 2] = accentB;
-      } else {
-        // Gradient background
-        const gradFactor = Math.min(1, (x + y) / (width + height));
-        raw[pxOffset] = Math.round(r + (accentR - r) * 0.15 * gradFactor);
-        raw[pxOffset + 1] = Math.round(g + (accentG - g) * 0.15 * gradFactor);
-        raw[pxOffset + 2] = Math.round(b + (accentB - b) * 0.15 * gradFactor);
-      }
-    }
-  }
+function generateValidPng(width, height, theme) {
+  const raw = renderEditorialRgb(theme);
 
   const compressed = zlib.deflateSync(raw, { level: 9 });
 
@@ -88,24 +62,17 @@ function generateValidPng(width, height, r, g, b, accentR = 99, accentG = 102, a
   return Buffer.concat([header, ihdr, idat, iend]);
 }
 
-// Generate brand & program specific 1200x630 OG images
-const ogImagesConfig = [
-  { file: 'og-image.png', r: 15, g: 23, b: 42, ar: 79, ag: 70, ab: 229 }, // Brand Dark Slate + Indigo
-  { file: 'og-image-default.png', r: 15, g: 23, b: 42, ar: 79, ag: 70, ab: 229 },
-  { file: 'og-printify.png', r: 10, g: 30, b: 35, ar: 16, ag: 185, ab: 129 }, // Emerald / POD
-  { file: 'og-shopify.png', r: 20, g: 30, b: 20, ar: 149, ag: 191, ab: 71 }, // Shopify Green
-  { file: 'og-leadpages.png', r: 25, g: 20, b: 45, ar: 139, ag: 92, ab: 246 }, // Leadpages Purple
-  { file: 'og-printful.png', r: 35, g: 25, b: 25, ar: 239, ag: 68, ab: 68 }, // Printful Red
-  { file: 'og-bluehost.png', r: 15, g: 25, b: 50, ar: 37, ag: 99, ab: 235 }, // Bluehost Blue
-  { file: 'og-namecheap.png', r: 40, g: 25, b: 15, ar: 249, ag: 115, ab: 22 } // Namecheap Orange
-];
-
-for (const og of ogImagesConfig) {
-  const pngBuffer = generateValidPng(1200, 630, og.r, og.g, og.b, og.ar, og.ag, og.ab);
-  fs.writeFileSync(path.join(publicDir, og.file), pngBuffer);
-  console.log(`✓ Generated 1200x630 OG image: public/${og.file} (${pngBuffer.length} bytes)`);
+// Generate real, subject-specific social previews, not empty gradient placeholders.
+for (const [file,theme] of Object.entries(ogThemes)) {
+  const pngBuffer=generateValidPng(1200,630,theme);
+  fs.writeFileSync(path.join(publicDir,file),pngBuffer);
+  console.log('Generated illustrated OG image: '+file);
 }
-
+const editorialDir=path.join(publicDir,'images','editorial');
+fs.mkdirSync(editorialDir,{recursive:true});
+for(const key of editorialCovers){
+  fs.writeFileSync(path.join(editorialDir,key+'-v2.svg'),renderEditorialSvg(key));
+}
 // -------------------------------------------------------------
 // 2. Real dynamic binary XLSX with live formulas
 // -------------------------------------------------------------
