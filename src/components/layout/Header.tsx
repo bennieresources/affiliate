@@ -106,15 +106,6 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
               </kbd>
             </button>
 
-            <button
-              onClick={() => handleNav('/admin')}
-              title="Open Admin Control Room (Firebase Auth Protected)"
-              className="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-700 hover:text-white bg-transparent hover:bg-slate-900 rounded-md border border-slate-300 hover:border-slate-900 transition-all cursor-pointer"
-            >
-              <Shield className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Admin</span>
-            </button>
-
             {/* Mobile Hamburger Toggle */}
             <button
               id="mobile-menu-toggle"
@@ -157,17 +148,6 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenS
                   </a>
                 );
               })}
-
-              <button
-                onClick={() => handleNav('/admin')}
-                className="w-full flex items-center justify-between px-4 py-3 rounded-xl text-base font-semibold text-indigo-700 bg-indigo-50/50 border border-indigo-100"
-              >
-                <div className="flex items-center gap-2">
-                  <Shield className="w-4 h-4 text-indigo-600" />
-                  <span>Admin Panel (Firebase Auth)</span>
-                </div>
-                <ChevronRight className="w-4 h-4 text-indigo-400" />
-              </button>
 
               {/* Main Agency business link notice */}
               <div className="pt-4 mt-4 border-t border-slate-100">
