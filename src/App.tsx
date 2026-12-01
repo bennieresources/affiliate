@@ -224,6 +224,7 @@ export default function App() {
   return (
     <div className={`min-h-screen flex flex-col relative ${isAdminRoute ? 'site-admin bg-slate-900 text-slate-100' : 'site-public'}`}>
       
+      {!isAdminRoute && <a href="#main-content" className="public-skip-link">Skip to content</a>}
       {/* Top Navigation (hidden in full admin mode for clean console aesthetic) */}
       {!isAdminRoute && (
         <Header
@@ -234,7 +235,7 @@ export default function App() {
       )}
 
       {/* Main Animated Content Area */}
-      <main className="flex-1 w-full relative" id="main-content">
+      <main className="flex-1 w-full relative" id="main-content" tabIndex={-1}>
         <RouteErrorBoundary key={currentPath+routeSearch}>
           <Suspense fallback={<RouteLoading admin={isAdminRoute}/>}>
             <div className="w-full h-full route-enter" key={currentPath+routeSearch} data-page-content>
