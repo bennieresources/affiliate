@@ -2590,3 +2590,16 @@ h1, h2, h3, h4, .font-display {
 .site-public [data-page-content] .vendor-fit-grid>div h3{margin:0;}
 .site-public [data-page-content] .vendor-fit-grid>div p{grid-column:2;}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important;}}
+
+/* Keep worksheet intrinsic width inside its own accessible scroll region, not the viewport. */
+.site-public [data-page-content] .product-detail-grid{min-width:0;grid-template-columns:minmax(0,1fr);}
+.site-public [data-page-content] .product-detail-grid>*{min-width:0;max-width:100%;}
+.site-public [data-page-content] .product-checkout-card{min-width:0;max-width:100%;overflow-wrap:anywhere;}
+.site-public [data-page-content] .workbook-sample{width:100%;min-width:0;max-width:100%;overflow:hidden;margin-inline:0;}
+.site-public [data-page-content] .workbook-sample-scroll{width:100%;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;}
+.site-public [data-page-content] .workbook-sample-scroll:focus-visible{outline:2px solid #1741ed;outline-offset:-2px;}
+.site-public [data-page-content] .workbook-sample-scroll table{width:100%;min-width:340px;}
+.site-public [data-page-content] .product-pack-cover{min-width:0;flex:0 1 60%;}
+.site-public [data-page-content] .product-pack-sheet{min-width:0;flex:0 1 42%;}
+@media(min-width:1024px){.site-public [data-page-content] .product-detail-grid{grid-template-columns:minmax(0,1.35fr) minmax(0,.8fr);}}
+@media(max-width:420px){.site-public [data-page-content] .product-pack-preview{padding:12px;}.site-public [data-page-content] .product-checkout-card{padding:16px;}.site-public [data-page-content] .product-checkout-card button{white-space:normal;}}
