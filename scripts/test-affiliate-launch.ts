@@ -10,7 +10,7 @@ assert.ok(primaryComparisonDetails.length>=6,'Primary comparison needs useful re
 assert.ok(primaryComparisonDetails.map(item=>item.body).join(' ').split(/\s+/).length>700,'Primary comparison should have substantive decision guidance');
 const active=buyingGuides.filter(g=>g.slug!=='kit-vs-beehiiv');
 const editorialSlugs=['etsy-listing-conversion-audit','pod-provider-order-cost','kdp-advertising-budget','hosting-renewal-budget','crm-follow-up-economics'];
-assert.equal(active.length,17,'Expected 12 established buying guides plus five December editorial guides');
+assert.equal(active.length,37,'Expected 17 established active guides and twenty launch-path decision guides');
 for(const slug of editorialSlugs){
  const guide=active.find(g=>g.slug===slug);
  assert.ok(guide,slug+' missing');
@@ -82,4 +82,4 @@ assert.match(assetGenerator,/use redirects only when merchant terms allow/i,'Lea
 assert.doesNotMatch(assetGenerator,/Route 100% of outbound clicks through cloaked/i);
 assert.match(map,/isCloakedAffiliate[\s\S]*authoritative: 'redirect'/,'Cloaked links must not be counted a second time by browser telemetry.');
 assert.equal((rendered.match(/trackReferral\(c\)/g)||[]).length,1,'Primary comparison CTAs record one browser click event.');
-console.log('PASS launch tests: 12 original primary guides, customer-link safety, UTM persistence, deduplication and merchant defaults');
+console.log('PASS launch tests: 37 active decision guides, customer-link safety, UTM persistence, deduplication and merchant defaults');
