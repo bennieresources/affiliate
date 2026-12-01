@@ -36,6 +36,12 @@ try{
      }))).filter(Boolean);
    });
    assert.deepEqual(brokenImages,[],route+' broken content images at '+viewport.width);
+   if(route==='/print-on-demand/printify-review'){
+     const hero=page.locator('.article-hero-media img');
+     assert.equal(await hero.getAttribute('src'),'/images/editorial/printify-review-v2.svg');
+     const visual=await hero.evaluate(img=>{const c=document.createElement('canvas');c.width=240;c.height=126;const ctx=c.getContext('2d');ctx.drawImage(img,0,0,240,126);const d=ctx.getImageData(24,24,192,84).data;let low=255,high=0;const colors=new Set();for(let i=0;i<d.length;i+=4){const v=(d[i]+d[i+1]+d[i+2])/3;low=Math.min(low,v);high=Math.max(high,v);colors.add([d[i]>>4,d[i+1]>>4,d[i+2]>>4].join(','));}return {contrast:high-low,colors:colors.size};});
+     assert.ok(visual.contrast>=100&&visual.colors>=8,'Printify hero is visually empty');
+   }
    await page.screenshot({path:'artifacts/public-ui/'+viewport.width+'-'+(route==='/'?'home':route.slice(1).replaceAll('/','-'))+'.png',fullPage:true});
    {
     const contrast=await h1.evaluate(el=>{
