@@ -48,6 +48,10 @@
       "destination": "/api/unsubscribe"
     },
     {
+      "source": "/pins/:filename",
+      "destination": "/api/__dispatch?__api_route=launch-creative/:filename"
+    },
+    {
       "source": "/api/:resource/:rest*",
       "destination": "/api/__dispatch?__api_route=:resource/:rest*"
     }

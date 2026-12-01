@@ -30,6 +30,8 @@ try{
   const r=await fetch(base+'/api/admin/marketplace-offers',{method,headers:{'Content-Type':'application/json'},...(method==='POST'?{body:JSON.stringify({action:'publish',offer:{slug:'printify'}})}:{})});
   assert.ok([401,403,503].includes(r.status),'Unauthenticated offer '+method+' returned '+r.status);
  }
+ const stage=await fetch(base+'/api/commercial-growth/launch-creative-stage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:'website',variant:0,reviewed:true,pngBase64:'fixture'})});assert.ok([401,403,503].includes(stage.status),'Unauthenticated creative hosting must be blocked');
+ const image=await fetch(base+'/pins/launch-website-1-0123456789abcdef01234567.png');assert.ok([404,503].includes(image.status),'Unknown staged creative must fail closed');
  const publicOffers=await fetch(base+'/api/public/marketplace-offers');assert.ok([200,503].includes(publicOffers.status));const body=await publicOffers.json();if(publicOffers.ok){assert.ok(Array.isArray(body.offers));assert.ok(body.offers.every(o=>!('evidence' in o)));}else assert.ok(!body.offers||body.offers.length===0);
  const webhook=await fetch(base+'/api/revenue/stripe-webhook',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});assert.equal(webhook.status,400);
  console.log('PASS production bundle startup, public deep links and protected endpoints (no credentials).');

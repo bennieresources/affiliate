@@ -1,3 +1,4 @@
+import {stageLaunchCreative,readLaunchCreative} from './server/launchCreativeHosting.ts';
 import { LAUNCH_NURTURE_SEQUENCES, isLaunchNurture } from './server/launchNurture.ts';
 import { businessLaunchKits,launchKitAsset,launchKitId,launchKitPath } from './src/data/businessLaunchKits.js';
 import { referralResources } from './src/data/referralResources.js';
@@ -3002,6 +3003,12 @@ export async function startServer() {
   });
   app.get('/api/commercial-growth/pinterest-status',requireDb,requireAdmin,async(_req,res)=>{
     res.set('Cache-Control','private, no-store').json(await getPinterestStatus());
+  });
+  app.post('/api/commercial-growth/launch-creative-stage',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await stageLaunchCreative(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.get(['/pins/:filename','/api/launch-creative/:filename'],requireDb,async(req,res)=>{
+    try{const bytes=await readLaunchCreative(db,String(req.params.filename));if(!bytes)return res.status(404).set('Cache-Control','no-store').end();return res.set('Cache-Control','public, max-age=86400, s-maxage=86400, immutable').set('X-Content-Type-Options','nosniff').type('png').send(bytes);}catch{return res.status(503).set('Cache-Control','no-store').end();}
   });
   app.post('/api/commercial-growth/pinterest-publish',requireDb,requireAdmin,async(req:any,res)=>{
     try{res.json(await publishReviewedPin(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}

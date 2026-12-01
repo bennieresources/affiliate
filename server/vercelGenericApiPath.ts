@@ -70,6 +70,8 @@ export function normalizeVercelGenericApiPath(req: {
     params.set('slug', article[1]);
     return '/api/organic-page?' + params.toString();
   }
+  const pin=pathname.match(/^\/pins\/(launch-(?:print-on-demand|ecommerce|website|kdp|automation)-[1-3]-[a-f0-9]{24}\.png)$/);
+  if(pin)return '/api/launch-creative/'+pin[1];
   const download = pathname.match(/^\/download\/([a-z0-9_-]+)$/i);
   if (download && download[1].length <= 100) {
     params.delete('__api_route');
