@@ -619,7 +619,7 @@ export const ArticleView: React.FC<ArticleViewProps> = ({ slug, onNavigate }) =>
       />
 
       {/* Article Header */}
-      <header className="article-public-header my-8 space-y-4">
+      <header className="article-public-header rd-article-header my-8 space-y-4">
         <div className="flex items-center gap-2">
           <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
             {guide.category.replace('-', ' ')}

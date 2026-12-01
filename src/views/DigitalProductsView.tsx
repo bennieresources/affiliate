@@ -24,8 +24,8 @@ function WorkbookSample({id}:{id:string}){
 
 
 const common = [
- {title:'Free Live POD Profit Calculator', price:'FREE', subtitle:'Estimate per-order contribution and export a CSV, with no login or email.', link:'/pod-profit-calculator', tag:'Works without a database'},
- {title:'Free POD Starter Kits', price:'FREE', subtitle:'Editable pricing, launch and Pinterest mini-kits; email delivery needs Firestore.', link:'/free-pod-resources', tag:'Downloadable templates'},
+ {title:'Free Live POD Profit Calculator', price:'FREE', subtitle:'Estimate per-order contribution and export a CSV, with no login or email.', link:'/pod-profit-calculator', tag:'Instant browser calculator'},
+ {title:'Free POD Starter Kits', price:'FREE', subtitle:'Editable pricing, launch and Pinterest worksheets; optional email delivery.', link:'/free-pod-resources', tag:'Downloadable templates'},
  ...DIGITAL_PRODUCTS.map(product=>({
    title:product.name,price:displayPrice(product.priceCents),subtitle:product.tagline,link:'/products/'+product.slug,tag:product.sheets+' editable sheets'
  })),
@@ -38,14 +38,14 @@ export const DigitalProductsView: React.FC<Navigation> = ({onNavigate}) => {
  return (
  <div className="min-h-screen bg-slate-50 pb-20">
   <SeoHead title="Business, POD & Publishing Workbooks and Pricing Tools | Bennie Tay" description="Compare editable business, POD, digital-product and KDP workbooks from $19, with free tools and clear one-time prices." canonicalPath="/products"/>
-  <section className="decision-hero bg-[#101d35] text-white px-5 py-16 sm:py-20">
+  <section className="rd-product-index-intro rd-light-intro px-5 py-12 sm:py-16">
    <div className="max-w-6xl mx-auto">
-    <p className="text-sky-300 text-xs uppercase tracking-[.2em] font-bold">Editable resources · one-time pricing · no income promises</p>
-    <h1 className="text-4xl sm:text-6xl font-black leading-tight mt-4 max-w-4xl">Less guessing. More <span className="text-sky-300">seller-ready decisions.</span></h1>
+    <p className="text-sky-300 text-xs uppercase tracking-[.2em] font-bold">THE RESOURCE DESK / EDITABLE WORKBOOKS</p>
+    <h1 className="text-4xl sm:text-6xl font-black leading-tight mt-4 max-w-4xl">Workbooks for the business you are building.</h1>
     <p className="text-slate-300 mt-5 text-lg max-w-3xl">Choose the specific task you're working on: calculate contribution, create measurable Pinterest content, quality-check your first launch, or run everything from the complete workbook.</p>
     <div className="mt-7 flex gap-3 flex-wrap">
-     <a href="#digital-products" className="bg-sky-300 text-slate-950 font-bold px-5 py-3 rounded-xl">Compare the packs ↓</a>
-     <button onClick={()=>onNavigate('/free-pod-resources')} className="border border-slate-500 text-white font-semibold px-5 py-3 rounded-xl">Try free templates first</button>
+     <a href="#digital-products" className="editorial-button">Compare the packs ↓</a>
+     <button onClick={()=>onNavigate('/free-pod-resources')} className="rd-outline-button">Try free templates first</button>
     </div>
    </div>
   </section>

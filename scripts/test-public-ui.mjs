@@ -5,7 +5,7 @@ import {chromium} from 'playwright';
 const base=process.env.PUBLIC_UI_BASE_URL||'http://127.0.0.1:32189';
 const local=!process.env.PUBLIC_UI_BASE_URL;
 const child=local?spawn(process.execPath,['dist/server.cjs'],{env:{PATH:process.env.PATH,HOME:process.env.HOME,NODE_ENV:'production',PORT:'32189'},stdio:'inherit'}):null;
-const routes=['/','/calculators','/tools','/stack-calculator','/pod-provider-cost-calculator','/etsy-vs-shopify-cost-calculator','/compare-tools','/reviews/printify','/printify','/guides','/print-on-demand/printify-review','/products','/products/etsy-pod-pricing','/products/pod-pinterest-system','/products/pod-launch-qa','/products/kdp-publishing-planner','/products/digital-product-launch-planner','/free-pod-resources','/toolkit','/hostinger','/pod-profit-calculator','/decisions','/services','/about','/ecommerce/etsy-pricing-strategy','/decisions/etsy-listing-conversion-audit','/decisions/pod-provider-order-cost','/decisions/kdp-advertising-budget','/decisions/hosting-renewal-budget','/decisions/crm-follow-up-economics','/resource-centre','/launch-kits','/launch-kits/print-on-demand','/launch-kits/ecommerce','/launch-kits/website','/launch-kits/kdp','/launch-kits/automation','/decisions/pod-sample-budget','/decisions/store-payment-fee-comparison','/decisions/domain-email-renewal-budget','/decisions/kdp-paperback-price-floor','/decisions/crm-messaging-budget'];
+const routes=['/','/calculators','/tools','/stack-calculator','/pod-provider-cost-calculator','/etsy-vs-shopify-cost-calculator','/compare-tools','/reviews/printify','/printify','/guides','/print-on-demand/printify-review','/products','/products/etsy-pod-pricing','/products/pod-pinterest-system','/products/pod-launch-qa','/products/kdp-publishing-planner','/products/digital-product-launch-planner','/free-pod-resources','/toolkit','/hostinger','/pod-profit-calculator','/decisions','/services','/about','/ecommerce/etsy-pricing-strategy','/decisions/etsy-listing-conversion-audit','/decisions/pod-provider-order-cost','/decisions/kdp-advertising-budget','/decisions/hosting-renewal-budget','/decisions/crm-follow-up-economics','/resource-centre','/launch-kits','/launch-kits/print-on-demand','/launch-kits/ecommerce','/launch-kits/website','/launch-kits/kdp','/launch-kits/automation','/decisions/pod-sample-budget','/decisions/store-payment-fee-comparison','/decisions/domain-email-renewal-budget','/decisions/kdp-paperback-price-floor','/decisions/crm-messaging-budget','/ecommerce','/creator-tools','/website-tools','/print-on-demand','/compare','/contact','/affiliate-disclosure','/privacy','/terms','/cookie-policy','/sitemap','/case-studies/printify-desk-mat'];
 const errors=[], failures=[];let browser;
 try{
  if(local){let ready=false;for(let i=0;i<80;i++){try{if((await fetch(base+'/api/health',{signal:AbortSignal.timeout(1000)})).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,250));}assert.ok(ready,'Local production server unavailable');}
@@ -26,7 +26,7 @@ try{
    assert.ok(!overflow,route+' horizontal viewport overflow at '+viewport.width+': '+JSON.stringify(overflow));
    assert.ok(await page.locator('link[rel=canonical]').count(),route+' canonical missing');
    await page.screenshot({path:'artifacts/public-ui/'+viewport.width+'-'+(route==='/'?'home':route.slice(1).replaceAll('/','-'))+'.png',fullPage:true});
-   if(['/calculators','/free-pod-resources','/toolkit','/products'].includes(route)||route.startsWith('/products/')){
+   {
     const contrast=await h1.evaluate(el=>{
      const lum=rgb=>{const s=rgb.slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});return .2126*s[0]+.7152*s[1]+.0722*s[2]};
      const parse=s=>s.match(/[\d.]+/g)?.map(Number)||[];
@@ -35,6 +35,14 @@ try{
      const a=lum(foreground),b=lum(bg);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
     });
     assert.ok(contrast>=4.5,route+' heading contrast '+contrast);
+   }
+   if(['/guides','/decisions','/ecommerce','/creator-tools','/website-tools'].includes(route)){
+    const archive=page.locator('.rd-reading-archive');assert.ok(await archive.count(),route+' missing shared editorial archive');
+    assert.ok(await archive.locator('.rd-reading-nav a[aria-current=page]').count(),route+' active section missing');
+    const query=archive.getByRole('searchbox');await query.fill('zz-no-matching-guide-zz');assert.match(await archive.locator('.rd-list-heading [role=status]').innerText(),/^0 articles/);assert.ok(await archive.getByText('No matching articles',{exact:true}).isVisible());
+    await archive.getByRole('button',{name:'Clear filters',exact:true}).click();assert.ok(await archive.locator('.rd-archive-feature').count(),route+' featured reading not restored');
+    const topics=archive.locator('.rd-archive-topics button');if(await topics.count()>1){await topics.nth(1).click();assert.equal(await topics.nth(1).getAttribute('aria-pressed'),'true');assert.ok(await archive.locator('.rd-reading-row').count());await topics.first().click();}
+    const more=archive.getByRole('button',{name:/Show \d+ more articles/});if(await more.count()){const count=await archive.locator('.rd-reading-row').count();await more.click();assert.ok(await archive.locator('.rd-reading-row').count()>count);}
    }
    if(['/hostinger','/printify','/reviews/printify'].includes(route)){assert.ok(await page.locator('.referral-resource-panel').count(),route+' companion kit missing');assert.ok(await page.getByText('The resources are free for everyone',{exact:false}).count(),route+' unconditional access disclosure missing');}
    if(route.startsWith('/products/')){
