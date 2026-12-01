@@ -2773,3 +2773,5 @@ h1, h2, h3, h4, .font-display {
 .referral-library-grid article a{display:inline-flex;align-items:center;gap:4px;font-size:.78rem;font-weight:650;color:#285c45;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:800px){.referral-library-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.referral-resource-panel{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:480px){.referral-library-grid{grid-template-columns:minmax(0,1fr)}}
+
+.referral-action{display:flex;align-items:flex-start;flex-direction:column;gap:6px;margin:16px 0}.referral-email>summary{cursor:pointer;font-weight:650;color:#285c45;text-decoration:underline;text-underline-offset:3px}.referral-email[open]>summary{margin-bottom:18px}.referral-action .market-note{margin:0}.referral-email [data-lead-magnet]{max-width:100%}

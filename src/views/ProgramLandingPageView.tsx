@@ -62,7 +62,7 @@ export const ProgramLandingPageView: React.FC<ProgramLandingPageViewProps> = ({
         <div className="market-review-grid"><div><h3>Who should consider it</h3><ul>{program.recommendation.whoShouldUse.map(item=><li key={item}>{item}</li>)}</ul></div><div><h3>When to look elsewhere</h3><ul>{program.recommendation.whoMayNotNeed.map(item=><li key={item}>{item}</li>)}</ul></div><div><h3>Check the price</h3><p>{program.pricingSummary}</p></div></div>
         <p className="market-note">Product details may change. This summary does not imply hands-on testing or a verified user rating.</p>
       </section>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><ReferralResourcePanel slug={program.slug} referralReady={hasAffiliate} capture /></div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><ReferralResourcePanel slug={program.slug} referralReady={hasAffiliate} capture action={<a className="editorial-button" href={outboundUrl} target="_blank" rel={hasAffiliate?'sponsored nofollow noopener noreferrer':'noopener noreferrer'} onClick={()=>trackingService.trackAffiliateClick({toolName:program.name,toolSlug:program.slug,ctaPosition:'program-companion-kit',targetUrl:outboundUrl,isAffiliate:hasAffiliate})}>{hasAffiliate?'Continue via our referral link':'Check official plans'} <ArrowRight size={16}/></a>} /></div>
       {/* 4. Core Benefits Matrix (Problem -> Solution -> Business Outcome) */}
       <ProgramBenefits program={program} />
 

@@ -49,7 +49,7 @@ export const HostingerView: React.FC<{onNavigate:(path:string)=>void}> = ({onNav
         <div><p className="text-xs uppercase tracking-widest font-bold text-indigo-700">Before you subscribe</p><h2 className="mt-3 text-2xl sm:text-3xl font-black">Know the ongoing cost.</h2><p className="mt-3 text-sm text-slate-600 leading-relaxed">Introductory pricing may require a longer prepaid term. Your renewal rate, resource limits and add-ons matter more than the headline price alone.</p></div>
         <ul className="space-y-4">{hostingerChecks.map(c=><li key={c} className="flex gap-3 text-sm text-slate-700"><CheckCircle2 className="text-indigo-600 shrink-0 mt-0.5" size={18}/>{c}</li>)}</ul>
       </section>
-      <ReferralResourcePanel slug="hostinger" referralReady={ready} capture />
+      <ReferralResourcePanel slug="hostinger" referralReady={ready} capture action={<HostingerReferralLink placement="hostinger-companion-kit" className="editorial-button">{ready?"Continue via our referral link":"Check official plans"}</HostingerReferralLink>} />
       <section className="mt-16 rounded-3xl bg-slate-950 text-white px-7 sm:px-10 py-10 sm:py-12 flex flex-col md:flex-row md:items-center md:justify-between gap-7">
         <div><h2 className="text-2xl sm:text-3xl font-black">Ready to evaluate Hostinger?</h2><p className="text-sm text-slate-300 mt-3 max-w-2xl">Review the current packages and their full terms directly with Hostinger before subscribing.</p></div>
         <HostingerReferralLink placement="hostinger-bottom" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl px-6 py-4 bg-white text-indigo-900 font-bold text-sm hover:bg-indigo-50">View current offers</HostingerReferralLink>
