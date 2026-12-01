@@ -1,54 +1,47 @@
 import React, {useState} from 'react';
-import { ArrowRight, ArrowUpRight, Search, Globe, ShoppingBag, Palette, Layers, GitCompareArrows, Calculator, ShieldCheck, BookOpen, Users, Sparkles, Mail, Workflow } from 'lucide-react';
+import { ArrowRight, Search, Calculator, ArrowUpRight } from 'lucide-react';
 import { SeoHead } from '../components/common/SeoHead';
-import { MarketplaceProductCard } from '../components/common/MarketplaceProductCard';
-import { getAllPrograms } from '../services/programService';
-import { HostingerReferralLink } from '../components/common/HostingerReferralLink';
-import { useHostingerLink } from '../config/hostingerReferral';
-
 interface Props { onNavigate: (path:string)=>void }
-const categories=[
- {title:'CRM & funnels',detail:'Capture and follow up leads',href:'/categories/crm',icon:Users},
- {title:'Website & hosting',detail:'Build your online presence',href:'/tools?category=website-tools',icon:Globe},
- {title:'Ecommerce',detail:'Sell through your own store',href:'/tools?category=ecommerce',icon:ShoppingBag},
- {title:'Print on demand',detail:'Compare fulfilment options',href:'/tools?category=print-on-demand',icon:Layers},
- {title:'Creator tools',detail:'Research and design products',href:'/tools?category=creator-tools',icon:Palette},
- {title:'AI tools',detail:'Explore AI-assisted workflows',href:'/categories/ai',icon:Sparkles},
- {title:'Email marketing',detail:'Build subscriber workflows',href:'/categories/email',icon:Mail},
- {title:'Automation',detail:'Connect business processes',href:'/categories/automation',icon:Workflow},
- {title:'Business calculators',detail:'Understand the real costs',href:'/calculators',icon:Calculator},
+const topics=[
+ {title:'Sell online',detail:'Etsy, Shopify and print on demand',href:'/ecommerce'},
+ {title:'Publish & create',detail:'Book economics and digital products',href:'/products'},
+ {title:'Build a website',detail:'Hosting, renewals and setup costs',href:'/website-tools'},
+ {title:'Run your business',detail:'CRM, funnels and email',href:'/decisions'},
 ];
-const resources=[
- {title:'HighLevel vs Systeme.io',detail:'Compare CRM and funnel workflows, costs and limitations.',href:'/compare?pair=highlevel-systeme',icon:GitCompareArrows,label:'Comparison'},
- {title:'Software stack cost calculator',detail:'Estimate monthly and yearly spend before subscribing.',href:'/stack-calculator',icon:Calculator,label:'Free calculator'},
- {title:'Choose a CRM for your service business',detail:'Use a practical scorecard for lead ownership and follow-up.',href:'/decisions/crm-for-service-business',icon:BookOpen,label:'Buying guide'},
- {title:'Automate website enquiries',detail:'Build a consent-aware workflow for enquiry response.',href:'/decisions/automate-website-enquiries',icon:Users,label:'Workflow'},
- {title:'POD profit calculator',detail:'Model supplier costs, margins and advertising break-even.',href:'/pod-profit-calculator',icon:Calculator,label:'Free calculator'},
- {title:'Explore buying guides',detail:'Research software decisions with practical criteria.',href:'/decisions',icon:BookOpen,label:'Guide library'},
+const stories=[
+ {kicker:'SELLING ONLINE',title:'Etsy views but no sales? Find the actual bottleneck',href:'/decisions/etsy-listing-conversion-audit',detail:'A practical diagnosis before you change your prices or buy ads.'},
+ {kicker:'PRINT ON DEMAND',title:'Printify or Printful? Compare one real order',href:'/decisions/pod-provider-order-cost',detail:'The cheapest blank is not necessarily the cheapest delivered product.'},
+ {kicker:'PUBLISHING',title:'How much can a book afford to spend on advertising?',href:'/decisions/kdp-advertising-budget',detail:'Work backwards from the royalty on a paperback, not its cover price.'},
+ {kicker:'WEBSITES',title:'What will your hosting cost in year two?',href:'/decisions/hosting-renewal-budget',detail:'Look beyond the introductory price and budget the full term.'},
+ {kicker:'BUSINESS SOFTWARE',title:'The cost of a missed enquiry',href:'/decisions/crm-follow-up-economics',detail:'When does a paid CRM actually earn its place in your business?'},
+];
+const tools=[
+ {title:'POD profit calculator',href:'/pod-profit-calculator',detail:'Calculate what stays in your pocket after fulfilment and fees.'},
+ {title:'KDP royalty calculator',href:'/kdp-royalty-calculator',detail:'Model per-copy contribution using your own printing costs.'},
+ {title:'Software stack calculator',href:'/stack-calculator',detail:'Add your subscriptions and see the annual commitment.'},
+ {title:'Etsy vs Shopify cost calculator',href:'/etsy-vs-shopify-cost-calculator',detail:'Compare the cost of selling through a marketplace or a store.'},
 ];
 export const HomeView:React.FC<Props>=()=>{
  const [query,setQuery]=useState('');
- const [goal,setGoal]=useState('/categories/crm');
  const [budget,setBudget]=useState(100);
- const {ready}=useHostingerLink();
- const programs=getAllPrograms();
- const featured=['hostinger','printify','shopify','leadpages'].flatMap(slug=>programs[slug]?[programs[slug]]:[]);
- return <div className="market-page market-home">
-  <SeoHead title="Business Software Comparisons & Cost Tools | Bennie Tay Resources" description="Find software for your business. Explore research-led guides, compare products, and calculate the real cost of your software stack." canonicalPath="/"/>
-  <section className="market-hero">
-    <div className="market-hero-content"><p className="market-kicker">Independent software decision guides</p><h1>Find the right tools to grow your business.</h1><p className="market-hero-intro">Discover software, compare trade-offs and build a practical business stack without wasting money on subscriptions you don't need.</p>
-      <form action="/tools" method="get" className="market-search" role="search"><Search size={21} aria-hidden="true"/><input name="q" aria-label="Search software directory" placeholder="Search tools, categories or workflows" value={query} onChange={e=>setQuery(e.target.value)}/><button className="market-primary" type="submit">Search</button></form>
-      <div className="market-hero-links"><a href="/tools" className="market-primary">Explore tools <ArrowRight size={17}/></a><a href="/find-tools" className="market-secondary">Find my software <ArrowRight size={17}/></a></div>
-      <p className="market-note">Research-led guides · Transparent referral disclosure · Free calculators</p>
+ return <div className="editorial-home">
+  <SeoHead title="Bennie Tay Resources | Practical Guides for Online Business" description="Practical guides to selling online, publishing books, choosing website hosting and business software. Compare costs with free calculators and editable worksheets." canonicalPath="/"/>
+  <div className="editorial-edition"><span>THE RESOURCE DESK</span><span>Independent guides for small businesses & creators</span></div>
+  <section className="editorial-cover">
+    <div className="editorial-cover-copy"><p className="editorial-label">Start here</p><h1>Build something.<br/>Spend wisely.</h1><p className="editorial-lede">The decisions behind a small online business matter more than the tools you buy. Explore practical guides, work through the numbers and choose what makes sense for your next step.</p>
+      <div className="editorial-cover-actions"><a className="editorial-button" href="/guides">Browse the guides <ArrowRight size={18}/></a><a className="editorial-inline" href="/calculators">Try a free calculator <ArrowRight size={16}/></a></div>
+      <p className="editorial-credit">Edited by Bennie Tay · <a href="/about">About this publication</a></p>
     </div>
-    <aside className="market-hero-panel" aria-label="Quick software decisions"><p className="market-kicker">Interactive budget preview</p><h2>Build a better stack.</h2><div className="home-budget-preview"><div className="home-budget-total" aria-live="polite">${(budget*12).toLocaleString('en-US')}<small> / year</small></div><label htmlFor="home-budget">Monthly software budget: ${budget}</label><input id="home-budget" type="range" min={0} max={400} step={10} value={budget} onChange={e=>setBudget(Number(e.target.value))}/><div className="decision-track" aria-hidden="true"><span style={{width:(budget/400*100)+'%'}}/></div><p>Example USD budget. Adjust the slider to explore annual spend.</p></div>{resources.slice(0,3).map(({title,detail,href,icon:Icon})=><a className="market-quick-link" key={href} href={href}><span className="market-icon"><Icon size={22}/></span><span><strong>{title}</strong><small>{detail}</small></span><ArrowUpRight size={17}/></a>)}</aside>
+    <figure className="editorial-cover-media"><img src="/images/editorial/field-guide-hero.jpg" alt="Illustrative workspace with a laptop and planning materials" width="760" height="460" fetchPriority="high"/><figcaption>Planning the work before buying the tools.</figcaption></figure>
   </section>
-  <section className="market-section"><div className="market-section-head"><div><p className="market-kicker">Browse by goal</p><h2>What are you looking for?</h2></div><a className="market-text-link" href="/tools">All tools <ArrowRight size={16}/></a></div><div className="market-category-grid">{categories.map(({title,detail,href,icon:Icon})=><a className="market-category" key={href} href={href}><span className="market-icon"><Icon size={23}/></span><strong>{title}</strong><small>{detail}</small><ArrowUpRight size={16} className="market-category-arrow"/></a>)}</div></section>
-  <section className="market-section"><div className="market-section-head"><div><p className="market-kicker">Product discovery</p><h2>Explore featured tools</h2><p>Options to investigate, not a paid ranking. Check current plans and terms before buying.</p></div><a className="market-text-link" href="/tools">View directory <ArrowRight size={16}/></a></div><div className="market-product-grid">{featured.map(program=><MarketplaceProductCard key={program.slug} program={program} placement="home-featured"/>)}</div><p className="market-note">We may earn commissions through qualifying referral links. <a href="/affiliate-disclosure">Read our disclosure</a>.</p></section>
-  <section className="market-section"><div className="market-section-head"><div><p className="market-kicker">Decision tools</p><h2>Make your shortlist actionable.</h2></div></div><div className="market-resource-grid"><a href="/compare-tools" className="market-resource"><h3>Compare up to four tools</h3><p>Review use cases and your own monthly quotes.</p></a><a href="/stacks" className="market-resource"><h3>Build a business stack</h3><p>Calculate costs without overlapping subscriptions.</p></a><a href="/deals" className="market-resource"><h3>Offers and deals</h3><p>Check verified promotions and official pricing.</p></a></div></section>
-  <section id="tool-finder" className="market-finder"><div><p className="market-kicker">Quick tool finder</p><h2>Start with the job you need done.</h2><p>Choose your goal to find relevant software and decision guides. No signup required.</p></div><form onSubmit={e=>{e.preventDefault();window.location.assign(goal);}}><label htmlFor="market-goal">What do you want to achieve?</label><select id="market-goal" value={goal} onChange={e=>setGoal(e.target.value)}>{categories.map(c=><option key={c.href} value={c.href}>{c.title}</option>)}</select><button type="submit" className="market-primary">Explore matching resources <ArrowRight size={16}/></button></form></section>
-  <section className="market-section"><div className="market-section-head"><div><p className="market-kicker">Decision library</p><h2>Compare before you subscribe.</h2></div><a className="market-text-link" href="/decisions">All buying guides <ArrowRight size={16}/></a></div><div className="market-resource-grid">{resources.map(({title,detail,href,icon:Icon,label})=><a className="market-resource" key={href} href={href}><span className="market-icon"><Icon size={21}/></span><p className="market-kicker">{label}</p><h3>{title}</h3><p>{detail}</p><span className="market-text-link">Explore resource <ArrowRight size={16}/></span></a>)}</div></section>
-  <section className="market-partner"><div><p className="market-kicker">Hosting guide</p><h2>Planning a website?</h2><p>Compare Hostinger's hosting options, resource limits and renewal costs before paying.</p><p className="market-note">{ready?'Referral link: we may earn a commission.':'Official provider link; referral not configured.'}</p></div><div className="market-hero-links"><a className="market-secondary" href="/hostinger">Read hosting guide</a><HostingerReferralLink placement="home-hostinger-feature" className="market-primary">See Hostinger plans</HostingerReferralLink></div></section>
-  <section className="market-trust"><ShieldCheck size={29}/><div><h2>Recommendations with context.</h2><p>We distinguish research from hands-on testing, explain limitations and use disclosed referral links when available. We don't guarantee sales, earnings or product suitability.</p><a className="market-text-link" href="/affiliate-disclosure">How this site earns <ArrowRight size={16}/></a></div><a className="market-secondary" href="/about">About this site</a></section>
+  <nav className="editorial-topic-nav" aria-label="Explore by topic">{topics.map(t=><a href={t.href} key={t.href}><strong>{t.title}</strong><span>{t.detail}</span><ArrowUpRight size={17} aria-hidden="true"/></a>)}</nav>
+  <section className="editorial-newsroom" aria-label="Featured articles">
+    <div className="editorial-section-title"><h2>From the resource desk</h2><a href="/decisions" className="editorial-inline">All buying guides <ArrowRight size={16}/></a></div>
+    <div className="editorial-news-grid"><article className="editorial-lead-story"><a href="/ecommerce/etsy-pricing-strategy"><img src="/images/editorial/field-guide-worktable.jpg" alt="Illustrative worktable for planning product prices" width="760" height="460" loading="lazy"/></a><p className="editorial-label">THE NUMBERS / ETSY & POD</p><h3><a href="/ecommerce/etsy-pricing-strategy">Your price is not your profit.</a></h3><p>What remains after production, shipping, marketplace fees and advertising? Start with a worked order, then use your own numbers.</p><a className="editorial-inline" href="/ecommerce/etsy-pricing-strategy">Read the pricing guide <ArrowRight size={16}/></a></article>
+    <div className="editorial-story-list">{stories.map(s=><article key={s.href}><p className="editorial-label">{s.kicker}</p><h3><a href={s.href}>{s.title}</a></h3><p>{s.detail}</p></article>)}</div></div>
+  </section>
+  <section className="editorial-workbench"><div><p className="editorial-label">THE WORKBENCH</p><h2>Put a number on it.</h2><p>Free tools for the decisions that affect your margin. Bring your own quotes; no signup is needed for the calculators.</p><div className="editorial-tool-list">{tools.map(t=><a href={t.href} key={t.href}><Calculator size={19}/><span><strong>{t.title}</strong><small>{t.detail}</small></span><ArrowRight size={17}/></a>)}</div><a className="editorial-inline" href="/calculators">See all calculators <ArrowRight size={16}/></a></div><aside className="editorial-budget"><p className="editorial-label">A QUICK EXERCISE</p><h3>Subscriptions add up.</h3><p>What would your monthly software budget cost over a year?</p><div className="home-budget-total" aria-live="polite">${(budget*12).toLocaleString('en-US')}<small> / year</small></div><label htmlFor="home-budget">Monthly software budget: ${budget}</label><input id="home-budget" type="range" min={0} max={400} step={10} value={budget} onChange={e=>setBudget(Number(e.target.value))}/><div className="decision-track" aria-hidden="true"><span style={{width:(budget/400*100)+'%'}}/></div><p className="editorial-fine">Illustrative USD budget. No currency conversion.</p><a className="editorial-inline" href="/stack-calculator">Build your full budget <ArrowRight size={16}/></a></aside></section>
+  <section className="editorial-search-strip"><div><h2>Looking for a particular tool?</h2><p>Find the reviews, pricing notes and alternatives in the software directory.</p></div><form action="/tools" method="get" role="search"><Search size={20}/><input name="q" aria-label="Search software directory" placeholder="Search software" value={query} onChange={e=>setQuery(e.target.value)}/><button className="editorial-button" type="submit">Search</button></form></section>
+  <section className="editorial-signoff"><p className="editorial-label">A NOTE FROM THE PUBLICATION</p><h2>Useful before you buy.</h2><p>These guides distinguish research, hypothetical examples and documented firsthand experience. Some qualifying links may earn a commission. The important question is whether a resource helps you make a better decision.</p><div><a href="/affiliate-disclosure" className="editorial-inline">How we earn <ArrowRight size={16}/></a><a href="/learn" className="editorial-inline">Read the playbook library <ArrowRight size={16}/></a><a href="/contact" className="editorial-inline">Send feedback <ArrowRight size={16}/></a></div></section>
  </div>;
 };
