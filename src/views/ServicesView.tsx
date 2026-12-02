@@ -106,8 +106,8 @@ export const ServicesView: React.FC<ServicesViewProps> = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-16 pb-24">
       <SeoHead
-        title="POD & Etsy SEO Audit and Store Setup Services | Bennie Tay Resources"
-        description="Practical SEO and funnel audits, focused landing pages, or store launch sprints for POD and Etsy sellers. Review the scope and starting price, then request a fit review."
+        title="POD & Etsy SEO Audit Services | Bennie Tay"
+        description="Practical SEO and funnel audits, landing pages, or store launches for POD and Etsy businesses. Compare scope and starting prices, then request a fit review."
         canonicalPath="/services"
       />
 
@@ -132,6 +132,47 @@ export const ServicesView: React.FC<ServicesViewProps> = () => {
             </article>
           );
         })}
+      </section>
+
+      <section className="max-w-5xl mx-auto space-y-6">
+        <div className="max-w-3xl">
+          <p className="text-xs uppercase tracking-[0.18em] font-bold text-indigo-600">Before you apply</p>
+          <h2 className="text-2xl sm:text-3xl font-black text-slate-900 mt-2">Common questions about POD and Etsy services</h2>
+          <p className="text-sm text-slate-600 mt-3">Compare the scope first. If you only need a self-service starting point, the free calculator and editable kit are available too.</p>
+        </div>
+        <div className="grid md:grid-cols-2 gap-4">
+          <details className="bg-white border border-slate-200 rounded-2xl p-5">
+            <summary className="font-bold text-slate-900 cursor-pointer">What is included in the SEO &amp; Funnel Audit?</summary>
+            <p className="text-sm text-slate-600 leading-relaxed mt-3">The audit reviews search intent, technical discoverability, content architecture, offer messaging, and conversion friction. It includes a practical review of commercial keyword opportunities and a prioritised action plan, starting from $750. The recommendations use the material available for your store or business; the scope is confirmed after reviewing your application.</p>
+          </details>
+          <details className="bg-white border border-slate-200 rounded-2xl p-5">
+            <summary className="font-bold text-slate-900 cursor-pointer">Should I choose an audit, a landing page, or a store launch?</summary>
+            <p className="text-sm text-slate-600 leading-relaxed mt-3">Choose the audit when you need help finding the main discoverability or conversion bottleneck. Choose the Landing Page Conversion Sprint when the offer and goal are clear and a focused page needs implementation. Choose the Store Launch Sprint when storefront setup, product workflow, and launch measurement are the main work. Starting prices are $750, $1,500, and $2,000 respectively; confirmed scope may differ.</p>
+          </details>
+          <details className="bg-white border border-slate-200 rounded-2xl p-5">
+            <summary className="font-bold text-slate-900 cursor-pointer">Can a new Etsy or POD shop request the audit?</summary>
+            <p className="text-sm text-slate-600 leading-relaxed mt-3">An audit is most useful when there are pages, listings, or existing visitor signals to review. If the shop is not yet set up, the Store Launch Sprint may fit better. If you are unsure, use the fit review to describe what exists today and what you want to improve next.</p>
+          </details>
+          <details className="bg-white border border-slate-200 rounded-2xl p-5">
+            <summary className="font-bold text-slate-900 cursor-pointer">Does the audit guarantee rankings, traffic, or sales?</summary>
+            <p className="text-sm text-slate-600 leading-relaxed mt-3">No. Search rankings, traffic, and sales depend on competition, product-market fit, store execution, pricing, customer demand, and other factors outside the audit. The service provides a review and prioritised next steps; it does not promise a particular business result.</p>
+          </details>
+          <details className="bg-white border border-slate-200 rounded-2xl p-5">
+            <summary className="font-bold text-slate-900 cursor-pointer">What should I include in the application?</summary>
+            <p className="text-sm text-slate-600 leading-relaxed mt-3">Share the store or business name, an optional website, your preferred service and budget range, the timing you have in mind, and the outcome you need. A link to the relevant Etsy shop, product listing, or landing page helps explain the problem. Do not include passwords, payment details, or other private account credentials.</p>
+          </details>
+          <details className="bg-white border border-slate-200 rounded-2xl p-5">
+            <summary className="font-bold text-slate-900 cursor-pointer">What happens after I submit the form?</summary>
+            <p className="text-sm text-slate-600 leading-relaxed mt-3">The application is reviewed for fit before any call. Submitting the form is an enquiry, not a confirmed booking or an obligation to buy. If a service seems suitable, the project scope and next step can be discussed before work is agreed.</p>
+          </details>
+        </div>
+        <div className="rounded-2xl border border-indigo-100 bg-indigo-50 p-5 text-sm text-slate-700">
+          <p className="font-bold text-slate-900">Want to check the numbers yourself first?</p>
+          <p className="mt-1">Start with the <a className="font-bold text-indigo-700 underline" href="/pod-profit-calculator">free POD profit calculator</a>, or compare the <a className="font-bold text-indigo-700 underline" href="/toolkit">$79 POD operating kit</a>.</p>
+        </div>
+        <div className="text-center">
+          <button type="button" onClick={() => openOffer('seo-audit')} className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold">Request the SEO &amp; Funnel Audit <ArrowRight className="w-4 h-4" /></button>
+        </div>
       </section>
 
       <section className="bg-slate-900 rounded-3xl p-8 sm:p-12 text-white grid lg:grid-cols-12 gap-8 items-center">
