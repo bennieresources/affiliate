@@ -97,8 +97,8 @@ const pages = [
   },
   {
     path: 'services',
-    title: 'Website, Funnel & SEO Services | Bennie Tay Resources',
-    description: 'Fixed-scope website, ecommerce, landing page, and SEO implementation services for creators and small businesses.',
+    title: 'POD & Etsy SEO Audit and Store Setup Services | Bennie Tay Resources',
+    description: 'Practical SEO and funnel audits, focused landing pages, or store launch sprints for POD and Etsy sellers. Review scope and starting prices, then request a fit review.',
     ogImage: 'https://resources.bennietay.com/og-image.png',
     canonical: 'https://resources.bennietay.com/services'
   },
@@ -407,12 +407,12 @@ const STATIC_PAGES = {
     links: [['Download free profit template','/free-pod-resources'],['Read Printify guide','/printify'],['Get editable toolkit','/toolkit']]
   },
   'services': {
-    heading: 'Implementation services for store launches, landing pages and SEO',
-    intro: 'Practical fixed-scope assistance for sellers and small businesses when an implementation problem cannot be solved by another checklist. Choose a store launch, focused landing page or SEO and funnel audit with a documented scope and agreed delivery terms.',
+    heading: 'SEO, funnel and store setup services for POD and Etsy sellers',
+    intro: 'Getting Etsy views or store visits without enough orders? Start with the SEO & Funnel Audit, from $750, for a review of search intent, content structure, and conversion friction, followed by a prioritised action plan. If the bottleneck is implementation, review the landing page and store launch sprints.',
     sections: [
-      ['Store Launch Sprint','A streamlined storefront, product and order workflow, initial measurement and an actionable handover, with scope-dependent pricing starting from $2,000.'],
+      ['SEO and Funnel Audit','A review of search intent, technical discoverability, offer messaging and conversion friction, followed by a prioritised action plan, starting from $750.'],
       ['Landing Page Conversion Sprint','A targeted page that explains the offer, provides a clear visitor action and tracks progress toward enquiries or sales, starting from $1,500.'],
-      ['SEO and Funnel Audit','A review of search intent, technical discoverability, offer messaging and conversion friction, followed by a prioritized action plan, starting from $750.'],
+      ['Store Launch Sprint','A streamlined storefront, product and order workflow, initial measurement and an actionable handover, with scope-dependent pricing starting from $2,000.'],
       ['Request a fit review','Use the secure enquiry form to explain the business problem, goals, budget and timeline. A request is not a confirmed booking or a promise of results.']
     ],
     links: [['Request a project review','/services'],['Compare free resources','/free-pod-resources']]
