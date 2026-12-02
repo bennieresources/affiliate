@@ -2132,6 +2132,9 @@ export async function startServer() {
   });
 
   app.post('/api/settings', requireAdmin, async (req, res) => {
+    if (isVercelRuntime && !db) {
+      return res.status(503).json({ success: false, error: 'Persistent settings storage is unavailable on this deployment.' });
+    }
     try {
       await serverDataStore.saveAdminSettings(db, { settings: req.body });
       res.json({ success: true });
