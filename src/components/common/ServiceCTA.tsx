@@ -15,18 +15,19 @@ export const ServiceCTA: React.FC<ServiceCTAProps> = ({
   className = '',
 }) => {
   const serviceBaseUrl = adminDataService.getSettings()?.serviceCtaUrl || 'https://bennietay.com';
+  const localServiceUrl = (service: string) => '/services?ref=bennietay-resources&service=' + encodeURIComponent(service) + '#apply';
 
   const getCopy = () => {
     switch (context) {
       case 'pod':
       case 'ecommerce':
         return {
-          eyebrow: 'Prefer to have the store built for you?',
-          title: 'I also build ecommerce websites for businesses that want help with the setup.',
-          description: 'That can include the storefront, payment setup, fulfilment connections and the technical details needed to get the site ready to sell.',
-          details: ['Storefront design', 'Printify / Etsy connections', 'Technical setup and launch'],
-          buttonText: 'See website services',
-          url: `${serviceBaseUrl}?ref=bennietay-resources&service=ecommerce-setup`,
+          eyebrow: 'POD store setup help',
+          title: 'Want help setting up the storefront and fulfilment workflow?',
+          description: 'Review the Store Launch Sprint scope and request a fit review. The services page shows the current starting price and lets you explain your timeline and budget.',
+          details: ['Responsive storefront setup', 'POD or product workflow', 'Analytics and launch checklist'],
+          buttonText: 'View the Store Launch Sprint',
+          url: localServiceUrl('ecommerce-setup'),
           prompt: 'Ecommerce Storefront Setup'
         };
       case 'design':
@@ -42,11 +43,11 @@ export const ServiceCTA: React.FC<ServiceCTAProps> = ({
       case 'seo':
         return {
           eyebrow: 'Need a second pair of eyes?',
-          title: 'I can review the technical and content structure of your website.',
-          description: 'The review looks at how the site is organised, what search engines can understand, and where clearer pages or technical fixes may help.',
-          details: ['Technical review', 'Content structure', 'Priority fixes'],
-          buttonText: 'See website services',
-          url: `${serviceBaseUrl}?ref=bennietay-resources&service=seo-audit`,
+          title: 'Get a practical SEO and funnel audit for your POD or Etsy store.',
+          description: 'Review the audit scope and current starting price, then explain the search or conversion problem you want help prioritising.',
+          details: ['Search-intent review', 'Content and conversion friction', 'Prioritised action plan'],
+          buttonText: 'View the SEO & Funnel Audit',
+          url: localServiceUrl('seo-audit'),
           prompt: 'SEO & Search Strategy'
         };
       default:
@@ -63,6 +64,7 @@ export const ServiceCTA: React.FC<ServiceCTAProps> = ({
   };
 
   const copy = getCopy();
+  const isInternal = copy.url.startsWith('/');
 
   const handleClick = () => {
     trackingService.trackServiceClick({
@@ -87,14 +89,14 @@ export const ServiceCTA: React.FC<ServiceCTAProps> = ({
         <div className="service-cta-action">
           <a
             href={copy.url}
-            target="_blank"
-            rel="noopener noreferrer"
+            target={isInternal ? undefined : '_blank'}
+            rel={isInternal ? undefined : 'noopener noreferrer'}
             onClick={handleClick}
           >
             <span>{copy.buttonText}</span>
             <ArrowRight className="w-4 h-4" />
           </a>
-          <span>Opens BennieTay.com in a new tab</span>
+          <span>{isInternal ? 'Opens the service enquiry on this site' : 'Opens BennieTay.com in a new tab'}</span>
         </div>
       </div>
     </div>
