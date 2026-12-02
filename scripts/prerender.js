@@ -97,8 +97,8 @@ const pages = [
   },
   {
     path: 'services',
-    title: 'POD & Etsy SEO Audit and Store Setup Services | Bennie Tay Resources',
-    description: 'Practical SEO and funnel audits, focused landing pages, or store launch sprints for POD and Etsy sellers. Review scope and starting prices, then request a fit review.',
+    title: 'POD & Etsy SEO Audit Services | Bennie Tay',
+    description: 'Practical SEO and funnel audits, landing pages, or store launches for POD and Etsy businesses. Compare scope and starting prices, then request a fit review.',
     ogImage: 'https://resources.bennietay.com/og-image.png',
     canonical: 'https://resources.bennietay.com/services'
   },
@@ -408,14 +408,17 @@ const STATIC_PAGES = {
   },
   'services': {
     heading: 'SEO, funnel and store setup services for POD and Etsy sellers',
-    intro: 'Getting Etsy views or store visits without enough orders? Start with the SEO & Funnel Audit, from $750, for a review of search intent, content structure, and conversion friction, followed by a prioritised action plan. If the bottleneck is implementation, review the landing page and store launch sprints.',
+    intro: 'Getting Etsy views or store visits without enough orders? Start with the SEO & Funnel Audit, from $750, for a review of search intent, technical discoverability, offer messaging and conversion friction, followed by a prioritised action plan. If the bottleneck is implementation, review the landing page and store launch sprints.',
     sections: [
-      ['SEO and Funnel Audit','A review of search intent, technical discoverability, offer messaging and conversion friction, followed by a prioritised action plan, starting from $750.'],
-      ['Landing Page Conversion Sprint','A targeted page that explains the offer, provides a clear visitor action and tracks progress toward enquiries or sales, starting from $1,500.'],
-      ['Store Launch Sprint','A streamlined storefront, product and order workflow, initial measurement and an actionable handover, with scope-dependent pricing starting from $2,000.'],
-      ['Request a fit review','Use the secure enquiry form to explain the business problem, goals, budget and timeline. A request is not a confirmed booking or a promise of results.']
+      ['SEO and Funnel Audit','The audit reviews search intent, technical discoverability, content architecture, offer messaging and conversion friction. It includes a practical review of commercial keyword opportunities and a prioritised action plan, starting from $750. Scope is confirmed after the application is reviewed.'],
+      ['Choose the right service','Choose the audit when you need help finding the main discoverability or conversion bottleneck. Choose the Landing Page Conversion Sprint when the offer and goal are clear and a focused page needs implementation, starting from $1,500. Choose the Store Launch Sprint when storefront setup, product workflow and launch measurement are the main work, starting from $2,000. Confirmed scope may differ.'],
+      ['Who is the audit for?','An audit is most useful when there are pages, listings or existing visitor signals to review. If the shop is not yet set up, the Store Launch Sprint may fit better. If you are unsure, describe what exists and what you want to improve in the fit-review form.'],
+      ['Does the service guarantee rankings or sales?','No. Rankings, traffic and sales depend on competition, product-market fit, store execution, pricing, customer demand and other factors outside the service. It provides a review and prioritised next steps, not a promised business result.'],
+      ['What should I include in the application?','Share the store or business name, an optional website, preferred service and budget range, timing, and the outcome you need. A link to the relevant Etsy shop, product listing or landing page helps explain the problem. Never include passwords or payment details.'],
+      ['What happens after I apply?','The application is reviewed for fit before any call. Submitting the form is an enquiry, not a confirmed booking or an obligation to buy. If a service seems suitable, the scope and next step can be discussed before work is agreed.'],
+      ['Try the self-service resources','Start with the free POD profit calculator to check contribution and break-even, or compare the $79 POD operating kit for editable planning and cost worksheets.']
     ],
-    links: [['Request a project review','/services'],['Compare free resources','/free-pod-resources']]
+    links: [['Request a project review','/services'],['Use the free POD profit calculator','/pod-profit-calculator'],['Compare the $79 POD operating kit','/toolkit'],['Compare free resources','/free-pod-resources']]
   },
   'tools': {
     heading: 'Compare practical tools for print on demand, storefronts and websites',
