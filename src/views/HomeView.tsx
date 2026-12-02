@@ -27,16 +27,17 @@ export const HomeView:React.FC<Props>=()=>{
  const [query,setQuery]=useState('');
  const [budget,setBudget]=useState(100);
  return <div className="editorial-home">
-  <SeoHead title="Online Business Guides & Tools | Bennie Tay Resources" description="Practical guides to selling online, publishing books, choosing website hosting and business software. Compare costs with free calculators and editable worksheets." canonicalPath="/"/>
+  <SeoHead title="POD & Etsy Guides, Tools and Workbooks | Bennie Tay Resources" description="Use free POD profit calculators, Etsy pricing and listing guides, supplier comparisons, and launch kits. Explore the $79 operating kit or request practical setup and SEO help." canonicalPath="/"/>
   <div className="editorial-edition"><span>THE RESOURCE DESK</span><span>Independent guides for small businesses & creators</span></div>
   <section className="editorial-cover">
-    <div className="editorial-cover-copy"><p className="editorial-label">Start here</p><h1>Practical advice for building an online business.</h1><p className="editorial-lede">The decisions behind a small online business matter more than the tools you buy. Explore practical guides, work through the numbers and choose what makes sense for your next step.</p>
-      <div className="editorial-cover-actions"><a className="editorial-button" href="/launch-kits">Find your launch kit <ArrowRight size={18}/></a><a className="editorial-inline" href="/calculators">Try a free calculator <ArrowRight size={16}/></a></div>
+    <div className="editorial-cover-copy"><p className="editorial-label">Start here</p><h1>Make better Etsy and print-on-demand decisions.</h1><p className="editorial-lede">Check product costs, suppliers, listings and traffic with free calculators, evidence-led guides and editable workbooks. Choose the next step that fits your store.</p>
+      <div className="editorial-cover-actions"><a className="editorial-button" href="/free-pod-resources">Choose a free POD starter kit <ArrowRight size={18}/></a><a className="editorial-inline" href="/pod-profit-calculator">Use the POD profit calculator <ArrowRight size={16}/></a></div>
       <p className="editorial-credit">Edited by Bennie Tay · <a href="/about">About this publication</a></p>
     </div>
     <figure className="editorial-cover-media"><img src="/images/editorial/field-guide-hero.jpg" alt="Illustrative workspace with a laptop and planning materials" width="760" height="460" fetchPriority="high"/><figcaption>Planning the work before buying the tools.</figcaption></figure>
   </section>
   <nav className="editorial-topic-nav" aria-label="Explore by topic">{topics.map(t=><a href={t.href} key={t.href}><strong>{t.title}</strong><span>{t.detail}</span><ArrowUpRight size={17} aria-hidden="true"/></a>)}</nav>
+  <section className="editorial-next-steps" aria-labelledby="seller-next-step-heading"><p className="editorial-label">FOR POD & ETSY SELLERS</p><h2 id="seller-next-step-heading">Choose the next step for your store.</h2><p>Start free, compare tools, or get hands-on help. The paid kit and services are optional.</p><div><a href="/compare?pair=pod-platforms"><span><strong>Compare Printify and Printful</strong><br/>Check provider costs and trade-offs before choosing.</span></a><a href="/toolkit"><span><strong>Get the $79 POD Operating Kit</strong><br/>See the workbook contents, real sample and one-time price.</span></a><a href="/services?service=seo-audit"><span><strong>Request an SEO & Funnel Audit</strong><br/>Review the current scope and starting price, then ask for a fit review.</span></a></div></section>
   <LaunchPathFinder/>
   <section className="editorial-newsroom" aria-label="Featured articles">
     <div className="editorial-section-title"><h2>From the resource desk</h2><a href="/decisions" className="editorial-inline">All buying guides <ArrowRight size={16}/></a></div>

@@ -20,8 +20,8 @@ try{
     await page.goto(base+'/',{waitUntil:'domcontentloaded'});
     await page.locator('#root h1').first().waitFor({state:'visible'});
     await page.evaluate(()=>{window.__spaNavigationTest='retained';});
-    await page.locator('.editorial-cover-actions a[href="/launch-kits"]').click();
-    await page.waitForURL('**/launch-kits');
+    await page.locator('.editorial-cover-actions a[href="/free-pod-resources"]').click();
+    await page.waitForURL('**/free-pod-resources');
     await page.locator('#root [data-page-content] h1').first().waitFor({state:'visible'});
     assert.equal(await page.evaluate(()=>window.__spaNavigationTest),'retained','Internal link reloaded the whole document');
     await page.goBack();
