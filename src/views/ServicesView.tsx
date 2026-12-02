@@ -46,7 +46,7 @@ export const ServicesView: React.FC<ServicesViewProps> = () => {
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('');
   const submissionId=React.useRef('');const [bookingUrl,setBookingUrl]=useState('');
-  const [heroHeadline, setHeroHeadline] = useState('Turn the right idea into a working growth system.');
+  const [heroHeadline, setHeroHeadline] = useState('Choose the next practical fix for your POD or Etsy store.');
   const [experimentAssignment, setExperimentAssignment] = useState<{ experimentId: string; variantId: string; visitorId: string } | null>(null);
 
   useEffect(() => {
@@ -106,8 +106,8 @@ export const ServicesView: React.FC<ServicesViewProps> = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-16 pb-24">
       <SeoHead
-        title="Website, Funnel & SEO Services | Bennie Tay Resources"
-        description="Fixed-scope website, ecommerce, landing page, and SEO implementation services for creators and small businesses."
+        title="POD & Etsy SEO Audit and Store Setup Services | Bennie Tay Resources"
+        description="Practical SEO and funnel audits, focused landing pages, or store launch sprints for POD and Etsy sellers. Review the scope and starting price, then request a fit review."
         canonicalPath="/services"
       />
 
