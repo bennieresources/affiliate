@@ -441,6 +441,9 @@ class ServerDataStore {
   }
 
   public async saveAdminSettings(db: any, partial: { settings?: any; tools?: any; guides?: any[]; leadMagnets?: any[]; sequences?: any[] }) {
+    if (partial.settings && !db && process.env.NODE_ENV === 'production') {
+      throw new Error('Persistent storage is unavailable; site settings were not saved.');
+    }
     if (partial.settings) this.data.settings = { ...this.data.settings, ...partial.settings };
     if (partial.tools) this.data.tools = { ...this.data.tools, ...partial.tools };
     if (partial.guides) this.data.guides = partial.guides;
@@ -453,6 +456,7 @@ class ServerDataStore {
         await db.collection('admin_settings').doc('public').set(partial, { merge: true });
       } catch (err: any) {
         this.warnFirestoreNotice(err, 'saveAdminSettings');
+        if (partial.settings) throw new Error('Site settings could not be persisted. Check the production database connection.');
       }
     }
   }
