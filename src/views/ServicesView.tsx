@@ -40,7 +40,7 @@ const iconForOffer = (icon?: ServiceOffer['icon']) => icon === 'sparkles' ? Spar
 
 export const ServicesView: React.FC<ServicesViewProps> = () => {
   const configuredOffers = adminDataService.getSettings().serviceOffers;
-  const offers = (configuredOffers?.length ? configuredOffers : fallbackOffers).filter((offer) => offer.active).sort((a, b) => a.sortOrder - b.sortOrder);
+  const offers = (configuredOffers?.length ? configuredOffers : fallbackOffers).filter((offer) => offer.active).sort((a, b) => a.id === 'seo-audit' ? -1 : b.id === 'seo-audit' ? 1 : a.sortOrder - b.sortOrder);
   const [selectedService, setSelectedService] = useState('discovery');
   const [form, setForm] = useState({ name: '', email: '', business: '', website: '', budget: '', timeline: '', goal: '' });
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
@@ -112,9 +112,9 @@ export const ServicesView: React.FC<ServicesViewProps> = () => {
       />
 
       <section className="max-w-4xl mx-auto text-center space-y-6">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-100"><ClipboardCheck className="w-3.5 h-3.5" /> Fixed-scope implementation</div>
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-100"><ClipboardCheck className="w-3.5 h-3.5" /> SEO & conversion help for POD and Etsy sellers</div>
         <h1 className="text-4xl sm:text-6xl font-black text-slate-900 tracking-tight leading-[1.05]">{heroHeadline}</h1>
-        <p className="text-base sm:text-lg text-slate-600 leading-relaxed">If you know what you want to build but do not want to lose weeks in setup, get a focused implementation sprint with a clear scope, useful handover, and measurable next steps.</p>
+        <p className="text-base sm:text-lg text-slate-600 leading-relaxed">Getting Etsy views or store visits without enough orders? Start with the SEO & Funnel Audit, from $750, for a review of search intent, content structure, and conversion friction, followed by a prioritised action plan. If the bottleneck is implementation, review the landing page and store launch sprints.</p>
         <div className="flex flex-wrap justify-center gap-3 text-xs text-slate-600"><span className="px-3 py-2 bg-white border border-slate-200 rounded-full">Clear deliverables</span><span className="px-3 py-2 bg-white border border-slate-200 rounded-full">No vague retainers</span><span className="px-3 py-2 bg-white border border-slate-200 rounded-full">Built for action</span></div>
       </section>
 
@@ -128,7 +128,7 @@ export const ServicesView: React.FC<ServicesViewProps> = () => {
               <p className="text-sm font-bold text-indigo-600 mt-2">{offer.price}</p>
               <p className="text-sm text-slate-600 leading-relaxed mt-4">{offer.description}</p>
               <ul className="space-y-3 mt-6 mb-8 flex-1">{offer.includes.map(item => <li key={item} className="flex gap-2 text-xs text-slate-700"><CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />{item}</li>)}</ul>
-              <button type="button" onClick={() => openOffer(offer.id)} className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-bold transition-colors">Apply for this sprint <ArrowRight className="w-4 h-4" /></button>
+              <button type="button" onClick={() => openOffer(offer.id)} className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-bold transition-colors">{offer.id === 'seo-audit' ? 'Request the audit' : 'Apply for this sprint'} <ArrowRight className="w-4 h-4" /></button>
             </article>
           );
         })}
