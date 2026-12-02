@@ -441,20 +441,21 @@ class ServerDataStore {
   }
 
   public async saveAdminSettings(db: any, partial: { settings?: any; tools?: any; guides?: any[]; leadMagnets?: any[]; sequences?: any[] }) {
+    if (db) {
+      try {
+        await db.collection('admin_settings').doc('public').set(partial, { merge: true });
+      } catch (err: any) {
+        this.warnFirestoreNotice(err, 'saveAdminSettings');
+        throw new Error('Settings could not be saved to persistent storage. Check Firestore permissions and try again.');
+      }
+    }
+
     if (partial.settings) this.data.settings = { ...this.data.settings, ...partial.settings };
     if (partial.tools) this.data.tools = { ...this.data.tools, ...partial.tools };
     if (partial.guides) this.data.guides = partial.guides;
     if (partial.leadMagnets) this.data.leadMagnets = partial.leadMagnets;
     if (partial.sequences) this.data.sequences = partial.sequences;
     this.scheduleSave();
-
-    if (db) {
-      try {
-        await db.collection('admin_settings').doc('public').set(partial, { merge: true });
-      } catch (err: any) {
-        this.warnFirestoreNotice(err, 'saveAdminSettings');
-      }
-    }
   }
 
   // Pageviews

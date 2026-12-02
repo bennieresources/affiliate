@@ -2132,8 +2132,16 @@ export async function startServer() {
   });
 
   app.post('/api/settings', requireAdmin, async (req, res) => {
-    await serverDataStore.saveAdminSettings(db, { settings: req.body });
-    res.json({ success: true });
+    if (isVercelRuntime && !db) {
+      return res.status(503).json({ success: false, error: 'Persistent settings storage is unavailable on this deployment.' });
+    }
+    try {
+      await serverDataStore.saveAdminSettings(db, { settings: req.body });
+      res.json({ success: true });
+    } catch (e) {
+      console.error('Admin settings save error:', e);
+      res.status(503).json({ success: false, error: 'Settings could not be saved. Check persistent storage and try again.' });
+    }
   });
   app.post('/api/tools', requireAdmin, async (req, res) => {
     await serverDataStore.saveAdminSettings(db, { tools: req.body });
