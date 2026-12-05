@@ -5,8 +5,13 @@ import {commerceSeeds} from './searchContent/commerce.ts';
 import {operationsSeeds} from './searchContent/operations.ts';
 import {audienceSeeds} from './searchContent/audience.ts';
 import {publishingSeeds} from './searchContent/publishing.ts';
+import {commerceDepth} from './searchContent/commerceDepth.ts';
+export const MIN_SEARCH_ARTICLE_WORDS=2000;
+export const countArticleWords=(body:string)=>((body.replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/^#{1,6}\s+/gm,'').replace(/^-\s+/gm,'').trim()).match(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu)||[]).length;
+export function validateLongFormPack(seeds:typeof searchArticleSeeds){const incomplete=seeds.filter(s=>countArticleWords(s.body)<MIN_SEARCH_ARTICLE_WORDS);if(incomplete.length)throw Error('Long-form pack incomplete: '+incomplete.map(s=>s.slug+' ('+countArticleWords(s.body)+' words)').join(', '));}
 
-export const searchArticleSeeds=[...commerceSeeds,...operationsSeeds,...audienceSeeds,...publishingSeeds];
+
+export const searchArticleSeeds=[...commerceSeeds,...operationsSeeds,...audienceSeeds,...publishingSeeds].map(seed=>({...seed,body:[seed.body,commerceDepth[seed.slug]].filter(Boolean).join('\n\n')}));
 
 // New material always enters the editorial queue as drafts. Do not overwrite
 // existing copy, reset a reviewed revision, or publish without owner review.
@@ -14,6 +19,7 @@ export async function installSearchArticleDrafts(db:Firestore,now=new Date()){
  return db.runTransaction(async tx=>{
   const control=(await tx.get(db.collection('affiliate_os').doc('control'))).data();
   if(control?.killSwitches?.maintenanceMode===true||control?.killSwitches?.contentGeneration===true)return {added:0,existing:0,paused:true};
+  validateLongFormPack(searchArticleSeeds);
   const refs=searchArticleSeeds.map(seed=>articlesRef(db).doc(seed.slug));
   const current=await Promise.all(refs.map(ref=>tx.get(ref)));
   const settings=(await tx.get(organicSettings(db))).data();
