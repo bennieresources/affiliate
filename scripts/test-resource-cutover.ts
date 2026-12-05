@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {isMigrationReadOrControl} from '../server/migrationWriteBarrier.ts';
+import {startAdminEnrollment} from '../server/supabaseAdminEnrollment.ts';
 import {encodeFirestoreValue} from '../server/businessMigration.ts';
 import {publishNativeDue,drainNativeIndexJobs} from '../server/nativeEditorialScheduler.ts';
 import {inspectCutoverGate} from '../server/resourceCutoverGate.ts';
@@ -14,3 +16,10 @@ assert.deepEqual(await drainNativeIndexJobs(async()=>{throw Error('Must not subm
 const gate=await inspectCutoverGate(async(path:string)=>path.includes('resource_cutover_control')?[{phase:'shadow',freeze_requested:false,auth_mode:'firebase'}]:[{authority:'firestore',native_writes_enabled:false}]);
 assert.equal(gate.ready,false);assert.ok(gate.blockers.length>=3);
 console.log('PASS: P3-P6 shadow migration encoding and fail-closed controls.');
+
+assert.equal(isMigrationReadOrControl('/api/revenue/stripe-webhook','POST'),false);
+assert.equal(isMigrationReadOrControl('/api/organic-cron','GET'),false);
+assert.equal(isMigrationReadOrControl('/go/printify','GET'),false);
+assert.equal(isMigrationReadOrControl('/api/organic-db-business-copy','POST'),true);
+assert.equal(isMigrationReadOrControl('/api/organic-db-auth-enroll-start','POST'),false);
+await assert.rejects(()=>startAdminEnrollment({uid:'x',email:'a@example.com',email_verified:false,auth_time:Date.now()/1000},'sb_publishable_test'),/verified Google/);

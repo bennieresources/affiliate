@@ -6,7 +6,8 @@ export const businessCollections=['leads','contacts','suppressions','commissions
 type Remote=ReturnType<typeof supabaseClient>;
 export async function businessInventory(db:Firestore){
  const collections=await db.listCollections();
- return {collections:collections.map(c=>c.id).sort(),supported:[...businessCollections]};
+ const names=collections.map(c=>c.id).sort();
+ return {collections:names,supported:[...businessCollections],unsupported:names.filter(n=>!businessCollections.includes(n as any))};
 }
 export async function mirrorBusinessPage(db:Firestore,collection:unknown,cursor?:string,remote:Remote=supabaseClient()){
  if(!businessCollections.includes(collection as any))throw Error('Unsupported business collection.');
@@ -35,4 +36,25 @@ export function encodeFirestoreValue(v:any):any{
   return Object.fromEntries(Object.keys(v).sort().map(k=>[k,encodeFirestoreValue(v[k])]));
  }
  throw Error('Unsupported Firestore value.');
+}
+
+export async function businessCollectionCounts(db:Firestore,collection:unknown,remote:Remote=supabaseClient()){
+ if(!businessCollections.includes(collection as any))throw Error('Unsupported business collection.');
+ const [source,target]=await Promise.all([db.collection(collection as string).count().get(),remote('/rpc/resource_shadow_count','POST',{p_collection:collection})]);
+ const sourceCount=source.data().count,targetCount=Number(target);
+ if(!Number.isSafeInteger(targetCount)||targetCount<0)throw Error('Invalid target count.');
+ return {collection,sourceCount,targetCount,countsMatch:sourceCount===targetCount};
+}
+export async function reconcileBusinessPage(db:Firestore,collection:unknown,cursor?:string,remote:Remote=supabaseClient()){
+ if(!businessCollections.includes(collection as any))throw Error('Unsupported business collection.');
+ if(cursor!==undefined&&(typeof cursor!=='string'||!cursor||cursor.length>512||cursor.includes('/')))throw Error('Invalid migration cursor.');
+ let query=db.collection(collection as string).orderBy('__name__').limit(10);
+ if(cursor)query=query.startAfter(cursor);
+ const docs=(await query.get()).docs;
+ const source=docs.map(doc=>{const payload=encodeFirestoreValue(doc.data());return {id:doc.id,digest:sourceDigest(payload),payload};});
+ const rows=await remote('/rpc/resource_shadow_verify','POST',{p_collection:collection,p_documents:source});
+ if(!Array.isArray(rows)||rows.length!==docs.length||new Set(rows.map((r:any)=>r.document_id)).size!==docs.length||rows.some((r:any)=>!source.some(s=>s.id===r.document_id)||!['verified','missing','mismatch'].includes(r.state)))throw Error('Invalid target manifest.');
+ // A nested subcollection is an explicit blocker; a top-level document copy does not include it.
+ const nested=await Promise.all(docs.map(doc=>doc.ref.listCollections()));
+ return {collection,scanned:docs.length,matched:rows.filter((r:any)=>r.state==='verified').length,mismatches:rows.filter((r:any)=>r.state!=='verified').length,nestedCollections:nested.reduce((n,c)=>n+c.length,0),complete:docs.length<10,nextCursor:docs.length===10?docs[9].id:null};
 }

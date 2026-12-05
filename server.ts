@@ -50,6 +50,10 @@ import {submitIndexNow,relatedArticleCandidates,getOrganicEditorArticle,readOrga
 import {importArticleDraftBatch} from './server/articleDraftImport.ts';
 import {bridgeReady,editorialBridgeStatus,mirrorEditorialPage,drainEditorialInbox,reconcileEditorialPage,archiveEditorialPage,migrationReadiness} from './server/supabaseEditorialBridge.ts';
 import {activeEditorialReader,comparePublishedArticle} from './server/editorialRepository.ts';
+import {businessInventory,businessCollectionCounts,mirrorBusinessPage,reconcileBusinessPage} from './server/businessMigration.ts';
+import {inspectCutoverGate} from './server/resourceCutoverGate.ts';
+import {startAdminEnrollment,finishAdminEnrollment} from './server/supabaseAdminEnrollment.ts';
+import {isMigrationReadOrControl} from './server/migrationWriteBarrier.ts';
 import {editorialDatabaseUsage} from './server/editorialDatabaseUsage.ts';
 import { installOrganicPack, saveOrganicArticle, publishOrganicArticleNow, runOrganicEngine, organicOverview, organicSettings, publishedArticles, publishedArticleIndex, getPublishedArticle, renderOrganicPage, renderOrganicFeed, validSlug, validateArticle } from './server/organicEngine.ts';
 import { evaluateAffiliateOS, getAffiliateOSOverview, getAffiliateOSPublicConfig, runAffiliateOSCycle, updateAffiliateOSFeatureMode, updateAffiliateOSKillSwitch } from './server/affiliateOS.ts';
@@ -437,6 +441,14 @@ export async function startServer() {
     crossOriginEmbedderPolicy: false,
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' }
   }));
+
+  // Default off. Preserve webhook retry semantics while frozen; never acknowledge unrecorded events.
+  app.use((req,res,next)=>{
+    if(process.env.RESOURCE_MIGRATION_FREEZE==='1'&&!isMigrationReadOrControl(req.path,req.method)){
+      res.set({'Retry-After':'120','Cache-Control':'no-store'}).status(503).json({error:'Data migration maintenance. Retry shortly.'});return;
+    }
+    next();
+  });
 
   // Stripe signs the exact request bytes; register raw-body webhook BEFORE JSON parsing.
   app.post('/api/revenue/stripe-webhook', express.raw({ type: 'application/json', limit: '1mb' }), async (req, res) => {
@@ -3182,6 +3194,35 @@ export async function startServer() {
   });
   app.post('/api/organic-draft-batch',requireDb,requireAdmin,async(req:any,res)=>{
     try{const result=await importArticleDraftBatch(db,req.body?.articles,req.user?.email||'admin');res.set('Cache-Control','private, no-store').json(result);}
+    catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  // Authenticated server-to-server business migration. No record bodies or credentials reach the browser.
+  app.get('/api/organic-db-business-inventory',requireDb,requireAdmin,async(_req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await businessInventory(db));}
+    catch{res.status(503).json({error:'Business inventory unavailable.'});}
+  });
+  app.post('/api/organic-db-business-counts',requireDb,requireAdmin,async(req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await businessCollectionCounts(db,req.body?.collection));}
+    catch{res.status(503).json({error:'Business count unavailable.'});}
+  });
+  app.post('/api/organic-db-business-copy',requireDb,requireAdmin,async(req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await mirrorBusinessPage(db,req.body?.collection,req.body?.cursor));}
+    catch{res.status(503).json({error:'Business migration page unavailable. Retry the same cursor.'});}
+  });
+  app.post('/api/organic-db-business-verify',requireDb,requireAdmin,async(req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await reconcileBusinessPage(db,req.body?.collection,req.body?.cursor));}
+    catch{res.status(503).json({error:'Business reconciliation unavailable. Retry the same cursor.'});}
+  });
+  app.get('/api/organic-db-cutover-gate',requireDb,requireAdmin,async(_req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json({...await inspectCutoverGate(),requestBarrierEnabled:process.env.RESOURCE_MIGRATION_FREEZE==='1'});}
+    catch{res.status(503).json({error:'Cutover state unavailable.'});}
+  });
+  app.post('/api/organic-db-auth-enroll-start',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await startAdminEnrollment(req.user,process.env.RESOURCE_SUPABASE_PUBLISHABLE_KEY||''));}
+    catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.post('/api/organic-db-auth-enroll-finish',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await finishAdminEnrollment(req.user,req.body?.code,process.env.RESOURCE_SUPABASE_PUBLISHABLE_KEY||''));}
     catch(e){res.status(400).json({error:(e as Error).message});}
   });
   // Bridge remains optional; the live source of truth stays Firestore.

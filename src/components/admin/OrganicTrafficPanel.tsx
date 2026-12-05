@@ -6,6 +6,7 @@ import { GrowthIntelligencePanel } from './GrowthIntelligencePanel';
 import { CommercialGrowthPanel } from './CommercialGrowthPanel';
 import { CommercialOpportunityPanel } from './CommercialOpportunityPanel';
 import { EditorialPlanningPanel } from './EditorialPlanningPanel';
+import { ResourceCutoverPanel } from './ResourceCutoverPanel';
 import { SeoWorkbenchPanel } from './SeoWorkbenchPanel';
 
 const inputStyle = 'w-full rounded-lg border border-slate-300 bg-white p-3 text-slate-900';
@@ -157,6 +158,7 @@ export function OrganicTrafficPanel() {
     {growthTab==='opportunities'&&<CommercialOpportunityPanel onChange={refresh}/>}
     {growthTab==='commercial'&&<CommercialGrowthPanel onChange={refresh}/>}
     {growthTab==='editorial'&&<EditorialPlanningPanel onEdit={edit} onChange={refresh}/> }
+    <ResourceCutoverPanel />
     <details className="rounded-xl border bg-white p-5 space-y-3"><summary className="cursor-pointer font-bold">Database migration and draft inbox</summary>
       <p className="text-sm">Firestore remains authoritative. Supabase is an isolated shadow database. Copying records cannot approve or publish content.</p>
       <div className="flex flex-wrap gap-2">
