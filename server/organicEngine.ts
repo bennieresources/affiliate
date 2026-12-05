@@ -97,9 +97,13 @@ export async function saveOrganicArticle(db: Firestore, input: any) {
     const status = previous?.status === 'published' ? 'published' : input.status;
     if (status === 'published' && !previous?.publishedAt) throw new Error('Publish through the scheduler, not by changing status.');
     if (status !== 'draft' && input.reviewed !== true) throw new Error('Confirm you reviewed accuracy, rights, and usefulness before approving.');
+    // A missing cover must not block editorial publication or reach Firestore as undefined.
+    // Omission preserves an existing cover; an explicitly blank string removes it.
+    if (input.coverImage !== undefined && typeof input.coverImage !== 'string') throw new Error('Cover image must be a string.');
+    const coverImage = input.coverImage === undefined ? previous?.coverImage : input.coverImage.trim();
     const article: OrganicArticle = {
       slug: input.slug, title: input.title, description: input.description, keyword: input.keyword,
-      coverImage: input.coverImage || previous?.coverImage || undefined,
+      ...(coverImage ? {coverImage} : {}),
       body: input.body, program: input.program, sources: input.sources, status,
       publishAt: input.publishAt, updatedAt: new Date().toISOString(), revision: (previous?.revision || 0) + 1,
       ...(previous?.publishedAt ? {publishedAt: previous.publishedAt} : {})
