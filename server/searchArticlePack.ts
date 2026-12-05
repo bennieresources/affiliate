@@ -40,3 +40,47 @@ export async function installSearchArticleDrafts(db:Firestore,now=new Date()){
   return {added,existing,paused:false,total:searchArticleSeeds.length};
  });
 }
+
+// Fixed, owner-authorized release of the already-reviewed pack in PR #74.
+// This is a data migration, not a general-purpose automatic approval feature.
+// Run only from the existing authenticated admin/cron execution path.
+export const SEARCH_RELEASE_ID='search-articles-20261205-pr74';
+export async function approveSearchArticleRelease(db:Firestore,now=new Date()){
+ validateLongFormPack(searchArticleSeeds);
+ return db.runTransaction(async tx=>{
+  const releaseRef=db.collection('organic_content_releases').doc(SEARCH_RELEASE_ID);
+  const release=await tx.get(releaseRef);
+  if(release.exists)return {state:'already_applied',...release.data()};
+  const control=(await tx.get(db.collection('affiliate_os').doc('control'))).data();
+  const settings=(await tx.get(organicSettings(db))).data();
+  if(settings?.enabled!==true||control?.killSwitches?.maintenanceMode===true||control?.killSwitches?.contentGeneration===true||control?.killSwitches?.autoPublishing===true)return {state:'paused'};
+  const refs=searchArticleSeeds.map(seed=>articlesRef(db).doc(seed.slug));
+  const current=await Promise.all(refs.map(ref=>tx.get(ref)));
+  const maxPerDay=Math.max(1,Math.min(5,Math.floor(Number(settings?.maxPerDay)||2)));
+  const at=now.toISOString(),approved:string[]=[],preserved:string[]=[],conflicts:string[]=[];
+  for(let i=0;i<searchArticleSeeds.length;i++){
+   const seed=searchArticleSeeds[i],previous=current[i].data() as OrganicArticle|undefined;
+   const publishAt=new Date(now.getTime()+Math.floor(i/maxPerDay)*86400000).toISOString();
+   if(previous){
+    if(previous.status==='approved'||previous.status==='published'){preserved.push(seed.slug);continue;}
+    // Never overwrite or approve a manually revised/imported-but-modified draft.
+    const identical=previous.status==='draft'&&previous.revision===1&&!previous.coverImage&&
+     previous.slug===seed.slug&&previous.title===seed.title&&previous.description===seed.description&&
+     previous.keyword===seed.keyword&&previous.program===seed.program&&previous.body===seed.body&&
+     Array.isArray(previous.sources)&&previous.sources.length===seed.sources.length&&previous.sources.every((source,j)=>source.label===seed.sources[j].label&&source.url===seed.sources[j].url);
+    if(!identical){conflicts.push(seed.slug);continue;}
+    const next:OrganicArticle={...previous,status:'approved',updatedAt:at,revision:previous.revision+1};
+    validateArticle(next);
+    tx.update(refs[i],{status:next.status,updatedAt:at,revision:next.revision});
+   }else{
+    const article:OrganicArticle={...seed,status:'approved',publishAt,updatedAt:at,revision:1};
+    validateArticle(article);
+    tx.create(refs[i],article);
+   }
+   approved.push(seed.slug);
+  }
+  const result={releaseId:SEARCH_RELEASE_ID,approvedAt:at,authorization:'owner-requested release of PR #74',sourceCommit:'5bcd36734349543bf93373db8f62756a70a10719',approved,preserved,conflicts,total:searchArticleSeeds.length};
+  tx.create(releaseRef,result);
+  return {state:'applied',...result};
+ });
+}
