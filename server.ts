@@ -41,7 +41,7 @@ import { getLiveSearchConsoleData, generateContentBrief } from './server/traffic
 import { serverDataStore } from './server/dataStore.ts';
 import { builtGuideRoutes } from './server/seoRoutes.ts';
 import {buildSeoWorkbench,probePublicSeo} from './server/seoWorkbench.ts';
-import { installOrganicPack, saveOrganicArticle, publishOrganicArticleNow, runOrganicEngine, organicOverview, organicSettings, publishedArticles, renderOrganicPage, renderOrganicFeed, validSlug, validateArticle } from './server/organicEngine.ts';
+import { installOrganicPack, saveOrganicArticle, publishOrganicArticleNow, runOrganicEngine, organicOverview, organicSettings, publishedArticles, publishedArticleIndex, getPublishedArticle, renderOrganicPage, renderOrganicFeed, validSlug, validateArticle } from './server/organicEngine.ts';
 import { evaluateAffiliateOS, getAffiliateOSOverview, getAffiliateOSPublicConfig, runAffiliateOSCycle, updateAffiliateOSFeatureMode, updateAffiliateOSKillSwitch } from './server/affiliateOS.ts';
 import { generateAIDraftForQueueItem, recordAICitationObservation, updateAffiliateOSWorkItem } from './server/affiliateOSIntelligence.ts';
 import { getTrafficAutopilotOverview, runTrafficAutopilot, updateTrafficAutopilotConfig } from './server/trafficAutopilot.ts';
@@ -3193,7 +3193,7 @@ export async function startServer() {
       if(control?.killSwitches?.externalRequests===true||control?.killSwitches?.maintenanceMode===true)return res.status(409).json({error:'External requests or maintenance pause enabled.'});
       lease=await claimRun(db,'seo-public-probe',60000);
       if(!lease)return res.status(409).json({error:'SEO probe already running.'});
-      const articles=await publishedArticles(db);
+      const articles=await publishedArticleIndex(db);
       res.set('Cache-Control','private, no-store').json(await probePublicSeo(articles.map(a=>a.slug)));
     }catch{res.status(503).json({error:'Public SEO probe unavailable.'});}
     finally{if(lease)await releaseRun(db,lease).catch(()=>{});}
@@ -3285,9 +3285,8 @@ export async function startServer() {
   const publicOrganic = (kind:'hub'|'article'|'feed') => async (req:express.Request,res:express.Response) => {
     try {
       if (!db) throw new Error('Database unavailable');
-      const articles = await publishedArticles(db);
       const slug = req.params.slug || req.query.slug;
-      const article = kind === 'article' && validSlug(slug) ? articles.find(a => a.slug === slug) : undefined;
+      const [articles,article] = await Promise.all([publishedArticleIndex(db),kind==='article'?getPublishedArticle(db,slug):Promise.resolve(undefined)]);
       if (kind === 'article' && !article) { res.set('X-Robots-Tag','noindex').status(404).type('html').send('<h1>Playbook not found</h1><a href="/learn">Browse published playbooks</a>'); return; }
       res.set('Cache-Control','public, max-age=0, s-maxage=60, stale-while-revalidate=60');
       res.type(kind === 'feed' ? 'application/rss+xml' : 'html').send(kind === 'feed' ? renderOrganicFeed(articles) : renderOrganicPage(articles,article));
@@ -3301,7 +3300,7 @@ export async function startServer() {
   app.get(['/sitemap.xml','/api/organic-sitemap'], async (req, res) => {
     try {
     // Keep core pages discoverable during transient Firestore outages.
-    const organicArticles = db ? await publishedArticles(db).catch(() => []) : [];
+    const organicArticles = db ? await publishedArticleIndex(db).catch(() => []) : [];
     const staticRoutes = [
       '/', '/launch-kits', ...businessLaunchKits.map(k=>launchKitPath(k.slug)), '/resource-centre', '/learn', '/guides', '/decisions', '/compare', '/stack-calculator', ...buyingGuides.filter(g => g.slug !== 'kit-vs-beehiiv').map(g => '/decisions/' + g.slug), '/tools', '/services', '/toolkit', '/free-pod-resources', '/pod-profit-calculator', '/calculators', '/printify-premium-calculator', '/pod-provider-cost-calculator', '/kdp-royalty-calculator', '/digital-product-pricing-calculator', '/etsy-vs-shopify-cost-calculator', '/advertising-break-even-calculator', '/products',
       ...DIGITAL_PRODUCTS.map(product => '/products/' + product.slug),
