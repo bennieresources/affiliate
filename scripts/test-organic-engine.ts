@@ -6,7 +6,8 @@ import { organicSeeds } from '../server/organicSeeds.ts';
 import { getLiveSearchConsoleData } from '../server/trafficEngine.ts';
 import { builtGuideRoutes } from '../server/seoRoutes.ts';
 import {articleRevenueAttribution} from '../server/articleRevenueAttribution.ts';
-import {sourceDigest,bridgeReady,supabaseClient} from '../server/supabaseEditorialBridge.ts';
+import {saveNativeArticle} from '../server/nativeEditorialWriter.ts';
+import {sourceDigest,bridgeReady,supabaseClient,scanEditorialInventory} from '../server/supabaseEditorialBridge.ts';
 
 // Deterministic serialized transaction harness. Production relies on Firestore's
 // transaction retries for concurrent invocations; this does not emulate its network.
@@ -86,6 +87,22 @@ const order={id:'cs_live_test1',livemode:true,status:'paid',currency:'USD',gross
 const report=articleRevenueAttribution([order,{...order},{...order,id:'cs_test_test2'},{...order,id:'cs_live_test3',status:'refunded'},{...order,id:'cs_live_test4',source:'direct'},{...order,id:'cs_live_test5',createdAt:'2026-09-01T00:00:00.000Z'}],[published],Date.parse('2026-09-01'),Date.parse('2026-09-30'),true);
 assert.equal(report.matched,1);assert.equal(report.unmatched,2);assert.equal(report.excluded,3);
 assert.deepEqual(report.rows,[{slug:fresh.slug,orders:1,grossUsd:29}]);assert.equal(report.capped,true);
+const pages=await scanEditorialInventory(async cursor=>cursor?{nextCursor:null,complete:true,matched:1,mismatches:1,rows:[{slug:'b',state:'verified'},{slug:'c',state:'missing_target'}]}:{nextCursor:'a',complete:false,matched:1,mismatches:0,rows:[{slug:'a',state:'verified'}]});
+assert.equal(pages.complete,true);assert.equal(pages.matched,2);assert.equal(pages.mismatches,1);
+await assert.rejects(()=>scanEditorialInventory(async()=>({nextCursor:'a',complete:false,matched:1,mismatches:0,rows:[{slug:'a',state:'verified'}]})),/duplicate|advance/);
+const bounded=await scanEditorialInventory(async()=>({nextCursor:'a',complete:false,matched:1,mismatches:0,rows:[{slug:'a',state:'verified'}]}),1);
+assert.equal(bounded.complete,false);
+const nativeControlCalls:string[]=[];
+const disabledRemote=async(path:string)=>{nativeControlCalls.push(path);return [{authority:'firestore',native_writes_enabled:false}];};
+await assert.rejects(()=>saveNativeArticle(fresh,disabledRemote),/disabled/);
+assert.equal(nativeControlCalls.length,1);
+const nativeRemote=async(path:string,_method?:string,payload?:any)=>{
+ if(path.startsWith('/organic_native_control'))return [{authority:'supabase',native_writes_enabled:true}];
+ if(path.startsWith('/organic_articles'))return [];
+ if(path==='/rpc/organic_native_write'){assert.equal(payload.p_expected,0);assert.equal(payload.p_article.revision,1);assert.equal(payload.p_digest,sourceDigest(payload.p_article));return 'saved';}
+ throw Error('Unexpected request');
+};
+assert.equal((await saveNativeArticle(fresh,nativeRemote,now)).revision,1);
 const priorUrl=process.env.RESOURCE_SUPABASE_URL,priorKey=process.env.RESOURCE_SUPABASE_SERVER_KEY;
 try{
  process.env.RESOURCE_SUPABASE_URL='https://wrong-project.supabase.co';process.env.RESOURCE_SUPABASE_SERVER_KEY='synthetic-test-only';

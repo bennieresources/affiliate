@@ -138,14 +138,41 @@ export async function archiveEditorialPage(db:Firestore,collection:unknown,curso
  }
  return {collection,rows,complete:docs.length<10,nextCursor:docs.length===10?docs[9].id:null};
 }
+export async function scanEditorialInventory(readPage:(cursor?:string)=>Promise<{nextCursor:string|null;complete:boolean;matched:number;mismatches:number;rows:{slug:string;state:string}[]}>,maxPages=20){
+ let cursor:string|undefined,matched=0,mismatches=0;
+ const seen=new Set<string>();
+ const differences:{slug:string;state:string}[]=[];
+ const fingerprint:{slug:string;state:string}[]=[];
+ for(let i=0;i<maxPages;i++){
+  const page=await readPage(cursor);
+  for(const row of page.rows){
+   if(!validSlug(row.slug)||seen.has(row.slug)||(cursor!==undefined&&row.slug<=cursor))throw Error('Invalid reconciliation page order or duplicate key.');
+   seen.add(row.slug);fingerprint.push(row);
+   if(row.state!=='verified'&&differences.length<50)differences.push(row);
+  }
+  if(page.matched+page.mismatches!==page.rows.length||page.matched!==page.rows.filter(r=>r.state==='verified').length)throw Error('Invalid reconciliation counts.');
+  matched+=page.matched;mismatches+=page.mismatches;
+  if(page.complete){
+   if(page.nextCursor!==null)throw Error('Invalid terminal cursor.');
+   return {complete:true,matched,mismatches,pages:i+1,differences,fingerprint:sourceDigest(fingerprint)};
+  }
+  if(!page.nextCursor||!validSlug(page.nextCursor)||(cursor!==undefined&&page.nextCursor<=cursor))throw Error('Reconciliation cursor did not advance.');
+  cursor=page.nextCursor;
+ }
+ return {complete:false,matched,mismatches,pages:maxPages,differences,fingerprint:sourceDigest(fingerprint)};
+}
 export async function migrationReadiness(db:Firestore){
  const blockers=['Full write-path migration and a verified rollback procedure are not yet implemented.'];
  if(!bridgeReady())return {ready:false,authoritative:'firestore',blockers:['Dedicated Supabase server credential is missing.',...blockers]};
  const remote=supabaseClient();
- const [source,firstTarget,settings]=await Promise.all([articlesRef(db).count().get(),remote('/rpc/organic_shadow_manifest','POST',{p_after:'',p_limit:20}),db.collection('organic_config').doc('settings').get()]);
+ const [source,settings,control]=await Promise.all([articlesRef(db).count().get(),db.collection('organic_config').doc('settings').get(),remote('/organic_native_control?select=authority,native_writes_enabled&singleton=eq.true')]);
  const sourceCount=source.data().count;
- if(sourceCount>0&&firstTarget.length===0)blockers.unshift('Destination article inventory is empty.');
- if(firstTarget.some((r:ManifestRow)=>!r.consistent))blockers.unshift('Inconsistent target records detected.');
+ if(control.length!==1||control[0].authority!=='firestore'||control[0].native_writes_enabled!==false)blockers.unshift('Unexpected authority or native writer state.');
  if(settings.data()?.enabled!==false)blockers.unshift('Publishing has not been explicitly paused for final reconciliation.');
- return {ready:false,authoritative:'firestore',sourceCount,targetSample:firstTarget.length,blockers,note:'Readiness is fail-closed; a matching sample never permits production cutover.'};
+ // Bounded complete comparison, never a sample. If the cap is reached, do not certify parity.
+ const scan=await scanEditorialInventory(cursor=>reconcileEditorialPage(db,cursor));
+ const [after,afterSettings]=await Promise.all([articlesRef(db).count().get(),db.collection('organic_config').doc('settings').get()]);
+ if(afterSettings.data()?.enabled!==false)blockers.unshift('Publishing was not paused at the end of the scan.');
+ if(!scan.complete||scan.mismatches||scan.matched!==sourceCount||after.data().count!==sourceCount)blockers.unshift('Complete stable article inventory parity has not been established.');
+ return {ready:false,authoritative:control[0]?.authority??'unknown',sourceCount,targetSample:scan.matched,inventory:scan,blockers,note:'Read-only preflight; an inventory match is not a write freeze, archive verification, or cutover authorization.'};
 }
