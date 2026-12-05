@@ -41,7 +41,7 @@ import { getLiveSearchConsoleData, generateContentBrief } from './server/traffic
 import { serverDataStore } from './server/dataStore.ts';
 import { builtGuideRoutes } from './server/seoRoutes.ts';
 import {buildSeoWorkbench,probePublicSeo} from './server/seoWorkbench.ts';
-import {seoTask,prepareRefresh,captureSeoHistory,externalAllowed} from './server/seoExecution.ts';
+import {seoTask,prepareRefresh,captureSeoHistory,registerKeywordIdea} from './server/seoExecution.ts';
 import {crawlSeoBatch,checkCrux} from './server/seoCrawl.ts';
 import {seoGrowthOverview,seoRevenueSnapshot,inspectSearchUrl} from './server/seoGrowthOverview.ts';
 import {drainIndexJobs} from './server/seoIndexQueue.ts';
@@ -3177,6 +3177,9 @@ export async function startServer() {
   });
   app.post('/api/organic-seo-task',requireDb,requireAdmin,async(req:any,res)=>{
     try{res.json(await seoTask(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.post('/api/organic-seo-keyword-idea',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await registerKeywordIdea(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
   });
   app.post('/api/organic-seo-refresh',requireDb,requireAdmin,async(req:any,res)=>{
     try{res.json(await prepareRefresh(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
