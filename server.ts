@@ -42,7 +42,7 @@ import { serverDataStore } from './server/dataStore.ts';
 import { builtGuideRoutes } from './server/seoRoutes.ts';
 import {buildSeoWorkbench,probePublicSeo} from './server/seoWorkbench.ts';
 import {seoTask,prepareRefresh,captureSeoHistory,registerKeywordIdea} from './server/seoExecution.ts';
-import {installSearchArticleDrafts} from './server/searchArticlePack.ts';
+import {installSearchArticleDrafts,approveSearchArticleRelease} from './server/searchArticlePack.ts';
 import {crawlSeoBatch,checkCrux} from './server/seoCrawl.ts';
 import {seoGrowthOverview,seoRevenueSnapshot,inspectSearchUrl} from './server/seoGrowthOverview.ts';
 import {drainIndexJobs} from './server/seoIndexQueue.ts';
@@ -3245,10 +3245,11 @@ export async function startServer() {
   app.post('/api/organic-install', requireDb, requireAdmin, async (_req, res) => {
     try {
       const result = await installOrganicPack(db);
+      const searchRelease=await approveSearchArticleRelease(db).catch(()=>({state:'unavailable'}));
       const runResult = await runOrganicEngine(db);
       await captureSeoHistory(db).catch(()=>null);
       const notification = await notifyPublishedOrganicContent(db, runResult);
-      res.json({...result, result: {...runResult, notification}});
+      res.json({...result,searchRelease, result: {...runResult, notification}});
     }
     catch (e) { res.status(500).json({error:'Could not initialize publishing. It is safe to retry.'}); }
   });
@@ -3274,6 +3275,7 @@ export async function startServer() {
       lease=await claimRun(db,'organic-cron',5*60000);
       if(!lease)return res.status(409).json({error:'Organic cycle already running.'});
       await heartbeat.set({state:'running',startedAt},{merge:true});
+      const searchRelease=await approveSearchArticleRelease(db).catch(()=>({state:'unavailable'}));
       let commercialExecution=null;
       try{commercialExecution=await runCommercialExecution(db,'organic-scheduler');}catch{console.warn('[Commercial execution] Internal cycle unavailable.');}
       const runResult = await runOrganicEngine(db);
@@ -3298,7 +3300,7 @@ export async function startServer() {
       let serpResearch=null;
       try{serpResearch=await runSerpResearch(db,'scheduler');}catch(e){console.warn('[SERP research] Scheduled scan unavailable.');}
       await heartbeat.set({state:'complete',startedAt,completedAt:new Date().toISOString(),publishingState:runResult.publishing.state,published:runResult.publishing.published,commercialState:commercialExecution?.status||'unavailable',searchConnected:runResult.search?.isLiveGsc===true,trafficCompleted:!!trafficAutopilot&&trafficAutopilot.skipped!==true&&trafficAutopilot.v1?.skipped!==true&&trafficAutopilot.v2?.skipped!==true,launchCompleted:launchWatch!==null&&launchWatch?.skipped!==true&&launchWatch?.partial!==true,launchResearchAdded:launchResearch?.added??null,keywordCompleted:keywordResearch!==null,serpCompleted:serpResearch!==null},{merge:true});
-      res.set('Cache-Control','no-store').json({...runResult, notification, trafficAutopilot, launchWatch,launchResearch,keywordResearch,serpResearch,commercialExecution});
+      res.set('Cache-Control','no-store').json({...runResult, notification, trafficAutopilot, launchWatch,launchResearch,keywordResearch,serpResearch,commercialExecution,searchRelease});
     }
     catch { if(lease)await heartbeat.set({state:'failed',startedAt,completedAt:new Date().toISOString()},{merge:true}).catch(()=>{});res.status(503).json({error:'Publishing check failed. No duplicate articles will be created when retrying.'}); }
     finally{if(lease)await releaseRun(db,lease).catch(()=>{});}
