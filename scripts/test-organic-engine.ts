@@ -48,7 +48,7 @@ assert.equal(store.records.size,organicSeeds.length + 1);
 for(const seed of organicSeeds) validateArticle({...seed,status:'approved',publishAt:now.toISOString(),updatedAt:now.toISOString(),revision:1});
 await Promise.all([publishDueArticles(db,now),publishDueArticles(db,now)]);
 assert.equal((await publishedArticles(db)).length,1,'Concurrent retry cannot publish a second article');
-assert.equal([...store.records.keys()].filter(k=>k.startsWith('organic_distribution/')).length,1);
+assert.equal([...store.records.keys()].filter(k=>k.startsWith('organic_distribution/')).length,0);
 assert.equal((await publishDueArticles(db,now)).state,'daily_limit');
 const next = new Date('2026-09-08T04:00:00.000Z');
 await store.doc('organic_config/settings').update({enabled:false});

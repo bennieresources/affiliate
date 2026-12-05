@@ -47,4 +47,9 @@ for(const route of ['readiness','pinterest-status','pinterest-publish'])assert.o
 assert.match(server,/explicitMarketingConsent\(lData\)/);
 assert.match(server,/settings.weeklyNewsletterEnabled === true/);
 assert.match(server,/claimRun\(db,'scheduler'/);
+assert.match(server,/Pinterest creative staging is paused/);
+assert.match(server,/Pinterest publishing is paused/);
+const traffic=readFileSync(new URL('../server/trafficAutopilot.ts',import.meta.url),'utf8');
+assert.match(traffic,/variants\.filter\(v=>v\.channel!=='pinterest'\)/);
+assert.match(traffic,/buildStaticDistribution\(\)\.filter\(d=>d\.channel!=='pinterest'\)/);
 console.log('PASS operational guards: marketing consent, scheduler locks, delivery claims, reviewed Pinterest publishing and protected routes.');

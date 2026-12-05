@@ -70,7 +70,14 @@ await assert.rejects(()=>queueEditorialBriefs(db,[first.id],'admin'),/paused/i);
 const draft={...organicSeeds[0],slug:'manually-reviewed-article',
   title:'Manually reviewed commercial worksheet for new ecommerce sellers',
   status:'draft' as const,publishAt:new Date().toISOString(),updatedAt:'',revision:0};
-const saved=await saveOrganicArticle(db,draft);
+const saved=await saveOrganicArticle(db,{...draft,coverImage:undefined});
+assert.equal(Object.prototype.hasOwnProperty.call(saved,'coverImage'),false,'Missing cover is omitted, not serialized as undefined');
+const coverDraft=await saveOrganicArticle(db,{...draft,slug:'optional-cover-test',coverImage:'/og-printify.png'});
+const {coverImage: _unused,...withoutCover}=coverDraft;
+const preserved=await saveOrganicArticle(db,withoutCover);
+assert.equal(preserved.coverImage,'/og-printify.png');
+const removed=await saveOrganicArticle(db,{...preserved,coverImage:''});
+assert.equal(Object.prototype.hasOwnProperty.call(removed,'coverImage'),false,'Explicit blank removes existing cover');
 await assert.rejects(()=>publishOrganicArticleNow(db,{
   slug:saved.slug,revision:saved.revision,reviewed:false},'admin'),/review/i);
 await assert.rejects(()=>publishOrganicArticleNow(db,{
@@ -79,7 +86,7 @@ const published=await publishOrganicArticleNow(db,{
   slug:saved.slug,revision:saved.revision,reviewed:true},'admin');
 assert.ok(published.url.endsWith('/learn/manually-reviewed-article'));
 assert.equal(store.records.get('organic_articles/manually-reviewed-article').status,'published');
-assert.equal(store.records.get('organic_distribution/manually-reviewed-article').status,'draft');
+assert.equal(store.records.has('organic_distribution/manually-reviewed-article'),false,'Publication creates no Pinterest draft');
 await assert.rejects(()=>publishOrganicArticleNow(db,{
   slug:saved.slug,revision:published.revision,reviewed:true},'admin'),/already published/i);
 
@@ -91,6 +98,7 @@ const ui=fs.readFileSync(new URL('../src/components/admin/OrganicTrafficPanel.ts
 assert.match(ui,/type="file"/);
 assert.match(ui,/iframe title="Article preview" sandbox=""/);
 assert.match(ui,/Publish now/);
+assert.doesNotMatch(ui,/Approved cover image for RSS\/Pinterest|Distribution drafts/);
 assert.match(ui,/EditorialPlanningPanel/);
 const ai=fs.readFileSync(new URL('../server/affiliateOSIntelligence.ts',import.meta.url),'utf8');
 assert.match(ai,/researchPack\.officialSources/);

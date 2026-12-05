@@ -2,6 +2,7 @@ import {expansionSlugs} from '../src/data/affiliateExpansion.ts';
 import crypto from 'node:crypto';
 import type { Firestore } from 'firebase-admin/firestore';
 import type { OrganicArticle } from '../src/types/organic.ts';
+import {enqueueIndexJob,drainIndexJobs} from './seoIndexQueue.ts';
 import { organicSeeds } from './organicSeeds.ts';
 import { getLiveSearchConsoleData } from './trafficEngine.ts';
 
@@ -22,7 +23,7 @@ export const organicPublishingEnabled = (settings: { enabled?: unknown } | undef
  */
 export async function submitIndexNow(urls: string[]) {
   const key = String(process.env.INDEXNOW_KEY || '').trim();
-  const uniqueUrls = [...new Set(urls.filter((url) => /^https:\/\//.test(url)))].slice(0, 10000);
+  const uniqueUrls = [...new Set(urls.filter((url) => url.startsWith(ORGANIC_ORIGIN+'/learn/')&&validSlug(url.slice((ORGANIC_ORIGIN+'/learn/').length))))].slice(0, 10000);
   if (!key || !uniqueUrls.length) {
     return { status: 'not_configured' as const, submitted: 0, urls: uniqueUrls };
   }
@@ -30,7 +31,7 @@ export async function submitIndexNow(urls: string[]) {
   const host = new URL(ORGANIC_ORIGIN).hostname;
   const keyLocation = String(process.env.INDEXNOW_KEY_LOCATION || `${ORGANIC_ORIGIN}/${key}.txt`).trim();
   const response = await fetch('https://api.indexnow.org/indexnow', {
-    method: 'POST',
+    method: 'POST',signal:AbortSignal.timeout(8000),redirect:'error',
     headers: { 'content-type': 'application/json; charset=utf-8' },
     body: JSON.stringify({ host, key, keyLocation, urlList: uniqueUrls })
   });
@@ -97,15 +98,20 @@ export async function saveOrganicArticle(db: Firestore, input: any) {
     const status = previous?.status === 'published' ? 'published' : input.status;
     if (status === 'published' && !previous?.publishedAt) throw new Error('Publish through the scheduler, not by changing status.');
     if (status !== 'draft' && input.reviewed !== true) throw new Error('Confirm you reviewed accuracy, rights, and usefulness before approving.');
+    // A missing cover must not block editorial publication or reach Firestore as undefined.
+    // Omission preserves an existing cover; an explicitly blank string removes it.
+    if (input.coverImage !== undefined && typeof input.coverImage !== 'string') throw new Error('Cover image must be a string.');
+    const coverImage = input.coverImage === undefined ? previous?.coverImage : input.coverImage.trim();
     const article: OrganicArticle = {
       slug: input.slug, title: input.title, description: input.description, keyword: input.keyword,
-      coverImage: input.coverImage || previous?.coverImage || undefined,
-      body: input.body, program: input.program, sources: input.sources, status,
+      ...(coverImage ? {coverImage} : {}),
+      body: input.body, program: input.program, sources: Array.isArray(input.sources) ? input.sources.map((s:any)=>s&&typeof s==='object'?{label:s.label,url:s.url}:s) : input.sources, status,
       publishAt: input.publishAt, updatedAt: new Date().toISOString(), revision: (previous?.revision || 0) + 1,
       ...(previous?.publishedAt ? {publishedAt: previous.publishedAt} : {})
     };
     validateArticle(article);
     tx.set(ref, article);
+    if(status==='published')enqueueIndexJob(tx,db,article.slug,article.revision,article.updatedAt);
     return article;
   });
 }
@@ -128,12 +134,8 @@ export async function publishOrganicArticleNow(db:Firestore,input:any,actor:stri
       throw new Error('Article was edited after you loaded it. Reload before publishing.');
     validateArticle({...article,status:'approved'});
     const at=new Date().toISOString();
-    tx.update(ref,{status:'published',publishedAt:at,updatedAt:at,revision:article.revision+1});
-    tx.set(db.collection('organic_distribution').doc(article.slug),{
-      title:article.title,articleSlug:article.slug,status:'draft',createdAt:at,
-      caption:article.description+' Read: '+ORGANIC_ORIGIN+'/learn/'+article.slug+'?utm_source=pinterest&utm_medium=organic_social&utm_campaign=organic_playbooks&utm_content='+encodeURIComponent(article.slug),
-      source:'manual_editorial_publication',publishedBy:actor
-    },{merge:true});
+    tx.update(ref,{status:'published',publishedAt:at,updatedAt:at,revision:article.revision+1,publishedBy:actor});
+    enqueueIndexJob(tx,db,article.slug,article.revision+1,at);
     return {slug:article.slug,publishedAt:at,revision:article.revision+1,
       url:ORGANIC_ORIGIN+'/learn/'+article.slug};
   });
@@ -142,7 +144,7 @@ export async function publishOrganicArticleNow(db:Firestore,input:any,actor:stri
 export async function publishDueArticles(db: Firestore, now = new Date()) {
   const day = now.toISOString().slice(0, 10);
   const runRef = db.collection('organic_runs').doc(day);
-  // Selection, approval recheck, publishing, distribution draft, and daily cap commit atomically.
+  // Selection, approval recheck, publishing and daily cap commit atomically.
   return db.runTransaction(async tx => {
     const config = await tx.get(organicSettings(db));
     const prior = await tx.get(runRef);
@@ -163,11 +165,7 @@ export async function publishDueArticles(db: Firestore, now = new Date()) {
     const published: string[] = [];
     for (const a of selected) {
       tx.update(articlesRef(db).doc(a.slug), {status:'published', publishedAt: now.toISOString(), updatedAt: now.toISOString(), revision: a.revision + 1});
-      // Drafts only: no undisclosed posting to social accounts, no automatic email sends.
-      tx.set(db.collection('organic_distribution').doc(a.slug), {
-        title:a.title, caption: `${a.description} Read the worksheet: ${ORGANIC_ORIGIN}/learn/${a.slug}?utm_source=pinterest&utm_medium=organic_social&utm_campaign=pod_playbooks`,
-        status:'draft', createdAt: now.toISOString(), articleSlug:a.slug
-      });
+      enqueueIndexJob(tx,db,a.slug,a.revision+1,now.toISOString());
       published.push(a.slug);
     }
     const result = {state: published.length ? 'published' : 'nothing_due', published, rejected, at: now.toISOString()};
@@ -178,6 +176,8 @@ export async function publishDueArticles(db: Firestore, now = new Date()) {
 
 export async function syncOrganicSearch(db: Firestore) {
   const config = (await organicSettings(db).get()).data();
+  const control=(await db.collection('affiliate_os').doc('control').get()).data();
+  if(control?.killSwitches?.externalRequests||control?.killSwitches?.maintenanceMode)return {isLiveGsc:false,message:'External requests paused'};
   const report = await getLiveSearchConsoleData(config?.siteUrl);
   const checkedAt = new Date().toISOString();
   const batch = db.batch();
@@ -201,7 +201,7 @@ export async function runOrganicEngine(db: Firestore) {
   catch { search = {isLiveGsc:false, message:'Search sync could not be saved. Publishing result is unaffected.'}; }
   let discovery: any = { status: 'not_configured', submitted: 0, urls: [] };
   try {
-    discovery = await submitIndexNow((publishing.published || []).map((slug: string) => `${ORGANIC_ORIGIN}/learn/${slug}`));
+    discovery = await drainIndexJobs(db,submitIndexNow) as any;
   } catch (error: any) {
     discovery = { status: 'error', submitted: 0, urls: [], message: error?.message || 'IndexNow request failed.' };
   }
@@ -209,14 +209,13 @@ export async function runOrganicEngine(db: Firestore) {
 }
 
 export async function organicOverview(db: Firestore) {
-  const [config, search, articles, runs, opportunities, distribution] = await Promise.all([
+  const [config, search, articles, runs, opportunities] = await Promise.all([
     organicSettings(db).get(), db.collection('organic_config').doc('search').get(),
     articlesRef(db).orderBy('publishAt','asc').get(), db.collection('organic_runs').orderBy('at','desc').limit(20).get(),
-    db.collection('organic_opportunities').orderBy('checkedAt','desc').limit(20).get(),
-    db.collection('organic_distribution').orderBy('createdAt','desc').limit(30).get()
+    db.collection('organic_opportunities').orderBy('checkedAt','desc').limit(20).get()
   ]);
   const data = (snapshot: FirebaseFirestore.QuerySnapshot) => snapshot.docs.map(d => d.data());
-  return {config:config.data() || {enabled:false}, search:search.data() || null, articles:data(articles), runs:data(runs), opportunities:data(opportunities), distribution:data(distribution)};
+  return {config:config.data() || {enabled:false}, search:search.data() || null, articles:data(articles), runs:data(runs), opportunities:data(opportunities), distribution:[]};
 }
 
 export async function publishedArticles(db: Firestore) {
@@ -224,12 +223,31 @@ export async function publishedArticles(db: Firestore) {
   return snapshot.docs.map(d => d.data() as OrganicArticle).filter(a => a.publishedAt).sort((a,b) => b.publishedAt!.localeCompare(a.publishedAt!));
 }
 
+// The public listing, sitemap and related links only require metadata. Do not
+// load the complete article body for every public page request.
+export type OrganicArticleSummary=Pick<OrganicArticle,'slug'|'title'|'description'|'keyword'|'program'|'publishedAt'|'updatedAt'>;
+export async function publishedArticleIndex(db:Firestore):Promise<OrganicArticleSummary[]>{
+ const snapshot=await articlesRef(db).where('status','==','published').select('slug','title','description','keyword','program','publishedAt','updatedAt').get();
+ return snapshot.docs.map(d=>d.data() as OrganicArticleSummary).filter(a=>validSlug(a.slug)&&a.publishedAt).sort((a,b)=>b.publishedAt!.localeCompare(a.publishedAt!));
+}
+export async function getPublishedArticle(db:Firestore,slug:unknown):Promise<OrganicArticle|undefined>{
+ if(!validSlug(slug))return undefined;
+ const snap=await articlesRef(db).doc(slug).get();
+ const a=snap.data() as OrganicArticle|undefined;
+ return a?.status==='published'&&a.publishedAt&&a.slug===slug?a:undefined;
+}
+
+// Render reviewed contextual first-party article links; arbitrary Markdown URLs remain escaped.
+function renderInline(value:string){
+ const pattern=/\[([^\]\r\n]{1,150})\]\((\/learn\/[a-z0-9]+(?:-[a-z0-9]+)*)\)/g;
+ let out='',offset=0;for(const m of value.matchAll(pattern)){const start=m.index!;out+=escape(value.slice(offset,start))+'<a href="'+escape(m[2])+'">'+escape(m[1])+'</a>';offset=start+m[0].length;}return out+escape(value.slice(offset));
+}
 export function renderBody(body: string) {
   const html: string[] = [];
   let paragraph: string[] = [];
   let list: string[] = [];
-  const flushParagraph = () => {if (paragraph.length) html.push(`<p>${paragraph.map(escape).join('<br>')}</p>`); paragraph = [];};
-  const flushList = () => {if (list.length) html.push(`<ul>${list.map(item => `<li>${escape(item)}</li>`).join('')}</ul>`); list = [];};
+  const flushParagraph = () => {if (paragraph.length) html.push(`<p>${paragraph.map(renderInline).join('<br>')}</p>`); paragraph = [];};
+  const flushList = () => {if (list.length) html.push(`<ul>${list.map(item => `<li>${renderInline(item)}</li>`).join('')}</ul>`); list = [];};
   for (const line of body.replace(/\r\n/g,'\n').split('\n')) {
     if (line.startsWith('## ')) {flushParagraph();flushList();html.push(`<h2>${escape(line.slice(3))}</h2>`);}
     else if (line.startsWith('- ')) {flushParagraph();list.push(line.slice(2));}
@@ -239,9 +257,9 @@ export function renderBody(body: string) {
   flushParagraph();flushList();
   return html.join('\n');
 }
-const articleLink = (a: OrganicArticle) => `<li><a href="/learn/${escape(a.slug)}">${escape(a.title)}</a><p>${escape(a.description)}</p></li>`;
+const articleLink = (a: OrganicArticleSummary) => `<li><a href="/learn/${escape(a.slug)}">${escape(a.title)}</a><p>${escape(a.description)}</p></li>`;
 const relatedTokens = (value: string) => new Set(value.toLowerCase().split(/[^a-z0-9]+/).filter(token => token.length >= 4 && !['with','from','that','this','your','best','guide','review'].includes(token)));
-const relatedArticles = (article: OrganicArticle, articles: OrganicArticle[]) => {
+const relatedArticles = (article: OrganicArticle, articles: OrganicArticleSummary[]) => {
   const sourceTokens = relatedTokens(String(article.keyword || article.title || ''));
   return articles
     .filter(candidate => candidate.slug !== article.slug)
@@ -252,13 +270,14 @@ const relatedArticles = (article: OrganicArticle, articles: OrganicArticle[]) =>
       const sameProgram = candidate.program === article.program ? 5 : 0;
       return { candidate, score: sameProgram + overlap };
     })
+        .filter(row => row.score > 0)
     .sort((a,b) => b.score - a.score || String(b.candidate.publishedAt || '').localeCompare(String(a.candidate.publishedAt || '')))
     .slice(0,4)
     .map(row => row.candidate);
 };
 const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g,'\\u003c');
-export function renderOrganicPage(articles: OrganicArticle[], article?: OrganicArticle) {
-  const title = article?.title || 'Online Business Playbooks | Bennie Tay Resources';
+export function renderOrganicPage(articles: OrganicArticleSummary[], article?: OrganicArticle) {
+  const title = article?.title || 'Online Business Playbooks';
   const description = article?.description || 'Practical worksheets for demand research, Etsy SEO, fulfilment, storefronts, lead capture, and website infrastructure.';
   const url = `${ORGANIC_ORIGIN}/learn${article ? `/${article.slug}` : ''}`;
   const usesPODMarginCalculator = article && /^(printify|printful)$/.test(article.program);
@@ -290,6 +309,6 @@ export function renderOrganicPage(articles: OrganicArticle[], article?: OrganicA
   const schema = article ? {'@context':'https://schema.org','@type':'Article',headline:title,description,datePublished:article.publishedAt,dateModified:article.updatedAt,mainEntityOfPage:url,author:{'@type':'Organization',name:'Bennie Tay Resources',url:ORGANIC_ORIGIN}} : {'@context':'https://schema.org','@type':'CollectionPage',name:title,url,description};
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} | Bennie Tay</title><meta name="description" content="${escape(description)}"><link rel="canonical" href="${escape(url)}"><link rel="alternate" type="application/rss+xml" title="Bennie Tay Playbooks" href="/feed.xml"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${escape(url)}"><meta property="og:type" content="${article ? 'article' : 'website'}"><script type="application/ld+json">${jsonLd(schema)}</script><script type="application/ld+json">${jsonLd({'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Home',item:ORGANIC_ORIGIN},{'@type':'ListItem',position:2,name:'Playbooks',item:ORGANIC_ORIGIN+'/learn'},...(article ? [{'@type':'ListItem',position:3,name:title,item:url}] : [])]})}</script><link rel="stylesheet" href="/organic.css"></head><body><header><a class="brand" href="/">Bennie Tay<span>RESOURCES</span></a><nav aria-label="Main navigation"><a href="/learn">Playbooks</a><a href="/tools">Launch tools</a><a href="/guides">Guides</a><a href="/about">About</a></nav></header><main>${body}</main><footer><a href="/learn">All playbooks</a> · <a href="/feed.xml">RSS feed</a> · <a href="/privacy">Privacy</a> · <a href="/contact">Contact</a><p>Useful decisions before subscriptions. No guaranteed earnings or results.</p></footer><script defer src="/organic-tracking.js"></script></body></html>`;
 }
-export function renderOrganicFeed(articles: OrganicArticle[]) {
+export function renderOrganicFeed(articles: OrganicArticleSummary[]) {
   return `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Bennie Tay Online Business Playbooks</title><link>${ORGANIC_ORIGIN}/learn</link><description>Practical launch worksheets for creators and small businesses</description>${articles.slice(0,50).map(a => `<item><title>${escape(a.title)}</title><link>${ORGANIC_ORIGIN}/learn/${escape(a.slug)}</link><guid>${ORGANIC_ORIGIN}/learn/${escape(a.slug)}</guid><description>${escape(a.description)}</description><pubDate>${new Date(a.publishedAt!).toUTCString()}</pubDate></item>`).join('')}</channel></rss>`;
 }

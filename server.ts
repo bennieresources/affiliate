@@ -2,7 +2,7 @@ import {TOOLKIT_CLEAN_NAME,TOOLKIT_PDF_NAME,createToolkitCleanWorkbook,createToo
 import {generateCommercialReview} from './server/commercialReview.ts';
 import {processSalesLifecycle,summarizeLifecycle} from './server/salesLifecycle.ts';
 import {retrieveSalesSession} from './server/revenueAutopilot.ts';
-import {stageLaunchCreative,readLaunchCreative} from './server/launchCreativeHosting.ts';
+import {readLaunchCreative} from './server/launchCreativeHosting.ts';
 import { LAUNCH_NURTURE_SEQUENCES, isLaunchNurture } from './server/launchNurture.ts';
 import { businessLaunchKits,launchKitAsset,launchKitId,launchKitPath } from './src/data/businessLaunchKits.js';
 import { referralResources } from './src/data/referralResources.js';
@@ -35,12 +35,18 @@ import {
   verifyStripeSignature, processStripeRevenueEvent, TOOLKIT_COMPLETE_FILES,
   TOOLKIT_ARCHIVE_NAME, TOOLKIT_WORKBOOK_NAME, TOOLKIT_DOWNLOAD_FILE_NAMES,
   createToolkitWorkbook, createCompleteToolkitArchive, TOOLKIT_PUBLIC_PREVIEW_CSV,
-  pinterestFeed, generateWeeklyRevenueReport, REVENUE_PRODUCT, getPurchasedProduct, runPaymentDiagnostic
+  generateWeeklyRevenueReport, REVENUE_PRODUCT, getPurchasedProduct, runPaymentDiagnostic
 } from './server/revenueAutopilot.ts';
-import { getLiveSearchConsoleData, generateContentBrief, generatePinterestPins } from './server/trafficEngine.ts';
+import { getLiveSearchConsoleData, generateContentBrief } from './server/trafficEngine.ts';
 import { serverDataStore } from './server/dataStore.ts';
 import { builtGuideRoutes } from './server/seoRoutes.ts';
-import { installOrganicPack, saveOrganicArticle, publishOrganicArticleNow, runOrganicEngine, organicOverview, organicSettings, publishedArticles, renderOrganicPage, renderOrganicFeed, validSlug, validateArticle } from './server/organicEngine.ts';
+import {buildSeoWorkbench,probePublicSeo} from './server/seoWorkbench.ts';
+import {seoTask,prepareRefresh,captureSeoHistory,registerKeywordIdea} from './server/seoExecution.ts';
+import {crawlSeoBatch,checkCrux} from './server/seoCrawl.ts';
+import {seoGrowthOverview,seoRevenueSnapshot,inspectSearchUrl} from './server/seoGrowthOverview.ts';
+import {drainIndexJobs} from './server/seoIndexQueue.ts';
+import {submitIndexNow} from './server/organicEngine.ts';
+import { installOrganicPack, saveOrganicArticle, publishOrganicArticleNow, runOrganicEngine, organicOverview, organicSettings, publishedArticles, publishedArticleIndex, getPublishedArticle, renderOrganicPage, renderOrganicFeed, validSlug, validateArticle } from './server/organicEngine.ts';
 import { evaluateAffiliateOS, getAffiliateOSOverview, getAffiliateOSPublicConfig, runAffiliateOSCycle, updateAffiliateOSFeatureMode, updateAffiliateOSKillSwitch } from './server/affiliateOS.ts';
 import { generateAIDraftForQueueItem, recordAICitationObservation, updateAffiliateOSWorkItem } from './server/affiliateOSIntelligence.ts';
 import { getTrafficAutopilotOverview, runTrafficAutopilot, updateTrafficAutopilotConfig } from './server/trafficAutopilot.ts';
@@ -53,7 +59,6 @@ import {getGrowthBlueprint,queueBlueprintBatch} from './server/growthBlueprint.t
 import {explicitMarketingConsent,validSchedulerSecret,claimRun,releaseRun,claimDelivery,finishDelivery,deliveryRef} from './server/operationalGuards.ts';
 import {getDeliveryReconciliation,reconcileDelivery} from './server/deliveryReconciliation.ts';
 import {startFunnelExperiment,pauseFunnelExperiment,getActiveFunnel,recordFunnelEvent,getFunnelExperiments} from './server/funnelExperiments.ts';
-import {getPinterestStatus,publishReviewedPin} from './server/pinterestPublishing.ts';
 import {reviewSerpSignal,registerReleaseCandidate} from './server/researchIntake.ts';
 import {getLaunchWatch,setLaunchWatch,runLaunchWatch} from './server/launchWatch.ts';
 import {getProfitability,saveProfitCosts} from './server/growthProfitability.ts';
@@ -599,14 +604,7 @@ export async function startServer() {
     }
   });
   app.get(['/pinterest-feed.xml', '/api/pinterest-feed'], async (_req, res) => {
-    try {
-      const articles = db ? await publishedArticles(db) : [];
-      res.set({ 'Cache-Control': 'public, max-age=0, s-maxage=3600, stale-while-revalidate=3600' });
-      return res.type('application/rss+xml').send(pinterestFeed(articles));
-    } catch {
-      // Existing approved editorial guides can still be distributed if Firestore is offline.
-      return res.type('application/rss+xml').send(pinterestFeed());
-    }
+    return res.set('Cache-Control','no-store').type('application/rss+xml').send('<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Bennie Tay Resources</title><link>https://resources.bennietay.com/</link><description>Pinterest distribution is managed separately.</description></channel></rss>');
   });
 
   // --- Dynamic Configuration Resolvers (Admin Settings & Env Fallbacks) ---
@@ -1908,13 +1906,8 @@ export async function startServer() {
     }
   });
 
-  app.get(['/api/traffic/pinterest-pins', '/api/traffic-pinterest-pins'], requireDb, requireAdmin, async (req, res) => {
-    try {
-      const pins = generatePinterestPins();
-      res.json({ success: true, pins });
-    } catch (e: any) {
-      res.status(500).json({ error: e?.message });
-    }
+  app.get(['/api/traffic/pinterest-pins', '/api/traffic-pinterest-pins'], requireDb, requireAdmin, async (_req, res) => {
+    return res.json({success:true,pins:[],paused:true});
   });
 
   // Experiments (A/B testing)
@@ -2811,16 +2804,7 @@ export async function startServer() {
       const contentQueue = await serverDataStore.ensureWeeklyContentQueue(db);
       const weeklyOperations = await processWeeklyOperations(db);
       const experimentResult = await evaluateExperiments(db);
-      let trafficAutopilotResult = null;
-      try {
-        trafficAutopilotResult = await runTrafficAutopilot(db, {
-          version: 'all',
-          actor: 'scheduler',
-          refreshSearch: false
-        });
-      } catch (trafficErr) {
-        console.warn('Traffic Autopilot scheduler note:', trafficErr);
-      }
+      const trafficAutopilotResult = {skipped:true,reason:'SEO processing is owned by the organic scheduler.'};
       // Affiliate OS always runs through feature modes and kill switches. With
       // default settings this records observations and prepares assist-mode
       // work without enabling risky publishing or automatic edits.
@@ -3026,16 +3010,16 @@ export async function startServer() {
     try{res.json(await runSerpResearch(db,req.user?.email||'admin',req.body));}catch(e){res.status(400).json({error:(e as Error).message});}
   });
   app.get('/api/commercial-growth/pinterest-status',requireDb,requireAdmin,async(_req,res)=>{
-    res.set('Cache-Control','private, no-store').json(await getPinterestStatus());
+    res.set('Cache-Control','private, no-store').json({configured:false,paused:true,note:'Pinterest is managed separately.'});
   });
   app.post('/api/commercial-growth/launch-creative-stage',requireDb,requireAdmin,async(req:any,res)=>{
-    try{res.set('Cache-Control','private, no-store').json(await stageLaunchCreative(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+    res.status(409).json({error:'Pinterest creative staging is paused.'});
   });
   app.get(['/pins/:filename','/api/launch-creative/:filename'],requireDb,async(req,res)=>{
     try{const bytes=await readLaunchCreative(db,String(req.params.filename));if(!bytes)return res.status(404).set('Cache-Control','no-store').end();return res.set('Cache-Control','public, max-age=86400, s-maxage=86400, immutable').set('X-Content-Type-Options','nosniff').type('png').send(bytes);}catch{return res.status(503).set('Cache-Control','no-store').end();}
   });
   app.post('/api/commercial-growth/pinterest-publish',requireDb,requireAdmin,async(req:any,res)=>{
-    try{res.json(await publishReviewedPin(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+    res.status(409).json({error:'Pinterest publishing is paused.'});
   });
   app.get('/api/funnel-experiments/active',async(req,res)=>{
     try{res.set('Cache-Control','no-store').json(await getActiveFunnel(db,String(req.query.page||'')));}catch{res.status(503).json({experiment:null});}
@@ -3082,10 +3066,10 @@ export async function startServer() {
   app.get('/api/commercial-growth/daily-review',requireDb,requireAdmin,async(_req,res)=>{try{const report=(await db.collection('commercial_growth').doc('daily-review').get()).data();res.set('Cache-Control','private, no-store').json({report:report||null});}catch{res.status(503).json({error:'Commercial review unavailable.'});}});
   app.get('/api/commercial-growth/readiness',requireDb,requireAdmin,async(_req,res)=>{
     try{
-      const checks=await Promise.allSettled([db.collection('commercial_growth').doc('keyword-settings').get(),getEffectiveSmtpConfig(db),getEffectiveWebhookSecrets(db),getAffiliateProgramRuntimeStatus(db),getPinterestStatus(),getXPublishingStatus(),db.collection('organic_config').doc('search').get(),db.collection('commercial_growth').doc('payment-check').get(),db.collection('automation_health').doc('organic-cron').get()]);
+      const checks=await Promise.allSettled([db.collection('commercial_growth').doc('keyword-settings').get(),getEffectiveSmtpConfig(db),getEffectiveWebhookSecrets(db),getAffiliateProgramRuntimeStatus(db),Promise.resolve({configured:false,paused:true}),getXPublishingStatus(),db.collection('organic_config').doc('search').get(),db.collection('commercial_growth').doc('payment-check').get(),db.collection('automation_health').doc('organic-cron').get()]);
       const value=(i:number):any=>checks[i].status==='fulfilled'?(checks[i] as PromiseFulfilledResult<any>).value:null;
       const search=value(6)?.data(),programs=value(3);
-      res.set('Cache-Control','private, no-store').json({checkedAt:new Date().toISOString(),database:checks[0].status==='fulfilled',stripeConfigured:checkoutReady(db),stripeLiveModeConfigured: /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY||''),smtpConfigured:value(1)?.isConfigured===true,cronConfigured:!!process.env.CRON_SECRET,schedulerConfigured:!!(value(2)?.schedulerSecret||process.env.CRON_SECRET),keywordConfigured:!!(process.env.DATAFORSEO_LOGIN&&process.env.DATAFORSEO_PASSWORD),keywordEnabled:value(0)?.data()?.enabled===true,pinterest:value(4),x:value(5),affiliateApproved:Array.isArray(programs)?programs.filter((p:any)=>p.isConfigured&&p.approvalStatus==='approved'&&!!p.verificationEvidence).length:null,searchConsoleConnected:search?.isLiveGsc===true&&search?.source==='google_search_console_api',searchCheckedAt:search?.checkedAt||null,paymentCheck:value(7)?.data()||null,organicHeartbeat:value(8)?.data()||null,note:'Configuration and database read checks only. They do not prove provider authentication, payment delivery, email delivery or scheduled execution.'});
+      res.set('Cache-Control','private, no-store').json({checkedAt:new Date().toISOString(),database:checks[0].status==='fulfilled',stripeConfigured:checkoutReady(db),stripeLiveModeConfigured: /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY||''),smtpConfigured:value(1)?.isConfigured===true,cronConfigured:!!process.env.CRON_SECRET,schedulerConfigured:!!(value(2)?.schedulerSecret||process.env.CRON_SECRET),keywordConfigured:!!(process.env.DATAFORSEO_LOGIN&&process.env.DATAFORSEO_PASSWORD),keywordEnabled:value(0)?.data()?.enabled===true,pinterest:{configured:false,paused:true},x:value(5),affiliateApproved:Array.isArray(programs)?programs.filter((p:any)=>p.isConfigured&&p.approvalStatus==='approved'&&!!p.verificationEvidence).length:null,searchConsoleConnected:search?.isLiveGsc===true&&search?.source==='google_search_console_api',searchCheckedAt:search?.checkedAt||null,paymentCheck:value(7)?.data()||null,organicHeartbeat:value(8)?.data()||null,note:'Configuration and database read checks only. They do not prove provider authentication, payment delivery, email delivery or scheduled execution.'});
     }catch{res.status(503).json({error:'Readiness check unavailable.'});}
   });
   app.get('/api/commercial-growth/x-status',requireDb,requireAdmin,async(_req,res)=>{
@@ -3113,10 +3097,10 @@ export async function startServer() {
     try{res.set('Cache-Control','private, no-store').json(await getCallsOverview(db));}catch{res.status(503).json({error:'Calls pipeline unavailable.'});}
   });
   app.get('/api/commercial-growth/distribution',requireDb,requireAdmin,async(_req,res)=>{
-    try{res.set('Cache-Control','private, no-store').json({...await getTrafficAutopilotOverview(db),xPublishing:await getXPublishingStatus(),pinterestPublishing:await getPinterestStatus()});}catch(e){res.status(503).json({error:'Distribution overview unavailable.'});}
+    try{res.set('Cache-Control','private, no-store').json({...await getTrafficAutopilotOverview(db),xPublishing:await getXPublishingStatus(),pinterestPublishing:{configured:false,paused:true}});}catch(e){res.status(503).json({error:'Distribution overview unavailable.'});}
   });
   app.post('/api/commercial-growth/distribution-run',requireDb,requireAdmin,async(req:any,res)=>{
-    try{res.json(await runTrafficAutopilot(db,{actor:req.user?.email||'admin',version:'all',refreshSearch:true}));}catch(e){res.status(503).json({error:'SEO and distribution review unavailable.'});}
+    try{res.json(await runTrafficAutopilot(db,{actor:req.user?.email||'admin',version:'all',refreshSearch:true,seoOnly:true}));}catch(e){res.status(503).json({error:'SEO review unavailable.'});}
   });
   app.get('/api/commercial-growth/profit',requireDb,requireAdmin,async(req,res)=>{
     try{res.set('Cache-Control','private, no-store').json(await getProfitability(db,String(req.query.period||'')));}catch(e){res.status(400).json({error:'Provide a valid reporting month and verify database availability.'});}
@@ -3187,6 +3171,69 @@ export async function startServer() {
       res.json(await publishOrganicArticleNow(db,req.body,req.user?.email||'admin'));
     }catch(e){res.status(400).json({error:(e as Error).message});}
   });
+  // Read-only SEO inventory; no paid provider calls or publishing side effects.
+  app.get('/api/organic-seo-growth',requireDb,requireAdmin,async(_req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await seoGrowthOverview(db));}catch{res.status(503).json({error:'SEO growth data unavailable.'});}
+  });
+  app.post('/api/organic-seo-task',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await seoTask(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.post('/api/organic-seo-keyword-idea',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await registerKeywordIdea(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.post('/api/organic-seo-refresh',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await prepareRefresh(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.post('/api/organic-seo-crawl',requireDb,requireAdmin,async(req,res)=>{
+    try{res.json(await crawlSeoBatch(db,req.body?.restart===true));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.post('/api/organic-seo-crux',requireDb,requireAdmin,async(req,res)=>{
+    try{res.json(await checkCrux(db,req.body?.path));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.post('/api/organic-seo-inspect',requireDb,requireAdmin,async(req,res)=>{
+    try{res.json(await inspectSearchUrl(db,req.body?.path));}catch{res.status(400).json({error:'URL inspection unavailable. Check the path, Search Console configuration or request pause.'});}
+  });
+  app.post('/api/organic-seo-index-drain',requireDb,requireAdmin,async(_req,res)=>{
+    try{res.json(await drainIndexJobs(db,submitIndexNow));}catch{res.status(503).json({error:'Index queue unavailable.'});}
+  });
+  app.post('/api/organic-seo-snapshot',requireDb,requireAdmin,async(_req,res)=>{
+    let lease:any=null;
+    try{lease=await claimRun(db,'seo-growth-snapshot',120000);if(!lease)return res.status(409).json({error:'Snapshot already running.'});await captureSeoHistory(db);res.json(await seoRevenueSnapshot(db));}
+    catch{res.status(503).json({error:'Growth snapshot unavailable.'});}finally{if(lease)await releaseRun(db,lease).catch(()=>{});}
+  });
+  app.get('/api/organic-seo-workbench',requireDb,requireAdmin,async(_req,res)=>{
+    try{
+      const [overview,traffic,heartbeat]=await Promise.all([
+        organicOverview(db),getTrafficAutopilotOverview(db).catch(()=>null),
+        db.collection('automation_health').doc('organic-cron').get().catch(()=>null)
+      ]);
+      res.set('Cache-Control','private, no-store').json(buildSeoWorkbench({articles:overview.articles as any,search:overview.search,performance:traffic?.performance,actions:traffic?.actions,heartbeat:heartbeat?.data()}));
+    }catch{res.status(503).json({error:'SEO inventory unavailable.'});}
+  });
+  // Explicit bounded audit of the first-party public site; respect external-request pause.
+  app.post('/api/organic-seo-probe',requireDb,requireAdmin,async(_req,res)=>{
+    let lease:any=null;
+    try{
+      const control=(await db.collection('affiliate_os').doc('control').get()).data();
+      if(control?.killSwitches?.externalRequests===true||control?.killSwitches?.maintenanceMode===true)return res.status(409).json({error:'External requests or maintenance pause enabled.'});
+      lease=await claimRun(db,'seo-public-probe',60000);
+      if(!lease)return res.status(409).json({error:'SEO probe already running.'});
+      const articles=await publishedArticleIndex(db);
+      res.set('Cache-Control','private, no-store').json(await probePublicSeo(articles.map(a=>a.slug)));
+    }catch{res.status(503).json({error:'Public SEO probe unavailable.'});}
+    finally{if(lease)await releaseRun(db,lease).catch(()=>{});}
+  });
+  app.post('/api/organic-seo-cycle',requireDb,requireAdmin,async(req:any,res)=>{
+    let lease:any=null;
+    try{
+      lease=await claimRun(db,'organic-cron',5*60000);
+      if(!lease)return res.status(409).json({error:'Organic cycle already running.'});
+      const result=await runTrafficAutopilot(db,{actor:req.user?.email||'admin',version:'all',refreshSearch:true,seoOnly:true});
+      await captureSeoHistory(db).catch(()=>null);
+      res.set('Cache-Control','private, no-store').json(result);
+    }catch{res.status(503).json({error:'SEO review unavailable.'});}
+    finally{if(lease)await releaseRun(db,lease).catch(()=>{});}
+  });
   app.get('/api/organic-overview', requireDb, requireAdmin, async (_req, res) => {
     try { res.set('Cache-Control','no-store').json(await organicOverview(db)); }
     catch { res.status(503).json({error:'Could not load the organic engine. Retry shortly.'}); }
@@ -3195,6 +3242,7 @@ export async function startServer() {
     try {
       const result = await installOrganicPack(db);
       const runResult = await runOrganicEngine(db);
+      await captureSeoHistory(db).catch(()=>null);
       const notification = await notifyPublishedOrganicContent(db, runResult);
       res.json({...result, result: {...runResult, notification}});
     }
@@ -3231,7 +3279,8 @@ export async function startServer() {
         trafficAutopilot = await runTrafficAutopilot(db, {
           version: 'all',
           actor: 'organic-cron',
-          refreshSearch: false
+          refreshSearch: false,
+          seoOnly: true
         });
       } catch (trafficErr) {
         console.warn('Traffic Autopilot organic run note:', trafficErr);
@@ -3244,7 +3293,7 @@ export async function startServer() {
       try{keywordResearch=await runKeywordResearch(db,'scheduler');}catch(e){console.warn('[Keyword research] Scheduled scan unavailable.');}
       let serpResearch=null;
       try{serpResearch=await runSerpResearch(db,'scheduler');}catch(e){console.warn('[SERP research] Scheduled scan unavailable.');}
-      await heartbeat.set({state:'complete',startedAt,completedAt:new Date().toISOString(),publishingState:runResult.publishing.state,published:runResult.publishing.published,commercialState:commercialExecution?.status||'unavailable',searchConnected:runResult.search?.isLiveGsc===true,trafficCompleted:trafficAutopilot!==null,launchCompleted:launchWatch!==null&&launchWatch?.skipped!==true&&launchWatch?.partial!==true,launchResearchAdded:launchResearch?.added??null,keywordCompleted:keywordResearch!==null,serpCompleted:serpResearch!==null},{merge:true});
+      await heartbeat.set({state:'complete',startedAt,completedAt:new Date().toISOString(),publishingState:runResult.publishing.state,published:runResult.publishing.published,commercialState:commercialExecution?.status||'unavailable',searchConnected:runResult.search?.isLiveGsc===true,trafficCompleted:!!trafficAutopilot&&trafficAutopilot.skipped!==true&&trafficAutopilot.v1?.skipped!==true&&trafficAutopilot.v2?.skipped!==true,launchCompleted:launchWatch!==null&&launchWatch?.skipped!==true&&launchWatch?.partial!==true,launchResearchAdded:launchResearch?.added??null,keywordCompleted:keywordResearch!==null,serpCompleted:serpResearch!==null},{merge:true});
       res.set('Cache-Control','no-store').json({...runResult, notification, trafficAutopilot, launchWatch,launchResearch,keywordResearch,serpResearch,commercialExecution});
     }
     catch { if(lease)await heartbeat.set({state:'failed',startedAt,completedAt:new Date().toISOString()},{merge:true}).catch(()=>{});res.status(503).json({error:'Publishing check failed. No duplicate articles will be created when retrying.'}); }
@@ -3263,9 +3312,8 @@ export async function startServer() {
   const publicOrganic = (kind:'hub'|'article'|'feed') => async (req:express.Request,res:express.Response) => {
     try {
       if (!db) throw new Error('Database unavailable');
-      const articles = await publishedArticles(db);
       const slug = req.params.slug || req.query.slug;
-      const article = kind === 'article' && validSlug(slug) ? articles.find(a => a.slug === slug) : undefined;
+      const [articles,article] = await Promise.all([publishedArticleIndex(db),kind==='article'?getPublishedArticle(db,slug):Promise.resolve(undefined)]);
       if (kind === 'article' && !article) { res.set('X-Robots-Tag','noindex').status(404).type('html').send('<h1>Playbook not found</h1><a href="/learn">Browse published playbooks</a>'); return; }
       res.set('Cache-Control','public, max-age=0, s-maxage=60, stale-while-revalidate=60');
       res.type(kind === 'feed' ? 'application/rss+xml' : 'html').send(kind === 'feed' ? renderOrganicFeed(articles) : renderOrganicPage(articles,article));
@@ -3279,7 +3327,7 @@ export async function startServer() {
   app.get(['/sitemap.xml','/api/organic-sitemap'], async (req, res) => {
     try {
     // Keep core pages discoverable during transient Firestore outages.
-    const organicArticles = db ? await publishedArticles(db).catch(() => []) : [];
+    const organicArticles = db ? await publishedArticleIndex(db).catch(() => []) : [];
     const staticRoutes = [
       '/', '/launch-kits', ...businessLaunchKits.map(k=>launchKitPath(k.slug)), '/resource-centre', '/learn', '/guides', '/decisions', '/compare', '/stack-calculator', ...buyingGuides.filter(g => g.slug !== 'kit-vs-beehiiv').map(g => '/decisions/' + g.slug), '/tools', '/services', '/toolkit', '/free-pod-resources', '/pod-profit-calculator', '/calculators', '/printify-premium-calculator', '/pod-provider-cost-calculator', '/kdp-royalty-calculator', '/digital-product-pricing-calculator', '/etsy-vs-shopify-cost-calculator', '/advertising-break-even-calculator', '/products',
       ...DIGITAL_PRODUCTS.map(product => '/products/' + product.slug),

@@ -119,7 +119,7 @@ async function readConfig(db: any): Promise<TrafficAutopilotConfig> {
     const snap = await db.collection('traffic_autopilot').doc('config').get();
     return { ...DEFAULT_CONFIG, ...(snap.exists ? snap.data() : {}) };
   } catch {
-    return { ...DEFAULT_CONFIG };
+    return { ...DEFAULT_CONFIG, enabled:false };
   }
 }
 
@@ -148,7 +148,7 @@ async function loadSearchReport(db: any, refreshSearch: boolean) {
     stored = snap.exists ? snap.data() : null;
   } catch {}
 
-  if (!refreshSearch && stored) return stored;
+  if (!refreshSearch) return stored || {isLiveGsc:false,source:'not_connected',opportunities:[],message:'Stored snapshot unavailable; external refresh disabled.'};
 
   let siteUrl = 'https://resources.bennietay.com/';
   try {
@@ -158,22 +158,24 @@ async function loadSearchReport(db: any, refreshSearch: boolean) {
 
   const report = await getLiveSearchConsoleData(siteUrl);
   try {
-    await db.collection('organic_config').doc('search').set({ ...report, checkedAt: nowIso() }, { merge: true });
+    await db.collection('organic_config').doc('search').set({ ...report, checkedAt: nowIso() });
   } catch {}
   return { ...report, checkedAt: nowIso() };
 }
 
 async function upsertSeoAction(db: any, action: any) {
   const ref = db.collection('traffic_autopilot_actions').doc(action.id);
-  const existing = await ref.get().catch(() => null);
-  const previous = existing?.exists ? existing.data() : null;
-  await ref.set({
+  await db.runTransaction(async(tx:any)=>{
+  const existing = await tx.get(ref);
+  const previous = existing.exists ? existing.data() : null;
+  tx.set(ref,{
     ...action,
     status: previous?.status || 'queued',
     createdAt: previous?.createdAt || action.createdAt || nowIso(),
     lastSeenAt: nowIso(),
     updatedAt: nowIso(),
   }, { merge: true });
+  });
 }
 
 async function createContentBriefFromAction(db: any, action: any, program: any) {
@@ -234,6 +236,7 @@ async function createRefreshTaskFromAction(db: any, action: any) {
   const ref = db.collection('affiliate_os_refresh_queue').doc(id);
   const existing = await ref.get();
   if (existing.exists) return false;
+  if(['done','dismissed'].includes(action.status))return false;
   await ref.set({
     id,
     type: action.actionType === 'ctr_optimization' ? 'search_ctr' : 'search_refresh',
@@ -265,7 +268,7 @@ export async function runTrafficAutopilotV1(db: any, options: { actor?: string; 
   const [search, basePrograms, articles,primaryPrograms] = await Promise.all([
     loadSearchReport(db, options.refreshSearch !== false),
     getAffiliateProgramRuntimeStatus(db),
-    publishedArticles(db).catch(() => []),
+    publishedArticles(db),
     getPrimaryCommercialPrograms(db).catch(()=>[]),
   ]);
   const runtimePrograms=[...basePrograms,...primaryPrograms.map(p=>({...p,name:p.slug==='highlevel'?'HighLevel':'Systeme.io',standardUrl:p.slug==='highlevel'?'https://www.gohighlevel.com/':'https://systeme.io/'}))];
@@ -479,7 +482,7 @@ async function createDistributionAssets(db: any, articles: any[], pagePerformanc
       },
     ];
 
-    for (const variant of variants) {
+    for (const variant of variants.filter(v=>v.channel!=='pinterest')) {
       const id = 'dist_' + hash(article.slug + '|' + variant.channel + '|' + variant.variant);
       const destinationUrl = base
         + '?utm_source=' + encodeURIComponent(variant.channel)
@@ -496,8 +499,8 @@ async function createDistributionAssets(db: any, articles: any[], pagePerformanc
         title: variant.title.slice(0, 180),
         copy: String(variant.copy || '').slice(0, 1000),
         destinationUrl,
-        assetStatus: variant.channel==='pinterest'&&suggestedPinImage(article.coverImage)?'image_ready_for_review':variant.assetStatus,
-        suggestedImage:variant.channel==='pinterest'?suggestedPinImage(article.coverImage):null,
+        assetStatus: variant.assetStatus,
+        suggestedImage:null,
         status: 'ready',
         sourcePagePerformance: row.perf,
         createdAt: nowIso(),
@@ -506,7 +509,7 @@ async function createDistributionAssets(db: any, articles: any[], pagePerformanc
     }
   }
 
-  const staticDrafts=buildStaticDistribution();
+  const staticDrafts=buildStaticDistribution().filter(d=>d.channel!=='pinterest');
   // Round-robin the two queues. Cap only new writes, not the first already-existing rows.
   const combined:any[]=[];for(let i=0;i<Math.max(staticDrafts.length,candidates.length);i++){if(staticDrafts[i])combined.push(staticDrafts[i]);if(candidates[i])combined.push(candidates[i]);}
   return createNewDistribution(db,combined,config.maxDistributionAssetsPerRun);
@@ -528,7 +531,7 @@ async function writeInternalLinkRecommendations(db: any, articles: any[]) {
       .filter((candidate: any) => candidate.score > 0)
       .sort((a: any, b: any) => b.score - a.score)
       .slice(0, 4);
-    if (!related.length) continue;
+    // Write empty results too; otherwise removed/unpublished targets survive as stale advice.
     await db.collection('traffic_autopilot_internal_links').doc(article.slug).set({
       articleSlug: article.slug,
       related,
@@ -539,7 +542,7 @@ async function writeInternalLinkRecommendations(db: any, articles: any[]) {
   return written;
 }
 
-export async function runTrafficAutopilotV2(db: any, options: { actor?: string } = {}) {
+export async function runTrafficAutopilotV2(db: any, options: { actor?: string; seoOnly?: boolean } = {}) {
   const config = await readConfig(db);
   const actor = options.actor || 'system';
   if (!config.enabled || !config.v2Enabled) {
@@ -644,11 +647,11 @@ export async function runTrafficAutopilotV2(db: any, options: { actor?: string }
   };
   await db.collection('traffic_autopilot').doc('performance').set(performancePayload, { merge: true });
 
-  const distribution = await createDistributionAssets(db, articles, pageStats, config);
+  const distribution = options.seoOnly ? {created:0,considered:0} : await createDistributionAssets(db, articles, pageStats, config);
   const internalLinks = await writeInternalLinkRecommendations(db, articles);
 
   let emailCandidate: any = null;
-  if (config.autoSelectNewsletterContent && articles.length) {
+  if (!options.seoOnly && config.autoSelectNewsletterContent && articles.length) {
     const rankedArticles = [...articles].map((article: any) => {
       const page = '/learn/' + article.slug;
       const perf = pageStats.get(page) || { pageviews: 0, affiliateClicks: 0, conversions: 0, revenue: 0 };
@@ -698,18 +701,19 @@ export async function runTrafficAutopilotV2(db: any, options: { actor?: string }
 
 export async function runTrafficAutopilot(
   db: any,
-  options: { actor?: string; version?: 'v1' | 'v2' | 'all'; refreshSearch?: boolean } = {}
+  options: { actor?: string; version?: 'v1' | 'v2' | 'all'; refreshSearch?: boolean; seoOnly?: boolean } = {}
 ) {
   const version = options.version || 'all';
   const control=(await db.collection('affiliate_os').doc('control').get()).data();
   if(control?.killSwitches?.maintenanceMode===true)return {version,skipped:true,reason:'Maintenance paused.'};
   if(control?.killSwitches?.externalRequests===true)options={...options,refreshSearch:false};
+  options={...options,seoOnly:true};
   const output: any = { generatedAt: nowIso(), version };
   if (version === 'v1' || version === 'all') {
     try{output.v1 = await runTrafficAutopilotV1(db, { actor: options.actor, refreshSearch: options.refreshSearch });}catch{output.v1={skipped:true,reason:'SEO research unavailable; distribution remains independent.'};}
   }
   if (version === 'v2' || version === 'all') {
-    try{output.v2 = await runTrafficAutopilotV2(db, { actor: options.actor });}catch{output.v2={skipped:true,reason:'Traffic evidence or distribution storage unavailable.'};}
+    try{output.v2 = await runTrafficAutopilotV2(db, { actor: options.actor, seoOnly: options.seoOnly });}catch{output.v2={skipped:true,reason:'Traffic evidence or distribution storage unavailable.'};}
   }
   return output;
 }
@@ -726,7 +730,7 @@ export async function getTrafficAutopilotOverview(db: any) {
   ]);
 
   const actions = actionsSnap?.docs?.map((doc: any) => ({ id: doc.id, ...doc.data() })) || [];
-  const distribution = distributionSnap?.docs?.map((doc: any) => ({ id: doc.id, ...doc.data() })) || [];
+  const distribution = (distributionSnap?.docs?.map((doc: any) => ({ id: doc.id, ...doc.data() })) || []).filter((item:any)=>item.channel!=='pinterest');
   const runs = runsSnap?.docs?.map((doc: any) => ({ id: doc.id, ...doc.data() })) || [];
   return {
     config,
