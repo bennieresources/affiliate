@@ -24,6 +24,7 @@ export function OrganicTrafficPanel() {
   const [notice,setNotice] = useState('');
   const [error,setError] = useState('');
   const [editor,setEditor] = useState<OrganicArticle|null>(null);
+  const [revisionHistory,setRevisionHistory]=useState<any[]|null>(null);
   const [reviewed,setReviewed] = useState(false);
   const [sourceText,setSourceText] = useState('');
   const [previewHtml,setPreviewHtml] = useState('');
@@ -37,10 +38,11 @@ export function OrganicTrafficPanel() {
   };
   useEffect(() => {let active=true; request('overview').then(d=>{if(active)setData(d);}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[]);
   const edit = (a:OrganicArticle) => {
-    setEditor({...a});setReviewed(false);setPreviewHtml('');setFileError('');
+    setEditor({...a});setRevisionHistory(null);setReviewed(false);setPreviewHtml('');setFileError('');
     setSourceText(a.sources.map(s=>`${s.label} | ${s.url}`).join('\n'));
   };
-  const articles:OrganicArticle[] = data?.articles || [];
+  const articles:Omit<OrganicArticle,'body'|'sources'>[] = data?.articles || [];
+  const openArticle=async(slug:string)=>{const result=await request('editor-article?slug='+encodeURIComponent(slug));edit(result.article);};
   const dailyCap = Math.max(1,Math.min(5,Number(data?.config?.maxPerDay)||2));
   const approved = articles.filter(a=>a.status==='approved');
   const live = articles.filter(a=>a.status==='published');
@@ -201,6 +203,8 @@ export function OrganicTrafficPanel() {
       </div>
       {editor && <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 space-y-4">
         <h3 className="text-xl font-bold">{editor.revision?'Edit playbook':'New playbook'}</h3>
+        {editor.revision>0&&<div className="space-y-2"><button className="rounded border px-3 py-1 text-sm" disabled={busy} onClick={()=>act(async()=>{const result=await request('revisions?slug='+encodeURIComponent(editor.slug));setRevisionHistory(result.revisions);},'Recorded revision history loaded.')}>View revision history</button>
+        {revisionHistory&&<div className="text-xs"><p>Recorded revisions only. Earlier history may be unavailable.</p><ul className="max-h-36 overflow-auto">{revisionHistory.map(r=><li key={r.revision}>Revision {r.revision} · {r.status} · {r.updatedAt}</li>)}</ul>{!revisionHistory.length&&<p>No recorded revisions yet.</p>}</div>}</div>}
         <p className="text-sm">Write or import a Markdown, TXT or JSON article. Verify original research, sourcing, and your rights before publishing.</p>
         <label className="block text-sm">Import an article (.md, .txt, .json; 150 KB max)
           <input type="file" accept=".md,.markdown,.txt,.json" className={inputStyle}
@@ -228,7 +232,7 @@ export function OrganicTrafficPanel() {
       </div>}
       <div className="rounded-xl border bg-white p-5"><h3 className="mb-4 font-bold">Publishing queue</h3>{articles.length===0 && <p>Activate the starter pack or add a draft to begin.</p>}
         <div className="flex flex-wrap items-center gap-3 text-sm py-2"><label>Status <select className="rounded border p-2" value={queueFilter} onChange={e=>{setQueueFilter(e.target.value);setQueuePage(0);}}>{['all','draft','approved','published'].map(s=><option key={s} value={s}>{s}</option>)}</select></label><button disabled={queuePage===0} onClick={()=>setQueuePage(p=>Math.max(0,p-1))}>Previous</button><span>Page {Math.min(queuePage,queuePageCount-1)+1} of {queuePageCount} · {filteredQueue.length} articles</span><button disabled={queuePage>=queuePageCount-1} onClick={()=>setQueuePage(p=>p+1)}>Next</button></div>
-        {visibleQueue.map(a=><div key={a.slug} className="flex flex-wrap items-center justify-between gap-3 border-t py-4"><div><strong>{a.title}</strong><p className="text-xs text-slate-500">{a.status} · Due {new Date(a.publishAt).toLocaleString()} · Revision {a.revision}</p>{a.status==='published' && <a className="text-sm text-indigo-600 underline" href={`/learn/${a.slug}`} target="_blank" rel="noreferrer">View live article</a>}</div><button disabled={busy} className="text-sm font-bold text-indigo-600" onClick={()=>edit(a)}>Edit / review</button></div>)}
+        {visibleQueue.map(a=><div key={a.slug} className="flex flex-wrap items-center justify-between gap-3 border-t py-4"><div><strong>{a.title}</strong><p className="text-xs text-slate-500">{a.status} · Due {new Date(a.publishAt).toLocaleString()} · Revision {a.revision}</p>{a.status==='published' && <a className="text-sm text-indigo-600 underline" href={`/learn/${a.slug}`} target="_blank" rel="noreferrer">View live article</a>}</div><button disabled={busy} className="text-sm font-bold text-indigo-600" onClick={()=>act(()=>openArticle(a.slug),'Article loaded.')}>Edit / review</button></div>)}
       </div>
       <div className="rounded-xl border bg-white p-5"><h3 className="font-bold">Search-led improvement queue</h3><p className="my-2 text-sm">Real queries only. Improve the existing landing page first to avoid competing articles. Entries retain their last-seen date and may become stale.</p>{!data.opportunities.length && <p className="text-sm text-slate-500">No measured opportunities yet.</p>}{data.opportunities.map((o:any)=><div className="border-t py-3" key={o.id}><strong>{o.query}</strong><p className="text-sm">{o.impressions} impressions · {o.clicks} clicks · Position {o.position} · {o.ctr}% CTR</p><p className="break-all text-xs text-slate-500">{o.page} · Seen {o.checkedAt}</p><p className="text-sm">{o.action}</p><button disabled={busy} className="text-sm text-indigo-600 underline" onClick={()=>edit({...newArticle(),keyword:o.query,title:`A practical guide to ${o.query}`,body:`## Reader question\n\n${o.query}\n\n## Existing coverage to review\n\n${o.page}\n\n## Evidence and original steps\n\n`})}>Create research draft</button></div>)}</div>
       <div className="rounded-xl border bg-white p-5"><h3 className="font-bold">Publishing run log</h3>{!data.runs.length && <p className="text-sm">No publishing runs yet.</p>}{data.runs.map((r:any)=><div key={r.at} className="border-t py-3 text-sm"><p>{r.at} · {r.state} · {(r.published || []).join(', ') || 'No article published'}</p>{r.rejected?.map((e:any)=><p className="text-red-700" key={e.slug}>{e.slug}: {e.reason}</p>)}</div>)}</div>
