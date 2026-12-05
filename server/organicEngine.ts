@@ -66,7 +66,7 @@ export function validateArticle(a: OrganicArticle) {
 export async function installOrganicPack(db: Firestore, now = new Date()) {
   return db.runTransaction(async tx => {
     const settings = await tx.get(organicSettings(db));
-    const existingSnapshot = await tx.get(articlesRef(db));
+    const existingSnapshot = await tx.get(articlesRef(db).select('publishAt'));
     const existingSlugs = new Set(existingSnapshot.docs.map(d => d.id));
     const latestPublishAt = existingSnapshot.docs.map(d => Date.parse(String(d.data()?.publishAt || ''))).filter(Number.isFinite).sort((a,b) => b-a)[0] || now.getTime() - 86400000;
     let added = 0;
@@ -231,6 +231,17 @@ export type OrganicArticleSummary=Pick<OrganicArticle,'slug'|'title'|'descriptio
 export async function publishedArticleIndex(db:Firestore):Promise<OrganicArticleSummary[]>{
  const snapshot=await articlesRef(db).where('status','==','published').select('slug','title','description','keyword','program','publishedAt','updatedAt').get();
  return snapshot.docs.map(d=>d.data() as OrganicArticleSummary).filter(a=>validSlug(a.slug)&&a.publishedAt).sort((a,b)=>b.publishedAt!.localeCompare(a.publishedAt!));
+}
+export async function relatedArticleCandidates(db:Firestore,article:OrganicArticle):Promise<OrganicArticleSummary[]> {
+ const base=articlesRef(db).where('status','==','published');
+ const fields=['slug','title','description','keyword','program','publishedAt','updatedAt'];
+ // Equality-only indexes avoid requiring a new composite index on production.
+ // Candidate pool stays bounded even as the library grows.
+ const same=await base.where('program','==',article.program).select(...fields).limit(12).get().catch(()=>null);
+ const map=new Map<string,OrganicArticleSummary>();
+ for(const doc of same?.docs||[]){const a=doc.data() as OrganicArticleSummary;if(a.slug!==article.slug&&validSlug(a.slug)&&a.publishedAt)map.set(a.slug,a);}
+ if(map.size<5){const fallback=await base.select(...fields).limit(12).get();for(const doc of fallback.docs){const a=doc.data() as OrganicArticleSummary;if(a.slug!==article.slug&&validSlug(a.slug)&&a.publishedAt)map.set(a.slug,a);}}
+ return [...map.values()];
 }
 export async function getPublishedArticle(db:Firestore,slug:unknown):Promise<OrganicArticle|undefined>{
  if(!validSlug(slug))return undefined;
