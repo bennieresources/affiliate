@@ -89,6 +89,22 @@ export async function installOrganicPack(db: Firestore, now = new Date()) {
   });
 }
 
+// Record both sides of a new editorial change. Older unrecorded revisions are
+// not invented. A historical revision is immutable after first capture.
+export async function readOrganicRevisionHistory(db:Firestore,slug:unknown){
+ if(!validSlug(slug))throw Error('Invalid article slug.');
+ const rows=await db.collection('organic_article_revisions').where('slug','==',slug).select('slug','revision','status','updatedAt','recordedAt').get();
+ return rows.docs.map(d=>d.data()).sort((a,b)=>b.revision-a.revision).slice(0,50);
+}
+const revisionRef=(db:Firestore,a:OrganicArticle)=>db.collection('organic_article_revisions').doc(a.slug+'-'+a.revision);
+async function readRevisionBeforeWrite(tx:FirebaseFirestore.Transaction,db:Firestore,a:OrganicArticle|undefined){
+ if(!a||!Number.isInteger(a.revision)||a.revision<1)return null;
+ const ref=revisionRef(db,a),snap=await tx.get(ref);
+ return snap.exists?null:{ref,article:a};
+}
+function writeRevision(tx:FirebaseFirestore.Transaction,db:Firestore,a:OrganicArticle){
+ tx.create(revisionRef(db,a),{slug:a.slug,revision:a.revision,status:a.status,updatedAt:a.updatedAt,recordedAt:new Date().toISOString(),snapshot:a});
+}
 export async function saveOrganicArticle(db: Firestore, input: any) {
   if (!validSlug(input?.slug)) throw new Error('Invalid article slug.');
   const ref = articlesRef(db).doc(input.slug);
@@ -113,6 +129,9 @@ export async function saveOrganicArticle(db: Firestore, input: any) {
       ...(previous?.publishedAt ? {publishedAt: previous.publishedAt} : {})
     };
     validateArticle(article);
+    const historic=await readRevisionBeforeWrite(tx,db,previous);
+    if(historic)writeRevision(tx,db,historic.article);
+    writeRevision(tx,db,article);
     tx.set(ref, article);
     if(status==='published')enqueueIndexJob(tx,db,article.slug,article.revision,article.updatedAt);
     return article;
@@ -137,7 +156,11 @@ export async function publishOrganicArticleNow(db:Firestore,input:any,actor:stri
       throw new Error('Article was edited after you loaded it. Reload before publishing.');
     validateArticle({...article,status:'approved'});
     const at=new Date().toISOString();
-    tx.update(ref,{status:'published',publishedAt:at,updatedAt:at,revision:article.revision+1,publishedBy:actor});
+    const historic=await readRevisionBeforeWrite(tx,db,article);
+    if(historic)writeRevision(tx,db,historic.article);
+    const changes={status:'published' as const,publishedAt:at,updatedAt:at,revision:article.revision+1,publishedBy:actor};
+    writeRevision(tx,db,{...article,...changes});
+    tx.update(ref,changes);
     enqueueIndexJob(tx,db,article.slug,article.revision+1,at);
     return {slug:article.slug,publishedAt:at,revision:article.revision+1,
       url:ORGANIC_ORIGIN+'/learn/'+article.slug};
@@ -165,8 +188,11 @@ export async function publishDueArticles(db: Firestore, now = new Date()) {
       try { validateArticle(article); selected.push(article); }
       catch (e) { rejected.push({slug: article.slug, reason: (e as Error).message}); }
     }
+    const histories=await Promise.all(selected.map(a=>readRevisionBeforeWrite(tx,db,a)));
     const published: string[] = [];
+    for(const historic of histories)if(historic)writeRevision(tx,db,historic.article);
     for (const a of selected) {
+      writeRevision(tx,db,{...a,status:'published',publishedAt:now.toISOString(),updatedAt:now.toISOString(),revision:a.revision+1});
       tx.update(articlesRef(db).doc(a.slug), {status:'published', publishedAt: now.toISOString(), updatedAt: now.toISOString(), revision: a.revision + 1});
       enqueueIndexJob(tx,db,a.slug,a.revision+1,now.toISOString());
       published.push(a.slug);
@@ -211,10 +237,19 @@ export async function runOrganicEngine(db: Firestore) {
   return {pack, publishing, search, discovery};
 }
 
-export async function organicOverview(db: Firestore) {
+// Admin lists need metadata only; editor opens the full document by slug.
+export type OrganicQueueItem=Omit<OrganicArticle,'body'|'sources'>;
+const queueFields=['slug','title','description','keyword','program','status','publishAt','publishedAt','updatedAt','revision','coverImage','longFormRequired'];
+export async function getOrganicEditorArticle(db:Firestore,slug:unknown):Promise<OrganicArticle|undefined>{
+ if(!validSlug(slug))return undefined;
+ const snap=await articlesRef(db).doc(slug).get();
+ const article=snap.data() as OrganicArticle|undefined;
+ return article?.slug===slug?article:undefined;
+}
+export async function organicOverview(db: Firestore,metadataOnly=false) {
   const [config, search, articles, runs, opportunities] = await Promise.all([
     organicSettings(db).get(), db.collection('organic_config').doc('search').get(),
-    articlesRef(db).orderBy('publishAt','asc').get(), db.collection('organic_runs').orderBy('at','desc').limit(20).get(),
+    (metadataOnly?articlesRef(db).orderBy('publishAt','asc').select(...queueFields):articlesRef(db).orderBy('publishAt','asc')).get(), db.collection('organic_runs').orderBy('at','desc').limit(20).get(),
     db.collection('organic_opportunities').orderBy('checkedAt','desc').limit(20).get()
   ]);
   const data = (snapshot: FirebaseFirestore.QuerySnapshot) => snapshot.docs.map(d => d.data());
