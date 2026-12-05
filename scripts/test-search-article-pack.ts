@@ -27,6 +27,11 @@ for(const seed of searchArticleSeeds){
  assert.ok(html.includes('application/ld+json'));
  assert.equal((html.match(/<h1>/g)||[]).length,1);
  assert.ok(html.includes('affiliate-disclosure'));
+ assert.ok(html.includes('aria-label="Article contents"'));
+ assert.ok(html.includes('href="#section-1"')&&html.includes('id="section-1"'));
+ assert.ok(html.includes('<h3>'));
+ if(/href="\/go\//.test(html))assert.match(html,/rel="sponsored"[^>]*href="\/go\//);
+ assert.throws(()=>validateArticle({...article,body:'## Short draft\nNot enough content.'}),/2,000|2000/);
 }
 const rows=new Map<string,any>();
 const db:any={collection:(c:string)=>({doc:(id:string)=>({path:c+'/'+id})}),runTransaction:async(fn:any)=>fn({get:async(ref:any)=>({exists:rows.has(ref.path),data:()=>rows.get(ref.path)}),create:(ref:any,v:any)=>{assert.ok(!rows.has(ref.path));rows.set(ref.path,v)}})};
