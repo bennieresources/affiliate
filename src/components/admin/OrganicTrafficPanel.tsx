@@ -52,6 +52,15 @@ export function OrganicTrafficPanel() {
   const [dbUsage,setDbUsage]=useState<any>(null);
   const [mirrorCursor,setMirrorCursor]=useState<string|null>(null);
   const [mirrorResult,setMirrorResult]=useState<any>(null);
+  const [reconcileCursor,setReconcileCursor]=useState<string|null>(null);
+  const [reconcileResult,setReconcileResult]=useState<any>(null);
+  const [archiveCollection,setArchiveCollection]=useState('organic_article_revisions');
+  const [archiveCursor,setArchiveCursor]=useState<string|null>(null);
+  const [archiveResult,setArchiveResult]=useState<any>(null);
+  const [readiness,setReadiness]=useState<any>(null);
+  const [compareSlug,setCompareSlug]=useState('');
+  const [compareResult,setCompareResult]=useState<any>(null);
+
   const [inboxResult,setInboxResult]=useState<any>(null);
   const [queuePage,setQueuePage]=useState(0);
   const [queueFilter,setQueueFilter]=useState('all');
@@ -159,6 +168,24 @@ export function OrganicTrafficPanel() {
       {dbUsage&&<div className="rounded border p-3 text-sm"><p>Measured {dbUsage.checkedAt} {dbUsage.partial?'· partial results':''}</p><dl className="grid grid-cols-2 gap-2">{Object.entries(dbUsage.counts||{}).map(([key,value])=><React.Fragment key={key}><dt>{key.replaceAll('_',' ')}</dt><dd>{value===null?'Unavailable':String(value)}</dd></React.Fragment>)}</dl><p>Sample: {dbUsage.sampleDocuments??'Unavailable'} documents · {dbUsage.sampleJsonBytes??'Unavailable'} serialized bytes.</p><p className="text-xs">{dbUsage.note}</p></div>}
       {bridge&&<div className="text-sm"><p>Runtime: {bridge.configured?'Configured and responding':'Not configured'} · Authoritative database: {bridge.authoritative}</p><p>{bridge.note}</p>{bridge.configured&&<p>Pending inbox sample: {bridge.pendingSample?.length||0}{bridge.morePending?'+':''} · Recent migration batches: {bridge.recentMigrationPages?.length||0}</p>}</div>}
       {mirrorResult&&<div className="text-sm"><p>Scanned {mirrorResult.scanned} records; copied/verified {mirrorResult.rows.filter((r:any)=>['copied','verified'].includes(r.state)).length}. {mirrorResult.complete?'End of current source scan, not proof of full reconciliation.':'More source records may remain.'}</p><ul className="max-h-44 overflow-auto">{mirrorResult.rows.map((r:any)=><li key={r.slug}>{r.slug}: {r.state}</li>)}</ul></div>}
+      <div className="border-t pt-3 space-y-3 text-sm">
+        <h3 className="font-semibold">Independent migration checks</h3>
+        <div className="flex flex-wrap gap-2">
+          <button className={buttonStyle} disabled={busy||!bridge?.configured||reconcileResult?.complete} onClick={()=>act(async()=>{const result=await request('db-reconcile',reconcileCursor?{cursor:reconcileCursor}:{});setReconcileResult(result);setReconcileCursor(result.nextCursor);},'Reconciliation page checked.')}>Compare next source and target page</button>
+          <button className={buttonStyle} disabled={busy} onClick={()=>{setReconcileCursor(null);setReconcileResult(null);}}>Restart comparison</button>
+          <button className={buttonStyle} disabled={busy} onClick={()=>act(async()=>{setReadiness(await request('db-readiness'));},'Readiness checked.')}>Check cutover readiness</button>
+        </div>
+        {reconcileResult&&<div><p>{reconcileResult.matched} matched · {reconcileResult.mismatches} mismatches on this page. {reconcileResult.note}</p><ul className="max-h-44 overflow-auto">{reconcileResult.rows.map((r:any)=><li key={r.slug}>{r.slug}: {r.state}</li>)}</ul></div>}
+        {readiness&&<div><p>Cutover: {readiness.ready?'Ready':'Blocked'} · Authority: {readiness.authoritative}</p><ul className="list-disc pl-5">{readiness.blockers.map((s:string)=><li key={s}>{s}</li>)}</ul></div>}
+        <div className="flex flex-wrap gap-2 items-center">
+          <label>Legacy collection <select className="rounded border p-2" disabled={busy} value={archiveCollection} onChange={e=>{setArchiveCollection(e.target.value);setArchiveCursor(null);setArchiveResult(null);}}>{['organic_article_revisions','organic_runs','seo_index_jobs','organic_settings'].map(k=><option key={k}>{k}</option>)}</select></label>
+          <button className={buttonStyle} disabled={busy||!bridge?.configured||archiveResult?.complete} onClick={()=>act(async()=>{const result=await request('db-archive',{collection:archiveCollection,...(archiveCursor?{cursor:archiveCursor}:{})});setArchiveResult(result);if(result.rows.every((r:any)=>r.state==='verified'))setArchiveCursor(result.nextCursor);},'Legacy archive page checked.')}>Archive next page</button>
+          <button className={buttonStyle} disabled={busy} onClick={()=>{setArchiveCursor(null);setArchiveResult(null);}}>Restart archive</button>
+        </div>
+        {archiveResult&&<ul className="max-h-44 overflow-auto">{archiveResult.rows.map((r:any)=><li key={r.id}>{r.id}: {r.state}</li>)}</ul>}
+        <div className="flex flex-wrap gap-2 items-center"><label>Published slug <input className="rounded border p-2" value={compareSlug} onChange={e=>setCompareSlug(e.target.value)} disabled={busy}/></label><button className={buttonStyle} disabled={busy||!bridge?.configured||!compareSlug.trim()} onClick={()=>act(async()=>{setCompareResult(await request('db-compare?slug='+encodeURIComponent(compareSlug.trim())));},'Published snapshot checked.')}>Compare article</button></div>
+        {compareResult&&<p>{compareResult.slug}: {compareResult.matched?'Match':'Mismatch or missing'} · Source revision {compareResult.sourceRevision??'—'} · Target revision {compareResult.targetRevision??'—'}</p>}
+      </div>
       {inboxResult&&<div className="text-sm"><p>Inbox: {inboxResult.state}</p><ul>{inboxResult.rows.map((r:any)=><li key={r.slug}>{r.slug}: {r.state}</li>)}</ul></div>}
     </details>
     {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">{error}</p>}
