@@ -43,7 +43,7 @@ export async function seoTask(db:any,input:any,actor:string){
   const updated={status:action,evidence,assignee:text(input.assignee,120)||row.assignee,updatedBy:actor,updatedAt:nowIso(),revision:row.revision+1};
   tx.update(ref,updated);tx.create(ref.collection('history').doc(String(updated.revision)),updated);
   if(row.sourceActionId&&(action==='verified'||action==='dismissed'))tx.set(db.collection('traffic_autopilot_actions').doc(row.sourceActionId),{status:action==='verified'?'done':'dismissed',updatedAt:updated.updatedAt},{merge:true});
-  if(row.sourceActionId&&action==='in_progress')tx.set(db.collection('traffic_autopilot_actions').doc(row.sourceActionId),{status:'materialized',updatedAt:updated.updatedAt},{merge:true});
+  if(row.sourceActionId&&(action==='in_progress'||action==='open'))tx.set(db.collection('traffic_autopilot_actions').doc(row.sourceActionId),{status:action==='open'?'queued':'materialized',updatedAt:updated.updatedAt},{merge:true});
   return {...row,...updated};
  });
 }
