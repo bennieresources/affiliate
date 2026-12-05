@@ -7,7 +7,7 @@ import { allGuides } from '../src/data/guidesData.ts';
  * Connects to the real Google Search Console API using service account or API credentials.
  * Missing permissions or empty data must never be replaced with synthetic traffic.
  */
-export async function getLiveSearchConsoleData(siteUrlOverride?: string): Promise<{
+export async function getLiveSearchConsoleData(siteUrlOverride?: string,window?:{days:7|28|90;offset?:number}): Promise<{
   isLiveGsc: boolean;
   source: 'google_search_console_api' | 'not_connected' | 'connection_error';
   serviceAccountEmail?: string;
@@ -47,10 +47,12 @@ export async function getLiveSearchConsoleData(siteUrlOverride?: string): Promis
       const searchconsole = google.searchconsole({ version: 'v1', auth });
 
       // Compute last 28 days date range
+      const days=window?.days||28,offset=window?.offset||0;
+      if(![7,28,90].includes(days)||!Number.isInteger(offset)||offset<0||offset>180)throw Error('Invalid report window.');
       const endDate = new Date();
-      endDate.setDate(endDate.getDate() - 3); // GSC data has ~3 day lag
-      const startDate = new Date();
-      startDate.setDate(startDate.getDate() - 31);
+      endDate.setUTCDate(endDate.getUTCDate() - 3 - offset); // GSC data lag; inclusive dates
+      const startDate = new Date(endDate);
+      startDate.setUTCDate(startDate.getUTCDate() - days + 1);
 
       const endDateStr = endDate.toISOString().split('T')[0];
       const startDateStr = startDate.toISOString().split('T')[0];
