@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import {LONG_FORM_SLUGS,MIN_SEARCH_ARTICLE_WORDS,countArticleWords} from '../../config/longFormArticlePolicy';
 import { getAuthHeaders } from '../../services/adminDataService';
 import type { OrganicArticle } from '../../types/organic';
 import { GrowthIntelligencePanel } from './GrowthIntelligencePanel';
@@ -182,7 +183,7 @@ export function OrganicTrafficPanel() {
         <label className="block text-sm">Resource destination<select className={inputStyle} value={editor.program} onChange={e=>setEditor({...editor,program:e.target.value as OrganicArticle['program']})}><option>printify</option><option>printful</option><option>shopify</option><option>leadpages</option><option>hostinger</option><option>bluehost</option><option>everbee</option><option>erank</option><option>owned-kdp</option><option>owned-digital</option></select></label>
         <label className="block text-sm">Publish at (UTC)<input type="datetime-local" className={inputStyle} value={editor.publishAt.slice(0,16)} onChange={e=>setEditor({...editor,publishAt:e.target.value ? `${e.target.value}:00.000Z` : ''})}/></label>
         <label className="block text-sm">Article body<textarea rows={18} className={inputStyle} value={editor.body} onChange={e=>setEditor({...editor,body:e.target.value})}/></label>
-        <p className="text-xs text-slate-500">Words: {editor.body.trim().split(/\s+/).filter(Boolean).length}. Scheduled or immediate publication requires at least 300 words, 3 H2 sections, sources and editorial confirmation.</p>
+        <p className="text-xs text-slate-500">Words: {countArticleWords(editor.body)}. {LONG_FORM_SLUGS.has(editor.slug)?`Long-form guide: at least ${MIN_SEARCH_ARTICLE_WORDS.toLocaleString()} words, 8 H2 sections, 3 H3 subsections and 2 sources required before publication.`:"Scheduled or immediate publication requires at least 300 words, 3 H2 sections and sources."} Editorial confirmation is required.</p>
         <label className="block text-sm">Sources (one per line: label | HTTPS URL)<textarea rows={3} className={inputStyle} value={sourceText} onChange={e=>setSourceText(e.target.value)}/></label>
         <label className="flex items-start gap-3 text-sm"><input type="checkbox" checked={reviewed} onChange={e=>setReviewed(e.target.checked)}/><span>I reviewed usefulness, factual accuracy, source support, and rights. There are no fabricated tests, testimonials, or earnings promises.</span></label>
         <div className="flex flex-wrap gap-3">
