@@ -90,3 +90,62 @@ export async function drainEditorialInbox(db:Firestore,actor:string){
  }
  return {state:'complete',rows};
 }
+
+export type ManifestRow={slug:string;revision:number;source_digest:string;consistent:boolean};
+export function compareManifestPage(source:ManifestRow[],target:ManifestRow[],pageSize=20){
+ // Compare only the shared scanned key range, not unrelated page boundaries.
+ const sorted=(rows:ManifestRow[])=>[...rows].sort((a,b)=>a.slug<b.slug?-1:a.slug>b.slug?1:0);
+ const a=sorted(source),b=sorted(target);
+ const bounds=[a.length===pageSize?a[a.length-1].slug:null,b.length===pageSize?b[b.length-1].slug:null].filter((x):x is string=>x!==null).sort();
+ const nextCursor=bounds[0]??null;
+ const within=(rows:ManifestRow[])=>rows.filter(r=>nextCursor===null||r.slug<=nextCursor);
+ const left=new Map(within(a).map(r=>[r.slug,r])),right=new Map(within(b).map(r=>[r.slug,r]));
+ const keys=[...new Set([...left.keys(),...right.keys()])].sort();
+ const rows=keys.map(slug=>{const s=left.get(slug),t=right.get(slug);
+  return {slug,state:!s?'extra_target':!t?'missing_target':!t.consistent?'inconsistent_target':s.revision!==t.revision?'revision_mismatch':s.source_digest!==t.source_digest?'digest_mismatch':'verified'};
+ });
+ return {rows,nextCursor,complete:nextCursor===null,matched:rows.filter(r=>r.state==='verified').length,mismatches:rows.filter(r=>r.state!=='verified').length};
+}
+export async function reconcileEditorialPage(db:Firestore,cursor?:string){
+ if(cursor!==undefined&&!validSlug(cursor))throw Error('Invalid reconciliation cursor.');
+ const remote=supabaseClient();
+ let query=articlesRef(db).orderBy('__name__').limit(20);
+ if(cursor)query=query.startAfter(cursor);
+ const [snap,manifest]=await Promise.all([query.get(),remote('/rpc/organic_shadow_manifest','POST',{p_after:cursor||'',p_limit:20})]);
+ const source:ManifestRow[]=snap.docs.map(d=>({slug:d.id,revision:Number(d.data().revision),source_digest:sourceDigest(d.data()),consistent:d.data().slug===d.id}));
+ const result=compareManifestPage(source,manifest);
+ for(const row of result.rows)if(source.some(s=>s.slug===row.slug&&!s.consistent))row.state='invalid_source';
+ return {...result,matched:result.rows.filter(r=>r.state==='verified').length,mismatches:result.rows.filter(r=>r.state!=='verified').length,checkedAt:new Date().toISOString(),note:'Page comparison only. Changes during the scan require a repeat; not authorization to switch databases.'};
+}
+const archiveCollections=['organic_article_revisions','organic_runs','seo_index_jobs','organic_settings'] as const;
+export async function archiveEditorialPage(db:Firestore,collection:unknown,cursor?:string){
+ if(!archiveCollections.includes(collection as any))throw Error('Unsupported editorial archive.');
+ if(cursor!==undefined&&(typeof cursor!=='string'||!cursor||cursor.length>512||cursor.includes('/')))throw Error('Invalid archive cursor.');
+ const remote=supabaseClient(), rows:{id:string;state:string}[]=[];
+ let docs:{id:string;data:()=>any}[]=[];
+ if(collection==='organic_settings'){
+  if(cursor!==undefined)throw Error('Settings archive has no cursor.');
+  const snap=await db.collection('organic_config').doc('settings').get();
+  if(snap.exists)docs=[snap];
+ }else{
+  let query=db.collection(collection as string).orderBy('__name__').limit(10);
+  if(cursor)query=query.startAfter(cursor);
+  docs=(await query.get()).docs;
+ }
+ for(const doc of docs){
+  try{const snapshot=canonical(doc.data());const state=await remote('/rpc/organic_archive_snapshot','POST',{p_collection:collection,p_id:doc.id,p_digest:sourceDigest(snapshot),p_snapshot:snapshot});rows.push({id:doc.id,state:state==='verified'?'verified':'conflict'});}
+  catch{rows.push({id:doc.id,state:'error'});}
+ }
+ return {collection,rows,complete:docs.length<10,nextCursor:docs.length===10?docs[9].id:null};
+}
+export async function migrationReadiness(db:Firestore){
+ const blockers=['Full write-path migration and a verified rollback procedure are not yet implemented.'];
+ if(!bridgeReady())return {ready:false,authoritative:'firestore',blockers:['Dedicated Supabase server credential is missing.',...blockers]};
+ const remote=supabaseClient();
+ const [source,firstTarget,settings]=await Promise.all([articlesRef(db).count().get(),remote('/rpc/organic_shadow_manifest','POST',{p_after:'',p_limit:20}),db.collection('organic_config').doc('settings').get()]);
+ const sourceCount=source.data().count;
+ if(sourceCount>0&&firstTarget.length===0)blockers.unshift('Destination article inventory is empty.');
+ if(firstTarget.some((r:ManifestRow)=>!r.consistent))blockers.unshift('Inconsistent target records detected.');
+ if(settings.data()?.enabled!==false)blockers.unshift('Publishing has not been explicitly paused for final reconciliation.');
+ return {ready:false,authoritative:'firestore',sourceCount,targetSample:firstTarget.length,blockers,note:'Readiness is fail-closed; a matching sample never permits production cutover.'};
+}
