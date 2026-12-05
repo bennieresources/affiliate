@@ -104,7 +104,7 @@ export async function saveOrganicArticle(db: Firestore, input: any) {
     const article: OrganicArticle = {
       slug: input.slug, title: input.title, description: input.description, keyword: input.keyword,
       ...(coverImage ? {coverImage} : {}),
-      body: input.body, program: input.program, sources: input.sources, status,
+      body: input.body, program: input.program, sources: Array.isArray(input.sources) ? input.sources.map((s:any)=>s&&typeof s==='object'?{label:s.label,url:s.url}:s) : input.sources, status,
       publishAt: input.publishAt, updatedAt: new Date().toISOString(), revision: (previous?.revision || 0) + 1,
       ...(previous?.publishedAt ? {publishedAt: previous.publishedAt} : {})
     };
@@ -132,7 +132,7 @@ export async function publishOrganicArticleNow(db:Firestore,input:any,actor:stri
       throw new Error('Article was edited after you loaded it. Reload before publishing.');
     validateArticle({...article,status:'approved'});
     const at=new Date().toISOString();
-    tx.update(ref,{status:'published',publishedAt:at,updatedAt:at,revision:article.revision+1});
+    tx.update(ref,{status:'published',publishedAt:at,updatedAt:at,revision:article.revision+1,publishedBy:actor});
     return {slug:article.slug,publishedAt:at,revision:article.revision+1,
       url:ORGANIC_ORIGIN+'/learn/'+article.slug};
   });
@@ -245,13 +245,14 @@ const relatedArticles = (article: OrganicArticle, articles: OrganicArticle[]) =>
       const sameProgram = candidate.program === article.program ? 5 : 0;
       return { candidate, score: sameProgram + overlap };
     })
+        .filter(row => row.score > 0)
     .sort((a,b) => b.score - a.score || String(b.candidate.publishedAt || '').localeCompare(String(a.candidate.publishedAt || '')))
     .slice(0,4)
     .map(row => row.candidate);
 };
 const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g,'\\u003c');
 export function renderOrganicPage(articles: OrganicArticle[], article?: OrganicArticle) {
-  const title = article?.title || 'Online Business Playbooks | Bennie Tay Resources';
+  const title = article?.title || 'Online Business Playbooks';
   const description = article?.description || 'Practical worksheets for demand research, Etsy SEO, fulfilment, storefronts, lead capture, and website infrastructure.';
   const url = `${ORGANIC_ORIGIN}/learn${article ? `/${article.slug}` : ''}`;
   const usesPODMarginCalculator = article && /^(printify|printful)$/.test(article.program);
