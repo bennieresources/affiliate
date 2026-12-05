@@ -1,3 +1,5 @@
+import {revenueCampaign,revenueFunnelId} from '../data/revenueTurnaround.js';
+import {recordRevenueIntent} from '../components/common/RevenueTurnaround';
 import {commercialV2Products,starterPreviews} from '../data/commercialV2Products.js';
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, BadgeCheck, CheckCircle2, Download, ExternalLink, FileSpreadsheet, LockKeyhole, ShieldCheck, ShoppingBag, AlertTriangle } from 'lucide-react';
@@ -126,8 +128,12 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
   setBusy(true);setError('');
   try {
    const qs=new URLSearchParams(window.location.search);
+   const funnel=revenueFunnelId(qs.get('rt'))||(product.id.startsWith('pod-')||product.id.startsWith('etsy-')?'pod':'creator');
+   let source=qs.get('utm_source')||'site',externalCampaign=qs.get('utm_campaign')||'';
+   try{if(localStorage.getItem('cookie-consent')==='accepted'){source=qs.get('utm_source')||sessionStorage.getItem('bt_utm_source')||sessionStorage.getItem('traffic_source')||'site';externalCampaign=qs.get('utm_campaign')||sessionStorage.getItem('bt_utm_campaign')||'';}}catch{}
+   recordRevenueIntent(funnel,'checkout_attempt','/products/'+product.slug);
    const response=await fetch('/api/revenue/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-     productId:product.id,recoveryRequested,source:qs.get('utm_source')||'site',campaign:qs.get('utm_campaign')||'digital_products',page:window.location.pathname
+     productId:product.id,recoveryRequested,source,campaign:revenueCampaign(funnel,externalCampaign),page:window.location.pathname
    })});
    const data=await response.json().catch(()=>({}));
    if(!response.ok||!/^https:\/\/checkout\.stripe\.com\//.test(data.url||''))throw Error(data.error||'Checkout unavailable');

@@ -1,3 +1,4 @@
+import {RevenuePaths} from '../components/common/RevenueTurnaround';
 import { LaunchPathFinder } from '../components/common/LaunchPathFinder';
 import { ReferralResourceLibrary } from '../components/common/ReferralResourcePanel';
 import React, {useState} from 'react';
@@ -38,6 +39,7 @@ export const HomeView:React.FC<Props>=()=>{
   </section>
   <nav className="editorial-topic-nav" aria-label="Explore by topic">{topics.map(t=><a href={t.href} key={t.href}><strong>{t.title}</strong><span>{t.detail}</span><ArrowUpRight size={17} aria-hidden="true"/></a>)}</nav>
   <section className="editorial-next-steps" aria-labelledby="seller-next-step-heading"><p className="editorial-label">FOR POD & ETSY SELLERS</p><h2 id="seller-next-step-heading">Choose the next step for your store.</h2><p>Start free, compare tools, or get hands-on help. The paid kit and services are optional.</p><div><a href="/compare?pair=pod-platforms"><span><strong>Compare Printify and Printful</strong><br/>Check provider costs and trade-offs before choosing.</span></a><a href="/toolkit"><span><strong>Get the $79 POD Operating Kit</strong><br/>See the workbook contents, real sample and one-time price.</span></a><a href="/services?service=seo-audit"><span><strong>Request an SEO & Funnel Audit</strong><br/>Review the current scope and starting price, then ask for a fit review.</span></a></div></section>
+  <RevenuePaths/>
   <LaunchPathFinder/>
   <section className="editorial-newsroom" aria-label="Featured articles">
     <div className="editorial-section-title"><h2>From the resource desk</h2><a href="/decisions" className="editorial-inline">All buying guides <ArrowRight size={16}/></a></div>

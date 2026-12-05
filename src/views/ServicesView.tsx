@@ -9,6 +9,7 @@ interface ServicesViewProps {
   onNavigate: (path: string) => void;
 }
 
+const focusedAudit:ServiceOffer={id:'focused-audit',name:'Focused Store or Website Audit',price:'$99',description:'Review one public Etsy listing or one existing landing page. Receive a written diagnosis and three prioritized actions. No implementation, paid ads management or ranking guarantee. Scope and timing confirmed before payment.',includes:['One public listing or landing page','Three prioritized improvements','Written review; no login credentials needed'],tone:'indigo',icon:'search',active:true,sortOrder:0};
 const fallbackOffers: ServiceOffer[] = [
   {
     name: 'Store Launch Sprint',
@@ -40,7 +41,7 @@ const iconForOffer = (icon?: ServiceOffer['icon']) => icon === 'sparkles' ? Spar
 
 export const ServicesView: React.FC<ServicesViewProps> = () => {
   const configuredOffers = adminDataService.getSettings().serviceOffers;
-  const offers = (configuredOffers?.length ? configuredOffers : fallbackOffers).filter((offer) => offer.active).sort((a, b) => a.id === 'seo-audit' ? -1 : b.id === 'seo-audit' ? 1 : a.sortOrder - b.sortOrder);
+  const offers = [focusedAudit,...(configuredOffers?.length ? configuredOffers : fallbackOffers).filter(offer=>offer.active&&offer.id!=='focused-audit').sort((a,b)=>a.sortOrder-b.sortOrder)];
   const [selectedService, setSelectedService] = useState('discovery');
   const [form, setForm] = useState({ name: '', email: '', business: '', website: '', budget: '', timeline: '', goal: '' });
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
@@ -114,7 +115,7 @@ export const ServicesView: React.FC<ServicesViewProps> = () => {
       <section className="max-w-4xl mx-auto text-center space-y-6">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-100"><ClipboardCheck className="w-3.5 h-3.5" /> SEO & conversion help for POD and Etsy sellers</div>
         <h1 className="text-4xl sm:text-6xl font-black text-slate-900 tracking-tight leading-[1.05]">{heroHeadline}</h1>
-        <p className="text-base sm:text-lg text-slate-600 leading-relaxed">Getting Etsy views or store visits without enough orders? Start with the SEO & Funnel Audit, from $750, for a review of search intent, content structure, and conversion friction, followed by a prioritised action plan. If the bottleneck is implementation, review the landing page and store launch sprints.</p>
+        <p className="text-base sm:text-lg text-slate-600 leading-relaxed">Getting Etsy views or store visits without enough orders? Start with a $99 focused review of one existing listing or landing page. For a deeper review, the SEO & Funnel Audit starts at $750. If the bottleneck is implementation, review the landing page and store launch sprints.</p>
         <div className="flex flex-wrap justify-center gap-3 text-xs text-slate-600"><span className="px-3 py-2 bg-white border border-slate-200 rounded-full">Clear deliverables</span><span className="px-3 py-2 bg-white border border-slate-200 rounded-full">No vague retainers</span><span className="px-3 py-2 bg-white border border-slate-200 rounded-full">Built for action</span></div>
       </section>
 
@@ -128,7 +129,7 @@ export const ServicesView: React.FC<ServicesViewProps> = () => {
               <p className="text-sm font-bold text-indigo-600 mt-2">{offer.price}</p>
               <p className="text-sm text-slate-600 leading-relaxed mt-4">{offer.description}</p>
               <ul className="space-y-3 mt-6 mb-8 flex-1">{offer.includes.map(item => <li key={item} className="flex gap-2 text-xs text-slate-700"><CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />{item}</li>)}</ul>
-              <button type="button" onClick={() => openOffer(offer.id)} className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-bold transition-colors">{offer.id === 'seo-audit' ? 'Request the audit' : 'Apply for this sprint'} <ArrowRight className="w-4 h-4" /></button>
+              <button type="button" onClick={() => openOffer(offer.id)} className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-bold transition-colors">{offer.id === 'focused-audit' ? 'Request the $99 review' : offer.id === 'seo-audit' ? 'Request the audit' : 'Apply for this sprint'} <ArrowRight className="w-4 h-4" /></button>
             </article>
           );
         })}
@@ -191,7 +192,7 @@ export const ServicesView: React.FC<ServicesViewProps> = () => {
             <label className="text-xs font-bold text-slate-700">Business / brand<input value={form.business} onChange={(e) => setForm({ ...form, business: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal" /></label>
             <label className="text-xs font-bold text-slate-700">Website (optional)<input type="url" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal" /></label>
             <label className="text-xs font-bold text-slate-700">Best-fit service<select value={selectedService} onChange={(e) => setSelectedService(e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal bg-white"><option value="discovery">Recommend the right sprint</option>{offers.map((offer) => <option key={offer.id} value={offer.id}>{offer.name}</option>)}</select></label>
-            <label className="text-xs font-bold text-slate-700">Budget range<select value={form.budget} onChange={(e) => setForm({ ...form, budget: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal bg-white"><option value="">Select a range</option><option>$750–$1,500</option><option>$1,500–$3,000</option><option>$3,000+</option></select></label>
+            <label className="text-xs font-bold text-slate-700">Budget range<select value={form.budget} onChange={(e) => setForm({ ...form, budget: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal bg-white"><option value="">Select a range</option><option>$99 focused audit</option><option>$750–$1,500</option><option>$1,500–$3,000</option><option>$3,000+</option></select></label>
             <label className="text-xs font-bold text-slate-700 sm:col-span-2">Preferred timeline<select value={form.timeline} onChange={(e) => setForm({ ...form, timeline: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal bg-white"><option value="">Select timing</option><option>Within 2 weeks</option><option>Within 30 days</option><option>Within 60 days</option><option>Exploring options</option></select></label>
             <label className="text-xs font-bold text-slate-700 sm:col-span-2">What outcome do you need, and what is blocking it?<textarea required minLength={20} rows={5} value={form.goal} onChange={(e) => setForm({ ...form, goal: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal" /></label>
             {message && <p className="sm:col-span-2 text-sm text-rose-600">{message}</p>}
