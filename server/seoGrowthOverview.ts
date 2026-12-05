@@ -23,10 +23,11 @@ export async function seoGrowthOverview(db:any){
   db.collection('seo_url_inspection').orderBy('checkedAt','desc').limit(30).get(),
   db.collection('seo_growth_snapshots').orderBy('day','desc').limit(90).get(),
   db.collection('automation_health').doc('organic-cron').get(),
-  db.collection('seo_comparison_windows').limit(3).get()
+  db.collection('seo_comparison_windows').limit(3).get(),
+  db.collection('seo_daily_event_rollups').orderBy('day','desc').limit(180).get()
  ]);
  const get=(i:number):any=>reads[i].status==='fulfilled'?(reads[i] as PromiseFulfilledResult<any>).value:null;
- return {tasks:rows(get(0)),indexJobs:rows(get(1)),history:compareHistory(rows(get(2))),keywords:keywordInsights(get(3)?.data()),competitorRuns:rows(get(4)).map((r:any)=>({id:r.id,query:r.query,market:r.market,checkedAt:r.checkedAt,mode:r.mode,results:r.results||[]})),crawl:get(5),crux:rows(get(6)),inspection:rows(get(7)),growthHistory:rows(get(8)),heartbeat:get(9)?.data()||null,comparisonWindows:rows(get(10)),partial:reads.some(r=>r.status==='rejected'),limits:{tasks:50,indexJobs:50,searchWindows:100,competitorRuns:12},note:'Bounded data, not full historical ledger. Search demand ideas require research; SERP snippets are not verified competitor gaps.'};
+ return {tasks:rows(get(0)),indexJobs:rows(get(1)),history:compareHistory(rows(get(2))),keywords:keywordInsights(get(3)?.data()),competitorRuns:rows(get(4)).map((r:any)=>({id:r.id,query:r.query,market:r.market,checkedAt:r.checkedAt,mode:r.mode,results:r.results||[]})),crawl:get(5),crux:rows(get(6)),inspection:rows(get(7)),growthHistory:rows(get(8)),heartbeat:get(9)?.data()||null,comparisonWindows:rows(get(10)),dailyEvents:rows(get(11)).map(({cursor,...r}:any)=>r),partial:reads.some(r=>r.status==='rejected'),limits:{tasks:50,indexJobs:50,searchWindows:100,competitorRuns:12},note:'Bounded data, not full historical ledger. Search demand ideas require research; SERP snippets are not verified competitor gaps.'};
 }
 export async function seoRevenueSnapshot(db:any,now=new Date()){
  const day=now.toISOString().slice(0,10);
