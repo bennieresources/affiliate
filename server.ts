@@ -48,7 +48,8 @@ import {seoGrowthOverview,seoRevenueSnapshot,inspectSearchUrl} from './server/se
 import {drainIndexJobs} from './server/seoIndexQueue.ts';
 import {submitIndexNow,relatedArticleCandidates,getOrganicEditorArticle,readOrganicRevisionHistory} from './server/organicEngine.ts';
 import {importArticleDraftBatch} from './server/articleDraftImport.ts';
-import {bridgeReady,editorialBridgeStatus,mirrorEditorialPage,drainEditorialInbox} from './server/supabaseEditorialBridge.ts';
+import {bridgeReady,editorialBridgeStatus,mirrorEditorialPage,drainEditorialInbox,reconcileEditorialPage,archiveEditorialPage,migrationReadiness} from './server/supabaseEditorialBridge.ts';
+import {activeEditorialReader,comparePublishedArticle} from './server/editorialRepository.ts';
 import {editorialDatabaseUsage} from './server/editorialDatabaseUsage.ts';
 import { installOrganicPack, saveOrganicArticle, publishOrganicArticleNow, runOrganicEngine, organicOverview, organicSettings, publishedArticles, publishedArticleIndex, getPublishedArticle, renderOrganicPage, renderOrganicFeed, validSlug, validateArticle } from './server/organicEngine.ts';
 import { evaluateAffiliateOS, getAffiliateOSOverview, getAffiliateOSPublicConfig, runAffiliateOSCycle, updateAffiliateOSFeatureMode, updateAffiliateOSKillSwitch } from './server/affiliateOS.ts';
@@ -3192,6 +3193,38 @@ export async function startServer() {
     try{res.set('Cache-Control','private, no-store').json(await editorialBridgeStatus(db));}
     catch{res.status(503).json({error:'Supabase bridge unavailable. Check the dedicated server configuration.'});}
   });
+  app.get('/api/organic-db-readiness',requireDb,requireAdmin,async(_req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await migrationReadiness(db));}
+    catch{res.status(503).json({error:'Readiness could not be established; do not cut over.'});}
+  });
+  app.get('/api/organic-db-compare',requireDb,requireAdmin,async(req,res)=>{
+    try{const control=(await db.collection('affiliate_os').doc('control').get()).data();
+      if(control?.killSwitches?.maintenanceMode||control?.killSwitches?.externalRequests)return res.status(409).json({error:'External checks paused.'});
+      res.set('Cache-Control','private, no-store').json(await comparePublishedArticle(db,req.query.slug));}
+    catch{res.status(503).json({error:'Published article comparison unavailable.'});}
+  });
+  app.post('/api/organic-db-reconcile',requireDb,requireAdmin,async(req,res)=>{
+    let lease:any=null;
+    try{if(!bridgeReady())return res.status(409).json({error:'Supabase bridge not configured.'});
+      const control=(await db.collection('affiliate_os').doc('control').get()).data();
+      if(control?.killSwitches?.maintenanceMode||control?.killSwitches?.externalRequests)return res.status(409).json({error:'External checks paused.'});
+      lease=await claimRun(db,'organic-db-bridge',5*60000);
+      if(!lease)return res.status(409).json({error:'Database bridge already running.'});
+      res.set('Cache-Control','private, no-store').json(await reconcileEditorialPage(db,req.body?.cursor));}
+    catch{res.status(503).json({error:'Reconciliation unavailable; retry the same cursor.'});}
+    finally{if(lease)await releaseRun(db,lease).catch(()=>{});}
+  });
+  app.post('/api/organic-db-archive',requireDb,requireAdmin,async(req,res)=>{
+    let lease:any=null;
+    try{if(!bridgeReady())return res.status(409).json({error:'Supabase bridge not configured.'});
+      const control=(await db.collection('affiliate_os').doc('control').get()).data();
+      if(control?.killSwitches?.maintenanceMode||control?.killSwitches?.externalRequests)return res.status(409).json({error:'External checks paused.'});
+      lease=await claimRun(db,'organic-db-bridge',5*60000);
+      if(!lease)return res.status(409).json({error:'Database bridge already running.'});
+      res.set('Cache-Control','private, no-store').json(await archiveEditorialPage(db,req.body?.collection,req.body?.cursor));}
+    catch{res.status(503).json({error:'Legacy archive unavailable; retry the same cursor.'});}
+    finally{if(lease)await releaseRun(db,lease).catch(()=>{});}
+  });
   app.post('/api/organic-db-mirror',requireDb,requireAdmin,async(req,res)=>{
     let lease:any=null;
     try{
@@ -3368,8 +3401,9 @@ export async function startServer() {
     try {
       if (!db) throw new Error('Database unavailable');
       const slug = req.params.slug || req.query.slug;
-      const article = kind==='article'?await getPublishedArticle(db,slug):undefined;
-      const articles = kind==='article'?(article?await relatedArticleCandidates(db,article):[]):await publishedArticleIndex(db);
+      const reader=activeEditorialReader(db);
+      const article=kind==='article'?await reader.getPublished(slug):undefined;
+      const articles=kind==='article'?(article?await reader.related(article):[]):await reader.listPublished();
       if (kind === 'article' && !article) { res.set('X-Robots-Tag','noindex').status(404).type('html').send('<h1>Playbook not found</h1><a href="/learn">Browse published playbooks</a>'); return; }
       res.set('Cache-Control','public, max-age=0, s-maxage=60, stale-while-revalidate=60');
       res.type(kind === 'feed' ? 'application/rss+xml' : 'html').send(kind === 'feed' ? renderOrganicFeed(articles) : renderOrganicPage(articles,article));
@@ -3383,7 +3417,7 @@ export async function startServer() {
   app.get(['/sitemap.xml','/api/organic-sitemap'], async (req, res) => {
     try {
     // Keep core pages discoverable during transient Firestore outages.
-    const organicArticles = db ? await publishedArticleIndex(db).catch(() => []) : [];
+    const organicArticles = db ? await activeEditorialReader(db).listPublished().catch(() => []) : [];
     const staticRoutes = [
       '/', '/launch-kits', ...businessLaunchKits.map(k=>launchKitPath(k.slug)), '/resource-centre', '/learn', '/guides', '/decisions', '/compare', '/stack-calculator', ...buyingGuides.filter(g => g.slug !== 'kit-vs-beehiiv').map(g => '/decisions/' + g.slug), '/tools', '/services', '/toolkit', '/free-pod-resources', '/pod-profit-calculator', '/calculators', '/printify-premium-calculator', '/pod-provider-cost-calculator', '/kdp-royalty-calculator', '/digital-product-pricing-calculator', '/etsy-vs-shopify-cost-calculator', '/advertising-break-even-calculator', '/products',
       ...DIGITAL_PRODUCTS.map(product => '/products/' + product.slug),
