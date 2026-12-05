@@ -370,7 +370,7 @@ const STATIC_PAGES = {
       ['Use the calculators and guides','Use the monthly stack calculator to model your software budget. Read decision guides for CRM, automation, lead capture, websites and ecommerce.'],
       ['Keep relevant creator tools available','Print-on-demand and ecommerce calculators remain available for business owners who need them.']
     ],
-    links: [['Compare software','/compare'],['Calculate monthly costs','/stack-calculator'],['Browse buying guides','/decisions'],['Explore the tool directory','/tools'],['Find tools','/find-tools'],['Compare multiple products','/compare-tools'],['Business stacks','/stacks'],['Hostinger hosting guide','/hostinger'],['Printify guide','/printify'],['Shopify guide','/shopify'],['Leadpages guide','/leadpages'],['Read practical guides','/guides'],['POD profit calculator','/pod-profit-calculator']]
+    links: [['Compare software','/compare'],['Calculate monthly costs','/stack-calculator'],['Browse buying guides','/decisions'],['Explore the tool directory','/tools'],['Find tools','/find-tools'],['Compare multiple products','/compare-tools'],['Business stacks','/stacks'],['Hostinger hosting guide','/hostinger'],['Printify guide','/printify'],['Shopify guide','/shopify'],['Leadpages guide','/leadpages'],['Read practical guides','/guides'],['POD profit calculator','/pod-profit-calculator'],['POD Margin Check Workbook · $9.99','/products/pod-margin-starter'],['Book Budget & Royalty Workbook · $9.99','/products/kdp-book-budget-starter'],['Digital Offer Validation Workbook · $9.99','/products/digital-offer-starter'],['Request a $99 focused audit','/services?service=focused-audit#apply']]
   },
   'free-pod-resources': {
     heading: 'Free POD profit calculator, seven-day launch plan and Pinterest starter',
@@ -442,7 +442,7 @@ function renderStaticLanding(page) {
     const sources=guide.sources.map(([name,url])=>'<li><a href="'+escapeHtml(url)+'">'+escapeHtml(name)+'</a></li>').join('');
     const nextSteps = guide.resourceLinks?.length ? guide.resourceLinks.map(([label,url])=>'<a href="'+escapeHtml(url)+'">'+escapeHtml(label)+'</a>').join(' · ') : '<a href="/compare?pair='+escapeHtml(guide.pair)+'">Compare the alternatives</a> · <a href="/stack-calculator">Calculate cost</a>';
     const migrationComparison = guide.slug === 'agency-crm-migration-checklist'
-      ? '<p><a href="/compare?pair='+escapeHtml(guide.pair)+'">Compare CRM options before you migrate</a></p>'
+      ? '<p><a href="/downloads/crm-migration-checklist.csv">Download the free CRM migration checklist (CSV)</a> · <a href="/compare?pair='+escapeHtml(guide.pair)+'">Compare CRM options before you migrate</a></p>'
       : '';
     return '<div data-static-page="true"><header><a href="/">Bennie Tay Resources</a> · <a href="/decisions">Buying guides</a> · <a href="/compare">Compare software</a></header><main><article><p class="eyebrow">'+escapeHtml(guide.category)+' · RESEARCH-LED</p><h1>'+escapeHtml(guide.title)+'</h1><p class="intro">'+escapeHtml(guide.lead)+'</p>'+migrationComparison+sections+exercise+exampleTable+'<h2>Before you act</h2><ul>'+checks+'</ul><h2>Primary references</h2><ul>'+sources+'</ul><p>Prices, features and eligibility may change. Research-led guidance; personal product testing is not claimed.</p><p>'+nextSteps+' · <a href="/affiliate-disclosure">Disclosure</a></p></article></main></div>';
   }
@@ -576,7 +576,7 @@ for (const page of pages) {
   console.log(`✓ Prerendered route: /${page.path} -> dist/${page.path}/index.html`);
 }
 
-const home = { path:'', title:'Online Business Guides & Tools | Bennie Tay Resources', description:'Independent software comparisons, practical buying guides, and cost tools to help small businesses and creators choose the right tools with confidence.', ogImage:'https://resources.bennietay.com/og-image.png', canonical:'https://resources.bennietay.com/' };
+const home = { path:'', title:'POD & Etsy Guides, Tools and Workbooks | Bennie Tay Resources', description:'Free POD profit calculators, Etsy pricing and listing guides, supplier comparisons and practical workbooks from $9.99.', ogImage:'https://resources.bennietay.com/og-image.png', canonical:'https://resources.bennietay.com/' };
 fs.writeFileSync(indexHtmlPath, injectMetadata(baseHtml, home), 'utf8');
 console.log('Pre-rendered semantic homepage HTML.');
 console.log(`Successfully generated ${generatedCount} prerendered route HTML files with custom SEO & OG metadata.`);

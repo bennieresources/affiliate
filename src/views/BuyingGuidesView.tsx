@@ -1,3 +1,4 @@
+import {RevenueLink} from '../components/common/RevenueTurnaround';
 import React from 'react';
 import {ReadingArchive,type ReadingEntry} from '../components/common/ReadingArchive';
 import { ArrowRight, ArrowUpRight, CheckCircle2, BookOpen } from 'lucide-react';
@@ -18,6 +19,7 @@ export const BuyingGuidesView:React.FC<{slug?:string}> = ({slug}) => {
  const comparisonUrl = '/compare?pair=' + guide.pair;
  const trackComparison = () => trackingService.trackComparisonOpen(guide.slug, comparisonUrl);
  return <div className="affiliate-workspace buyer-article"><SeoHead title={guide.title+' | Bennie Tay Resources'} description={guide.description} canonicalPath={'/decisions/'+guide.slug} noindex={guide.slug==='kit-vs-beehiiv'}/><nav className="buyer-breadcrumb"><a href="/">Home</a> / <a href="/decisions">Buying guides</a> / {guide.category}</nav><header className="affiliate-intro"><p className="field-eyebrow">{guide.category} · Research-led</p><h1>{guide.title}</h1><p>{guide.lead}</p><p className="buyer-credit"><BookOpen size={15}/> Bennie Tay Resources · Reviewed {resourceLinks.length?'December 2026':'November 2026'} · Official-source analysis, not hands-on testing</p></header><div className="buyer-content"><article>
+  {guide.slug==='agency-crm-migration-checklist'&&<section className="buyer-checklist"><h2>Download the CRM migration checklist</h2><p>Use the editable field-mapping, consent, acceptance and rollback checklist. No email required.</p><RevenueLink href="/downloads/crm-migration-checklist.csv" funnel="crm" step="free_template" className="field-button">Download CSV checklist</RevenueLink><p className="mt-3"><RevenueLink href="/compare?pair=highlevel-systeme" funnel="crm" step="compare" className="field-text-button">Compare CRM options before migrating</RevenueLink></p></section>}
   {guide.slug === 'agency-crm-migration-checklist' && (
     <section className="buyer-exercise">
       <h2>Still choosing a CRM?</h2>

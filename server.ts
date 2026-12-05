@@ -1030,14 +1030,14 @@ export async function startServer() {
         configuredServices = settingsSnap?.data()?.settings?.serviceOffers || [];
         configuredBookingUrl = String(settingsSnap?.data()?.settings?.serviceBookingUrl || '').trim();
       } catch { /* built-in services remain available if settings are unavailable */ }
-      const allowedServices = ['ecommerce-setup', 'landing-pages', 'seo-audit', 'discovery', ...configuredServices.filter((item) => item?.active !== false && typeof item?.id === 'string').map((item) => item.id)];
+      const allowedServices = ['focused-audit', 'ecommerce-setup', 'landing-pages', 'seo-audit', 'discovery', ...configuredServices.filter((item) => item?.active !== false && typeof item?.id === 'string').map((item) => item.id)];
       if (!cleanName || !isValidEmail(cleanEmail) || cleanGoal.length < 20 || !allowedServices.includes(String(service))) {
         return res.status(400).json({ error: 'Name, valid email, service, and a goal of at least 20 characters are required.' });
       }
-      const valueMap: Record<string, number> = { 'ecommerce-setup': 2000, 'landing-pages': 1500, 'seo-audit': 750, discovery: 1000 };
+      const valueMap: Record<string, number> = { 'focused-audit':99, 'ecommerce-setup': 2000, 'landing-pages': 1500, 'seo-audit': 750, discovery: 1000 };
       configuredServices.forEach((item) => {
         const numericPrice = Number(String(item.price || '').replace(/[^0-9.]/g, ''));
-        if (item?.id && Number.isFinite(numericPrice)) valueMap[item.id] = numericPrice;
+        if (item?.id && item.id!=='focused-audit' && Number.isFinite(numericPrice)) valueMap[item.id] = numericPrice;
       });
       if(!db)return res.status(503).json({error:'Enquiry storage temporarily unavailable. Please retry; your application has not been accepted.'});
       const {record,created}=await persistCallApplication(db, {
