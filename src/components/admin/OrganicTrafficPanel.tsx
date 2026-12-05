@@ -44,6 +44,7 @@ export function OrganicTrafficPanel() {
   const approved = articles.filter(a=>a.status==='approved');
   const live = articles.filter(a=>a.status==='published');
   const [releaseConfirmed,setReleaseConfirmed]=useState(false);
+  const [growthTab,setGrowthTab]=useState('seo');
   const releaseApprovedQueue=async()=>{
     if(!releaseConfirmed||!approved.length)return;
     setBusy(true);setError('');setNotice('');setReleaseConfirmed(false);
@@ -124,11 +125,12 @@ export function OrganicTrafficPanel() {
       <p className="mt-3 text-sm text-slate-300">Publish approved playbooks automatically, keep search discovery current, and use real search data to decide what to improve. Traffic and sales are not guaranteed.</p>
       <a href="/learn" target="_blank" rel="noreferrer" className="mt-4 inline-block text-indigo-200 underline">Open the public playbook library ↗</a>
     </div>
-    <SeoWorkbenchPanel onChange={refresh}/>
-    <GrowthIntelligencePanel />
-    <CommercialOpportunityPanel onChange={refresh}/>
-    <CommercialGrowthPanel onChange={refresh}/>
-    <EditorialPlanningPanel onEdit={edit} onChange={refresh}/>
+    <div className="flex flex-wrap gap-2">{[['seo','SEO command centre'],['diagnostics','Growth diagnostics'],['opportunities','Commercial research'],['commercial','Commercial tools'],['editorial','Editorial planning']].map(([id,label])=><button type="button" key={id} aria-pressed={growthTab===id} className={'rounded-lg px-3 py-2 text-sm '+(growthTab===id?'bg-slate-900 text-white':'bg-slate-100')} onClick={()=>setGrowthTab(id)}>{label}</button>)}</div>
+    {growthTab==='seo'&&<SeoWorkbenchPanel onChange={refresh}/>}
+    {growthTab==='diagnostics'&&<GrowthIntelligencePanel />}
+    {growthTab==='opportunities'&&<CommercialOpportunityPanel onChange={refresh}/>}
+    {growthTab==='commercial'&&<CommercialGrowthPanel onChange={refresh}/>}
+    {growthTab==='editorial'&&<EditorialPlanningPanel onEdit={edit} onChange={refresh}/> }
     {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">{error}</p>}
     {notice && <p role="status" className="rounded-xl bg-green-50 p-4 text-green-800">{notice}</p>}
     {!data ? <button className={buttonStyle} disabled={busy} onClick={()=>act(refresh,'Loaded.')}>Load engine</button> : <>
