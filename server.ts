@@ -41,6 +41,11 @@ import { getLiveSearchConsoleData, generateContentBrief } from './server/traffic
 import { serverDataStore } from './server/dataStore.ts';
 import { builtGuideRoutes } from './server/seoRoutes.ts';
 import {buildSeoWorkbench,probePublicSeo} from './server/seoWorkbench.ts';
+import {seoTask,prepareRefresh,captureSeoHistory,externalAllowed} from './server/seoExecution.ts';
+import {crawlSeoBatch,checkCrux} from './server/seoCrawl.ts';
+import {seoGrowthOverview,seoRevenueSnapshot,inspectSearchUrl} from './server/seoGrowthOverview.ts';
+import {drainIndexJobs} from './server/seoIndexQueue.ts';
+import {submitIndexNow} from './server/organicEngine.ts';
 import { installOrganicPack, saveOrganicArticle, publishOrganicArticleNow, runOrganicEngine, organicOverview, organicSettings, publishedArticles, publishedArticleIndex, getPublishedArticle, renderOrganicPage, renderOrganicFeed, validSlug, validateArticle } from './server/organicEngine.ts';
 import { evaluateAffiliateOS, getAffiliateOSOverview, getAffiliateOSPublicConfig, runAffiliateOSCycle, updateAffiliateOSFeatureMode, updateAffiliateOSKillSwitch } from './server/affiliateOS.ts';
 import { generateAIDraftForQueueItem, recordAICitationObservation, updateAffiliateOSWorkItem } from './server/affiliateOSIntelligence.ts';
@@ -2799,17 +2804,7 @@ export async function startServer() {
       const contentQueue = await serverDataStore.ensureWeeklyContentQueue(db);
       const weeklyOperations = await processWeeklyOperations(db);
       const experimentResult = await evaluateExperiments(db);
-      let trafficAutopilotResult = null;
-      try {
-        trafficAutopilotResult = await runTrafficAutopilot(db, {
-          version: 'all',
-          actor: 'scheduler',
-          refreshSearch: false,
-          seoOnly: true
-        });
-      } catch (trafficErr) {
-        console.warn('Traffic Autopilot scheduler note:', trafficErr);
-      }
+      const trafficAutopilotResult = {skipped:true,reason:'SEO processing is owned by the organic scheduler.'};
       // Affiliate OS always runs through feature modes and kill switches. With
       // default settings this records observations and prepares assist-mode
       // work without enabling risky publishing or automatic edits.
@@ -3177,6 +3172,32 @@ export async function startServer() {
     }catch(e){res.status(400).json({error:(e as Error).message});}
   });
   // Read-only SEO inventory; no paid provider calls or publishing side effects.
+  app.get('/api/organic-seo-growth',requireDb,requireAdmin,async(_req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await seoGrowthOverview(db));}catch{res.status(503).json({error:'SEO growth data unavailable.'});}
+  });
+  app.post('/api/organic-seo-task',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await seoTask(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.post('/api/organic-seo-refresh',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.json(await prepareRefresh(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.post('/api/organic-seo-crawl',requireDb,requireAdmin,async(req,res)=>{
+    try{res.json(await crawlSeoBatch(db,req.body?.restart===true));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.post('/api/organic-seo-crux',requireDb,requireAdmin,async(req,res)=>{
+    try{res.json(await checkCrux(db,req.body?.path));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.post('/api/organic-seo-inspect',requireDb,requireAdmin,async(req,res)=>{
+    try{res.json(await inspectSearchUrl(db,req.body?.path));}catch{res.status(400).json({error:'URL inspection unavailable. Check the path, Search Console configuration or request pause.'});}
+  });
+  app.post('/api/organic-seo-index-drain',requireDb,requireAdmin,async(_req,res)=>{
+    try{res.json(await drainIndexJobs(db,submitIndexNow));}catch{res.status(503).json({error:'Index queue unavailable.'});}
+  });
+  app.post('/api/organic-seo-snapshot',requireDb,requireAdmin,async(_req,res)=>{
+    let lease:any=null;
+    try{lease=await claimRun(db,'seo-growth-snapshot',120000);if(!lease)return res.status(409).json({error:'Snapshot already running.'});await captureSeoHistory(db);res.json(await seoRevenueSnapshot(db));}
+    catch{res.status(503).json({error:'Growth snapshot unavailable.'});}finally{if(lease)await releaseRun(db,lease).catch(()=>{});}
+  });
   app.get('/api/organic-seo-workbench',requireDb,requireAdmin,async(_req,res)=>{
     try{
       const [overview,traffic,heartbeat]=await Promise.all([
@@ -3205,6 +3226,7 @@ export async function startServer() {
       lease=await claimRun(db,'organic-cron',5*60000);
       if(!lease)return res.status(409).json({error:'Organic cycle already running.'});
       const result=await runTrafficAutopilot(db,{actor:req.user?.email||'admin',version:'all',refreshSearch:true,seoOnly:true});
+      await captureSeoHistory(db).catch(()=>null);
       res.set('Cache-Control','private, no-store').json(result);
     }catch{res.status(503).json({error:'SEO review unavailable.'});}
     finally{if(lease)await releaseRun(db,lease).catch(()=>{});}
@@ -3217,6 +3239,7 @@ export async function startServer() {
     try {
       const result = await installOrganicPack(db);
       const runResult = await runOrganicEngine(db);
+      await captureSeoHistory(db).catch(()=>null);
       const notification = await notifyPublishedOrganicContent(db, runResult);
       res.json({...result, result: {...runResult, notification}});
     }
