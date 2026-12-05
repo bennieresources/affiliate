@@ -6,6 +6,7 @@ import {compareHistory,keywordInsights,sitePath,externalAllowed} from './seoExec
 import {crawlOverview} from './seoCrawl.ts';
 import {claimRun,releaseRun} from './operationalGuards.ts';
 import {ORGANIC_ORIGIN} from './organicEngine.ts';
+import {matchedArticleRevenue} from './articleRevenueAttribution.ts';
 import {isLiveCheckoutOrder,validGrossCents} from './monetizationIntegrity.ts';
 import crypto from 'node:crypto';
 const digest=(v:string)=>crypto.createHash('sha256').update(v).digest('hex').slice(0,32);
@@ -36,8 +37,9 @@ export async function seoRevenueSnapshot(db:any,now=new Date()){
   const source=String(o.source||'unknown').slice(0,80),campaign=String(o.campaign||'unattributed').slice(0,120),key=JSON.stringify([source,campaign]);
   const r=byCampaign.get(key)||{source,campaign,orders:0,grossUsd:0};r.orders++;r.grossUsd=Math.round((r.grossUsd+o.grossAmountCents/100)*100)/100;byCampaign.set(key,r);
  }
+ const articleRevenue=await matchedArticleRevenue(db,orders.docs.map((d:any)=>({...d.data(),id:d.id})),from,now.getTime(),orders.size>=500).catch(()=>null);
  const performance=traffic.performance;
- const data={day,generatedAt:now.toISOString(),period:growth.period,measurement:growth.measurement,search:growth.search.totals||null,affiliatePages:performance?.pages?.slice(0,30)||[],affiliateCheckedAt:performance?.generatedAt||null,affiliateCapped:performance?.capped===true,productCampaigns:[...byCampaign.values()].sort((a,b)=>b.grossUsd-a.grossUsd).slice(0,50),ordersCapped:orders.size>=500,funnels:funnels.experiments.map((e:any)=>({page:e.page,status:e.status,report:e.report||null,purchaseAttribution:e.purchaseAttribution||null})),note:'Rolling 28-day samples. Do not sum consecutive snapshots. Campaign-tagged orders are not attributed to an originating article without matching identifiers.'};
+ const data={day,generatedAt:now.toISOString(),period:growth.period,measurement:growth.measurement,search:growth.search.totals||null,affiliatePages:performance?.pages?.slice(0,30)||[],affiliateCheckedAt:performance?.generatedAt||null,affiliateCapped:performance?.capped===true,productCampaigns:[...byCampaign.values()].sort((a,b)=>b.grossUsd-a.grossUsd).slice(0,50),ordersCapped:orders.size>=500,articleRevenue,funnels:funnels.experiments.map((e:any)=>({page:e.page,status:e.status,report:e.report||null,purchaseAttribution:e.purchaseAttribution||null})),note:'Rolling 28-day samples. Do not sum consecutive snapshots. Campaign-tagged orders are not attributed to an originating article without matching identifiers.'};
  await db.collection('seo_growth_snapshots').doc(day).set(data);return data;
 }
 export async function inspectSearchUrl(db:any,path:string){

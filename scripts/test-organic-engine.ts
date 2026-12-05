@@ -5,6 +5,8 @@ import { installOrganicPack, organicPublishingEnabled, publishDueArticles, saveO
 import { organicSeeds } from '../server/organicSeeds.ts';
 import { getLiveSearchConsoleData } from '../server/trafficEngine.ts';
 import { builtGuideRoutes } from '../server/seoRoutes.ts';
+import {articleRevenueAttribution} from '../server/articleRevenueAttribution.ts';
+import {sourceDigest,bridgeReady,supabaseClient} from '../server/supabaseEditorialBridge.ts';
 
 // Deterministic serialized transaction harness. Production relies on Firestore's
 // transaction retries for concurrent invocations; this does not emulate its network.
@@ -74,6 +76,27 @@ assert.equal((await publishedArticles(db)).length,5,'All due articles publish up
 const published = (await publishedArticles(db)).find(a=>a.slug===fresh.slug)!;
 await saveOrganicArticle(db,{...published,reviewed:true,title:'An updated useful print-on-demand worksheet'});
 assert.equal(store.records.get('organic_articles/'+fresh.slug).publishedAt,published.publishedAt,'Live edits preserve original publication date');
+assert.equal(store.records.get('organic_article_revisions/'+fresh.slug+'-1').snapshot.status,'draft');
+assert.equal(store.records.get('organic_article_revisions/'+fresh.slug+'-2').snapshot.status,'approved');
+assert.equal(store.records.get('organic_article_revisions/'+fresh.slug+'-3').snapshot.status,'published');
+assert.equal(store.records.get('organic_article_revisions/'+fresh.slug+'-4').snapshot.title,'An updated useful print-on-demand worksheet');
+assert.equal(sourceDigest({b:2,a:1}),sourceDigest({a:1,b:2}));
+assert.notEqual(sourceDigest({a:1}),sourceDigest({a:2}));
+const order={id:'cs_live_test1',livemode:true,status:'paid',currency:'USD',grossAmountCents:2900,source:'playbook',campaign:fresh.slug,createdAt:'2026-09-10T00:00:00.000Z'};
+const report=articleRevenueAttribution([order,{...order},{...order,id:'cs_test_test2'},{...order,id:'cs_live_test3',status:'refunded'},{...order,id:'cs_live_test4',source:'direct'},{...order,id:'cs_live_test5',createdAt:'2026-09-01T00:00:00.000Z'}],[published],Date.parse('2026-09-01'),Date.parse('2026-09-30'),true);
+assert.equal(report.matched,1);assert.equal(report.unmatched,2);assert.equal(report.excluded,3);
+assert.deepEqual(report.rows,[{slug:fresh.slug,orders:1,grossUsd:29}]);assert.equal(report.capped,true);
+const priorUrl=process.env.RESOURCE_SUPABASE_URL,priorKey=process.env.RESOURCE_SUPABASE_SERVER_KEY;
+try{
+ process.env.RESOURCE_SUPABASE_URL='https://wrong-project.supabase.co';process.env.RESOURCE_SUPABASE_SERVER_KEY='synthetic-test-only';
+ assert.equal(bridgeReady(),false);assert.throws(()=>supabaseClient(),/not configured/);
+ process.env.RESOURCE_SUPABASE_URL='https://cnymfxyoaqbecgcuenjk.supabase.co';
+ assert.equal(bridgeReady(),true);
+ const client=supabaseClient((async(url:any,opts:any)=>{assert.equal(url,'https://cnymfxyoaqbecgcuenjk.supabase.co/rest/v1/organic_articles?select=slug');assert.equal(opts.redirect,'error');return new Response('[]',{status:200});}) as typeof fetch);
+ assert.deepEqual(await client('/organic_articles?select=slug'),[]);
+ await assert.rejects(()=>client('https://other.example'),/Invalid internal/);
+}finally{if(priorUrl===undefined)delete process.env.RESOURCE_SUPABASE_URL;else process.env.RESOURCE_SUPABASE_URL=priorUrl;if(priorKey===undefined)delete process.env.RESOURCE_SUPABASE_SERVER_KEY;else process.env.RESOURCE_SUPABASE_SERVER_KEY=priorKey;}
+
 
 const live = await publishedArticles(db);
 assert.equal(live.some(a=>a.slug===organicSeeds[5].slug),false,'Unpublished article is excluded');

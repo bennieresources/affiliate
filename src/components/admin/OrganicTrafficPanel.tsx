@@ -24,6 +24,7 @@ export function OrganicTrafficPanel() {
   const [notice,setNotice] = useState('');
   const [error,setError] = useState('');
   const [editor,setEditor] = useState<OrganicArticle|null>(null);
+  const [revisionHistory,setRevisionHistory]=useState<any[]|null>(null);
   const [reviewed,setReviewed] = useState(false);
   const [sourceText,setSourceText] = useState('');
   const [previewHtml,setPreviewHtml] = useState('');
@@ -37,15 +38,39 @@ export function OrganicTrafficPanel() {
   };
   useEffect(() => {let active=true; request('overview').then(d=>{if(active)setData(d);}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[]);
   const edit = (a:OrganicArticle) => {
-    setEditor({...a});setReviewed(false);setPreviewHtml('');setFileError('');
+    setEditor({...a});setRevisionHistory(null);setReviewed(false);setPreviewHtml('');setFileError('');
     setSourceText(a.sources.map(s=>`${s.label} | ${s.url}`).join('\n'));
   };
-  const articles:OrganicArticle[] = data?.articles || [];
+  const articles:Omit<OrganicArticle,'body'|'sources'>[] = data?.articles || [];
+  const openArticle=async(slug:string)=>{const result=await request('editor-article?slug='+encodeURIComponent(slug));edit(result.article);};
   const dailyCap = Math.max(1,Math.min(5,Number(data?.config?.maxPerDay)||2));
   const approved = articles.filter(a=>a.status==='approved');
   const live = articles.filter(a=>a.status==='published');
   const [releaseConfirmed,setReleaseConfirmed]=useState(false);
   const [growthTab,setGrowthTab]=useState('seo');
+  const [bridge,setBridge]=useState<any>(null);
+  const [dbUsage,setDbUsage]=useState<any>(null);
+  const [mirrorCursor,setMirrorCursor]=useState<string|null>(null);
+  const [mirrorResult,setMirrorResult]=useState<any>(null);
+  const [reconcileCursor,setReconcileCursor]=useState<string|null>(null);
+  const [reconcileResult,setReconcileResult]=useState<any>(null);
+  const [archiveCollection,setArchiveCollection]=useState('organic_article_revisions');
+  const [archiveCursor,setArchiveCursor]=useState<string|null>(null);
+  const [archiveResult,setArchiveResult]=useState<any>(null);
+  const [readiness,setReadiness]=useState<any>(null);
+  const [compareSlug,setCompareSlug]=useState('');
+  const [compareResult,setCompareResult]=useState<any>(null);
+
+  const [inboxResult,setInboxResult]=useState<any>(null);
+  const [queuePage,setQueuePage]=useState(0);
+  const [queueFilter,setQueueFilter]=useState('all');
+  const filteredQueue=articles.filter(a=>queueFilter==='all'||a.status===queueFilter);
+  const queuePageCount=Math.max(1,Math.ceil(filteredQueue.length/25));
+  const visibleQueue=filteredQueue.slice(Math.min(queuePage,queuePageCount-1)*25,(Math.min(queuePage,queuePageCount-1)+1)*25);
+  const checkBridge=async()=>{setBridge(await request('db-bridge'));};
+  const mirrorPage=async()=>{const result=await request('db-mirror',mirrorCursor?{cursor:mirrorCursor}:{});setMirrorResult(result);if(!result.rows.some((r:any)=>r.state==='error'||r.state==='conflict'))setMirrorCursor(result.nextCursor);await checkBridge();};
+  const drainInbox=async()=>{setInboxResult(await request('db-inbox',{}));await checkBridge();};
+
   const releaseApprovedQueue=async()=>{
     if(!releaseConfirmed||!approved.length)return;
     setBusy(true);setError('');setNotice('');setReleaseConfirmed(false);
@@ -132,6 +157,37 @@ export function OrganicTrafficPanel() {
     {growthTab==='opportunities'&&<CommercialOpportunityPanel onChange={refresh}/>}
     {growthTab==='commercial'&&<CommercialGrowthPanel onChange={refresh}/>}
     {growthTab==='editorial'&&<EditorialPlanningPanel onEdit={edit} onChange={refresh}/> }
+    <details className="rounded-xl border bg-white p-5 space-y-3"><summary className="cursor-pointer font-bold">Database migration and draft inbox</summary>
+      <p className="text-sm">Firestore remains authoritative. Supabase is an isolated shadow database. Copying records cannot approve or publish content.</p>
+      <div className="flex flex-wrap gap-2">
+        <button disabled={busy} className={buttonStyle} onClick={()=>act(checkBridge,'Database status checked.')}>Check database connection</button><button disabled={busy} className={buttonStyle} onClick={()=>act(async()=>{setDbUsage(await request('db-usage'));},'Database usage sampled.')}>Measure database usage</button>
+        <button disabled={busy||!bridge?.configured||(mirrorResult?.complete&&!mirrorResult?.rows?.some((r:any)=>r.state==='error'||r.state==='conflict'))} className={buttonStyle} onClick={()=>act(mirrorPage,'Migration page processed. Inspect individual results.')}>Copy / verify next page</button>
+        <button disabled={busy} className={buttonStyle} onClick={()=>{setMirrorCursor(null);setMirrorResult(null);}}>Restart reconciliation</button>
+        <button disabled={busy||!bridge?.configured} className={buttonStyle} onClick={()=>act(drainInbox,'Draft inbox checked. No articles published.')}>Import up to five inbox drafts</button>
+      </div>
+      {dbUsage&&<div className="rounded border p-3 text-sm"><p>Measured {dbUsage.checkedAt} {dbUsage.partial?'· partial results':''}</p><dl className="grid grid-cols-2 gap-2">{Object.entries(dbUsage.counts||{}).map(([key,value])=><React.Fragment key={key}><dt>{key.replaceAll('_',' ')}</dt><dd>{value===null?'Unavailable':String(value)}</dd></React.Fragment>)}</dl><p>Sample: {dbUsage.sampleDocuments??'Unavailable'} documents · {dbUsage.sampleJsonBytes??'Unavailable'} serialized bytes.</p><p className="text-xs">{dbUsage.note}</p></div>}
+      {bridge&&<div className="text-sm"><p>Runtime: {bridge.configured?'Configured and responding':'Not configured'} · Authoritative database: {bridge.authoritative}</p><p>{bridge.note}</p>{bridge.configured&&<p>Pending inbox sample: {bridge.pendingSample?.length||0}{bridge.morePending?'+':''} · Recent migration batches: {bridge.recentMigrationPages?.length||0}</p>}</div>}
+      {mirrorResult&&<div className="text-sm"><p>Scanned {mirrorResult.scanned} records; copied/verified {mirrorResult.rows.filter((r:any)=>['copied','verified'].includes(r.state)).length}. {mirrorResult.complete?'End of current source scan, not proof of full reconciliation.':'More source records may remain.'}</p><ul className="max-h-44 overflow-auto">{mirrorResult.rows.map((r:any)=><li key={r.slug}>{r.slug}: {r.state}</li>)}</ul></div>}
+      <div className="border-t pt-3 space-y-3 text-sm">
+        <h3 className="font-semibold">Independent migration checks</h3>
+        <div className="flex flex-wrap gap-2">
+          <button className={buttonStyle} disabled={busy||!bridge?.configured||reconcileResult?.complete} onClick={()=>act(async()=>{const result=await request('db-reconcile',reconcileCursor?{cursor:reconcileCursor}:{});setReconcileResult(result);setReconcileCursor(result.nextCursor);},'Reconciliation page checked.')}>Compare next source and target page</button>
+          <button className={buttonStyle} disabled={busy} onClick={()=>{setReconcileCursor(null);setReconcileResult(null);}}>Restart comparison</button>
+          <button className={buttonStyle} disabled={busy} onClick={()=>act(async()=>{setReadiness(await request('db-readiness'));},'Readiness checked.')}>Check cutover readiness</button>
+        </div>
+        {reconcileResult&&<div><p>{reconcileResult.matched} matched · {reconcileResult.mismatches} mismatches on this page. {reconcileResult.note}</p><ul className="max-h-44 overflow-auto">{reconcileResult.rows.map((r:any)=><li key={r.slug}>{r.slug}: {r.state}</li>)}</ul></div>}
+        {readiness&&<div><p>Cutover: {readiness.ready?'Ready':'Blocked'} · Authority: {readiness.authoritative}</p><ul className="list-disc pl-5">{readiness.blockers.map((s:string)=><li key={s}>{s}</li>)}</ul></div>}
+        <div className="flex flex-wrap gap-2 items-center">
+          <label>Legacy collection <select className="rounded border p-2" disabled={busy} value={archiveCollection} onChange={e=>{setArchiveCollection(e.target.value);setArchiveCursor(null);setArchiveResult(null);}}>{['organic_article_revisions','organic_runs','seo_index_jobs','organic_settings'].map(k=><option key={k}>{k}</option>)}</select></label>
+          <button className={buttonStyle} disabled={busy||!bridge?.configured||archiveResult?.complete} onClick={()=>act(async()=>{const result=await request('db-archive',{collection:archiveCollection,...(archiveCursor?{cursor:archiveCursor}:{})});setArchiveResult(result);if(result.rows.every((r:any)=>r.state==='verified'))setArchiveCursor(result.nextCursor);},'Legacy archive page checked.')}>Archive next page</button>
+          <button className={buttonStyle} disabled={busy} onClick={()=>{setArchiveCursor(null);setArchiveResult(null);}}>Restart archive</button>
+        </div>
+        {archiveResult&&<ul className="max-h-44 overflow-auto">{archiveResult.rows.map((r:any)=><li key={r.id}>{r.id}: {r.state}</li>)}</ul>}
+        <div className="flex flex-wrap gap-2 items-center"><label>Published slug <input className="rounded border p-2" value={compareSlug} onChange={e=>setCompareSlug(e.target.value)} disabled={busy}/></label><button className={buttonStyle} disabled={busy||!bridge?.configured||!compareSlug.trim()} onClick={()=>act(async()=>{setCompareResult(await request('db-compare?slug='+encodeURIComponent(compareSlug.trim())));},'Published snapshot checked.')}>Compare article</button></div>
+        {compareResult&&<p>{compareResult.slug}: {compareResult.matched?'Match':'Mismatch or missing'} · Source revision {compareResult.sourceRevision??'—'} · Target revision {compareResult.targetRevision??'—'}</p>}
+      </div>
+      {inboxResult&&<div className="text-sm"><p>Inbox: {inboxResult.state}</p><ul>{inboxResult.rows.map((r:any)=><li key={r.slug}>{r.slug}: {r.state}</li>)}</ul></div>}
+    </details>
     {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">{error}</p>}
     {notice && <p role="status" className="rounded-xl bg-green-50 p-4 text-green-800">{notice}</p>}
     {!data ? <button className={buttonStyle} disabled={busy} onClick={()=>act(refresh,'Loaded.')}>Load engine</button> : <>
@@ -176,6 +232,8 @@ export function OrganicTrafficPanel() {
       </div>
       {editor && <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 space-y-4">
         <h3 className="text-xl font-bold">{editor.revision?'Edit playbook':'New playbook'}</h3>
+        {editor.revision>0&&<div className="space-y-2"><button className="rounded border px-3 py-1 text-sm" disabled={busy} onClick={()=>act(async()=>{const result=await request('revisions?slug='+encodeURIComponent(editor.slug));setRevisionHistory(result.revisions);},'Recorded revision history loaded.')}>View revision history</button>
+        {revisionHistory&&<div className="text-xs"><p>Recorded revisions only. Earlier history may be unavailable.</p><ul className="max-h-36 overflow-auto">{revisionHistory.map(r=><li key={r.revision}>Revision {r.revision} · {r.status} · {r.updatedAt}</li>)}</ul>{!revisionHistory.length&&<p>No recorded revisions yet.</p>}</div>}</div>}
         <p className="text-sm">Write or import a Markdown, TXT or JSON article. Verify original research, sourcing, and your rights before publishing.</p>
         <label className="block text-sm">Import an article (.md, .txt, .json; 150 KB max)
           <input type="file" accept=".md,.markdown,.txt,.json" className={inputStyle}
@@ -202,7 +260,8 @@ export function OrganicTrafficPanel() {
         </div>}
       </div>}
       <div className="rounded-xl border bg-white p-5"><h3 className="mb-4 font-bold">Publishing queue</h3>{articles.length===0 && <p>Activate the starter pack or add a draft to begin.</p>}
-        {articles.map(a=><div key={a.slug} className="flex flex-wrap items-center justify-between gap-3 border-t py-4"><div><strong>{a.title}</strong><p className="text-xs text-slate-500">{a.status} · Due {new Date(a.publishAt).toLocaleString()} · Revision {a.revision}</p>{a.status==='published' && <a className="text-sm text-indigo-600 underline" href={`/learn/${a.slug}`} target="_blank" rel="noreferrer">View live article</a>}</div><button disabled={busy} className="text-sm font-bold text-indigo-600" onClick={()=>edit(a)}>Edit / review</button></div>)}
+        <div className="flex flex-wrap items-center gap-3 text-sm py-2"><label>Status <select className="rounded border p-2" value={queueFilter} onChange={e=>{setQueueFilter(e.target.value);setQueuePage(0);}}>{['all','draft','approved','published'].map(s=><option key={s} value={s}>{s}</option>)}</select></label><button disabled={queuePage===0} onClick={()=>setQueuePage(p=>Math.max(0,p-1))}>Previous</button><span>Page {Math.min(queuePage,queuePageCount-1)+1} of {queuePageCount} · {filteredQueue.length} articles</span><button disabled={queuePage>=queuePageCount-1} onClick={()=>setQueuePage(p=>p+1)}>Next</button></div>
+        {visibleQueue.map(a=><div key={a.slug} className="flex flex-wrap items-center justify-between gap-3 border-t py-4"><div><strong>{a.title}</strong><p className="text-xs text-slate-500">{a.status} · Due {new Date(a.publishAt).toLocaleString()} · Revision {a.revision}</p>{a.status==='published' && <a className="text-sm text-indigo-600 underline" href={`/learn/${a.slug}`} target="_blank" rel="noreferrer">View live article</a>}</div><button disabled={busy} className="text-sm font-bold text-indigo-600" onClick={()=>act(()=>openArticle(a.slug),'Article loaded.')}>Edit / review</button></div>)}
       </div>
       <div className="rounded-xl border bg-white p-5"><h3 className="font-bold">Search-led improvement queue</h3><p className="my-2 text-sm">Real queries only. Improve the existing landing page first to avoid competing articles. Entries retain their last-seen date and may become stale.</p>{!data.opportunities.length && <p className="text-sm text-slate-500">No measured opportunities yet.</p>}{data.opportunities.map((o:any)=><div className="border-t py-3" key={o.id}><strong>{o.query}</strong><p className="text-sm">{o.impressions} impressions · {o.clicks} clicks · Position {o.position} · {o.ctr}% CTR</p><p className="break-all text-xs text-slate-500">{o.page} · Seen {o.checkedAt}</p><p className="text-sm">{o.action}</p><button disabled={busy} className="text-sm text-indigo-600 underline" onClick={()=>edit({...newArticle(),keyword:o.query,title:`A practical guide to ${o.query}`,body:`## Reader question\n\n${o.query}\n\n## Existing coverage to review\n\n${o.page}\n\n## Evidence and original steps\n\n`})}>Create research draft</button></div>)}</div>
       <div className="rounded-xl border bg-white p-5"><h3 className="font-bold">Publishing run log</h3>{!data.runs.length && <p className="text-sm">No publishing runs yet.</p>}{data.runs.map((r:any)=><div key={r.at} className="border-t py-3 text-sm"><p>{r.at} · {r.state} · {(r.published || []).join(', ') || 'No article published'}</p>{r.rejected?.map((e:any)=><p className="text-red-700" key={e.slug}>{e.slug}: {e.reason}</p>)}</div>)}</div>
