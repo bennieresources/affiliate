@@ -13,8 +13,8 @@ export const LONG_FORM_SLUGS=new Set([
  'kdp-paperback-page-count-trim-size-royalties','digital-download-file-format-compatibility-checklist'
 ]);
 export const countArticleWords=(body:string)=>((body.replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/^#{1,6}\s+/gm,'').replace(/^-\s+/gm,'').trim()).match(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu)||[]).length;
-export function validateLongFormArticle(article:{slug:string;body:string;title:string;description:string;sources:unknown[]}){
- if(!LONG_FORM_SLUGS.has(article.slug))return;
+export function validateLongFormArticle(article:{slug:string;body:string;title:string;description:string;sources:unknown[];longFormRequired?:boolean}){
+ if(article.longFormRequired!==true&&!LONG_FORM_SLUGS.has(article.slug))return;
  const words=countArticleWords(article.body);
  if(words<MIN_SEARCH_ARTICLE_WORDS)throw Error('Long-form SEO article requires at least '+MIN_SEARCH_ARTICLE_WORDS+' words; current count '+words+'.');
  if((article.body.match(/^## /gm)||[]).length<8||(article.body.match(/^### /gm)||[]).length<3)throw Error('Long-form SEO article requires at least eight H2 sections and three H3 subsections.');
