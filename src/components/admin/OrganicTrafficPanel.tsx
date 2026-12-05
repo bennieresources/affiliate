@@ -5,6 +5,7 @@ import { GrowthIntelligencePanel } from './GrowthIntelligencePanel';
 import { CommercialGrowthPanel } from './CommercialGrowthPanel';
 import { CommercialOpportunityPanel } from './CommercialOpportunityPanel';
 import { EditorialPlanningPanel } from './EditorialPlanningPanel';
+import { SeoWorkbenchPanel } from './SeoWorkbenchPanel';
 
 const inputStyle = 'w-full rounded-lg border border-slate-300 bg-white p-3 text-slate-900';
 const buttonStyle = 'rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50';
@@ -106,6 +107,8 @@ export function OrganicTrafficPanel() {
     // Save before publishing, so the version checked by the server is current.
     const saved=await request('article',{...editor,sources,
       status:editor.status==='published'?'published':'draft',reviewed});
+    // Preserve the saved revision if publishing fails so a retry does not conflict.
+    setEditor(saved.article);setPreviewHtml('');
     const result=await request('publish-now',{slug:saved.article.slug,revision:saved.article.revision,reviewed:true});
     setEditor(null);setPreviewHtml('');return result;
   };
@@ -121,6 +124,7 @@ export function OrganicTrafficPanel() {
       <p className="mt-3 text-sm text-slate-300">Publish approved playbooks automatically, keep search discovery current, and use real search data to decide what to improve. Traffic and sales are not guaranteed.</p>
       <a href="/learn" target="_blank" rel="noreferrer" className="mt-4 inline-block text-indigo-200 underline">Open the public playbook library ↗</a>
     </div>
+    <SeoWorkbenchPanel onChange={refresh}/>
     <GrowthIntelligencePanel />
     <CommercialOpportunityPanel onChange={refresh}/>
     <CommercialGrowthPanel onChange={refresh}/>
