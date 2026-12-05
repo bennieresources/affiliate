@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {encodeFirestoreValue} from '../server/businessMigration.ts';
+import {publishNativeDue,drainNativeIndexJobs} from '../server/nativeEditorialScheduler.ts';
+import {inspectCutoverGate} from '../server/resourceCutoverGate.ts';
+assert.deepEqual(encodeFirestoreValue({b:2,a:[true,null]}),{a:[true,null],b:2});
+assert.deepEqual(encodeFirestoreValue({toDate:()=>new Date(),seconds:1,nanoseconds:123}),{$firestoreTimestamp:[1,123]});
+assert.throws(()=>encodeFirestoreValue({x:Infinity}),/Non-finite/);
+assert.throws(()=>encodeFirestoreValue({$firestoreTimestamp:[1,2]}),/Reserved/);
+const calls:string[]=[];
+const disabled=async(path:string)=>{calls.push(path);return [{authority:'firestore',native_writes_enabled:false}];};
+assert.deepEqual(await publishNativeDue(disabled),{state:'disabled',published:[]});
+assert.equal(calls.length,1);
+assert.deepEqual(await drainNativeIndexJobs(async()=>{throw Error('Must not submit');},false,disabled),{skipped:true});
+const gate=await inspectCutoverGate(async(path:string)=>path.includes('resource_cutover_control')?[{phase:'shadow',freeze_requested:false,auth_mode:'firebase'}]:[{authority:'firestore',native_writes_enabled:false}]);
+assert.equal(gate.ready,false);assert.ok(gate.blockers.length>=3);
+console.log('PASS: P3-P6 shadow migration encoding and fail-closed controls.');
