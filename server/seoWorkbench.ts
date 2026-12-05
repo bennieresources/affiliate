@@ -56,3 +56,27 @@ export function buildSeoWorkbench(input:{articles:OrganicArticle[];search:any;pe
  const actions=(input.actions||[]).filter(a=>['queued','materialized'].includes(a.status)).slice(0,30);
  return {generatedAt:now.toISOString(),inventory:{published:live.length,valid:valid.length,drafts:input.articles.filter(a=>a.status==='draft').length,approved:input.articles.filter(a=>a.status==='approved').length},issues:issues.sort((a,b)=>a.priority.localeCompare(b.priority)||a.path.localeCompare(b.path)).slice(0,200),issueCount:issues.length,templateSample:{checked:pages.length,total:valid.length,pages},search:{fresh:searchFresh,checkedAt:search?.checkedAt||null,period:searchFresh?search.period||null:null,totals:searchFresh?search.totals||null:null,opportunities},performance:{fresh:performanceFresh,generatedAt:perf?.generatedAt||null,capped:perf?.capped===true,pages:measuredPages},actions,heartbeat:input.heartbeat||null,note:'Template checks are not a production crawl. Search Console data is not sitewide pageviews. Affiliate commission attribution is sampled and not net profit. No missing metrics are replaced with estimates.'};
 }
+
+// A bounded first-party probe. Never accept a user-provided URL, follow redirects,
+// or interpret unverified lab latency as field Core Web Vitals.
+export async function probePublicSeo(slugs:string[],fetcher:typeof fetch=fetch){
+ const paths=['/robots.txt','/sitemap.xml','/learn',...slugs.filter(validSlug).slice(0,5).map(s=>'/learn/'+s)];
+ const results=await Promise.all(paths.map(async path=>{
+  const started=Date.now();
+  try{
+   const response=await fetcher(ORGANIC_ORIGIN+path,{redirect:'manual',signal:AbortSignal.timeout(6000),headers:{'user-agent':'BennieResourcesSEOAudit/1.0'}});
+   const headersMs=Date.now()-started;
+   const reader=response.body?.getReader();
+   const chunks:Uint8Array[]=[];let bytes=0,truncated=false;
+   if(reader){try{while(true){const {done,value}=await reader.read();if(done)break;if(bytes+value.byteLength>512000){truncated=true;await reader.cancel();break;}chunks.push(value);bytes+=value.byteLength;}}finally{reader.releaseLock();}}
+   const body=Buffer.concat(chunks).toString('utf8');
+   const isHtml=path==='/learn'||path.startsWith('/learn/');
+   const canonical=isHtml?body.match(/<link\b[^>]*rel=["']canonical["'][^>]*href=["']([^"']+)/i)?.[1]||null:null;
+   const noindex=isHtml?/\bnoindex\b/i.test(response.headers.get('x-robots-tag')||'')||/<meta\b[^>]*name=["']robots["'][^>]*content=["'][^"']*\bnoindex\b/i.test(body):false;
+   const expected=isHtml?ORGANIC_ORIGIN+path:null;
+   const checks=path==='/robots.txt'?{sitemapReference:body.includes(ORGANIC_ORIGIN+'/sitemap.xml')}:path==='/sitemap.xml'?{xml:/<urlset\b/i.test(body),sampleMissing:truncated?null:slugs.filter(validSlug).slice(0,5).filter(s=>!body.includes(ORGANIC_ORIGIN+'/learn/'+s+'</loc>'))}:{canonical,canonicalMatches:truncated?null:canonical===expected,noindex,headingCount:truncated?null:(body.match(/<h1(?:\s|>)/gi)||[]).length};
+   return {path,status:response.status,headersMs,bytesRead:bytes,truncated,checks,error:null};
+  }catch{return {path,status:null,headersMs:null,bytesRead:null,truncated:false,checks:null,error:'Request unavailable or timed out.'};}
+ }));
+ return {checkedAt:new Date().toISOString(),results,note:'Single server-side request per URL; headers latency is not browser load speed or Core Web Vitals. Sampled live checks only.'};
+}
