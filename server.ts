@@ -40,6 +40,7 @@ import {
 import { getLiveSearchConsoleData, generateContentBrief, generatePinterestPins } from './server/trafficEngine.ts';
 import { serverDataStore } from './server/dataStore.ts';
 import { builtGuideRoutes } from './server/seoRoutes.ts';
+import {buildSeoWorkbench,probePublicSeo} from './server/seoWorkbench.ts';
 import { installOrganicPack, saveOrganicArticle, publishOrganicArticleNow, runOrganicEngine, organicOverview, organicSettings, publishedArticles, renderOrganicPage, renderOrganicFeed, validSlug, validateArticle } from './server/organicEngine.ts';
 import { evaluateAffiliateOS, getAffiliateOSOverview, getAffiliateOSPublicConfig, runAffiliateOSCycle, updateAffiliateOSFeatureMode, updateAffiliateOSKillSwitch } from './server/affiliateOS.ts';
 import { generateAIDraftForQueueItem, recordAICitationObservation, updateAffiliateOSWorkItem } from './server/affiliateOSIntelligence.ts';
@@ -3175,6 +3176,39 @@ export async function startServer() {
       res.json(await publishOrganicArticleNow(db,req.body,req.user?.email||'admin'));
     }catch(e){res.status(400).json({error:(e as Error).message});}
   });
+  // Read-only SEO inventory; no paid provider calls or publishing side effects.
+  app.get('/api/organic-seo-workbench',requireDb,requireAdmin,async(_req,res)=>{
+    try{
+      const [overview,traffic,heartbeat]=await Promise.all([
+        organicOverview(db),getTrafficAutopilotOverview(db).catch(()=>null),
+        db.collection('automation_health').doc('organic-cron').get().catch(()=>null)
+      ]);
+      res.set('Cache-Control','private, no-store').json(buildSeoWorkbench({articles:overview.articles as any,search:overview.search,performance:traffic?.performance,actions:traffic?.actions,heartbeat:heartbeat?.data()}));
+    }catch{res.status(503).json({error:'SEO inventory unavailable.'});}
+  });
+  // Explicit bounded audit of the first-party public site; respect external-request pause.
+  app.post('/api/organic-seo-probe',requireDb,requireAdmin,async(_req,res)=>{
+    let lease:any=null;
+    try{
+      const control=(await db.collection('affiliate_os').doc('control').get()).data();
+      if(control?.killSwitches?.externalRequests===true||control?.killSwitches?.maintenanceMode===true)return res.status(409).json({error:'External requests or maintenance pause enabled.'});
+      lease=await claimRun(db,'seo-public-probe',60000);
+      if(!lease)return res.status(409).json({error:'SEO probe already running.'});
+      const articles=await publishedArticles(db);
+      res.set('Cache-Control','private, no-store').json(await probePublicSeo(articles.map(a=>a.slug)));
+    }catch{res.status(503).json({error:'Public SEO probe unavailable.'});}
+    finally{if(lease)await releaseRun(db,lease).catch(()=>{});}
+  });
+  app.post('/api/organic-seo-cycle',requireDb,requireAdmin,async(req:any,res)=>{
+    let lease:any=null;
+    try{
+      lease=await claimRun(db,'organic-cron',5*60000);
+      if(!lease)return res.status(409).json({error:'Organic cycle already running.'});
+      const result=await runTrafficAutopilot(db,{actor:req.user?.email||'admin',version:'all',refreshSearch:true,seoOnly:true});
+      res.set('Cache-Control','private, no-store').json(result);
+    }catch{res.status(503).json({error:'SEO review unavailable.'});}
+    finally{if(lease)await releaseRun(db,lease).catch(()=>{});}
+  });
   app.get('/api/organic-overview', requireDb, requireAdmin, async (_req, res) => {
     try { res.set('Cache-Control','no-store').json(await organicOverview(db)); }
     catch { res.status(503).json({error:'Could not load the organic engine. Retry shortly.'}); }
@@ -3219,7 +3253,8 @@ export async function startServer() {
         trafficAutopilot = await runTrafficAutopilot(db, {
           version: 'all',
           actor: 'organic-cron',
-          refreshSearch: false
+          refreshSearch: false,
+          seoOnly: true
         });
       } catch (trafficErr) {
         console.warn('Traffic Autopilot organic run note:', trafficErr);
@@ -3232,7 +3267,7 @@ export async function startServer() {
       try{keywordResearch=await runKeywordResearch(db,'scheduler');}catch(e){console.warn('[Keyword research] Scheduled scan unavailable.');}
       let serpResearch=null;
       try{serpResearch=await runSerpResearch(db,'scheduler');}catch(e){console.warn('[SERP research] Scheduled scan unavailable.');}
-      await heartbeat.set({state:'complete',startedAt,completedAt:new Date().toISOString(),publishingState:runResult.publishing.state,published:runResult.publishing.published,commercialState:commercialExecution?.status||'unavailable',searchConnected:runResult.search?.isLiveGsc===true,trafficCompleted:trafficAutopilot!==null,launchCompleted:launchWatch!==null&&launchWatch?.skipped!==true&&launchWatch?.partial!==true,launchResearchAdded:launchResearch?.added??null,keywordCompleted:keywordResearch!==null,serpCompleted:serpResearch!==null},{merge:true});
+      await heartbeat.set({state:'complete',startedAt,completedAt:new Date().toISOString(),publishingState:runResult.publishing.state,published:runResult.publishing.published,commercialState:commercialExecution?.status||'unavailable',searchConnected:runResult.search?.isLiveGsc===true,trafficCompleted:!!trafficAutopilot&&trafficAutopilot.skipped!==true&&trafficAutopilot.v1?.skipped!==true&&trafficAutopilot.v2?.skipped!==true,launchCompleted:launchWatch!==null&&launchWatch?.skipped!==true&&launchWatch?.partial!==true,launchResearchAdded:launchResearch?.added??null,keywordCompleted:keywordResearch!==null,serpCompleted:serpResearch!==null},{merge:true});
       res.set('Cache-Control','no-store').json({...runResult, notification, trafficAutopilot, launchWatch,launchResearch,keywordResearch,serpResearch,commercialExecution});
     }
     catch { if(lease)await heartbeat.set({state:'failed',startedAt,completedAt:new Date().toISOString()},{merge:true}).catch(()=>{});res.status(503).json({error:'Publishing check failed. No duplicate articles will be created when retrying.'}); }
