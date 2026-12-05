@@ -46,7 +46,8 @@ import {installSearchArticleDrafts,approveSearchArticleRelease} from './server/s
 import {crawlSeoBatch,checkCrux} from './server/seoCrawl.ts';
 import {seoGrowthOverview,seoRevenueSnapshot,inspectSearchUrl} from './server/seoGrowthOverview.ts';
 import {drainIndexJobs} from './server/seoIndexQueue.ts';
-import {submitIndexNow} from './server/organicEngine.ts';
+import {submitIndexNow,relatedArticleCandidates} from './server/organicEngine.ts';
+import {importArticleDraftBatch} from './server/articleDraftImport.ts';
 import { installOrganicPack, saveOrganicArticle, publishOrganicArticleNow, runOrganicEngine, organicOverview, organicSettings, publishedArticles, publishedArticleIndex, getPublishedArticle, renderOrganicPage, renderOrganicFeed, validSlug, validateArticle } from './server/organicEngine.ts';
 import { evaluateAffiliateOS, getAffiliateOSOverview, getAffiliateOSPublicConfig, runAffiliateOSCycle, updateAffiliateOSFeatureMode, updateAffiliateOSKillSwitch } from './server/affiliateOS.ts';
 import { generateAIDraftForQueueItem, recordAICitationObservation, updateAffiliateOSWorkItem } from './server/affiliateOSIntelligence.ts';
@@ -3176,6 +3177,10 @@ export async function startServer() {
   app.get('/api/organic-seo-growth',requireDb,requireAdmin,async(_req,res)=>{
     try{res.set('Cache-Control','private, no-store').json(await seoGrowthOverview(db));}catch{res.status(503).json({error:'SEO growth data unavailable.'});}
   });
+  app.post('/api/organic-draft-batch',requireDb,requireAdmin,async(req:any,res)=>{
+    try{const result=await importArticleDraftBatch(db,req.body?.articles,req.user?.email||'admin');res.set('Cache-Control','private, no-store').json(result);}
+    catch(e){res.status(400).json({error:(e as Error).message});}
+  });
   app.post('/api/organic-search-article-pack',requireDb,requireAdmin,async(_req,res)=>{
     try{res.set('Cache-Control','private, no-store').json(await installSearchArticleDrafts(db));}catch{res.status(503).json({error:'Search article draft import unavailable.'});}
   });
@@ -3319,7 +3324,8 @@ export async function startServer() {
     try {
       if (!db) throw new Error('Database unavailable');
       const slug = req.params.slug || req.query.slug;
-      const [articles,article] = await Promise.all([publishedArticleIndex(db),kind==='article'?getPublishedArticle(db,slug):Promise.resolve(undefined)]);
+      const article = kind==='article'?await getPublishedArticle(db,slug):undefined;
+      const articles = kind==='article'?(article?await relatedArticleCandidates(db,article):[]):await publishedArticleIndex(db);
       if (kind === 'article' && !article) { res.set('X-Robots-Tag','noindex').status(404).type('html').send('<h1>Playbook not found</h1><a href="/learn">Browse published playbooks</a>'); return; }
       res.set('Cache-Control','public, max-age=0, s-maxage=60, stale-while-revalidate=60');
       res.type(kind === 'feed' ? 'application/rss+xml' : 'html').send(kind === 'feed' ? renderOrganicFeed(articles) : renderOrganicPage(articles,article));
