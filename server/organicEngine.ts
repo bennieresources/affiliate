@@ -2,6 +2,7 @@ import {expansionSlugs} from '../src/data/affiliateExpansion.ts';
 import crypto from 'node:crypto';
 import type { Firestore } from 'firebase-admin/firestore';
 import type { OrganicArticle } from '../src/types/organic.ts';
+import {enqueueIndexJob,drainIndexJobs} from './seoIndexQueue.ts';
 import { organicSeeds } from './organicSeeds.ts';
 import { getLiveSearchConsoleData } from './trafficEngine.ts';
 
@@ -22,7 +23,7 @@ export const organicPublishingEnabled = (settings: { enabled?: unknown } | undef
  */
 export async function submitIndexNow(urls: string[]) {
   const key = String(process.env.INDEXNOW_KEY || '').trim();
-  const uniqueUrls = [...new Set(urls.filter((url) => /^https:\/\//.test(url)))].slice(0, 10000);
+  const uniqueUrls = [...new Set(urls.filter((url) => url.startsWith(ORGANIC_ORIGIN+'/learn/')&&validSlug(url.slice((ORGANIC_ORIGIN+'/learn/').length))))].slice(0, 10000);
   if (!key || !uniqueUrls.length) {
     return { status: 'not_configured' as const, submitted: 0, urls: uniqueUrls };
   }
@@ -30,7 +31,7 @@ export async function submitIndexNow(urls: string[]) {
   const host = new URL(ORGANIC_ORIGIN).hostname;
   const keyLocation = String(process.env.INDEXNOW_KEY_LOCATION || `${ORGANIC_ORIGIN}/${key}.txt`).trim();
   const response = await fetch('https://api.indexnow.org/indexnow', {
-    method: 'POST',
+    method: 'POST',signal:AbortSignal.timeout(8000),redirect:'error',
     headers: { 'content-type': 'application/json; charset=utf-8' },
     body: JSON.stringify({ host, key, keyLocation, urlList: uniqueUrls })
   });
@@ -110,6 +111,7 @@ export async function saveOrganicArticle(db: Firestore, input: any) {
     };
     validateArticle(article);
     tx.set(ref, article);
+    if(status==='published')enqueueIndexJob(tx,db,article.slug,article.revision,article.updatedAt);
     return article;
   });
 }
@@ -133,6 +135,7 @@ export async function publishOrganicArticleNow(db:Firestore,input:any,actor:stri
     validateArticle({...article,status:'approved'});
     const at=new Date().toISOString();
     tx.update(ref,{status:'published',publishedAt:at,updatedAt:at,revision:article.revision+1,publishedBy:actor});
+    enqueueIndexJob(tx,db,article.slug,article.revision+1,at);
     return {slug:article.slug,publishedAt:at,revision:article.revision+1,
       url:ORGANIC_ORIGIN+'/learn/'+article.slug};
   });
@@ -162,6 +165,7 @@ export async function publishDueArticles(db: Firestore, now = new Date()) {
     const published: string[] = [];
     for (const a of selected) {
       tx.update(articlesRef(db).doc(a.slug), {status:'published', publishedAt: now.toISOString(), updatedAt: now.toISOString(), revision: a.revision + 1});
+      enqueueIndexJob(tx,db,a.slug,a.revision+1,now.toISOString());
       published.push(a.slug);
     }
     const result = {state: published.length ? 'published' : 'nothing_due', published, rejected, at: now.toISOString()};
@@ -172,6 +176,8 @@ export async function publishDueArticles(db: Firestore, now = new Date()) {
 
 export async function syncOrganicSearch(db: Firestore) {
   const config = (await organicSettings(db).get()).data();
+  const control=(await db.collection('affiliate_os').doc('control').get()).data();
+  if(control?.killSwitches?.externalRequests||control?.killSwitches?.maintenanceMode)return {isLiveGsc:false,message:'External requests paused'};
   const report = await getLiveSearchConsoleData(config?.siteUrl);
   const checkedAt = new Date().toISOString();
   const batch = db.batch();
@@ -195,7 +201,7 @@ export async function runOrganicEngine(db: Firestore) {
   catch { search = {isLiveGsc:false, message:'Search sync could not be saved. Publishing result is unaffected.'}; }
   let discovery: any = { status: 'not_configured', submitted: 0, urls: [] };
   try {
-    discovery = await submitIndexNow((publishing.published || []).map((slug: string) => `${ORGANIC_ORIGIN}/learn/${slug}`));
+    discovery = await drainIndexJobs(db,submitIndexNow) as any;
   } catch (error: any) {
     discovery = { status: 'error', submitted: 0, urls: [], message: error?.message || 'IndexNow request failed.' };
   }
