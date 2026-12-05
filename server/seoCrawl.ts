@@ -28,29 +28,51 @@ export function auditHtml(path:string,body:string,headers:Headers,status:number,
  }
  return {path,status,canonical,noindex,links,issues,truncated,redirect:headers.get('location')||null,bytes:Buffer.byteLength(body)};
 }
+export async function auditPublicPath(path:string,fetcher:typeof fetch=fetch){
+ const started=Date.now();const first=await request(path,fetcher);const headersMs=Date.now()-started;
+ const chain:{from:string;status:number;location:string|null}[]=[];let response=first,current=path;
+ const seen=new Set([path]);let stop:string|null=null;
+ for(let hop=0;response.status>=300&&response.status<400;hop++){
+  const location=response.headers.get('location');chain.push({from:current,status:response.status,location});
+  await response.body?.cancel().catch(()=>{});
+  if(!location){stop='redirect_missing_location';break;}
+  let next:string|null=null;try{next=sitePath(new URL(location,ORGANIC_ORIGIN+current).href);}catch{}
+  if(!next){stop='redirect_external_or_unsupported';break;}
+  if(seen.has(next)){stop='redirect_loop';break;}
+  if(hop>=2){stop='redirect_chain_capped';break;}
+  seen.add(next);current=next;response=await request(next,fetcher);
+ }
+ if(chain.length){
+  if(!stop)await response.body?.cancel().catch(()=>{});
+  return {path,status:first.status,canonical:null,noindex:false,links:[],issues:['http_'+first.status,...(chain.length>1?['redirect_chain']:[]),...(stop?[stop]:response.status>=400?['redirect_broken_target']:[])],truncated:false,redirect:chain[0].location,redirectChain:chain,finalPath:current,finalStatus:stop?null:response.status,bytes:null,headersMs};
+ }
+ const html=await readLimited(first);return {...auditHtml(path,html.body,first.headers,first.status,html.truncated),headersMs,redirectChain:[],finalPath:path,finalStatus:first.status};
+}
 export async function crawlSeoBatch(db:any,restart=false,fetcher:typeof fetch=fetch){
  if(!await externalAllowed(db))throw Error('External requests paused.');
- const lease=await claimRun(db,'seo-site-crawl',90000);if(!lease)throw Error('Crawl already running.');
+ const lease=await claimRun(db,'seo-site-crawl',120000);if(!lease)throw Error('Crawl already running.');
  const stateRef=db.collection('seo_crawl').doc('current');
  try{
   let state=(await stateRef.get()).data();
-  if(restart||!state||state.status==='complete'){
+  if(state?.status==='complete'&&!restart)return {runId:state.runId,cursor:state.cursor,total:state.paths.length,status:'complete',results:[]};
+  if(restart||!state){
    const res=await request('/sitemap.xml',fetcher);if(!res.ok)throw Error('Sitemap unavailable.');
    const xml=await readLimited(res,2000000);if(xml.truncated)throw Error('Sitemap exceeds crawl inventory limit.');
-   const paths=sitemapPaths(xml.body);if(!paths.length||paths.length>5000)throw Error('Sitemap requires review or pagination.');
-   state={runId:crypto.randomUUID(),paths,cursor:0,status:'running',startedAt:new Date().toISOString()};await stateRef.set(state);
+   const paths=sitemapPaths(xml.body).filter(p=>p.length<=240);if(!paths.length||paths.length>3000)throw Error('Sitemap requires review or pagination.');
+   state={runId:crypto.randomUUID(),paths,sitemapCount:paths.length,cursor:0,status:'running',startedAt:new Date().toISOString()};await stateRef.set(state);
   }
   const paths:string[]=state.paths.slice(state.cursor,state.cursor+12);
   const results:any[]=[];
   for(let i=0;i<paths.length;i+=4)results.push(...await Promise.all(paths.slice(i,i+4).map(async path=>{
-   const start=Date.now();
-   try{const res=await request(path,fetcher);const headersMs=Date.now()-start;const html=await readLimited(res);return {...auditHtml(path,html.body,res.headers,res.status,html.truncated),headersMs};}
+   try{return await auditPublicPath(path,fetcher);}
    catch{return {path,status:null,issues:['unavailable'],links:[],headersMs:null,truncated:false};}
   })));
   const batch=db.batch();for(const r of results)batch.set(db.collection('seo_crawl_runs').doc(state.runId).collection('pages').doc(id(r.path)),{...r,checkedAt:new Date().toISOString()});
-  const cursor=state.cursor+paths.length,status=cursor>=state.paths.length?'complete':'running';
-  batch.update(stateRef,{cursor,status,updatedAt:new Date().toISOString()});await batch.commit();
-  return {runId:state.runId,cursor,total:state.paths.length,status,results};
+  const inventory=new Set<string>(state.paths);let discoveryCapped=state.discoveryCapped===true;
+  for(const r of results)for(const next of r.links||[]){if(next.length>240||inventory.has(next))continue;if(inventory.size>=3000){discoveryCapped=true;continue;}inventory.add(next);}
+  const nextPaths=[...inventory],cursor=state.cursor+paths.length,status=cursor>=nextPaths.length?'complete':'running';
+  batch.update(stateRef,{paths:nextPaths,cursor,status,discoveryCapped,updatedAt:new Date().toISOString()});await batch.commit();
+  return {runId:state.runId,cursor,total:nextPaths.length,status,results,discoveryCapped};
  }finally{await releaseRun(db,lease);}
 }
 export function linkGraph(rows:any[],inventory:string[]){
@@ -65,7 +87,7 @@ export async function crawlOverview(db:any){
  const state=(await db.collection('seo_crawl').doc('current').get()).data();if(!state)return null;
  const snap=await db.collection('seo_crawl_runs').doc(state.runId).collection('pages').limit(5000).get();
  const rows=snap.docs.map((d:any)=>d.data());
- return {runId:state.runId,status:state.status,cursor:state.cursor,total:state.paths.length,updatedAt:state.updatedAt||state.startedAt,issues:rows.filter((r:any)=>r.issues?.length).slice(0,100).map((r:any)=>({path:r.path,status:r.status,issues:r.issues,redirect:r.redirect||null})),graph:linkGraph(rows,state.paths)};
+ return {runId:state.runId,status:state.status,cursor:state.cursor,total:state.paths.length,sitemapCount:state.sitemapCount??null,discoveryCapped:state.discoveryCapped===true,updatedAt:state.updatedAt||state.startedAt,issues:rows.filter((r:any)=>r.issues?.length).slice(0,100).map((r:any)=>({path:r.path,status:r.status,issues:r.issues,redirect:r.redirect||null,redirectChain:r.redirectChain||[],finalPath:r.finalPath||null,finalStatus:r.finalStatus??null})),graph:linkGraph(rows,state.paths)};
 }
 export async function checkCrux(db:any,path:string,fetcher:typeof fetch=fetch){
  if(!await externalAllowed(db))throw Error('External requests paused.');
