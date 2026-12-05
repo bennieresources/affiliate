@@ -107,6 +107,7 @@ export async function saveOrganicArticle(db: Firestore, input: any) {
     const article: OrganicArticle = {
       slug: input.slug, title: input.title, description: input.description, keyword: input.keyword,
       ...(coverImage ? {coverImage} : {}),
+      ...(previous?.longFormRequired === true ? {longFormRequired:true} : {}),
       body: input.body, program: input.program, sources: Array.isArray(input.sources) ? input.sources.map((s:any)=>s&&typeof s==='object'?{label:s.label,url:s.url}:s) : input.sources, status,
       publishAt: input.publishAt, updatedAt: new Date().toISOString(), revision: (previous?.revision || 0) + 1,
       ...(previous?.publishedAt ? {publishedAt: previous.publishedAt} : {})
