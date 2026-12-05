@@ -119,7 +119,7 @@ async function readConfig(db: any): Promise<TrafficAutopilotConfig> {
     const snap = await db.collection('traffic_autopilot').doc('config').get();
     return { ...DEFAULT_CONFIG, ...(snap.exists ? snap.data() : {}) };
   } catch {
-    return { ...DEFAULT_CONFIG };
+    return { ...DEFAULT_CONFIG, enabled:false };
   }
 }
 
@@ -265,7 +265,7 @@ export async function runTrafficAutopilotV1(db: any, options: { actor?: string; 
   const [search, basePrograms, articles,primaryPrograms] = await Promise.all([
     loadSearchReport(db, options.refreshSearch !== false),
     getAffiliateProgramRuntimeStatus(db),
-    publishedArticles(db).catch(() => []),
+    publishedArticles(db),
     getPrimaryCommercialPrograms(db).catch(()=>[]),
   ]);
   const runtimePrograms=[...basePrograms,...primaryPrograms.map(p=>({...p,name:p.slug==='highlevel'?'HighLevel':'Systeme.io',standardUrl:p.slug==='highlevel'?'https://www.gohighlevel.com/':'https://systeme.io/'}))];
@@ -539,7 +539,7 @@ async function writeInternalLinkRecommendations(db: any, articles: any[]) {
   return written;
 }
 
-export async function runTrafficAutopilotV2(db: any, options: { actor?: string } = {}) {
+export async function runTrafficAutopilotV2(db: any, options: { actor?: string; seoOnly?: boolean } = {}) {
   const config = await readConfig(db);
   const actor = options.actor || 'system';
   if (!config.enabled || !config.v2Enabled) {
@@ -644,11 +644,11 @@ export async function runTrafficAutopilotV2(db: any, options: { actor?: string }
   };
   await db.collection('traffic_autopilot').doc('performance').set(performancePayload, { merge: true });
 
-  const distribution = await createDistributionAssets(db, articles, pageStats, config);
+  const distribution = options.seoOnly ? {created:0,considered:0} : await createDistributionAssets(db, articles, pageStats, config);
   const internalLinks = await writeInternalLinkRecommendations(db, articles);
 
   let emailCandidate: any = null;
-  if (config.autoSelectNewsletterContent && articles.length) {
+  if (!options.seoOnly && config.autoSelectNewsletterContent && articles.length) {
     const rankedArticles = [...articles].map((article: any) => {
       const page = '/learn/' + article.slug;
       const perf = pageStats.get(page) || { pageviews: 0, affiliateClicks: 0, conversions: 0, revenue: 0 };
@@ -698,7 +698,7 @@ export async function runTrafficAutopilotV2(db: any, options: { actor?: string }
 
 export async function runTrafficAutopilot(
   db: any,
-  options: { actor?: string; version?: 'v1' | 'v2' | 'all'; refreshSearch?: boolean } = {}
+  options: { actor?: string; version?: 'v1' | 'v2' | 'all'; refreshSearch?: boolean; seoOnly?: boolean } = {}
 ) {
   const version = options.version || 'all';
   const control=(await db.collection('affiliate_os').doc('control').get()).data();
@@ -709,7 +709,7 @@ export async function runTrafficAutopilot(
     try{output.v1 = await runTrafficAutopilotV1(db, { actor: options.actor, refreshSearch: options.refreshSearch });}catch{output.v1={skipped:true,reason:'SEO research unavailable; distribution remains independent.'};}
   }
   if (version === 'v2' || version === 'all') {
-    try{output.v2 = await runTrafficAutopilotV2(db, { actor: options.actor });}catch{output.v2={skipped:true,reason:'Traffic evidence or distribution storage unavailable.'};}
+    try{output.v2 = await runTrafficAutopilotV2(db, { actor: options.actor, seoOnly: options.seoOnly });}catch{output.v2={skipped:true,reason:'Traffic evidence or distribution storage unavailable.'};}
   }
   return output;
 }
