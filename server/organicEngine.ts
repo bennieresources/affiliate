@@ -133,11 +133,6 @@ export async function publishOrganicArticleNow(db:Firestore,input:any,actor:stri
     validateArticle({...article,status:'approved'});
     const at=new Date().toISOString();
     tx.update(ref,{status:'published',publishedAt:at,updatedAt:at,revision:article.revision+1});
-    tx.set(db.collection('organic_distribution').doc(article.slug),{
-      title:article.title,articleSlug:article.slug,status:'draft',createdAt:at,
-      caption:article.description+' Read: '+ORGANIC_ORIGIN+'/learn/'+article.slug+'?utm_source=pinterest&utm_medium=organic_social&utm_campaign=organic_playbooks&utm_content='+encodeURIComponent(article.slug),
-      source:'manual_editorial_publication',publishedBy:actor
-    },{merge:true});
     return {slug:article.slug,publishedAt:at,revision:article.revision+1,
       url:ORGANIC_ORIGIN+'/learn/'+article.slug};
   });
@@ -146,7 +141,7 @@ export async function publishOrganicArticleNow(db:Firestore,input:any,actor:stri
 export async function publishDueArticles(db: Firestore, now = new Date()) {
   const day = now.toISOString().slice(0, 10);
   const runRef = db.collection('organic_runs').doc(day);
-  // Selection, approval recheck, publishing, distribution draft, and daily cap commit atomically.
+  // Selection, approval recheck, publishing and daily cap commit atomically.
   return db.runTransaction(async tx => {
     const config = await tx.get(organicSettings(db));
     const prior = await tx.get(runRef);
@@ -167,11 +162,6 @@ export async function publishDueArticles(db: Firestore, now = new Date()) {
     const published: string[] = [];
     for (const a of selected) {
       tx.update(articlesRef(db).doc(a.slug), {status:'published', publishedAt: now.toISOString(), updatedAt: now.toISOString(), revision: a.revision + 1});
-      // Drafts only: no undisclosed posting to social accounts, no automatic email sends.
-      tx.set(db.collection('organic_distribution').doc(a.slug), {
-        title:a.title, caption: `${a.description} Read the worksheet: ${ORGANIC_ORIGIN}/learn/${a.slug}?utm_source=pinterest&utm_medium=organic_social&utm_campaign=pod_playbooks`,
-        status:'draft', createdAt: now.toISOString(), articleSlug:a.slug
-      });
       published.push(a.slug);
     }
     const result = {state: published.length ? 'published' : 'nothing_due', published, rejected, at: now.toISOString()};
@@ -213,14 +203,13 @@ export async function runOrganicEngine(db: Firestore) {
 }
 
 export async function organicOverview(db: Firestore) {
-  const [config, search, articles, runs, opportunities, distribution] = await Promise.all([
+  const [config, search, articles, runs, opportunities] = await Promise.all([
     organicSettings(db).get(), db.collection('organic_config').doc('search').get(),
     articlesRef(db).orderBy('publishAt','asc').get(), db.collection('organic_runs').orderBy('at','desc').limit(20).get(),
-    db.collection('organic_opportunities').orderBy('checkedAt','desc').limit(20).get(),
-    db.collection('organic_distribution').orderBy('createdAt','desc').limit(30).get()
+    db.collection('organic_opportunities').orderBy('checkedAt','desc').limit(20).get()
   ]);
   const data = (snapshot: FirebaseFirestore.QuerySnapshot) => snapshot.docs.map(d => d.data());
-  return {config:config.data() || {enabled:false}, search:search.data() || null, articles:data(articles), runs:data(runs), opportunities:data(opportunities), distribution:data(distribution)};
+  return {config:config.data() || {enabled:false}, search:search.data() || null, articles:data(articles), runs:data(runs), opportunities:data(opportunities), distribution:[]};
 }
 
 export async function publishedArticles(db: Firestore) {
