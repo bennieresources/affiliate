@@ -51,6 +51,7 @@ import {importArticleDraftBatch} from './server/articleDraftImport.ts';
 import {bridgeReady,editorialBridgeStatus,mirrorEditorialPage,drainEditorialInbox,reconcileEditorialPage,archiveEditorialPage,migrationReadiness} from './server/supabaseEditorialBridge.ts';
 import {activeEditorialReader,comparePublishedArticle} from './server/editorialRepository.ts';
 import {businessInventory,businessCollectionCounts,mirrorBusinessPage,reconcileBusinessPage} from './server/businessMigration.ts';
+import {executeOperatorJob} from './server/resourceMigrationOperator.ts';
 import {inspectCutoverGate} from './server/resourceCutoverGate.ts';
 import {startAdminEnrollment,finishAdminEnrollment} from './server/supabaseAdminEnrollment.ts';
 import {isMigrationReadOrControl} from './server/migrationWriteBarrier.ts';
@@ -3195,6 +3196,12 @@ export async function startServer() {
   app.post('/api/organic-draft-batch',requireDb,requireAdmin,async(req:any,res)=>{
     try{const result=await importArticleDraftBatch(db,req.body?.articles,req.user?.email||'admin');res.set('Cache-Control','private, no-store').json(result);}
     catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  // Separate, single-use database-owner capability; no Firebase session or general admin privileges.
+  app.post('/api/organic-db-operator-job',requireDb,async(req,res)=>{
+    res.set('Cache-Control','private, no-store');
+    try{const result=await executeOperatorJob(db,req.headers.authorization);res.status(result.status).json(result.body);}
+    catch{res.status(503).json({error:'Operator execution unavailable.'});}
   });
   // Authenticated server-to-server business migration. No record bodies or credentials reach the browser.
   app.get('/api/organic-db-business-inventory',requireDb,requireAdmin,async(_req,res)=>{
