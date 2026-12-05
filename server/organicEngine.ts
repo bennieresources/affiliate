@@ -245,11 +245,13 @@ function renderInline(value:string){
 export function renderBody(body: string) {
   const html: string[] = [];
   let paragraph: string[] = [];
+  let sectionIndex=0;
   let list: string[] = [];
   const flushParagraph = () => {if (paragraph.length) html.push(`<p>${paragraph.map(renderInline).join('<br>')}</p>`); paragraph = [];};
   const flushList = () => {if (list.length) html.push(`<ul>${list.map(item => `<li>${renderInline(item)}</li>`).join('')}</ul>`); list = [];};
   for (const line of body.replace(/\r\n/g,'\n').split('\n')) {
-    if (line.startsWith('## ')) {flushParagraph();flushList();html.push(`<h2>${escape(line.slice(3))}</h2>`);}
+    if (line.startsWith('## ')) {flushParagraph();flushList();sectionIndex++;html.push(`<h2 id="section-${sectionIndex}">${escape(line.slice(3))}</h2>`);}
+    else if (line.startsWith('### ')) {flushParagraph();flushList();html.push(`<h3>${escape(line.slice(4))}</h3>`);}
     else if (line.startsWith('- ')) {flushParagraph();list.push(line.slice(2));}
     else if (!line.trim()) {flushParagraph();flushList();}
     else {flushList();paragraph.push(line);}
@@ -304,12 +306,13 @@ export function renderOrganicPage(articles: OrganicArticleSummary[], article?: O
     'printful-embroidery-digitization-file-checklist':[{path:'/products/pod-launch-qa',label:'Explore the First Product POD Launch & QA System'}],
     'leadpages-ab-test-low-traffic':[{path:'/products/pod-pinterest-system',label:'Compare the optional POD Content & Conversion System for campaign measurement'}]
   };
-  const additionalOffers=article?(extraOffers[article.slug]||[]).map(o=>'<p><a href="'+escape(o.path)+'?utm_source=playbook&amp;utm_medium=internal&amp;utm_campaign='+escape(article.slug)+'">'+escape(o.label)+' →</a></p>').join(''):'';
+  const toc=article?article.body.replace(/\r\n/g,'\n').split('\n').filter(line=>line.startsWith('## ')).map((line,i)=>'<li><a href="#section-'+(i+1)+'">'+escape(line.slice(3))+'</a></li>'):[];
+  const additionalOffers=article?(extraOffers[article.slug]||[]).map(o=>'<p><a '+(o.path.startsWith('/go/')?'rel="sponsored" ':'')+'href="'+escape(o.path)+'?utm_source=playbook&amp;utm_medium=internal&amp;utm_campaign='+escape(article.slug)+'">'+escape(o.label)+' →</a></p>').join(''):'';
   const body = article ? `<p class="eyebrow">LAUNCH PLAYBOOK · BENNIE TAY RESOURCES</p><h1>${escape(title)}</h1><p class="intro">${escape(description)}</p><p class="meta">By Bennie Tay Resources editorial · Published ${escape(article.publishedAt?.slice(0,10))} · Updated ${escape(article.updatedAt.slice(0,10))}</p>
     <aside>Some linked resources contain affiliate links. We may earn a commission if you buy through them, at no extra cost to you. These worksheets are educational; they do not imply firsthand product testing. <a href="/affiliate-disclosure">Full disclosure</a>.</aside>
-    <article>${renderBody(article.body)}</article><h2>Sources and further reading</h2><ul>${article.sources.map(s => `<li><a href="${escape(s.url)}" rel="noopener noreferrer">${escape(s.label)}</a></li>`).join('')}</ul>
+    ${toc.length>=6?`<nav class="article-toc" aria-label="Article contents"><h2>In this guide</h2><ol>${toc.join('')}</ol></nav>`:''}<article>${renderBody(article.body)}</article><h2>Sources and further reading</h2><ul>${article.sources.map(s => `<li><a href="${escape(s.url)}" rel="noopener noreferrer">${escape(s.label)}</a></li>`).join('')}</ul>
     <section class="cta"><h2>${escape(calculatorTitle)}</h2><p>${escape(calculatorDescription)}</p><a href="${toolHref}?utm_source=playbook&amp;utm_medium=internal&amp;utm_content=${escape(article.slug)}">${escape(toolLabel)} →</a></section>
-    <section class="cta"><h2>Turn the worksheet into a next step</h2><p>Compare the resource, review current terms, and check whether it fits your needs before signing up.</p><a href="${partnerHref}">${partnerLabel} →</a></section>
+    <section class="cta"><h2>Turn the worksheet into a next step</h2><p>Compare the resource, review current terms, and check whether it fits your needs before signing up.</p><a ${partnerHref.startsWith('/go/')?'rel="sponsored"':''} href="${partnerHref}">${partnerLabel} →</a></section>
     ${additionalOffers?`<section class="cta"><h2>Other relevant resources</h2>${additionalOffers}</section>`:'' }
     ${ownedPod?`<section class="cta"><h2>Put the numbers into an editable workbook</h2><p>Use the free calculator first. If you need a repeatable planning workbook with editable scenarios and source evidence, see what the paid pack includes.</p><a href="${ownedPod.path}?utm_source=playbook&amp;utm_medium=internal&amp;utm_campaign=${escape(article.slug)}">${ownedPod.label} →</a></section>`:'' }
     <section class="cta"><h2>Prefer done-for-you execution?</h2><p>Get a fixed-scope website, landing-page, ecommerce, or SEO implementation sprint from Bennie Tay.</p><a href="/services?utm_source=organic_playbook&amp;utm_medium=internal&amp;utm_content=${escape(article.slug)}">Work with Bennie →</a></section>
