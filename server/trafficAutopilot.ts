@@ -498,8 +498,8 @@ async function createDistributionAssets(db: any, articles: any[], pagePerformanc
         title: variant.title.slice(0, 180),
         copy: String(variant.copy || '').slice(0, 1000),
         destinationUrl,
-        assetStatus: variant.channel==='pinterest'&&suggestedPinImage(article.coverImage)?'image_ready_for_review':variant.assetStatus,
-        suggestedImage:variant.channel==='pinterest'?suggestedPinImage(article.coverImage):null,
+        assetStatus: variant.assetStatus,
+        suggestedImage:null,
         status: 'ready',
         sourcePagePerformance: row.perf,
         createdAt: nowIso(),
@@ -530,7 +530,7 @@ async function writeInternalLinkRecommendations(db: any, articles: any[]) {
       .filter((candidate: any) => candidate.score > 0)
       .sort((a: any, b: any) => b.score - a.score)
       .slice(0, 4);
-    if (!related.length) continue;
+    // Write empty results too; otherwise removed/unpublished targets survive as stale advice.
     await db.collection('traffic_autopilot_internal_links').doc(article.slug).set({
       articleSlug: article.slug,
       related,
@@ -706,6 +706,7 @@ export async function runTrafficAutopilot(
   const control=(await db.collection('affiliate_os').doc('control').get()).data();
   if(control?.killSwitches?.maintenanceMode===true)return {version,skipped:true,reason:'Maintenance paused.'};
   if(control?.killSwitches?.externalRequests===true)options={...options,refreshSearch:false};
+  options={...options,seoOnly:true};
   const output: any = { generatedAt: nowIso(), version };
   if (version === 'v1' || version === 'all') {
     try{output.v1 = await runTrafficAutopilotV1(db, { actor: options.actor, refreshSearch: options.refreshSearch });}catch{output.v1={skipped:true,reason:'SEO research unavailable; distribution remains independent.'};}
