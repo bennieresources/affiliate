@@ -117,3 +117,20 @@ export function compareHistory(rows:any[]){
  const diff=(a:any,b:any)=>num(a)!==null&&num(b)!==null?Math.round((a-b)*100)/100:null;
  return {current:newest.period,previous:prev?.period||null,delta:prev?{clicks:diff(newest.totals.clicks,prev.totals.clicks),impressions:diff(newest.totals.impressions,prev.totals.impressions),ctrPoints:diff(newest.totals.ctr,prev.totals.ctr),position:diff(newest.totals.position,prev.totals.position)}:null,history:rows.map(r=>({period:r.period,totals:r.totals})),note:'Only equal-length, non-overlapping periods are compared.'};
 }
+
+export async function registerKeywordIdea(db:any,input:any,actor:string){
+ const search=(await db.collection('organic_config').doc('search').get()).data();
+ const insight=keywordInsights(search),parent=insight.candidates.find(r=>r.query===input?.parent);
+ const query=text(input?.query,150);
+ if(!parent||!parent.ideas.some(i=>i.query===query))throw Error('Choose a current, measured-parent keyword idea.');
+ const slug=query.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,72).replace(/-$/,'');
+ if(!slug)throw Error('Invalid candidate slug.');
+ const {validateCandidate}=await import('./commercialOpportunityModel.ts');
+ const candidate=validateCandidate({slug,title:query[0].toUpperCase()+query.slice(1),query,program:input.program,intent:parent.intent,format:'decision guide',effort:2});
+ const ref=db.collection('commercial_candidates').doc(candidate.id);
+ return db.runTransaction(async(tx:any)=>{
+  const existing=await tx.get(ref);if(existing.exists)return {id:candidate.id,duplicate:true};
+  tx.create(ref,{...candidate,researchNotes:'Derived from observed query '+parent.query+' on '+parent.page+'. Suggested keyword volume unknown; verify demand and competitor coverage.',updatedBy:actor,updatedAt:nowIso()});
+  return {id:candidate.id,duplicate:false};
+ });
+}
