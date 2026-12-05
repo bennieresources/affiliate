@@ -49,6 +49,7 @@ export function OrganicTrafficPanel() {
   const [releaseConfirmed,setReleaseConfirmed]=useState(false);
   const [growthTab,setGrowthTab]=useState('seo');
   const [bridge,setBridge]=useState<any>(null);
+  const [dbUsage,setDbUsage]=useState<any>(null);
   const [mirrorCursor,setMirrorCursor]=useState<string|null>(null);
   const [mirrorResult,setMirrorResult]=useState<any>(null);
   const [inboxResult,setInboxResult]=useState<any>(null);
@@ -150,11 +151,12 @@ export function OrganicTrafficPanel() {
     <details className="rounded-xl border bg-white p-5 space-y-3"><summary className="cursor-pointer font-bold">Database migration and draft inbox</summary>
       <p className="text-sm">Firestore remains authoritative. Supabase is an isolated shadow database. Copying records cannot approve or publish content.</p>
       <div className="flex flex-wrap gap-2">
-        <button disabled={busy} className={buttonStyle} onClick={()=>act(checkBridge,'Database status checked.')}>Check database connection</button>
+        <button disabled={busy} className={buttonStyle} onClick={()=>act(checkBridge,'Database status checked.')}>Check database connection</button><button disabled={busy} className={buttonStyle} onClick={()=>act(async()=>{setDbUsage(await request('db-usage'));},'Database usage sampled.')}>Measure database usage</button>
         <button disabled={busy||!bridge?.configured||(mirrorResult?.complete&&!mirrorResult?.rows?.some((r:any)=>r.state==='error'||r.state==='conflict'))} className={buttonStyle} onClick={()=>act(mirrorPage,'Migration page processed. Inspect individual results.')}>Copy / verify next page</button>
         <button disabled={busy} className={buttonStyle} onClick={()=>{setMirrorCursor(null);setMirrorResult(null);}}>Restart reconciliation</button>
         <button disabled={busy||!bridge?.configured} className={buttonStyle} onClick={()=>act(drainInbox,'Draft inbox checked. No articles published.')}>Import up to five inbox drafts</button>
       </div>
+      {dbUsage&&<div className="rounded border p-3 text-sm"><p>Measured {dbUsage.checkedAt} {dbUsage.partial?'· partial results':''}</p><dl className="grid grid-cols-2 gap-2">{Object.entries(dbUsage.counts||{}).map(([key,value])=><React.Fragment key={key}><dt>{key.replaceAll('_',' ')}</dt><dd>{value===null?'Unavailable':String(value)}</dd></React.Fragment>)}</dl><p>Sample: {dbUsage.sampleDocuments??'Unavailable'} documents · {dbUsage.sampleJsonBytes??'Unavailable'} serialized bytes.</p><p className="text-xs">{dbUsage.note}</p></div>}
       {bridge&&<div className="text-sm"><p>Runtime: {bridge.configured?'Configured and responding':'Not configured'} · Authoritative database: {bridge.authoritative}</p><p>{bridge.note}</p>{bridge.configured&&<p>Pending inbox sample: {bridge.pendingSample?.length||0}{bridge.morePending?'+':''} · Recent migration batches: {bridge.recentMigrationPages?.length||0}</p>}</div>}
       {mirrorResult&&<div className="text-sm"><p>Scanned {mirrorResult.scanned} records; copied/verified {mirrorResult.rows.filter((r:any)=>['copied','verified'].includes(r.state)).length}. {mirrorResult.complete?'End of current source scan, not proof of full reconciliation.':'More source records may remain.'}</p><ul className="max-h-44 overflow-auto">{mirrorResult.rows.map((r:any)=><li key={r.slug}>{r.slug}: {r.state}</li>)}</ul></div>}
       {inboxResult&&<div className="text-sm"><p>Inbox: {inboxResult.state}</p><ul>{inboxResult.rows.map((r:any)=><li key={r.slug}>{r.slug}: {r.state}</li>)}</ul></div>}
