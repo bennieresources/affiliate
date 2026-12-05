@@ -237,12 +237,17 @@ export async function getPublishedArticle(db:Firestore,slug:unknown):Promise<Org
  return a?.status==='published'&&a.publishedAt&&a.slug===slug?a:undefined;
 }
 
+// Render reviewed contextual first-party article links; arbitrary Markdown URLs remain escaped.
+function renderInline(value:string){
+ const pattern=/\[([^\]\r\n]{1,150})\]\((\/learn\/[a-z0-9]+(?:-[a-z0-9]+)*)\)/g;
+ let out='',offset=0;for(const m of value.matchAll(pattern)){const start=m.index!;out+=escape(value.slice(offset,start))+'<a href="'+escape(m[2])+'">'+escape(m[1])+'</a>';offset=start+m[0].length;}return out+escape(value.slice(offset));
+}
 export function renderBody(body: string) {
   const html: string[] = [];
   let paragraph: string[] = [];
   let list: string[] = [];
-  const flushParagraph = () => {if (paragraph.length) html.push(`<p>${paragraph.map(escape).join('<br>')}</p>`); paragraph = [];};
-  const flushList = () => {if (list.length) html.push(`<ul>${list.map(item => `<li>${escape(item)}</li>`).join('')}</ul>`); list = [];};
+  const flushParagraph = () => {if (paragraph.length) html.push(`<p>${paragraph.map(renderInline).join('<br>')}</p>`); paragraph = [];};
+  const flushList = () => {if (list.length) html.push(`<ul>${list.map(item => `<li>${renderInline(item)}</li>`).join('')}</ul>`); list = [];};
   for (const line of body.replace(/\r\n/g,'\n').split('\n')) {
     if (line.startsWith('## ')) {flushParagraph();flushList();html.push(`<h2>${escape(line.slice(3))}</h2>`);}
     else if (line.startsWith('- ')) {flushParagraph();list.push(line.slice(2));}
