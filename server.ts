@@ -42,6 +42,7 @@ import { serverDataStore } from './server/dataStore.ts';
 import { builtGuideRoutes } from './server/seoRoutes.ts';
 import {buildSeoWorkbench,probePublicSeo} from './server/seoWorkbench.ts';
 import {seoTask,prepareRefresh,captureSeoHistory,registerKeywordIdea} from './server/seoExecution.ts';
+import {installSearchArticleDrafts} from './server/searchArticlePack.ts';
 import {crawlSeoBatch,checkCrux} from './server/seoCrawl.ts';
 import {seoGrowthOverview,seoRevenueSnapshot,inspectSearchUrl} from './server/seoGrowthOverview.ts';
 import {drainIndexJobs} from './server/seoIndexQueue.ts';
@@ -3174,6 +3175,9 @@ export async function startServer() {
   // Read-only SEO inventory; no paid provider calls or publishing side effects.
   app.get('/api/organic-seo-growth',requireDb,requireAdmin,async(_req,res)=>{
     try{res.set('Cache-Control','private, no-store').json(await seoGrowthOverview(db));}catch{res.status(503).json({error:'SEO growth data unavailable.'});}
+  });
+  app.post('/api/organic-search-article-pack',requireDb,requireAdmin,async(_req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await installSearchArticleDrafts(db));}catch{res.status(503).json({error:'Search article draft import unavailable.'});}
   });
   app.post('/api/organic-seo-task',requireDb,requireAdmin,async(req:any,res)=>{
     try{res.json(await seoTask(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
