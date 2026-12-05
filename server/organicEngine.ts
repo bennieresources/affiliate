@@ -105,13 +105,9 @@ async function readRevisionBeforeWrite(tx:FirebaseFirestore.Transaction,db:Fires
 function writeRevision(tx:FirebaseFirestore.Transaction,db:Firestore,a:OrganicArticle){
  tx.create(revisionRef(db,a),{slug:a.slug,revision:a.revision,status:a.status,updatedAt:a.updatedAt,recordedAt:new Date().toISOString(),snapshot:a});
 }
-export async function saveOrganicArticle(db: Firestore, input: any) {
+export function prepareOrganicArticleSave(input:any,previous:OrganicArticle|undefined,now=new Date()):OrganicArticle {
   if (!validSlug(input?.slug)) throw new Error('Invalid article slug.');
-  const ref = articlesRef(db).doc(input.slug);
-  return db.runTransaction(async tx => {
-    const old = await tx.get(ref);
-    const previous = old.data() as OrganicArticle | undefined;
-    if (Number(input.revision || 0) !== (previous?.revision || 0)) throw new Error('This article changed. Reload before saving.');
+  if (Number(input.revision || 0) !== (previous?.revision || 0)) throw new Error('This article changed. Reload before saving.');
     // A live page stays live; editing it requires the same explicit editorial review as approval.
     const status = previous?.status === 'published' ? 'published' : input.status;
     if (status === 'published' && !previous?.publishedAt) throw new Error('Publish through the scheduler, not by changing status.');
@@ -125,15 +121,26 @@ export async function saveOrganicArticle(db: Firestore, input: any) {
       ...(coverImage ? {coverImage} : {}),
       ...(previous?.longFormRequired === true ? {longFormRequired:true} : {}),
       body: input.body, program: input.program, sources: Array.isArray(input.sources) ? input.sources.map((s:any)=>s&&typeof s==='object'?{label:s.label,url:s.url}:s) : input.sources, status,
-      publishAt: input.publishAt, updatedAt: new Date().toISOString(), revision: (previous?.revision || 0) + 1,
+      publishAt: input.publishAt, updatedAt: now.toISOString(), revision: (previous?.revision || 0) + 1,
       ...(previous?.publishedAt ? {publishedAt: previous.publishedAt} : {})
     };
     validateArticle(article);
+    return article;
+}
+
+export async function saveOrganicArticle(db: Firestore, input: any) {
+  if (!validSlug(input?.slug)) throw new Error('Invalid article slug.');
+  const ref = articlesRef(db).doc(input.slug);
+  return db.runTransaction(async tx => {
+    const old = await tx.get(ref);
+    const previous = old.data() as OrganicArticle | undefined;
+    if (Number(input.revision || 0) !== (previous?.revision || 0)) throw new Error('This article changed. Reload before saving.');
+    const article=prepareOrganicArticleSave(input,previous);
     const historic=await readRevisionBeforeWrite(tx,db,previous);
     if(historic)writeRevision(tx,db,historic.article);
     writeRevision(tx,db,article);
     tx.set(ref, article);
-    if(status==='published')enqueueIndexJob(tx,db,article.slug,article.revision,article.updatedAt);
+    if(article.status==='published')enqueueIndexJob(tx,db,article.slug,article.revision,article.updatedAt);
     return article;
   });
 }
