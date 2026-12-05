@@ -148,7 +148,7 @@ async function loadSearchReport(db: any, refreshSearch: boolean) {
     stored = snap.exists ? snap.data() : null;
   } catch {}
 
-  if (!refreshSearch && stored) return stored;
+  if (!refreshSearch) return stored || {isLiveGsc:false,source:'not_connected',opportunities:[],message:'Stored snapshot unavailable; external refresh disabled.'};
 
   let siteUrl = 'https://resources.bennietay.com/';
   try {
@@ -158,22 +158,24 @@ async function loadSearchReport(db: any, refreshSearch: boolean) {
 
   const report = await getLiveSearchConsoleData(siteUrl);
   try {
-    await db.collection('organic_config').doc('search').set({ ...report, checkedAt: nowIso() }, { merge: true });
+    await db.collection('organic_config').doc('search').set({ ...report, checkedAt: nowIso() });
   } catch {}
   return { ...report, checkedAt: nowIso() };
 }
 
 async function upsertSeoAction(db: any, action: any) {
   const ref = db.collection('traffic_autopilot_actions').doc(action.id);
-  const existing = await ref.get().catch(() => null);
-  const previous = existing?.exists ? existing.data() : null;
-  await ref.set({
+  await db.runTransaction(async(tx:any)=>{
+  const existing = await tx.get(ref);
+  const previous = existing.exists ? existing.data() : null;
+  tx.set(ref,{
     ...action,
     status: previous?.status || 'queued',
     createdAt: previous?.createdAt || action.createdAt || nowIso(),
     lastSeenAt: nowIso(),
     updatedAt: nowIso(),
   }, { merge: true });
+  });
 }
 
 async function createContentBriefFromAction(db: any, action: any, program: any) {
