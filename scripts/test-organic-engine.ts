@@ -19,7 +19,8 @@ class Store {
   collection(name:string) {
     const query = (filter?:(a:any)=>boolean):any => ({
       doc:(id:string)=>this.doc(`${name}/${id}`),
-      where:(key:string,_op:string,value:any)=>query(a=>a[key]===value),
+      where:(key:string,_op:string,value:any)=>query(a=>(!filter||filter(a))&&a[key]===value),
+      select:(..._fields:string[])=>query(filter),
       get:async()=>({docs:[...this.records.entries()].filter(([key,value])=>key.startsWith(`${name}/`) && (!filter || filter(value))).map(([key,value])=>({id:key.slice(name.length+1),data:()=>value}))})
     });return query();
   }
