@@ -54,7 +54,7 @@ export function OrganicTrafficPanel() {
         catch(e){failed.push(item.slug+': '+(e as Error).message);}
       }
       await refresh();
-      setNotice(released.length+' approved article(s) published; '+failed.length+' failed. Distribution drafts are ready for review.');
+      setNotice(released.length+' approved article(s) published; '+failed.length+' failed.');
       if(failed.length)setError(failed.join(' | '));
     }catch(e){setError('Refresh failed after '+released.length+' confirmed publications: '+(e as Error).message);}
     finally{setBusy(false);}
@@ -74,7 +74,7 @@ export function OrganicTrafficPanel() {
       if(file.name.toLowerCase().endsWith('.json')){
         const parsed=JSON.parse(text);
         if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw new Error('JSON must contain a single article object.');
-        const fields=['title','description','keyword','slug','body','program','coverImage'];
+        const fields=['title','description','keyword','slug','body','program'];
         const imported:any={...existing};
         for(const key of fields)if(typeof parsed[key]==='string')imported[key]=parsed[key];
         if(Array.isArray(parsed.sources)){
@@ -114,10 +114,6 @@ export function OrganicTrafficPanel() {
     const result=await request('article',{...editor,status,sources:parseSources(),reviewed});
     setEditor(result.article);setPreviewHtml('');
   };
-  const exportDrafts = () => {
-    const blob = new Blob([JSON.stringify(data.distribution,null,2)],{type:'application/json'});
-    const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='organic-social-drafts.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-  };
   return <section className="space-y-6 text-slate-900">
     <div className="rounded-2xl bg-slate-900 p-7 text-white">
       <p className="text-xs uppercase tracking-widest text-indigo-300">Search → useful content → resource → signup</p>
@@ -154,7 +150,7 @@ export function OrganicTrafficPanel() {
           {[1,2,3,4,5].map(n=><option key={n} value={n}>{n} per day</option>)}
         </select>
       </label>
-      <p className="text-sm text-slate-500">No emails are sent by this engine. Social captions are drafts only. Only approved, due content is published. Pausing stops new publishing, not existing pages. Sync the content pack after deployments to add new commercial playbooks without overwriting your editorial work.</p>
+      <p className="text-sm text-slate-500">Only approved, due content is published. Pausing stops new publishing, not existing pages. Sync the content pack after deployments to add new commercial playbooks without overwriting your editorial work.</p>
       <div className="rounded-xl border bg-white p-5">
         <h3 className="font-bold">Search Console: {data.search?.isLiveGsc?'Connected':'Setup required / not yet checked'}</h3>
         <p className="mt-2 text-sm">{data.search?.message || 'Run a search check to test the connection. No fabricated traffic is shown.'}</p>
@@ -178,10 +174,6 @@ export function OrganicTrafficPanel() {
         {(['slug','title','description','keyword'] as const).map(key=><label key={key} className="block text-sm capitalize">{key}<input className={inputStyle} value={editor[key]} disabled={key==='slug' && editor.revision>0} onChange={e=>setEditor({...editor,[key]:e.target.value})}/></label>)}
         <label className="block text-sm">Resource destination<select className={inputStyle} value={editor.program} onChange={e=>setEditor({...editor,program:e.target.value as OrganicArticle['program']})}><option>printify</option><option>printful</option><option>shopify</option><option>leadpages</option><option>hostinger</option><option>bluehost</option><option>everbee</option><option>erank</option><option>owned-kdp</option><option>owned-digital</option></select></label>
         <label className="block text-sm">Publish at (UTC)<input type="datetime-local" className={inputStyle} value={editor.publishAt.slice(0,16)} onChange={e=>setEditor({...editor,publishAt:e.target.value ? `${e.target.value}:00.000Z` : ''})}/></label>
-        <label className="block text-sm">Approved cover image for RSS/Pinterest (optional)
-          <input className={inputStyle} value={editor.coverImage || ''} placeholder="/images/editorial/approved-pin.jpg" onChange={e=>setEditor({...editor,coverImage:e.target.value})}/>
-          <span className="text-xs text-slate-500">Use a first-party image already hosted by the site; confirm you own rights and that it accurately matches the article. Drafts will never appear in Pinterest RSS.</span>
-        </label>
         <label className="block text-sm">Article body<textarea rows={18} className={inputStyle} value={editor.body} onChange={e=>setEditor({...editor,body:e.target.value})}/></label>
         <p className="text-xs text-slate-500">Words: {editor.body.trim().split(/\s+/).filter(Boolean).length}. Scheduled or immediate publication requires at least 300 words, 3 H2 sections, sources and editorial confirmation.</p>
         <label className="block text-sm">Sources (one per line: label | HTTPS URL)<textarea rows={3} className={inputStyle} value={sourceText} onChange={e=>setSourceText(e.target.value)}/></label>
@@ -202,7 +194,6 @@ export function OrganicTrafficPanel() {
         {articles.map(a=><div key={a.slug} className="flex flex-wrap items-center justify-between gap-3 border-t py-4"><div><strong>{a.title}</strong><p className="text-xs text-slate-500">{a.status} · Due {new Date(a.publishAt).toLocaleString()} · Revision {a.revision}</p>{a.status==='published' && <a className="text-sm text-indigo-600 underline" href={`/learn/${a.slug}`} target="_blank" rel="noreferrer">View live article</a>}</div><button disabled={busy} className="text-sm font-bold text-indigo-600" onClick={()=>edit(a)}>Edit / review</button></div>)}
       </div>
       <div className="rounded-xl border bg-white p-5"><h3 className="font-bold">Search-led improvement queue</h3><p className="my-2 text-sm">Real queries only. Improve the existing landing page first to avoid competing articles. Entries retain their last-seen date and may become stale.</p>{!data.opportunities.length && <p className="text-sm text-slate-500">No measured opportunities yet.</p>}{data.opportunities.map((o:any)=><div className="border-t py-3" key={o.id}><strong>{o.query}</strong><p className="text-sm">{o.impressions} impressions · {o.clicks} clicks · Position {o.position} · {o.ctr}% CTR</p><p className="break-all text-xs text-slate-500">{o.page} · Seen {o.checkedAt}</p><p className="text-sm">{o.action}</p><button disabled={busy} className="text-sm text-indigo-600 underline" onClick={()=>edit({...newArticle(),keyword:o.query,title:`A practical guide to ${o.query}`,body:`## Reader question\n\n${o.query}\n\n## Existing coverage to review\n\n${o.page}\n\n## Evidence and original steps\n\n`})}>Create research draft</button></div>)}</div>
-      <div className="rounded-xl border bg-white p-5"><h3 className="font-bold">Distribution drafts</h3><p className="my-2 text-sm">{data.distribution.length} caption drafts with tracked Pinterest links. These have not been posted. Pair each with an original image and review before scheduling on your social account.</p><button disabled={!data.distribution.length} className={buttonStyle} onClick={exportDrafts}>Export drafts</button></div>
       <div className="rounded-xl border bg-white p-5"><h3 className="font-bold">Publishing run log</h3>{!data.runs.length && <p className="text-sm">No publishing runs yet.</p>}{data.runs.map((r:any)=><div key={r.at} className="border-t py-3 text-sm"><p>{r.at} · {r.state} · {(r.published || []).join(', ') || 'No article published'}</p>{r.rejected?.map((e:any)=><p className="text-red-700" key={e.slug}>{e.slug}: {e.reason}</p>)}</div>)}</div>
     </>}
   </section>;
