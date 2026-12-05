@@ -38,12 +38,12 @@ export function ResourceCutoverPanel(){
     }
     const counts=await request('business-counts',{collection});row.sourceCount=counts.sourceCount;row.targetCount=counts.targetCount;
     row.state=counts.countsMatch&&row.matched===counts.sourceCount&&!row.mismatches&&!row.nestedCollections?'Shadow matched':'Blocked';
-   }catch(e){row.state='Blocked: '+(e as Error).message;update(row);throw e;}
+   }catch(e){row.state='Blocked: '+(e as Error).message;update(row);continue;}
    update(row);
   }
  };
- return <details className="rounded-xl border bg-white p-5 space-y-3"><summary className="cursor-pointer font-bold">Supabase full-site migration</summary>
-  <p className="text-sm text-slate-600">Copies supported Firebase records to server-only shadow tables, then checks every document. Existing records are not overwritten. Keep this page open during the run; production routing is unchanged.</p>
+ return <details open className="rounded-xl border bg-white p-5 space-y-3"><summary className="cursor-pointer font-bold">Supabase full-site migration</summary>
+  <p className="text-sm text-slate-600">Copies supported Firebase records to server-only shadow tables, then checks every document. Existing records are not overwritten. Credential-bearing settings are encrypted before transfer. A blocked collection does not prevent the remaining collections from being checked. Production routing is unchanged.</p>
   <div className="flex flex-wrap gap-2"><button className={button} disabled={busy} onClick={()=>run(async()=>{setInventory(await request('business-inventory'));setGate(await request('cutover-gate'));})}>Inspect source and cutover state</button><button className={button} disabled={busy} onClick={()=>run(scan)}>Copy and reconcile supported collections</button></div>
   {busy&&<p className="text-sm">Migration request running.</p>}{error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
   {inventory&&<p className="text-sm">Source collections: {inventory.collections.length}. Not covered by business importer: {inventory.unsupported.join(', ')||'None'}. Editorial collections are checked separately.</p>}

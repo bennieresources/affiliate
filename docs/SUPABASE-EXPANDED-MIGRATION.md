@@ -1,0 +1,7 @@
+# Expanded migration execution
+ 
+The importer now covers the observed 35 top-level Firestore collections, including Affiliate OS, automation, commercial research, organic configuration and traffic autopilot. Unknown paths, nested collections and unsupported values still block full reconciliation. Credential-bearing configuration collections are encrypted in a separate server-only table using RESOURCE_MIGRATION_ENCRYPTION_KEY; store this key securely and preserve it for recovery. Do not rotate or delete it without verified re-encryption.
+ 
+Database-owner execution: after production deployment, call public.resource_dispatch_migration_job(task, collection, cursor) from the dedicated Supabase SQL editor. The function generates a single-use capability and posts it only to the production domain in an authorization header. The service role can claim and finish but cannot authorize jobs. Inspect resource_migration_jobs.state/result after execution; do not output token_hash, raw payloads or net request headers. Copy and verify are separate operations. Repeat partial pages with returned nextCursor; stop on conflicts. A live-source scan is not a final frozen snapshot. No authority or Auth flags change.
+ 
+Tasks: inventory, copy, verify, counts, auth-inventory. No task sends emails, changes Firestore, grants users, or switches production authority. All new tables have RLS with service-only privileges. The migration still requires native operational persistence, auth enrollment/login and verified rollback.
