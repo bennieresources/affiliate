@@ -1,4 +1,5 @@
 import React,{useEffect,useState} from 'react';
+import {SeoExecutionPanel} from './SeoExecutionPanel';
 import {getAuthHeaders} from '../../services/adminDataService';
 const button='rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50';
 const format=(v:unknown)=>typeof v==='number'?v.toLocaleString('en-US'):'Unavailable';
@@ -23,6 +24,7 @@ export function SeoWorkbenchPanel({onChange}:{onChange:()=>Promise<void>}){
   }catch(e){setError((e as Error).message)}finally{setBusy(false)}
  };
  const search=data?.search,perf=data?.performance;
+ const [executionOpen,setExecutionOpen]=useState(false);
  return <section aria-label="SEO workbench" className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 space-y-4">
   <div><p className="text-xs font-bold uppercase tracking-widest text-indigo-700">P0–P10 · Site growth</p><h2 className="text-2xl font-black">SEO command centre</h2><p className="text-sm text-slate-600">Inspect the publication inventory, search opportunities and verified affiliate performance. Pinterest is managed externally.</p></div>
   <div className="flex flex-wrap gap-2"><button className={button} disabled={busy} onClick={()=>run('workbench')}>Refresh overview</button><button className={button} disabled={busy} onClick={()=>run('probe')}>Audit live site sample</button><button className={button} disabled={busy} onClick={()=>run('cycle')}>Run SEO-only cycle</button></div>
@@ -42,6 +44,8 @@ export function SeoWorkbenchPanel({onChange}:{onChange:()=>Promise<void>}){
    <details><summary className="font-bold cursor-pointer">Generated template checks ({data.templateSample.checked}/{data.templateSample.total})</summary>{data.templateSample.pages.map((p:any)=><p key={p.path} className="text-xs py-2 break-all">{p.path} · HTML {format(p.bytes)} bytes · canonical {p.canonical?'OK':'Review'} · schema {p.structuredData?'OK':'Review'} · {p.related.length} related links</p>)}</details>
    <p className="text-xs text-slate-600">{data.note}</p>
   </>}
+  <button className={button} onClick={()=>setExecutionOpen(v=>!v)}>{executionOpen?'Hide':'Open'} SEO execution centre</button>
+  {executionOpen&&<SeoExecutionPanel actions={data?.actions||[]} onChange={onChange}/>}
   {probe&&<div className="border rounded-lg p-4 space-y-2"><h3 className="font-bold">Live public probe · {probe.checkedAt}</h3><div className="overflow-x-auto"><table className="w-full text-xs text-left"><thead><tr>{['URL path','HTTP','Headers ms','Bytes read','Checks'].map(h=><th className="p-2" key={h}>{h}</th>)}</tr></thead><tbody>{probe.results.map((r:any)=><tr key={r.path} className="border-t"><td className="p-2">{r.path}</td><td>{format(r.status)}</td><td>{format(r.headersMs)}</td><td>{format(r.bytesRead)}{r.truncated?' (capped)':''}</td><td className="break-all">{r.error||JSON.stringify(r.checks)}</td></tr>)}</tbody></table></div><p className="text-xs">{probe.note}</p></div>}
  </section>;
 }
