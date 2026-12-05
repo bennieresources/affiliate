@@ -210,6 +210,13 @@ A small group of genuinely comparable listings can be more useful than a large c
 No. Search interest, listing visits, purchase intent and completed orders represent different stages. Test the actual offer and measure your own results.
 
 Use the research worksheet to narrow the scope, calculate contribution and prepare a differentiated test. The value of EverBee is in helping you investigate a decision, not in replacing the evidence that only your own shop can provide.
+
+
+## Evaluate whether the product remains useful after the first purchase
+
+A useful digital product should be understandable to its intended buyer after the sale. Before expanding the collection, review how the product will be delivered, what instructions the customer needs and how updates will be handled. For an editable spreadsheet, test the formulas with blank cells, ordinary inputs and an appropriate range of values. For a printable, check the actual paper dimensions and legibility. For a personalized offer, estimate the time required to prepare each order.
+
+Include support time in the decision even when the platform's research figures describe attractive apparent sales. A product that contributes $9 per order but routinely requires half an hour of individual assistance may have different economics from a product with the same contribution that is self-explanatory. Track the support requirement during the first real sales rather than assuming that all digital products are entirely passive. Research is most valuable when it informs an offer you can consistently deliver.
 `,
 'erank-seasonal-etsy-keywords-calendar': `
 ## Choose the season from the buyer's deadline
@@ -315,6 +322,11 @@ Historical interest is a planning signal, not a reliable forecast of your own sa
 Retain accurate evergreen offers where appropriate, remove expired promises and review whether a dated product requires a genuine update before the next cycle.
 
 A useful seasonal calendar connects research, production readiness and customer deadlines. Its purpose is to publish the right product while it is still useful, rather than generating a large number of listings around temporary search trends.
+
+
+## Keep a listing-change log for next season
+
+Record the date of the original listing, the specific keyword hypothesis and the reason for each substantial revision. If you change the delivery promise, price or product contents during the season, record those events alongside the search observations. When the occasion returns next year, compare the actual product configuration and timing rather than treating the previous listing as an unchanged experiment. The log should identify which conclusions remain uncertain. For example, an increase in orders after a promotion may justify examining the offer's total price, but it cannot establish that the title alone improved ranking. Use the log to prepare a narrower, better-defined test for the next occasion.
 `,
 'highlevel-missed-call-text-back-checklist': `
 ## Distinguish the service problem from the automation feature
@@ -420,6 +432,13 @@ No. Delivery, a genuine reply, a qualified enquiry and a completed sale are dist
 No. A smaller business may be able to improve call routing, staffing or manual callbacks without purchasing a broader platform. Compare current plan terms and communications costs against the actual operating requirement.
 
 A successful missed-call workflow gives the customer a clear acknowledgement, gives staff ownership of the next action and leaves the business with evidence about the result. It is a service improvement process, not merely an automated message feature.
+
+
+## Prepare for a temporary pause or service outage
+
+Write down how the business can stop automated acknowledgements if a telephone integration fails, the message configuration becomes incorrect or the staff responsible for follow-up are unexpectedly unavailable. Identify the person authorised to pause the workflow and check what happens to events already in progress. Do not assume that disabling an individual rule immediately removes every scheduled or previously initiated message. Consult the platform's actual behaviour and verify the result with a controlled test.
+
+Create a manual callback procedure for the period when automation is unavailable. After restoring the workflow, reconcile unresolved enquiries before reprocessing any events. Avoid sending an old acknowledgement to someone whose enquiry has already been handled. An interruption is a business support issue, not an opportunity to replay every stored action. Record the time the workflow was paused, the reason, the affected numbers and the outcome of the recovery checks. This helps the team distinguish a telephone problem from a messaging or staffing issue.
 `,
 'systeme-io-email-course-automation-tags': `
 ## Choose the learning outcome before building the automation
@@ -529,5 +548,10 @@ Yes, where the message is appropriate for the eligible audience and the offer is
 Choose the smallest sequence that delivers the stated outcome. Three useful lessons are preferable to ten repetitive messages.
 
 A practical Systeme.io email course combines a meaningful learning promise, reliable delivery and an understandable automation model. Start with one complete journey and expand only when the evidence shows that the audience benefits from it.
+
+
+## Check the final lesson against the original promise
+
+Read the entire sequence from the perspective of a new subscriber. Make sure that the last lesson completes the stated learning outcome and provides a practical action the reader can take without purchasing anything else. If a course advertises a pricing calculation, the final lesson should explain how to use the result. A link to a paid workbook may be appropriate as an optional extension, but the basic lesson should remain independently useful. Verify that the signup page and welcome email accurately describe the duration, frequency and scope of the course. This simple check can reveal an editorial mismatch that automation testing alone would not detect.
 `
 };
