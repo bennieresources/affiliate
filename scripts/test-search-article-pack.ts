@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {searchArticleSeeds,installSearchArticleDrafts} from '../server/searchArticlePack.ts';
+import {searchArticleSeeds,installSearchArticleDrafts,countArticleWords,MIN_SEARCH_ARTICLE_WORDS} from '../server/searchArticlePack.ts';
 import {organicSeeds} from '../server/organicSeeds.ts';
 import {validateArticle,renderOrganicPage} from '../server/organicEngine.ts';
 import {revenueLaunchContent,affiliateLaunchContent} from '../server/revenueLaunchContent.ts';
@@ -13,11 +13,13 @@ for(const seed of searchArticleSeeds){
  assert.ok(!existing.has(seed.slug),'Existing article collision '+seed.slug);
  assert.ok(!slugs.has(seed.slug));slugs.add(seed.slug);
  assert.ok(!keys.has(seed.keyword.toLowerCase()));keys.add(seed.keyword.toLowerCase());
- const words=seed.body.trim().split(/\s+/).length;wordCount+=words;
- assert.ok(words>=350,seed.slug+' has '+words+' words');
+ const words=countArticleWords(seed.body);wordCount+=words;
+ assert.ok(words>=MIN_SEARCH_ARTICLE_WORDS,seed.slug+' has '+words+' words');
  assert.ok(seed.sources.length>=2,seed.slug);
  assert.ok(seed.title.length<=65,seed.slug);
  assert.ok(seed.description.length>=60&&seed.description.length<=160,seed.slug);
+ assert.ok((seed.body.match(/^## /gm)||[]).length>=8,seed.slug+' needs a full section structure');
+ assert.ok((seed.body.match(/^### /gm)||[]).length>=3,seed.slug+' needs useful subsections');
  const article={...seed,status:'published' as const,publishedAt:now.toISOString(),publishAt:now.toISOString(),updatedAt:now.toISOString(),revision:1};
  validateArticle(article);
  const html=renderOrganicPage([article],article);
