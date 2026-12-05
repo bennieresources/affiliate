@@ -10,9 +10,9 @@ import {operationsDepth} from './searchContent/operationsDepth.ts';
 import {audienceDepth} from './searchContent/audienceDepth.ts';
 import {publishingDepth} from './searchContent/publishingDepth.ts';
 const articleDepth={...commerceDepth,...operationsDepth,...audienceDepth,...publishingDepth};
-export const MIN_SEARCH_ARTICLE_WORDS=2000;
-export const countArticleWords=(body:string)=>((body.replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/^#{1,6}\s+/gm,'').replace(/^-\s+/gm,'').trim()).match(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu)||[]).length;
-export function validateLongFormPack(seeds:typeof searchArticleSeeds){const incomplete=seeds.filter(s=>countArticleWords(s.body)<MIN_SEARCH_ARTICLE_WORDS);if(incomplete.length)throw Error('Long-form pack incomplete: '+incomplete.map(s=>s.slug+' ('+countArticleWords(s.body)+' words)').join(', '));}
+import {MIN_SEARCH_ARTICLE_WORDS,countArticleWords,validateLongFormArticle} from '../src/config/longFormArticlePolicy.ts';
+export {MIN_SEARCH_ARTICLE_WORDS,countArticleWords};
+export function validateLongFormPack(seeds:typeof searchArticleSeeds){const incomplete=seeds.filter(s=>countArticleWords(s.body)<MIN_SEARCH_ARTICLE_WORDS);if(incomplete.length)throw Error('Long-form pack incomplete: '+incomplete.map(s=>s.slug+' ('+countArticleWords(s.body)+' words)').join(', '));for(const seed of seeds)validateLongFormArticle(seed);}
 
 
 export const searchArticleSeeds=[...commerceSeeds,...operationsSeeds,...audienceSeeds,...publishingSeeds].map(seed=>({...seed,body:[seed.body,articleDepth[seed.slug]].filter(Boolean).join('\n\n')}));
