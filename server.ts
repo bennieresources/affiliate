@@ -43,8 +43,9 @@ import { builtGuideRoutes } from './server/seoRoutes.ts';
 import {buildSeoWorkbench,probePublicSeo} from './server/seoWorkbench.ts';
 import {seoTask,prepareRefresh,captureSeoHistory,registerKeywordIdea} from './server/seoExecution.ts';
 import {crawlSeoBatch,checkCrux} from './server/seoCrawl.ts';
-import {seoGrowthOverview,seoRevenueSnapshot,inspectSearchUrl} from './server/seoGrowthOverview.ts';
+import {seoGrowthOverview,seoRevenueSnapshot,inspectSearchUrl,refreshSearchWindow} from './server/seoGrowthOverview.ts';
 import {drainIndexJobs} from './server/seoIndexQueue.ts';
+import {rollupDay} from './server/seoEventRollups.ts';
 import {submitIndexNow} from './server/organicEngine.ts';
 import { installOrganicPack, saveOrganicArticle, publishOrganicArticleNow, runOrganicEngine, organicOverview, organicSettings, publishedArticles, publishedArticleIndex, getPublishedArticle, renderOrganicPage, renderOrganicFeed, validSlug, validateArticle } from './server/organicEngine.ts';
 import { evaluateAffiliateOS, getAffiliateOSOverview, getAffiliateOSPublicConfig, runAffiliateOSCycle, updateAffiliateOSFeatureMode, updateAffiliateOSKillSwitch } from './server/affiliateOS.ts';
@@ -3175,6 +3176,12 @@ export async function startServer() {
   app.get('/api/organic-seo-growth',requireDb,requireAdmin,async(_req,res)=>{
     try{res.set('Cache-Control','private, no-store').json(await seoGrowthOverview(db));}catch{res.status(503).json({error:'SEO growth data unavailable.'});}
   });
+  app.post('/api/organic-seo-window',requireDb,requireAdmin,async(req,res)=>{
+    try{res.json(await refreshSearchWindow(db,req.body?.days));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.post('/api/organic-seo-rollup',requireDb,requireAdmin,async(req,res)=>{
+    try{res.json(await rollupDay(db,req.body?.day));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
   app.post('/api/organic-seo-task',requireDb,requireAdmin,async(req:any,res)=>{
     try{res.json(await seoTask(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
   });
@@ -3243,6 +3250,8 @@ export async function startServer() {
       const result = await installOrganicPack(db);
       const runResult = await runOrganicEngine(db);
       await captureSeoHistory(db).catch(()=>null);
+      // Aggregate the latest closed UTC day without rescanning capped raw samples.
+      await rollupDay(db,new Date(Date.now()-86400000).toISOString().slice(0,10)).catch(()=>null);
       const notification = await notifyPublishedOrganicContent(db, runResult);
       res.json({...result, result: {...runResult, notification}});
     }
