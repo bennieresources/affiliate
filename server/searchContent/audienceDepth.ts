@@ -403,7 +403,7 @@ The aim is to reduce irrelevant or duplicate messages, not to create as many aud
 
 Send the replay and any promised workbook or reference material to the appropriate audience. Explain where to begin and how to access the files. Check every link and make sure the resource page accurately describes any software or account requirements.
 
-If the replay is not yet ready, explain the actual status rather than sending a placeholder that appears to be the final recording. An accurate short update can be more useful than a broken link.
+If the replay is not yet ready, explain the actual status rather than sending an unfinished link that appears to be the final recording. An accurate short update can be more useful than a broken link.
 
 ### Message two: Explain a practical decision
 
