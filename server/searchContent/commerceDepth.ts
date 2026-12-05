@@ -115,6 +115,11 @@ If a buyer reports an issue, compare their ordered variant and decoration with t
 Track the product's actual contribution, artwork revisions, production problems and customer questions. If buyers repeatedly ask about dimensions, include a clearer scale reference or description. If several variants create confusion, reduce the number of choices. If the design works and the economics are sustainable, consider adding one compatible product rather than expanding every colour and size simultaneously.
 
 The strongest product page is supported by specific artwork decisions and realistic evidence about the finished item. It does not need exaggerated claims about premium quality. Make the purchase decision easy by showing what the buyer receives and by explaining the limitations that matter for embroidered products.
+
+
+## Decide which artwork changes justify a new product
+
+If a design needs a different shape or simplified wording to suit a second item, consider whether that version is genuinely a distinct product or an unnecessary variation. A customer who buys matching garments may reasonably expect their logos to appear consistent, even where the physical embroidery sizes differ. Explain intentional differences using photographs and specific descriptions. Before adding a new placement, request or consult the current product guidance, record its preparation requirements and compare the additional cost with likely demand. A simple catalogue with well-documented variations makes it easier to identify quality problems than a collection of many slightly different files. Maintain the connection between the approved sample, listing images and the production file so that a later revision does not silently invalidate an existing description.
 `,
 'shopify-pod-shipping-profiles-checkout': `
 ## Understand the difference between a rate and a fulfilment charge
@@ -176,6 +181,11 @@ Compare the expected contribution and buyer experience for the destination. In s
 Update the cost worksheet, retest the affected checkout profiles and reconsider any promotions that relied on the previous cost. Avoid changing unrelated profiles without evidence.
 
 A successful shipping setup is not the one with the greatest number of rates. It is the one that consistently offers an understandable delivery choice, preserves the intended margin and produces accurate fulfilment instructions.
+
+
+## Manage shipping changes without confusing returning buyers
+
+When revising an existing rate, record when the new configuration becomes effective and which products and destinations are affected. Orders placed before the change should be handled according to the terms agreed at checkout. For new orders, verify that product-page messages about delivery, cart promotions and checkout conditions agree. If a banner promises free delivery but a mixed cart is not eligible, clarify the conditions where shoppers can understand them before reaching payment. A clear explanation of the actual cost is generally more useful than hiding the delivery expense until the final step. Review the first orders under the revised settings and compare actual supplier charges with the expected margin. If a discrepancy affects only one region, investigate that region before making a store-wide change.
 `,
 'leadpages-ab-test-low-traffic': `
 ## Choose a metric appropriate to your business model
@@ -233,6 +243,11 @@ A variation that reliably solves a usability problem may be worth keeping even w
 If the current Leadpages plan does not support the necessary experiment controls, compare the cost of upgrading with the business value of the decision. A small site may benefit more from improving the core offer, collecting relevant traffic and fixing known delivery problems before investing in more sophisticated testing. Review the official plan information before subscribing.
 
 The next step is to select one measurable problem, document the baseline and prepare a specific alternative. An experiment is useful when it improves the quality of a decision, not when it produces the most exciting percentage for a report.
+
+
+## Know when qualitative feedback is more informative
+
+When traffic is limited, five genuine customer conversations may reveal problems that a small numerical experiment cannot isolate. Ask consenting participants what they expected to receive, what information they could not find and what they would need before taking the next step. Avoid leading questions about which design they prefer. Observe whether they can complete the intended action without assistance. Such observations help identify possible problems; they do not establish a population-wide conversion rate. Use them to develop a clearer offer or a specific test hypothesis. If participants repeatedly misunderstand the deliverable, improve its explanation before attempting to measure the effect of button colour. Keep qualitative findings separate from recorded conversion events so that both sources of evidence remain interpretable.
 `,
 'hostinger-wordpress-staging-seo-checklist': `
 ## Separate the release into content, code and data changes
@@ -292,5 +307,10 @@ After the first release checks, monitor real search and conversion data over a m
 Use the incident and baseline records to choose future improvements. A recurring form problem deserves attention before a cosmetic revision. A page with unclear content may need an editorial improvement rather than another theme change. Keep releases small enough that you can understand what changed and, when necessary, revert it.
 
 Hostinger's staging workflow is one possible part of a responsible WordPress operating process. The value comes from the testing discipline, the release plan and the ability to preserve the site's important data, not simply from having a staging button available.
+
+
+## Keep private information out of test environments
+
+A staging copy may include customer records, subscriber details, payment configuration or application credentials. Treat it as sensitive infrastructure rather than a public demonstration site. Limit access to the people who need to work on the release, avoid sending real customer notifications from the copy, and use test credentials or a suitable isolated integration where feasible. Review the permissions of any contractor who works on the staging environment. When a temporary environment is no longer required, follow the hosting provider's documented removal process and ensure you retain the authorised backups and release records needed for recovery. Protecting personal information and preventing unintended transactions are release requirements just as important as validating the layout and canonical URLs.
 `
 };
