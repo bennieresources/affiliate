@@ -236,6 +236,7 @@ async function createRefreshTaskFromAction(db: any, action: any) {
   const ref = db.collection('affiliate_os_refresh_queue').doc(id);
   const existing = await ref.get();
   if (existing.exists) return false;
+  if(['done','dismissed'].includes(action.status))return false;
   await ref.set({
     id,
     type: action.actionType === 'ctr_optimization' ? 'search_ctr' : 'search_refresh',
