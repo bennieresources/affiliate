@@ -2804,7 +2804,8 @@ export async function startServer() {
         trafficAutopilotResult = await runTrafficAutopilot(db, {
           version: 'all',
           actor: 'scheduler',
-          refreshSearch: false
+          refreshSearch: false,
+          seoOnly: true
         });
       } catch (trafficErr) {
         console.warn('Traffic Autopilot scheduler note:', trafficErr);
