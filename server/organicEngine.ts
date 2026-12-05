@@ -217,6 +217,20 @@ export async function publishedArticles(db: Firestore) {
   return snapshot.docs.map(d => d.data() as OrganicArticle).filter(a => a.publishedAt).sort((a,b) => b.publishedAt!.localeCompare(a.publishedAt!));
 }
 
+// The public listing, sitemap and related links only require metadata. Do not
+// load the complete article body for every public page request.
+export type OrganicArticleSummary=Pick<OrganicArticle,'slug'|'title'|'description'|'keyword'|'program'|'publishedAt'|'updatedAt'>;
+export async function publishedArticleIndex(db:Firestore):Promise<OrganicArticleSummary[]>{
+ const snapshot=await articlesRef(db).where('status','==','published').select('slug','title','description','keyword','program','publishedAt','updatedAt').get();
+ return snapshot.docs.map(d=>d.data() as OrganicArticleSummary).filter(a=>validSlug(a.slug)&&a.publishedAt).sort((a,b)=>b.publishedAt!.localeCompare(a.publishedAt!));
+}
+export async function getPublishedArticle(db:Firestore,slug:unknown):Promise<OrganicArticle|undefined>{
+ if(!validSlug(slug))return undefined;
+ const snap=await articlesRef(db).doc(slug).get();
+ const a=snap.data() as OrganicArticle|undefined;
+ return a?.status==='published'&&a.publishedAt&&a.slug===slug?a:undefined;
+}
+
 export function renderBody(body: string) {
   const html: string[] = [];
   let paragraph: string[] = [];
@@ -232,9 +246,9 @@ export function renderBody(body: string) {
   flushParagraph();flushList();
   return html.join('\n');
 }
-const articleLink = (a: OrganicArticle) => `<li><a href="/learn/${escape(a.slug)}">${escape(a.title)}</a><p>${escape(a.description)}</p></li>`;
+const articleLink = (a: OrganicArticleSummary) => `<li><a href="/learn/${escape(a.slug)}">${escape(a.title)}</a><p>${escape(a.description)}</p></li>`;
 const relatedTokens = (value: string) => new Set(value.toLowerCase().split(/[^a-z0-9]+/).filter(token => token.length >= 4 && !['with','from','that','this','your','best','guide','review'].includes(token)));
-const relatedArticles = (article: OrganicArticle, articles: OrganicArticle[]) => {
+const relatedArticles = (article: OrganicArticle, articles: OrganicArticleSummary[]) => {
   const sourceTokens = relatedTokens(String(article.keyword || article.title || ''));
   return articles
     .filter(candidate => candidate.slug !== article.slug)
@@ -251,7 +265,7 @@ const relatedArticles = (article: OrganicArticle, articles: OrganicArticle[]) =>
     .map(row => row.candidate);
 };
 const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g,'\\u003c');
-export function renderOrganicPage(articles: OrganicArticle[], article?: OrganicArticle) {
+export function renderOrganicPage(articles: OrganicArticleSummary[], article?: OrganicArticle) {
   const title = article?.title || 'Online Business Playbooks';
   const description = article?.description || 'Practical worksheets for demand research, Etsy SEO, fulfilment, storefronts, lead capture, and website infrastructure.';
   const url = `${ORGANIC_ORIGIN}/learn${article ? `/${article.slug}` : ''}`;
@@ -284,6 +298,6 @@ export function renderOrganicPage(articles: OrganicArticle[], article?: OrganicA
   const schema = article ? {'@context':'https://schema.org','@type':'Article',headline:title,description,datePublished:article.publishedAt,dateModified:article.updatedAt,mainEntityOfPage:url,author:{'@type':'Organization',name:'Bennie Tay Resources',url:ORGANIC_ORIGIN}} : {'@context':'https://schema.org','@type':'CollectionPage',name:title,url,description};
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} | Bennie Tay</title><meta name="description" content="${escape(description)}"><link rel="canonical" href="${escape(url)}"><link rel="alternate" type="application/rss+xml" title="Bennie Tay Playbooks" href="/feed.xml"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${escape(url)}"><meta property="og:type" content="${article ? 'article' : 'website'}"><script type="application/ld+json">${jsonLd(schema)}</script><script type="application/ld+json">${jsonLd({'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Home',item:ORGANIC_ORIGIN},{'@type':'ListItem',position:2,name:'Playbooks',item:ORGANIC_ORIGIN+'/learn'},...(article ? [{'@type':'ListItem',position:3,name:title,item:url}] : [])]})}</script><link rel="stylesheet" href="/organic.css"></head><body><header><a class="brand" href="/">Bennie Tay<span>RESOURCES</span></a><nav aria-label="Main navigation"><a href="/learn">Playbooks</a><a href="/tools">Launch tools</a><a href="/guides">Guides</a><a href="/about">About</a></nav></header><main>${body}</main><footer><a href="/learn">All playbooks</a> · <a href="/feed.xml">RSS feed</a> · <a href="/privacy">Privacy</a> · <a href="/contact">Contact</a><p>Useful decisions before subscriptions. No guaranteed earnings or results.</p></footer><script defer src="/organic-tracking.js"></script></body></html>`;
 }
-export function renderOrganicFeed(articles: OrganicArticle[]) {
+export function renderOrganicFeed(articles: OrganicArticleSummary[]) {
   return `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Bennie Tay Online Business Playbooks</title><link>${ORGANIC_ORIGIN}/learn</link><description>Practical launch worksheets for creators and small businesses</description>${articles.slice(0,50).map(a => `<item><title>${escape(a.title)}</title><link>${ORGANIC_ORIGIN}/learn/${escape(a.slug)}</link><guid>${ORGANIC_ORIGIN}/learn/${escape(a.slug)}</guid><description>${escape(a.description)}</description><pubDate>${new Date(a.publishedAt!).toUTCString()}</pubDate></item>`).join('')}</channel></rss>`;
 }
