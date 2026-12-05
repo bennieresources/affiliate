@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {searchArticleSeeds,installSearchArticleDrafts,countArticleWords,MIN_SEARCH_ARTICLE_WORDS} from '../server/searchArticlePack.ts';
+import {searchArticleSeeds,installSearchArticleDrafts,countArticleWords,MIN_SEARCH_ARTICLE_WORDS,approveSearchArticleRelease,SEARCH_RELEASE_ID} from '../server/searchArticlePack.ts';
 import {organicSeeds} from '../server/organicSeeds.ts';
 import {validateArticle,renderOrganicPage} from '../server/organicEngine.ts';
 import {revenueLaunchContent,affiliateLaunchContent} from '../server/revenueLaunchContent.ts';
@@ -43,3 +43,29 @@ await installSearchArticleDrafts(db,now);assert.equal(rows.get(path).title,'Owne
 rows.set('affiliate_os/control',{killSwitches:{contentGeneration:true}});assert.equal((await installSearchArticleDrafts(db,now)).paused,true);
 assert.ok(fs.readFileSync(new URL('../server.ts',import.meta.url),'utf8').includes("'/api/organic-search-article-pack',requireDb,requireAdmin"));
 console.log('PASS 20 unique editorial articles, '+wordCount+' words, metadata, schema, review-gated import, idempotency and pause controls.');
+
+// Release approval is explicit, once-only, and applies only to the immutable
+// pack; previously published and owner-edited records are never overwritten.
+const releaseRows=new Map<string,any>([['organic_config/settings',{enabled:true,maxPerDay:2}]]);
+const releaseDb:any={collection:(c:string)=>({doc:(id:string)=>({path:c+'/'+id})}),runTransaction:async(fn:any)=>fn({get:async(ref:any)=>({exists:releaseRows.has(ref.path),data:()=>releaseRows.get(ref.path)}),create:(ref:any,v:any)=>{assert.ok(!releaseRows.has(ref.path));releaseRows.set(ref.path,v)},update:(ref:any,v:any)=>{assert.ok(releaseRows.has(ref.path));releaseRows.set(ref.path,{...releaseRows.get(ref.path),...v})}})};
+const p=(slug:string)=>'organic_articles/'+slug;
+const unchanged={...searchArticleSeeds[0],status:'draft',publishAt:now.toISOString(),updatedAt:now.toISOString(),revision:1};
+releaseRows.set(p(unchanged.slug),unchanged);
+const edited={...searchArticleSeeds[1],status:'draft',title:'Owner edited title',publishAt:now.toISOString(),updatedAt:now.toISOString(),revision:2};
+releaseRows.set(p(edited.slug),edited);
+const published={...searchArticleSeeds[2],status:'published',publishedAt:now.toISOString(),publishAt:now.toISOString(),updatedAt:now.toISOString(),revision:3};
+releaseRows.set(p(published.slug),published);
+releaseRows.set('affiliate_os/control',{killSwitches:{autoPublishing:true}});
+assert.equal((await approveSearchArticleRelease(releaseDb,now)).state,'paused');
+assert.ok(!releaseRows.has('organic_content_releases/'+SEARCH_RELEASE_ID));
+releaseRows.delete('affiliate_os/control');
+const release=await approveSearchArticleRelease(releaseDb,now);
+assert.equal(release.state,'applied');
+const record=releaseRows.get('organic_content_releases/'+SEARCH_RELEASE_ID);
+assert.equal(record.approved.length,18);assert.deepEqual(record.conflicts,[edited.slug]);assert.deepEqual(record.preserved,[published.slug]);
+assert.equal(releaseRows.get(p(unchanged.slug)).status,'approved');assert.equal(releaseRows.get(p(unchanged.slug)).revision,2);
+assert.deepEqual(releaseRows.get(p(edited.slug)),edited);assert.deepEqual(releaseRows.get(p(published.slug)),published);
+assert.equal(releaseRows.get(p(searchArticleSeeds[3].slug)).status,'approved');
+assert.equal(releaseRows.get(p(searchArticleSeeds[3].slug)).publishAt,new Date(now.getTime()+86400000).toISOString());
+assert.equal((await approveSearchArticleRelease(releaseDb,now)).state,'already_applied');
+console.log('PASS fixed approved article release: pause, revision preservation, approved scheduling, and once-only audit record.');
