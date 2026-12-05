@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {searchArticleSeeds,installSearchArticleDrafts} from '../server/searchArticlePack.ts';
+import {organicSeeds} from '../server/organicSeeds.ts';
+import {validateArticle,renderOrganicPage} from '../server/organicEngine.ts';
+import {revenueLaunchContent,affiliateLaunchContent} from '../server/revenueLaunchContent.ts';
+const now=new Date('2026-12-05T00:00:00Z');
+assert.equal(searchArticleSeeds.length,20);
+const existing=new Set([...organicSeeds,...revenueLaunchContent,...affiliateLaunchContent].map(x=>x.slug));
+const keys=new Set<string>(),slugs=new Set<string>();
+let wordCount=0;
+for(const seed of searchArticleSeeds){
+ assert.ok(!existing.has(seed.slug),'Existing article collision '+seed.slug);
+ assert.ok(!slugs.has(seed.slug));slugs.add(seed.slug);
+ assert.ok(!keys.has(seed.keyword.toLowerCase()));keys.add(seed.keyword.toLowerCase());
+ const words=seed.body.trim().split(/\s+/).length;wordCount+=words;
+ assert.ok(words>=350,seed.slug+' has '+words+' words');
+ assert.ok(seed.sources.length>=2,seed.slug);
+ assert.ok(seed.title.length<=65,seed.slug);
+ assert.ok(seed.description.length>=60&&seed.description.length<=160,seed.slug);
+ const article={...seed,status:'published' as const,publishedAt:now.toISOString(),publishAt:now.toISOString(),updatedAt:now.toISOString(),revision:1};
+ validateArticle(article);
+ const html=renderOrganicPage([article],article);
+ assert.ok(html.includes('rel="canonical" href="https://resources.bennietay.com/learn/'+seed.slug+'"'));
+ assert.ok(html.includes('application/ld+json'));
+ assert.equal((html.match(/<h1>/g)||[]).length,1);
+ assert.ok(html.includes('affiliate-disclosure'));
+}
+const rows=new Map<string,any>();
+const db:any={collection:(c:string)=>({doc:(id:string)=>({path:c+'/'+id})}),runTransaction:async(fn:any)=>fn({get:async(ref:any)=>({exists:rows.has(ref.path),data:()=>rows.get(ref.path)}),create:(ref:any,v:any)=>{assert.ok(!rows.has(ref.path));rows.set(ref.path,v)}})};
+const first=await installSearchArticleDrafts(db,now);assert.equal(first.added,20);
+assert.ok([...rows.values()].every(r=>r.status==='draft'));
+const again=await installSearchArticleDrafts(db,now);assert.equal(again.added,0);assert.equal(again.existing,20);
+const path='organic_articles/'+searchArticleSeeds[0].slug;rows.set(path,{...rows.get(path),title:'Owner reviewed title',revision:2});
+await installSearchArticleDrafts(db,now);assert.equal(rows.get(path).title,'Owner reviewed title');assert.equal(rows.get(path).revision,2);
+rows.set('affiliate_os/control',{killSwitches:{contentGeneration:true}});assert.equal((await installSearchArticleDrafts(db,now)).paused,true);
+assert.ok(fs.readFileSync(new URL('../server.ts',import.meta.url),'utf8').includes("'/api/organic-search-article-pack',requireDb,requireAdmin"));
+console.log('PASS 20 unique editorial articles, '+wordCount+' words, metadata, schema, review-gated import, idempotency and pause controls.');
