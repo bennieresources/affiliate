@@ -1,4 +1,5 @@
 import {google} from 'googleapis';
+import {getLiveSearchConsoleData} from './trafficEngine.ts';
 import {getGrowthDiagnostics} from './growthIntelligence.ts';
 import {getTrafficAutopilotOverview} from './trafficAutopilot.ts';
 import {getFunnelExperiments} from './funnelExperiments.ts';
@@ -21,10 +22,11 @@ export async function seoGrowthOverview(db:any){
   db.collection('seo_crux').orderBy('checkedAt','desc').limit(20).get(),
   db.collection('seo_url_inspection').orderBy('checkedAt','desc').limit(30).get(),
   db.collection('seo_growth_snapshots').orderBy('day','desc').limit(90).get(),
-  db.collection('automation_health').doc('organic-cron').get()
+  db.collection('automation_health').doc('organic-cron').get(),
+  db.collection('seo_comparison_windows').limit(3).get()
  ]);
  const get=(i:number):any=>reads[i].status==='fulfilled'?(reads[i] as PromiseFulfilledResult<any>).value:null;
- return {tasks:rows(get(0)),indexJobs:rows(get(1)),history:compareHistory(rows(get(2))),keywords:keywordInsights(get(3)?.data()),competitorRuns:rows(get(4)).map((r:any)=>({id:r.id,query:r.query,market:r.market,checkedAt:r.checkedAt,mode:r.mode,results:r.results||[]})),crawl:get(5),crux:rows(get(6)),inspection:rows(get(7)),growthHistory:rows(get(8)),heartbeat:get(9)?.data()||null,partial:reads.some(r=>r.status==='rejected'),limits:{tasks:50,indexJobs:50,searchWindows:100,competitorRuns:12},note:'Bounded data, not full historical ledger. Search demand ideas require research; SERP snippets are not verified competitor gaps.'};
+ return {tasks:rows(get(0)),indexJobs:rows(get(1)),history:compareHistory(rows(get(2))),keywords:keywordInsights(get(3)?.data()),competitorRuns:rows(get(4)).map((r:any)=>({id:r.id,query:r.query,market:r.market,checkedAt:r.checkedAt,mode:r.mode,results:r.results||[]})),crawl:get(5),crux:rows(get(6)),inspection:rows(get(7)),growthHistory:rows(get(8)),heartbeat:get(9)?.data()||null,comparisonWindows:rows(get(10)),partial:reads.some(r=>r.status==='rejected'),limits:{tasks:50,indexJobs:50,searchWindows:100,competitorRuns:12},note:'Bounded data, not full historical ledger. Search demand ideas require research; SERP snippets are not verified competitor gaps.'};
 }
 export async function seoRevenueSnapshot(db:any,now=new Date()){
  const day=now.toISOString().slice(0,10);
@@ -59,5 +61,22 @@ export async function inspectSearchUrl(db:any,path:string){
   const res=await client.urlInspection.index.inspect({requestBody:{inspectionUrl:ORGANIC_ORIGIN+clean,siteUrl,languageCode:'en'}},{timeout:12000,retry:false});
   const idx=res.data.inspectionResult?.indexStatusResult;
   const row={path:clean,checkedAt:new Date().toISOString(),verdict:idx?.verdict||null,coverageState:idx?.coverageState||null,indexingState:idx?.indexingState||null,lastCrawlTime:idx?.lastCrawlTime||null,googleCanonical:idx?.googleCanonical||null,userCanonical:idx?.userCanonical||null,note:'Google-reported last indexed state, not a live test or indexing request.'};await ref.set(row);return row;
+ }finally{await releaseRun(db,lease);}
+}
+
+export async function refreshSearchWindow(db:any,days:unknown){
+ if(days!==7&&days!==28&&days!==90)throw Error('Select 7, 28 or 90 days.');
+ if(!await externalAllowed(db))throw Error('External requests paused.');
+ const ref=db.collection('seo_comparison_windows').doc(String(days));
+ const lease=await claimRun(db,'seo-window-'+days,90000);if(!lease)throw Error('Report already running.');
+ try{
+  const prior=(await ref.get()).data();
+  if(prior?.checkedAt&&Date.now()-Date.parse(prior.checkedAt)<86400000)return prior;
+  const config=(await db.collection('organic_config').doc('settings').get()).data();
+  const [current,previous]=await Promise.all([getLiveSearchConsoleData(config?.siteUrl,{days}),getLiveSearchConsoleData(config?.siteUrl,{days,offset:days})]);
+  if(!current.isLiveGsc||!previous.isLiveGsc||!current.period||!previous.period)throw Error('Search Console comparison unavailable.');
+  const report=compareHistory([{period:current.period,totals:current.totals||{}},{period:previous.period,totals:previous.totals||{}}]);
+  const data={days,checkedAt:new Date().toISOString(),current:{period:current.period,totals:current.totals||null},previous:{period:previous.period,totals:previous.totals||null},delta:report.delta,source:'google_search_console_api',note:'Equal-length, non-overlapping inclusive dates. Null means unavailable; search clicks are not pageviews.'};
+  await ref.set(data);return data;
  }finally{await releaseRun(db,lease);}
 }
