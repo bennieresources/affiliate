@@ -169,7 +169,7 @@ Check that the intended price covers the variable costs and that the initial wor
 
 ## Conduct a small validation test
 
-Create a limited version of the proposed product with enough quality to deliver the promised outcome. If you are testing a workbook, prepare the actual pages or a working spreadsheet, not a placeholder marketed as a finished item. Verify the file on the intended software or device. Prepare original listing images that accurately represent what the customer receives.
+Create a limited version of the proposed product with enough quality to deliver the promised outcome. If you are testing a workbook, prepare the actual pages or a working spreadsheet, not an unfinished draft marketed as a finished item. Verify the file on the intended software or device. Prepare original listing images that accurately represent what the customer receives.
 
 Choose a small set of search phrases that genuinely match the product. Write a descriptive title and explain the contents, compatibility and limitations. Do not fill the listing with popular but unrelated keywords. Such traffic may not convert and can create a poor buyer experience.
 
