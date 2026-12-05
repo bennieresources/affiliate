@@ -49,6 +49,7 @@ import {drainIndexJobs} from './server/seoIndexQueue.ts';
 import {submitIndexNow,relatedArticleCandidates,getOrganicEditorArticle,readOrganicRevisionHistory} from './server/organicEngine.ts';
 import {importArticleDraftBatch} from './server/articleDraftImport.ts';
 import {bridgeReady,editorialBridgeStatus,mirrorEditorialPage,drainEditorialInbox} from './server/supabaseEditorialBridge.ts';
+import {editorialDatabaseUsage} from './server/editorialDatabaseUsage.ts';
 import { installOrganicPack, saveOrganicArticle, publishOrganicArticleNow, runOrganicEngine, organicOverview, organicSettings, publishedArticles, publishedArticleIndex, getPublishedArticle, renderOrganicPage, renderOrganicFeed, validSlug, validateArticle } from './server/organicEngine.ts';
 import { evaluateAffiliateOS, getAffiliateOSOverview, getAffiliateOSPublicConfig, runAffiliateOSCycle, updateAffiliateOSFeatureMode, updateAffiliateOSKillSwitch } from './server/affiliateOS.ts';
 import { generateAIDraftForQueueItem, recordAICitationObservation, updateAffiliateOSWorkItem } from './server/affiliateOSIntelligence.ts';
@@ -3183,6 +3184,10 @@ export async function startServer() {
     catch(e){res.status(400).json({error:(e as Error).message});}
   });
   // Bridge remains optional; the live source of truth stays Firestore.
+  app.get('/api/organic-db-usage',requireDb,requireAdmin,async(_req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await editorialDatabaseUsage(db));}
+    catch{res.status(503).json({error:'Database usage sample unavailable.'});}
+  });
   app.get('/api/organic-db-bridge',requireDb,requireAdmin,async(_req,res)=>{
     try{res.set('Cache-Control','private, no-store').json(await editorialBridgeStatus(db));}
     catch{res.status(503).json({error:'Supabase bridge unavailable. Check the dedicated server configuration.'});}
