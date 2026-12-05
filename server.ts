@@ -48,6 +48,7 @@ import {seoGrowthOverview,seoRevenueSnapshot,inspectSearchUrl} from './server/se
 import {drainIndexJobs} from './server/seoIndexQueue.ts';
 import {submitIndexNow,relatedArticleCandidates} from './server/organicEngine.ts';
 import {importArticleDraftBatch} from './server/articleDraftImport.ts';
+import {bridgeReady,editorialBridgeStatus,mirrorEditorialPage,drainEditorialInbox} from './server/supabaseEditorialBridge.ts';
 import { installOrganicPack, saveOrganicArticle, publishOrganicArticleNow, runOrganicEngine, organicOverview, organicSettings, publishedArticles, publishedArticleIndex, getPublishedArticle, renderOrganicPage, renderOrganicFeed, validSlug, validateArticle } from './server/organicEngine.ts';
 import { evaluateAffiliateOS, getAffiliateOSOverview, getAffiliateOSPublicConfig, runAffiliateOSCycle, updateAffiliateOSFeatureMode, updateAffiliateOSKillSwitch } from './server/affiliateOS.ts';
 import { generateAIDraftForQueueItem, recordAICitationObservation, updateAffiliateOSWorkItem } from './server/affiliateOSIntelligence.ts';
@@ -3180,6 +3181,35 @@ export async function startServer() {
   app.post('/api/organic-draft-batch',requireDb,requireAdmin,async(req:any,res)=>{
     try{const result=await importArticleDraftBatch(db,req.body?.articles,req.user?.email||'admin');res.set('Cache-Control','private, no-store').json(result);}
     catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  // Bridge remains optional; the live source of truth stays Firestore.
+  app.get('/api/organic-db-bridge',requireDb,requireAdmin,async(_req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await editorialBridgeStatus(db));}
+    catch{res.status(503).json({error:'Supabase bridge unavailable. Check the dedicated server configuration.'});}
+  });
+  app.post('/api/organic-db-mirror',requireDb,requireAdmin,async(req,res)=>{
+    let lease:any=null;
+    try{
+      if(!bridgeReady())return res.status(409).json({error:'Supabase bridge not configured.'});
+      const control=(await db.collection('affiliate_os').doc('control').get()).data();
+      if(control?.killSwitches?.maintenanceMode||control?.killSwitches?.externalRequests)return res.status(409).json({error:'Maintenance or external requests paused.'});
+      lease=await claimRun(db,'organic-db-bridge',5*60000);
+      if(!lease)return res.status(409).json({error:'Database bridge already running.'});
+      res.set('Cache-Control','private, no-store').json(await mirrorEditorialPage(db,req.body?.cursor));
+    }catch{res.status(503).json({error:'Migration page could not be verified; retry the same cursor.'});}
+    finally{if(lease)await releaseRun(db,lease).catch(()=>{});}
+  });
+  app.post('/api/organic-db-inbox',requireDb,requireAdmin,async(req:any,res)=>{
+    let lease:any=null;
+    try{
+      if(!bridgeReady())return res.status(409).json({error:'Supabase bridge not configured.'});
+      const control=(await db.collection('affiliate_os').doc('control').get()).data();
+      if(control?.killSwitches?.maintenanceMode||control?.killSwitches?.externalRequests)return res.status(409).json({error:'Maintenance or external requests paused.'});
+      lease=await claimRun(db,'organic-db-bridge',5*60000);
+      if(!lease)return res.status(409).json({error:'Database bridge already running.'});
+      res.set('Cache-Control','private, no-store').json(await drainEditorialInbox(db,req.user?.email||'admin'));
+    }catch{res.status(503).json({error:'Draft inbox processing unavailable; existing records are preserved.'});}
+    finally{if(lease)await releaseRun(db,lease).catch(()=>{});}
   });
   app.post('/api/organic-search-article-pack',requireDb,requireAdmin,async(_req,res)=>{
     try{res.set('Cache-Control','private, no-store').json(await installSearchArticleDrafts(db));}catch{res.status(503).json({error:'Search article draft import unavailable.'});}
