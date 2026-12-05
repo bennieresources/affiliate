@@ -2,7 +2,7 @@ import {TOOLKIT_CLEAN_NAME,TOOLKIT_PDF_NAME,createToolkitCleanWorkbook,createToo
 import {generateCommercialReview} from './server/commercialReview.ts';
 import {processSalesLifecycle,summarizeLifecycle} from './server/salesLifecycle.ts';
 import {retrieveSalesSession} from './server/revenueAutopilot.ts';
-import {stageLaunchCreative,readLaunchCreative} from './server/launchCreativeHosting.ts';
+import {readLaunchCreative} from './server/launchCreativeHosting.ts';
 import { LAUNCH_NURTURE_SEQUENCES, isLaunchNurture } from './server/launchNurture.ts';
 import { businessLaunchKits,launchKitAsset,launchKitId,launchKitPath } from './src/data/businessLaunchKits.js';
 import { referralResources } from './src/data/referralResources.js';
@@ -35,9 +35,9 @@ import {
   verifyStripeSignature, processStripeRevenueEvent, TOOLKIT_COMPLETE_FILES,
   TOOLKIT_ARCHIVE_NAME, TOOLKIT_WORKBOOK_NAME, TOOLKIT_DOWNLOAD_FILE_NAMES,
   createToolkitWorkbook, createCompleteToolkitArchive, TOOLKIT_PUBLIC_PREVIEW_CSV,
-  pinterestFeed, generateWeeklyRevenueReport, REVENUE_PRODUCT, getPurchasedProduct, runPaymentDiagnostic
+  generateWeeklyRevenueReport, REVENUE_PRODUCT, getPurchasedProduct, runPaymentDiagnostic
 } from './server/revenueAutopilot.ts';
-import { getLiveSearchConsoleData, generateContentBrief, generatePinterestPins } from './server/trafficEngine.ts';
+import { getLiveSearchConsoleData, generateContentBrief } from './server/trafficEngine.ts';
 import { serverDataStore } from './server/dataStore.ts';
 import { builtGuideRoutes } from './server/seoRoutes.ts';
 import {buildSeoWorkbench,probePublicSeo} from './server/seoWorkbench.ts';
@@ -54,7 +54,6 @@ import {getGrowthBlueprint,queueBlueprintBatch} from './server/growthBlueprint.t
 import {explicitMarketingConsent,validSchedulerSecret,claimRun,releaseRun,claimDelivery,finishDelivery,deliveryRef} from './server/operationalGuards.ts';
 import {getDeliveryReconciliation,reconcileDelivery} from './server/deliveryReconciliation.ts';
 import {startFunnelExperiment,pauseFunnelExperiment,getActiveFunnel,recordFunnelEvent,getFunnelExperiments} from './server/funnelExperiments.ts';
-import {getPinterestStatus,publishReviewedPin} from './server/pinterestPublishing.ts';
 import {reviewSerpSignal,registerReleaseCandidate} from './server/researchIntake.ts';
 import {getLaunchWatch,setLaunchWatch,runLaunchWatch} from './server/launchWatch.ts';
 import {getProfitability,saveProfitCosts} from './server/growthProfitability.ts';
@@ -3071,7 +3070,7 @@ export async function startServer() {
   app.get('/api/commercial-growth/daily-review',requireDb,requireAdmin,async(_req,res)=>{try{const report=(await db.collection('commercial_growth').doc('daily-review').get()).data();res.set('Cache-Control','private, no-store').json({report:report||null});}catch{res.status(503).json({error:'Commercial review unavailable.'});}});
   app.get('/api/commercial-growth/readiness',requireDb,requireAdmin,async(_req,res)=>{
     try{
-      const checks=await Promise.allSettled([db.collection('commercial_growth').doc('keyword-settings').get(),getEffectiveSmtpConfig(db),getEffectiveWebhookSecrets(db),getAffiliateProgramRuntimeStatus(db),getPinterestStatus(),getXPublishingStatus(),db.collection('organic_config').doc('search').get(),db.collection('commercial_growth').doc('payment-check').get(),db.collection('automation_health').doc('organic-cron').get()]);
+      const checks=await Promise.allSettled([db.collection('commercial_growth').doc('keyword-settings').get(),getEffectiveSmtpConfig(db),getEffectiveWebhookSecrets(db),getAffiliateProgramRuntimeStatus(db),Promise.resolve({configured:false,paused:true}),getXPublishingStatus(),db.collection('organic_config').doc('search').get(),db.collection('commercial_growth').doc('payment-check').get(),db.collection('automation_health').doc('organic-cron').get()]);
       const value=(i:number):any=>checks[i].status==='fulfilled'?(checks[i] as PromiseFulfilledResult<any>).value:null;
       const search=value(6)?.data(),programs=value(3);
       res.set('Cache-Control','private, no-store').json({checkedAt:new Date().toISOString(),database:checks[0].status==='fulfilled',stripeConfigured:checkoutReady(db),stripeLiveModeConfigured: /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY||''),smtpConfigured:value(1)?.isConfigured===true,cronConfigured:!!process.env.CRON_SECRET,schedulerConfigured:!!(value(2)?.schedulerSecret||process.env.CRON_SECRET),keywordConfigured:!!(process.env.DATAFORSEO_LOGIN&&process.env.DATAFORSEO_PASSWORD),keywordEnabled:value(0)?.data()?.enabled===true,pinterest:{configured:false,paused:true},x:value(5),affiliateApproved:Array.isArray(programs)?programs.filter((p:any)=>p.isConfigured&&p.approvalStatus==='approved'&&!!p.verificationEvidence).length:null,searchConsoleConnected:search?.isLiveGsc===true&&search?.source==='google_search_console_api',searchCheckedAt:search?.checkedAt||null,paymentCheck:value(7)?.data()||null,organicHeartbeat:value(8)?.data()||null,note:'Configuration and database read checks only. They do not prove provider authentication, payment delivery, email delivery or scheduled execution.'});
@@ -3105,7 +3104,7 @@ export async function startServer() {
     try{res.set('Cache-Control','private, no-store').json({...await getTrafficAutopilotOverview(db),xPublishing:await getXPublishingStatus(),pinterestPublishing:{configured:false,paused:true}});}catch(e){res.status(503).json({error:'Distribution overview unavailable.'});}
   });
   app.post('/api/commercial-growth/distribution-run',requireDb,requireAdmin,async(req:any,res)=>{
-    try{res.json(await runTrafficAutopilot(db,{actor:req.user?.email||'admin',version:'all',refreshSearch:true}));}catch(e){res.status(503).json({error:'SEO and distribution review unavailable.'});}
+    try{res.json(await runTrafficAutopilot(db,{actor:req.user?.email||'admin',version:'all',refreshSearch:true,seoOnly:true}));}catch(e){res.status(503).json({error:'SEO review unavailable.'});}
   });
   app.get('/api/commercial-growth/profit',requireDb,requireAdmin,async(req,res)=>{
     try{res.set('Cache-Control','private, no-store').json(await getProfitability(db,String(req.query.period||'')));}catch(e){res.status(400).json({error:'Provide a valid reporting month and verify database availability.'});}
