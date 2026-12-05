@@ -479,7 +479,7 @@ async function createDistributionAssets(db: any, articles: any[], pagePerformanc
       },
     ];
 
-    for (const variant of variants) {
+    for (const variant of variants.filter(v=>v.channel!=='pinterest')) {
       const id = 'dist_' + hash(article.slug + '|' + variant.channel + '|' + variant.variant);
       const destinationUrl = base
         + '?utm_source=' + encodeURIComponent(variant.channel)
@@ -506,7 +506,7 @@ async function createDistributionAssets(db: any, articles: any[], pagePerformanc
     }
   }
 
-  const staticDrafts=buildStaticDistribution();
+  const staticDrafts=buildStaticDistribution().filter(d=>d.channel!=='pinterest');
   // Round-robin the two queues. Cap only new writes, not the first already-existing rows.
   const combined:any[]=[];for(let i=0;i<Math.max(staticDrafts.length,candidates.length);i++){if(staticDrafts[i])combined.push(staticDrafts[i]);if(candidates[i])combined.push(candidates[i]);}
   return createNewDistribution(db,combined,config.maxDistributionAssetsPerRun);
@@ -726,7 +726,7 @@ export async function getTrafficAutopilotOverview(db: any) {
   ]);
 
   const actions = actionsSnap?.docs?.map((doc: any) => ({ id: doc.id, ...doc.data() })) || [];
-  const distribution = distributionSnap?.docs?.map((doc: any) => ({ id: doc.id, ...doc.data() })) || [];
+  const distribution = (distributionSnap?.docs?.map((doc: any) => ({ id: doc.id, ...doc.data() })) || []).filter((item:any)=>item.channel!=='pinterest');
   const runs = runsSnap?.docs?.map((doc: any) => ({ id: doc.id, ...doc.data() })) || [];
   return {
     config,
