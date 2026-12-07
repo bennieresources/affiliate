@@ -1,4 +1,4 @@
-import {revenueCampaign,revenueFunnelId} from '../data/revenueTurnaround.js';
+import {revenueCampaign,revenueFunnelId,revenueAcquisition} from '../data/revenueTurnaround.js';
 import {recordRevenueIntent} from '../components/common/RevenueTurnaround';
 import {commercialV2Products,starterPreviews} from '../data/commercialV2Products.js';
 import React, { useEffect, useState } from 'react';
@@ -129,8 +129,9 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
   try {
    const qs=new URLSearchParams(window.location.search);
    const funnel=revenueFunnelId(qs.get('rt'))||(product.id.startsWith('pod-')||product.id.startsWith('etsy-')?'pod':'creator');
-   let source=qs.get('utm_source')||'site',externalCampaign=qs.get('utm_campaign')||'';
-   try{if(localStorage.getItem('cookie-consent')==='accepted'){source=qs.get('utm_source')||sessionStorage.getItem('bt_utm_source')||sessionStorage.getItem('traffic_source')||'site';externalCampaign=qs.get('utm_campaign')||sessionStorage.getItem('bt_utm_campaign')||'';}}catch{}
+   let acquisition={source:'site',externalCampaign:''};
+   try{acquisition=revenueAcquisition(qs,sessionStorage,localStorage.getItem('cookie-consent')==='accepted');}catch{}
+   const {source,externalCampaign}=acquisition;
    recordRevenueIntent(funnel,'checkout_attempt','/products/'+product.slug);
    const response=await fetch('/api/revenue/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
      productId:product.id,recoveryRequested,source,campaign:revenueCampaign(funnel,externalCampaign),page:window.location.pathname
