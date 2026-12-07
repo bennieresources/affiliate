@@ -1,3 +1,4 @@
+import {captureDailyProfit,getRevenueOperations,saveAllocations,getRevenueCampaigns,saveRevenueCampaign} from './server/revenueOperations.ts';
 import {getRevenueV3,saveRevenueGoal} from './server/revenueV3.ts';
 import {TOOLKIT_CLEAN_NAME,TOOLKIT_PDF_NAME,createToolkitCleanWorkbook,createToolkitManualPdf} from './server/revenueAutopilot.ts';
 import {generateCommercialReview} from './server/commercialReview.ts';
@@ -2819,6 +2820,8 @@ export async function startServer() {
         console.warn('[LeadKitDelivery] Scheduled retry pass unavailable.');
       }
       let salesLifecycle=null;try{salesLifecycle=await processSalesLifecycle(db,{...leadDeliveryDeps,retrieve:retrieveSalesSession,send:async(smtp,message)=>{const transport=nodemailer.createTransport({host:smtp.host,port:smtp.port,secure:smtp.secure,auth:{user:smtp.user,pass:smtp.pass},connectionTimeout:10000,greetingTimeout:10000,socketTimeout:15000,tls:{rejectUnauthorized:true}});try{const info=await transport.sendMail(message);if(!info.accepted?.length)throw Error('SMTP acceptance unconfirmed');}finally{transport.close();}}},6);}catch{console.warn('[Sales lifecycle] Scheduled processing unavailable.');}
+      let dailyProfit:any=null;
+      try{dailyProfit=await captureDailyProfit(db);}catch{console.warn('[Revenue snapshot] Daily profit snapshot unavailable.');}
       const emailResult = await processEmailSequences(db);
       const contentQueue = await serverDataStore.ensureWeeklyContentQueue(db);
       const weeklyOperations = await processWeeklyOperations(db);
@@ -2889,6 +2892,7 @@ export async function startServer() {
         timestamp: new Date().toISOString(),
         revenueAutopilot: revenueAutopilot || { unavailable: true },
         commercialReview: commercialReview || {unavailable:true},
+        dailyProfit:dailyProfit||{unavailable:true},
         freeKitDelivery,
         salesLifecycle,
         emails: emailResult,
@@ -3120,6 +3124,21 @@ export async function startServer() {
   });
   app.post('/api/commercial-growth/distribution-run',requireDb,requireAdmin,async(req:any,res)=>{
     try{res.json(await runTrafficAutopilot(db,{actor:req.user?.email||'admin',version:'all',refreshSearch:true,seoOnly:true}));}catch(e){res.status(503).json({error:'SEO review unavailable.'});}
+  });
+  app.get('/api/commercial-growth/revenue-operations',requireDb,requireAdmin,async(req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await getRevenueOperations(db,String(req.query.period||'')));}catch{res.status(503).json({error:'Operations report unavailable; verify database access and reporting month.'});}
+  });
+  app.post('/api/commercial-growth/revenue-allocations',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await saveAllocations(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.post('/api/commercial-growth/revenue-snapshot',requireDb,requireAdmin,async(_req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await captureDailyProfit(db));}catch{res.status(503).json({error:'Daily snapshot unavailable.'});}
+  });
+  app.get('/api/commercial-growth/revenue-campaigns',requireDb,requireAdmin,async(_req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json({campaigns:await getRevenueCampaigns(db)});}catch{res.status(503).json({error:'Campaign records unavailable.'});}
+  });
+  app.post('/api/commercial-growth/revenue-campaign-state',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await saveRevenueCampaign(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
   });
   app.get('/api/commercial-growth/revenue-v3',requireDb,requireAdmin,async(req,res)=>{
     try{res.set('Cache-Control','private, no-store').json(await getRevenueV3(db,String(req.query.period||'')));}catch{res.status(400).json({error:'Revenue V3 unavailable. Select a valid reporting month.'});}
