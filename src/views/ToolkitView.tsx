@@ -1,3 +1,5 @@
+import {revenueCampaign,revenueAcquisition} from '../data/revenueTurnaround.js';
+import {recordRevenueIntent} from '../components/common/RevenueTurnaround';
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, CheckCircle2, Download, FileSpreadsheet, LockKeyhole, ShieldCheck, ShoppingBag, AlertTriangle } from 'lucide-react';
 import { SeoHead } from '../components/common/SeoHead';
@@ -55,12 +57,15 @@ export const ToolkitView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
     setBusy(true);
     try {
       const params = new URLSearchParams(window.location.search);
+      let acquisition={source:'site',externalCampaign:''};
+      try{acquisition=revenueAcquisition(params,sessionStorage,localStorage.getItem('cookie-consent')==='accepted');}catch{}
+      recordRevenueIntent('pod','checkout_attempt','/toolkit');
       const response = await fetch('/api/revenue/checkout', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           productId: 'pod-operating-kit',
-          source: params.get('utm_source') || 'site',
-          campaign: params.get('utm_campaign') || '',
+          source: acquisition.source,
+          campaign: revenueCampaign('pod',acquisition.externalCampaign),
           page: window.location.pathname,
         }),
       });
