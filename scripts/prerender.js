@@ -361,16 +361,19 @@ const STATIC_PAGES = {
   links:[['All products','/products'],['Free launch mini-kit','/free-pod-resources'],['Complete $79 kit','/toolkit']]
  },
   '': {
-    heading: 'Find the right tools to grow your business.',
-    intro: 'Discover software, compare trade-offs and build a practical business stack without wasting money on subscriptions you do not need.',
+    heading: 'Make better Etsy and print-on-demand decisions.',
+    intro: 'Check product costs, suppliers, listings and traffic with free calculators, evidence-led guides and editable workbooks. Choose the next step that fits your store.',
     sections: [
+      ['Keep more of each order','Use the free POD profit calculator to estimate contribution, then explore the $9.99 margin workbook or $29 pricing pack.'],
+      ['Plan a profitable release','Use the free KDP royalty or digital product pricing calculators before investing in a launch. The $9.99 starter workbooks help document your decisions.'],
+      ['Find what is stopping sales','Request a $99 focused review of one public Etsy listing or existing landing page, with three prioritized actions. Scope and timing are confirmed before payment.'],
       ['Start with the business problem','Choose a practical system for website leads, follow-up and appointment booking, or compare automation, ecommerce and email tools based on your workflow.'],
       ['Understand total monthly cost','Add subscription fees, necessary add-ons, setup, payment processing and any usage charges. Compare first-year cost and ongoing commitment before you subscribe.'],
       ['Compare strengths and limitations','Review what each option does well, where it adds complexity, and which feature limits matter for your team. Start from provider information and distinguish research from firsthand testing.'],
       ['Use the calculators and guides','Use the monthly stack calculator to model your software budget. Read decision guides for CRM, automation, lead capture, websites and ecommerce.'],
       ['Keep relevant creator tools available','Print-on-demand and ecommerce calculators remain available for business owners who need them.']
     ],
-    links: [['Compare software','/compare'],['Calculate monthly costs','/stack-calculator'],['Browse buying guides','/decisions'],['Explore the tool directory','/tools'],['Find tools','/find-tools'],['Compare multiple products','/compare-tools'],['Business stacks','/stacks'],['Hostinger hosting guide','/hostinger'],['Printify guide','/printify'],['Shopify guide','/shopify'],['Leadpages guide','/leadpages'],['Read practical guides','/guides'],['POD profit calculator','/pod-profit-calculator'],['POD Margin Check Workbook · $9.99','/products/pod-margin-starter'],['Book Budget & Royalty Workbook · $9.99','/products/kdp-book-budget-starter'],['Digital Offer Validation Workbook · $9.99','/products/digital-offer-starter'],['Request a $99 focused audit','/services?service=focused-audit#apply']]
+    links: [['Choose a free POD starter kit','/free-pod-resources'],['Calculate profit free','/pod-profit-calculator?rt=pod'],['KDP royalty calculator','/kdp-royalty-calculator?rt=creator'],['Digital product pricing calculator','/digital-product-pricing-calculator?rt=creator'],['Request a $99 focused audit','/services?service=focused-audit&rt=service#apply'],['Compare software','/compare'],['Calculate monthly costs','/stack-calculator'],['Browse buying guides','/decisions'],['Explore the tool directory','/tools'],['Find tools','/find-tools'],['Compare multiple products','/compare-tools'],['Business stacks','/stacks'],['Hostinger hosting guide','/hostinger'],['Printify guide','/printify'],['Shopify guide','/shopify'],['Leadpages guide','/leadpages'],['Read practical guides','/guides'],['POD profit calculator','/pod-profit-calculator'],['POD Margin Check Workbook · $9.99','/products/pod-margin-starter'],['Book Budget & Royalty Workbook · $9.99','/products/kdp-book-budget-starter'],['Digital Offer Validation Workbook · $9.99','/products/digital-offer-starter'],['Request a $99 focused audit','/services?service=focused-audit#apply']]
   },
   'free-pod-resources': {
     heading: 'Free POD profit calculator, seven-day launch plan and Pinterest starter',
@@ -408,8 +411,9 @@ const STATIC_PAGES = {
   },
   'services': {
     heading: 'SEO, funnel and store setup services for POD and Etsy sellers',
-    intro: 'Getting Etsy views or store visits without enough orders? Start with the SEO & Funnel Audit, from $750, for a review of search intent, technical discoverability, offer messaging and conversion friction, followed by a prioritised action plan. If the bottleneck is implementation, review the landing page and store launch sprints.',
+    intro: 'Getting Etsy views or store visits without enough orders? Start with a $99 focused review of one existing listing or landing page. For a deeper review, the SEO & Funnel Audit starts at $750. If the bottleneck is implementation, review the landing page and store launch sprints.',
     sections: [
+      ['Focused Store or Website Audit','Request a $99 written review of one public Etsy listing or existing landing page with three prioritized improvements. No login credentials are needed. Scope and timing are confirmed before payment; implementation and ranking guarantees are not included.'],
       ['SEO and Funnel Audit','The audit reviews search intent, technical discoverability, content architecture, offer messaging and conversion friction. It includes a practical review of commercial keyword opportunities and a prioritised action plan, starting from $750. Scope is confirmed after the application is reviewed.'],
       ['Choose the right service','Choose the audit when you need help finding the main discoverability or conversion bottleneck. Choose the Landing Page Conversion Sprint when the offer and goal are clear and a focused page needs implementation, starting from $1,500. Choose the Store Launch Sprint when storefront setup, product workflow and launch measurement are the main work, starting from $2,000. Confirmed scope may differ.'],
       ['Who is the audit for?','An audit is most useful when there are pages, listings or existing visitor signals to review. If the shop is not yet set up, the Store Launch Sprint may fit better. If you are unsure, describe what exists and what you want to improve in the fit-review form.'],
@@ -418,7 +422,7 @@ const STATIC_PAGES = {
       ['What happens after I apply?','The application is reviewed for fit before any call. Submitting the form is an enquiry, not a confirmed booking or an obligation to buy. If a service seems suitable, the scope and next step can be discussed before work is agreed.'],
       ['Try the self-service resources','Start with the free POD profit calculator to check contribution and break-even, or compare the $79 POD operating kit for editable planning and cost worksheets.']
     ],
-    links: [['Request a project review','/services'],['Use the free POD profit calculator','/pod-profit-calculator'],['Compare the $79 POD operating kit','/toolkit'],['Compare free resources','/free-pod-resources']]
+    links: [['Request a $99 focused audit','/services?service=focused-audit&rt=service#apply'],['Request a project review','/services'],['Use the free POD profit calculator','/pod-profit-calculator'],['Compare the $79 POD operating kit','/toolkit'],['Compare free resources','/free-pod-resources']]
   },
   'tools': {
     heading: 'Compare practical tools for print on demand, storefronts and websites',

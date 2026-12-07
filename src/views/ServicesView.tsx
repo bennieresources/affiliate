@@ -1,3 +1,4 @@
+import {revenueCampaign,revenueAcquisition} from '../data/revenueTurnaround.js';
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, CheckCircle2, ClipboardCheck, LayoutTemplate, Search, Sparkles, Settings2 } from 'lucide-react';
 import { SeoHead } from '../components/common/SeoHead';
@@ -91,7 +92,7 @@ export const ServicesView: React.FC<ServicesViewProps> = () => {
     setStatus('submitting');
     setMessage('');
     try {
-      let attribution:any={analyticsConsent:false};try{if(localStorage.getItem('cookie-consent')==='accepted'){const params=new URLSearchParams(location.search);attribution={analyticsConsent:true,trafficSource:sessionStorage.getItem('traffic_source')||params.get('utm_source')||'direct',landingPage:sessionStorage.getItem('landing_page')||'/services',campaign:sessionStorage.getItem('bt_utm_campaign')||params.get('utm_campaign')||''};}}catch{}
+      let attribution:any={analyticsConsent:false};try{if(localStorage.getItem('cookie-consent')==='accepted'){const params=new URLSearchParams(location.search);const acquisition=revenueAcquisition(params,sessionStorage,true);attribution={analyticsConsent:true,trafficSource:acquisition.source,landingPage:sessionStorage.getItem('landing_page')||'/services',campaign:revenueCampaign('service',acquisition.externalCampaign)};}}catch{}
       const response = await fetch('/api/service-applications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, service: selectedService,submissionId:submissionId.current,attribution }) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || 'Could not submit your application.');

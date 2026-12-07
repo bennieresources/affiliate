@@ -363,7 +363,15 @@ export function calculateWeeklyRevenueMetrics(orders: any[], commissions: any[],
     trafficBySource.set(key, v);
   }
   const groupPaid=(field:'productId'|'campaign')=>{const grouped=new Map<string,{orders:number;cents:number}>();for(const row of paid){const key=String(row[field]||'unattributed');const g=grouped.get(key)||{orders:0,cents:0};g.orders++;g.cents+=Number(row.grossAmountCents);grouped.set(key,g);}return [...grouped].map(([key,g])=>({key,orders:g.orders,grossUsd:g.cents/100})).sort((a,b)=>b.grossUsd-a.grossUsd);};
-  const clickCount = clicks.filter((c) => c.isAffiliate !== false && parseDate(c) >= startMs && parseDate(c) < endMs).length;
+  const periodClicks = clicks.filter(c=>parseDate(c)>=startMs&&parseDate(c)<endMs);
+  const clickCount = periodClicks.filter(c=>c.isAffiliate===true).length;
+  const byFunnel = ['pod','creator','service','crm'].map(funnel=>{
+    const prefix='revenue_v1_'+funnel;
+    const matchCampaign=(value:any)=>typeof value==='string'&&(value===prefix||value.startsWith(prefix+'__'));
+    const events=periodClicks.filter(c=>c.eventType==='revenue_v1_intent'&&c.toolSlug==='revenue-v1-'+funnel&&c.isAffiliate===false);
+    const rows=paid.filter(o=>matchCampaign(o.campaign));
+    return {funnel,freeToolClicks:events.filter(c=>c.ctaPosition==='free_tool').length,entryOfferClicks:events.filter(c=>c.ctaPosition==='entry_offer').length,expandedOfferClicks:events.filter(c=>c.ctaPosition==='expanded_offer').length,checkoutAttempts:events.filter(c=>c.ctaPosition==='checkout_attempt').length,paidOrders:rows.length,grossUsd:rows.reduce((sum,r)=>sum+Number(r.grossAmountCents),0)/100};
+  });
   return {
     start: new Date(startMs).toISOString(), end: new Date(endMs).toISOString(),
     currency: 'USD', targetGrossUsd: 1250, productSales, productGrossUsd, refundedOrDisputedOrders: reversed.length,
@@ -373,7 +381,7 @@ export function calculateWeeklyRevenueMetrics(orders: any[], commissions: any[],
     excludedForeignCurrencyCommissions: ledger.excludedForeignCurrencyConversions,
     excludedCurrencies: ledger.excludedCurrencies,
     affiliateOutboundClicks: clickCount,
-    byProduct: groupPaid('productId'), byCampaign: groupPaid('campaign'),
+    byProduct: groupPaid('productId'), byCampaign: groupPaid('campaign'), byFunnel,
     bySource: [...trafficBySource.entries()].map(([source, v]) => ({ source, orders: v.orders, grossUsd: Number(v.revenueUsd.toFixed(2)) }))
       .sort((a, b) => b.grossUsd - a.grossUsd),
     note: 'Gross figures are not net profit. Stripe fees, taxes, software costs, acquisition costs and unreported refunds are excluded. Paid affiliate commissions are distinct from approved commissions.',
