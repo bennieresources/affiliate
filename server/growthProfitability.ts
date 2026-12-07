@@ -6,7 +6,7 @@ import {REVENUE_PRODUCT} from './revenueAutopilot.ts';
 const round=(v:number)=>Math.round(v*100)/100;
 const categories=['paymentFees','advertising','softwareHosting','contentProduction','taxesOther','refundAdjustments'] as const;
 type Category=typeof categories[number];
-export type CostRecord={period:string;costs:Record<Category,number>;source:string;reviewed:boolean;updatedAt?:string;updatedBy?:string};
+export type CostRecord={period:string;costs:Record<Category,number>;source:string;reviewed:boolean;updatedAt?:string;updatedBy?:string;revision?:number};
 export function monthRange(period:string){
  if(!/^20\d\d-(0[1-9]|1[0-2])$/.test(period))throw new Error('Use YYYY-MM.');
  const start=Date.parse(period+'-01T00:00:00Z'),d=new Date(start);d.setUTCMonth(d.getUTCMonth()+1);
@@ -48,10 +48,19 @@ export function buildProfitability(period:string,orders:any[],commissions:any[],
 }
 export async function getProfitability(db:any,period:string){
  monthRange(period);const [orders,data,cost]=await Promise.all([db.collection('revenue_orders').limit(1000).get(),fetchRecentCommissionSnapshot(db,1000),db.collection('commercial_cost_periods').doc(period).get()]);
- const record=cost.exists?validateCostRecord(cost.data()):null;
+ const raw=cost.exists?cost.data():null;
+ const record=raw?{...validateCostRecord(raw),revision:Number.isInteger(raw.revision)?raw.revision:0,updatedAt:typeof raw.updatedAt==='string'?raw.updatedAt:undefined}:null;
  return buildProfitability(period,orders.docs.map((d:any)=>({...d.data(),id:d.id})),data.docs.map((d:any)=>d.data()),record,orders.size>=1000||data.capped);
 }
 export async function saveProfitCosts(db:any,input:any,actor:string){
  const record=validateCostRecord(input);
- await db.collection('commercial_cost_periods').doc(record.period).set({...record,updatedAt:new Date().toISOString(),updatedBy:actor});return {period:record.period};
+ const ref=db.collection('commercial_cost_periods').doc(record.period);
+ return db.runTransaction(async(tx:any)=>{
+  const snap=await tx.get(ref),old=snap.exists?snap.data():null;
+  const revision=Number.isInteger(old?.revision)?old.revision:0;
+  if(input.expectedRevision!==undefined&&(!Number.isInteger(input.expectedRevision)||input.expectedRevision!==revision))throw Error('Cost record changed. Reload the month before editing.');
+  const next={...record,revision:revision+1,updatedAt:new Date().toISOString(),updatedBy:actor};
+  if(old)tx.set(db.collection('commercial_cost_period_revisions').doc(record.period+'-'+revision),old);
+  tx.set(ref,next);return {period:record.period,revision:next.revision};
+ });
 }

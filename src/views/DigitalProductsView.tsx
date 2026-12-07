@@ -1,5 +1,5 @@
 import {revenueCampaign,revenueFunnelId,revenueAcquisition} from '../data/revenueTurnaround.js';
-import {recordRevenueIntent} from '../components/common/RevenueTurnaround';
+import {recordRevenueIntent,RevenueLink} from '../components/common/RevenueTurnaround';
 import {commercialV2Products,starterPreviews} from '../data/commercialV2Products.js';
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, BadgeCheck, CheckCircle2, Download, ExternalLink, FileSpreadsheet, LockKeyhole, ShieldCheck, ShoppingBag, AlertTriangle } from 'lucide-react';
@@ -175,7 +175,7 @@ export const MiniProductDetailView: React.FC<Navigation & {slug:string}> = ({slu
         <details className="border border-slate-200 p-3 rounded-lg text-sm"><summary className="font-bold cursor-pointer">Individual files</summary><div className="mt-3 space-y-2">
          {receipt!.files.filter(name=>name!==zip&&name!==workbook).map(name=><a key={name} className="block text-indigo-700 underline" href={href(name)}>{name}</a>)}
         </div></details>
-        <p className="text-xs text-slate-500">Save your files and retain the Stripe receipt for support. Start with the included operating manual and work through one real decision.</p><a href={freePath} rel="noreferrer" className="text-sm underline">Use the matching free calculators and launch checklist</a>{complementary&&<aside className="commercial-next-step"><p className="editorial-label">OPTIONAL NEXT STEP</p><h3 className="font-semibold">{complementary.name}</h3><p className="text-sm">{complementary.tagline} Only consider this separate pack if your next task needs it.</p><a rel="noreferrer" href={'/products/'+complementary.slug+'?utm_source=post_purchase&utm_medium=internal&utm_campaign=related_workbook'} className="text-sm underline">Preview · USD {(complementary.priceCents/100).toFixed(2)} <ArrowRight size={15} className="inline"/></a></aside>}
+        <p className="text-xs text-slate-500">Save your files and retain the Stripe receipt for support. Start with the included operating manual and work through one real decision.</p><a href={freePath} rel="noreferrer" className="text-sm underline">Use the matching free calculators and launch checklist</a>{complementary&&<aside className="commercial-next-step"><p className="editorial-label">OPTIONAL NEXT STEP</p><h3 className="font-semibold">{complementary.name}</h3><p className="text-sm">{complementary.tagline} Only consider this separate pack if your next task needs it. Check the contents for overlap with your existing workbook.</p><RevenueLink href={'/products/'+complementary.slug} funnel={isPod?'pod':'creator'} step="expanded_offer" className="text-sm underline">Preview · USD {(complementary.priceCents/100).toFixed(2)} <ArrowRight size={15} className="inline"/></RevenueLink></aside>}
        </div>
       ):(
        <div className="mt-6 space-y-3" id="purchase-workbook">
