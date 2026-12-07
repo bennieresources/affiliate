@@ -1,3 +1,4 @@
+import {getRevenueV3,saveRevenueGoal} from './server/revenueV3.ts';
 import {TOOLKIT_CLEAN_NAME,TOOLKIT_PDF_NAME,createToolkitCleanWorkbook,createToolkitManualPdf} from './server/revenueAutopilot.ts';
 import {generateCommercialReview} from './server/commercialReview.ts';
 import {processSalesLifecycle,summarizeLifecycle} from './server/salesLifecycle.ts';
@@ -3119,6 +3120,12 @@ export async function startServer() {
   });
   app.post('/api/commercial-growth/distribution-run',requireDb,requireAdmin,async(req:any,res)=>{
     try{res.json(await runTrafficAutopilot(db,{actor:req.user?.email||'admin',version:'all',refreshSearch:true,seoOnly:true}));}catch(e){res.status(503).json({error:'SEO review unavailable.'});}
+  });
+  app.get('/api/commercial-growth/revenue-v3',requireDb,requireAdmin,async(req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await getRevenueV3(db,String(req.query.period||'')));}catch{res.status(400).json({error:'Revenue V3 unavailable. Select a valid reporting month.'});}
+  });
+  app.post('/api/commercial-growth/revenue-goal',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await saveRevenueGoal(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
   });
   app.get('/api/commercial-growth/profit',requireDb,requireAdmin,async(req,res)=>{
     try{res.set('Cache-Control','private, no-store').json(await getProfitability(db,String(req.query.period||'')));}catch(e){res.status(400).json({error:'Provide a valid reporting month and verify database availability.'});}
