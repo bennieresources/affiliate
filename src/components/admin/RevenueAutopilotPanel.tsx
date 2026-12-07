@@ -1,9 +1,11 @@
+import {revenuePaths,revenueCampaignLink} from '../../data/revenueTurnaround.js';
 import {getAuthHeaders} from '../../services/adminDataService';
 import React, { useEffect, useState } from 'react';
 import { ArrowUpRight, BarChart3, DollarSign, RefreshCw, AlertTriangle } from 'lucide-react';
 import { affiliateOSService } from '../../services/affiliateOSService';
 
-type WeeklyReport = {
+type FunnelRow = {funnel:string;freeToolClicks:number;entryOfferClicks:number;expandedOfferClicks:number;checkoutAttempts:number;paidOrders:number;grossUsd:number};
+type WeeklyReport = { byFunnel?:FunnelRow[];
   currency: string; start: string; end: string; targetGrossUsd: number;
   productSales: number; productGrossUsd: number; affiliateApprovedUsd: number; affiliatePaidUsd: number;
   grossRecognizedUsd: number; cashAndPaidPayoutUsd: number; excludedForeignCurrencyCommissions: number;
@@ -12,6 +14,10 @@ type WeeklyReport = {
 };
 
 export const RevenueAutopilotPanel: React.FC = () => {
+  const [channel,setChannel]=useState('pinterest');
+  const [campaign,setCampaign]=useState('revenue_december');
+  const [creative,setCreative]=useState('creative_01');
+  const [copyStatus,setCopyStatus]=useState('');
   const [lifecycle,setLifecycle]=useState<any>(null);
   const [commercialReview,setCommercialReview]=useState<any>(null);
   const [report, setReport] = useState<WeeklyReport | null>(null);
@@ -70,10 +76,12 @@ export const RevenueAutopilotPanel: React.FC = () => {
             <span>{source.source} · {source.orders} orders</span><span>{fmt(source.grossUsd)}</span></div>)}
         </div>}
         {[ ['Paid orders by product',report.byProduct],['Paid orders by campaign',report.byCampaign] ].map(([label,rows])=>Array.isArray(rows)&&rows.length>0?<div className="space-y-2" key={String(label)}><h3 className="text-sm font-bold text-slate-200">{String(label)}</h3>{(rows as Array<{key:string;orders:number;grossUsd:number}>).slice(0,8).map(row=><div key={row.key} className="text-xs text-slate-300 flex justify-between gap-4"><span className="break-all">{row.key} · {row.orders} orders</span><span>{fmt(row.grossUsd)}</span></div>)}</div>:null)}{report.sampleCapped&&<p className="text-xs text-amber-200">Source query cap reached; these figures may be incomplete.</p>}
+        {report.byFunnel&&<div className="space-y-2"><h3 className="text-sm font-bold text-slate-200">Revenue funnel activity</h3><div className="overflow-x-auto"><table className="w-full text-xs text-slate-300"><thead><tr>{['Path','Free clicks','Entry clicks','Expanded clicks','Checkout attempts','Paid orders','Gross USD'].map(x=><th className="p-2 text-left whitespace-nowrap" key={x}>{x}</th>)}</tr></thead><tbody>{report.byFunnel.map(r=><tr key={r.funnel} className="border-t border-slate-800">{[r.funnel,r.freeToolClicks,r.entryOfferClicks,r.expandedOfferClicks,r.checkoutAttempts,r.paidOrders,fmt(r.grossUsd)].map((v,i)=><td key={i} className="p-2">{v}</td>)}</tr>)}</tbody></table></div><p className="text-xs text-slate-400">Consent-gated click events are not unique people or sales. Service enquiries and service payments are not included in product order totals. No conversion rate is inferred from unmatched events.</p></div>}
         <p className="text-xs text-amber-200 flex gap-2"><AlertTriangle size={15} className="shrink-0"/> {report.note}</p>
       </>}
       <div className="border-t border-slate-700 pt-4"><h3 className="font-semibold text-sm">Daily commercial exceptions</h3>{commercialReview?<div className="space-y-2 mt-3"><p className="text-xs text-slate-400">Snapshot: {new Date(commercialReview.generatedAt).toLocaleString()}</p>{commercialReview.issues.length===0?<p className="text-xs">No exceptions detected in the sampled records. Live transaction proof is still separate.</p>:commercialReview.issues.map((issue:any,i:number)=><div key={i} className="border-b border-slate-700 py-2 text-xs"><strong>{issue.priority} · {issue.area}</strong><p>{issue.message}</p><p className="text-slate-400">{issue.action}</p></div>)}{commercialReview.campaigns?.length>0&&<div className="text-xs"><strong>Top campaign-tagged verified gross sales</strong>{commercialReview.campaigns.map((c:any)=><p key={c.key}>{c.key}: {c.orders} orders · {fmt(c.grossUsd)}</p>)}</div>}<p className="text-xs text-slate-400">{commercialReview.note}</p></div>:<p className="text-xs mt-2">No daily snapshot available. Check scheduled execution.</p>}</div>
       <div className="border-t border-slate-700 pt-4"><h3 className="font-semibold text-sm">Sales lifecycle</h3>{lifecycle?<div className="text-xs space-y-2 mt-2"><p>Paid-file delivery: {lifecycle.delivery.pending} pending · {lifecycle.delivery.sent} SMTP accepted</p><p>Checkout reminders: {lifecycle.recoveryEnabled?'enabled':'disabled'} · {lifecycle.recovery.pending} pending · {lifecycle.recovery.sent} SMTP accepted</p><p>{lifecycle.needsReview} ambiguous deliveries require review. {lifecycle.capped?'Latest 500 jobs only.':'Latest recorded jobs.'} Email acceptance is not revenue.</p></div>:<p className="text-xs mt-2">Lifecycle status unavailable.</p>}</div>
+      <div className="border-t border-slate-700 pt-4 space-y-3"><h3 className="text-sm font-bold">Campaign links — ready for manual distribution</h3><p className="text-xs text-slate-400">Choose a channel and campaign. Links open existing public pages; copying does not publish a post or send a message.</p><div className="grid sm:grid-cols-3 gap-2"><label className="text-xs">Channel<select className="w-full bg-slate-900 border border-slate-700 p-2 mt-1 rounded" value={channel} onChange={e=>setChannel(e.target.value)}>{['pinterest','youtube','x','linkedin','outreach'].map(c=><option key={c}>{c}</option>)}</select></label><label className="text-xs">Campaign<input className="w-full bg-slate-900 border border-slate-700 p-2 mt-1 rounded" value={campaign} onChange={e=>setCampaign(e.target.value)} maxLength={90}/></label><label className="text-xs">Creative ID<input className="w-full bg-slate-900 border border-slate-700 p-2 mt-1 rounded" value={creative} onChange={e=>setCreative(e.target.value)} maxLength={90}/></label></div>{revenuePaths.map(p=><div className="flex items-center justify-between gap-2" key={p.id}><a className="text-xs text-sky-300 underline" href={revenueCampaignLink(p.free,p.id,channel,campaign,creative)} target="_blank" rel="noreferrer">{p.freeLabel}</a><button className="text-xs rounded bg-slate-800 px-3 py-2" type="button" onClick={async()=>{try{await navigator.clipboard.writeText(revenueCampaignLink(p.free,p.id,channel,campaign,creative));setCopyStatus('Copied '+p.id+' link');}catch{setCopyStatus('Clipboard unavailable; open the link and copy its address.');}}}>Copy link</button></div>)}<p aria-live="polite" className="text-xs text-slate-400">{copyStatus}</p></div>
       <a className="inline-flex text-xs font-bold text-sky-300 items-center gap-2 hover:text-sky-100" href="/pinterest-feed.xml" target="_blank" rel="noopener noreferrer">View approval-gated Pinterest RSS feed <ArrowUpRight size={15}/></a>
     </section>
   );
