@@ -47,3 +47,4 @@ jobs:
           name: public-ui-screenshots
           path: artifacts/public-ui/
           if-no-files-found: ignore
+          retention-days: 1
