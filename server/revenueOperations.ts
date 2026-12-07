@@ -51,7 +51,7 @@ export function buildAllocatedPerformance(profit:any,record:any){
  const current=!!record&&record.costRevision===(profit.costRecord?.revision??0)&&!!profit.costRecord&&record.period===profit.period&&record.confirmed===true;
  let valid=current;try{if(valid)assertAllocationBudget(record.rows,profit.costRecord.costs);}catch{valid=false;}
  const rows:AllocationRow[]=valid?record.rows:[];
- const sourceOk=!profit.capped&&profit.productSubtotalUsd!==null;
+ const sourceOk=!profit.capped&&profit.productSubtotalUsd!==null&&profit.excludedInvalidPaidOrders===0;
  const productMap=new Map<string,any>((profit.products||[]).map((r:any)=>[r.id,r]));
  const campaignMap=new Map<string,any>((profit.campaigns||[]).map((r:any)=>[JSON.stringify([r.source,r.campaign]),r]));
  for(const row of rows)if(row.kind==='campaign'){const key=JSON.stringify([row.source,row.campaign]);if(!campaignMap.has(key))campaignMap.set(key,{source:row.source,campaign:row.campaign,orders:0,grossUsd:0,subtotalUsd:0});}
@@ -59,7 +59,7 @@ export function buildAllocatedPerformance(profit:any,record:any){
   const cost=rows.find(row=>rowKey(row)===kind+':'+key)?.costUsd??null;
   const revenue=sourceOk&&typeof r.subtotalUsd==='number'?r.subtotalUsd:null;
   const delta=cost!==null&&revenue!==null?dollars(cents(revenue)-cents(cost)):null;
-  return {...r,revenueUsd:revenue,allocatedCostUsd:cost,allocatedContributionUsd:kind==='product'?delta:null,roiPct:kind==='product'&&delta!==null&&cost!>0?Math.round(delta/cost!*10000)/100:null,roas:kind==='campaign'&&revenue!==null&&cost!==null&&cost>0?Math.round(revenue/cost*100)/100:null};
+  return {...r,revenueUsd:revenue,allocatedCostUsd:cost,allocatedContributionUsd:kind==='product'?delta:null,roiPct:kind==='product'&&delta!==null&&cost!==null&&cost>0?Math.round(delta/cost*10000)/100:null,roas:kind==='campaign'&&revenue!==null&&cost!==null&&cost>0?Math.round(revenue/cost*100)/100:null};
  };
  const products=productIds.map(id=>build('product',productMap.get(id)||{id,orders:0,grossUsd:0,subtotalUsd:0},id));
  const campaigns=[...campaignMap.entries()].map(([k,r])=>build('campaign',r,k));
@@ -71,7 +71,7 @@ export function buildAllocatedPerformance(profit:any,record:any){
 export function makeDailySnapshot(profit:any,goal:any,now=new Date()){
  const day=now.toISOString().slice(0,10),period=day.slice(0,7);
  if(!profit||profit.period!==period)throw Error('Current reporting month unavailable.');
- const provisional=!profit.capped&&typeof profit.productSubtotalUsd==='number'&&typeof profit.approvedAffiliateUsd==='number'&&typeof profit.costsUsd==='number'&&profit.excludedUnverifiedOrForeignCommissions===0?dollars(cents(profit.productSubtotalUsd)+cents(profit.approvedAffiliateUsd)-cents(profit.costsUsd)):null;
+ const provisional=!profit.capped&&typeof profit.productSubtotalUsd==='number'&&typeof profit.approvedAffiliateUsd==='number'&&typeof profit.costsUsd==='number'&&profit.excludedUnverifiedOrForeignCommissions===0&&profit.excludedInvalidPaidOrders===0?dollars(cents(profit.productSubtotalUsd)+cents(profit.approvedAffiliateUsd)-cents(profit.costsUsd)):null;
  return {day,period,generatedAt:now.toISOString(),grossProductUsd:profit.grossProductUsd,productSubtotalUsd:profit.productSubtotalUsd,approvedAffiliateUsd:profit.approvedAffiliateUsd,paidAffiliateUsd:profit.paidAffiliateUsd,costsUsd:profit.costsUsd,orders:profit.orders,capped:profit.capped,provisionalContributionUsd:provisional,targetUsd:money(goal?.targetUsd)?goal.targetUsd:null,costRevision:profit.costRecord?.revision??null,note:'Month-to-date snapshot. Draft cost totals may be incomplete or cover the full month. Not audited profit or cash flow.'};
 }
 export async function captureDailyProfit(db:any,now=new Date()){
