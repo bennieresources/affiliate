@@ -9,7 +9,7 @@ const recent=(v:any,now:Date,hours:number)=>typeof v==='string'&&Number.isFinite
 export function validateRevenueGoal(input:any){
  const period=String(input?.period||'');monthRange(period);
  const amount=input?.targetUsd;
- if(!finite(amount)||amount<=0||amount>1e7)throw Error('Enter a positive USD contribution target up to 10 million.');
+ if(!finite(amount)||amount<0.01||amount>1e7)throw Error('Enter a positive USD contribution target up to 10 million.');
  return {period,targetUsd:cents(amount)};
 }
 export async function saveRevenueGoal(db:any,input:any,actor:string){
