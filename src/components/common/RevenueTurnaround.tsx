@@ -1,10 +1,11 @@
 import React from 'react';
 import {ArrowRight} from 'lucide-react';
-import {revenuePaths,revenueHref,revenueFunnelId} from '../../data/revenueTurnaround.js';
+import {revenuePaths,revenueHref,revenueFunnelId,revenueCampaign,revenueAcquisition} from '../../data/revenueTurnaround.js';
 export function recordRevenueIntent(funnel:string,step:string,href:string){
  try{if(localStorage.getItem('cookie-consent')!=='accepted')return;
  const id=revenueFunnelId(funnel);if(!id)return;const destination=new URL(href,location.origin);if(destination.origin!==location.origin)return;
- void fetch('/api/track-click',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({eventType:'revenue_v1_intent',toolSlug:'revenue-v1-'+id,toolName:'Revenue V1 '+id,ctaPosition:step,targetUrl:destination.pathname,pagePath:location.pathname,isAffiliate:false,sessionId:sessionStorage.getItem('session_id')||'',trafficSource:sessionStorage.getItem('traffic_source')||'',utmSource:sessionStorage.getItem('bt_utm_source')||'',utmCampaign:'revenue_v1_'+id})}).catch(()=>{});
+ const acquisition=revenueAcquisition(new URLSearchParams(location.search),sessionStorage,true);
+ void fetch('/api/track-click',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({eventType:'revenue_v1_intent',toolSlug:'revenue-v1-'+id,toolName:'Revenue V1 '+id,ctaPosition:step,targetUrl:destination.pathname,pagePath:location.pathname,isAffiliate:false,sessionId:sessionStorage.getItem('session_id')||'',trafficSource:sessionStorage.getItem('traffic_source')||'',utmSource:acquisition.source,utmCampaign:revenueCampaign(id,acquisition.externalCampaign)})}).catch(()=>{});
  window.gtag?.('event','revenue_v1_intent',{funnel:id,step,link_url:destination.pathname});}catch{}
 }
 export function RevenueLink({href,funnel,step,children,className}:{href:string;funnel:string;step:string;children:React.ReactNode;className?:string}){return <a href={revenueHref(href,funnel)} className={className} onClick={()=>recordRevenueIntent(funnel,step,href)}>{children}</a>;}
