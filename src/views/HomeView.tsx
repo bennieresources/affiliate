@@ -1,4 +1,4 @@
-import {RevenuePaths} from '../components/common/RevenueTurnaround';
+import {RevenuePaths,RevenueLink} from '../components/common/RevenueTurnaround';
 import { LaunchPathFinder } from '../components/common/LaunchPathFinder';
 import { ReferralResourceLibrary } from '../components/common/ReferralResourcePanel';
 import React, {useState} from 'react';
@@ -32,7 +32,7 @@ export const HomeView:React.FC<Props>=()=>{
   <div className="editorial-edition"><span>THE RESOURCE DESK</span><span>Independent guides for small businesses & creators</span></div>
   <section className="editorial-cover">
     <div className="editorial-cover-copy"><p className="editorial-label">Start here</p><h1>Make better Etsy and print-on-demand decisions.</h1><p className="editorial-lede">Check product costs, suppliers, listings and traffic with free calculators, evidence-led guides and editable workbooks. Choose the next step that fits your store.</p>
-      <div className="editorial-cover-actions"><a className="editorial-button" href="/free-pod-resources">Choose a free POD starter kit <ArrowRight size={18}/></a><a className="editorial-inline" href="/pod-profit-calculator">Use the POD profit calculator <ArrowRight size={16}/></a><a className="editorial-inline" href="/services?service=focused-audit&rt=service#apply">Request a $99 focused audit <ArrowRight size={16}/></a></div>
+      <div className="editorial-cover-actions"><a className="editorial-button" href="/free-pod-resources">Choose a free POD starter kit <ArrowRight size={18}/></a><a className="editorial-inline" href="/pod-profit-calculator">Use the POD profit calculator <ArrowRight size={16}/></a><RevenueLink className="editorial-inline" href="/services?service=focused-audit#apply" funnel="service" step="entry_offer">Request a $99 focused audit <ArrowRight size={16}/></RevenueLink></div>
       <p className="editorial-credit">Edited by Bennie Tay · <a href="/about">About this publication</a></p>
     </div>
     <figure className="editorial-cover-media"><img src="/images/editorial/field-guide-hero.jpg" alt="Illustrative workspace with a laptop and planning materials" width="760" height="460" fetchPriority="high"/><figcaption>Planning the work before buying the tools.</figcaption></figure>
