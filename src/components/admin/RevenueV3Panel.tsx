@@ -20,7 +20,7 @@ export function RevenueV3Panel(){
  const run=async(path:string,body:any,success:string)=>{setSaving(true);setError('');setNotice('');try{await request(path,body);setNotice(success);setRefresh(n=>n+1);}catch(e:any){setError(e.message||'Action failed');}finally{setSaving(false);}};
  const p=data?.profit;
  const validCosts=costCategories.every(([k])=>costs[k].trim()!==''&&Number.isFinite(Number(costs[k]))&&Number(costs[k])>=0);
- const saveCosts=()=>run('profit-costs',{period,costs:Object.fromEntries(costCategories.map(([k])=>[k,Number(costs[k])])),source,reviewed,expectedRevision:p?.costRecord?.revision??0},'Monthly cost record saved.');
+ const saveCosts=()=>run('profit-costs',{period,costs:Object.fromEntries(costCategories.map(([k])=>[k,Number(costs[k])])),source,reviewed:reviewed&&p?.closed===true,expectedRevision:p?.costRecord?.revision??0},'Monthly cost record saved.');
  const busy=loading||saving;
  return <section className="border border-indigo-700/50 bg-slate-900/60 rounded-2xl p-4 sm:p-5 space-y-4">
   <div className="flex justify-between gap-3 items-start"><div><p className="text-indigo-300 text-xs font-bold uppercase tracking-wider">Revenue V3</p><h3 className="text-lg font-black text-white">Profit intelligence & action center</h3><p className="text-xs text-slate-400 mt-1">Reconcile costs, identify operational exceptions and prioritize revenue work. No automatic external publishing or customer messages.</p></div><button type="button" className={btn} disabled={saving} onClick={()=>setOpen(v=>!v)}>{open?'Close':'Open'}</button></div>
