@@ -1,5 +1,5 @@
 import {issueExtensionPair,redeemExtensionPair,authenticateExtension,listExtensionDevices,revokeExtensionDevice} from './server/resourceExtensionAuth.ts';
-import {saveExtensionCapture,listExtensionCaptures,assessExtensionCapture,registerCapturedCampaign,reviewExtensionCapture,extensionMonitor} from './server/resourceExtension.ts';
+import {saveExtensionCapture,listExtensionCaptures,assessExtensionCapture,registerCapturedCampaign,queueCapturedCandidate,reviewExtensionCapture,extensionMonitor} from './server/resourceExtension.ts';
 import {getAffiliateGrowthOperations} from './server/affiliateGrowthOperations.ts';
 import {readAIUsageReport} from './server/affiliateAIBudget.ts';
 import {captureDailyProfit,getRevenueOperations,saveAllocations,getRevenueCampaigns,saveRevenueCampaign} from './server/revenueOperations.ts';
@@ -871,6 +871,10 @@ export async function startServer() {
   app.post('/api/resource-extension/campaign',requireDb,requireExtension,extensionAction(req=>{
     if(req.body?.confirmed!==true)throw Error('Confirm research campaign registration.');
     return registerCapturedCampaign(db,req.extensionSession,req.body?.id);
+  }));
+  app.post('/api/resource-extension/queue',requireDb,requireExtension,extensionAction(req=>{
+    if(req.body?.confirmed!==true)throw Error('Confirm editorial brief registration.');
+    return queueCapturedCandidate(db,req.extensionSession,req.body?.id,req.body?.candidateId);
   }));
   app.get('/api/resource-extension/monitor',requireDb,requireExtension,extensionAction(req=>extensionMonitor(db,req.extensionSession)));
   app.post('/api/resource-extension/disconnect',requireDb,requireExtension,extensionAction(req=>revokeExtensionDevice(db,req.extensionSession,req.extensionSession.deviceId)));
