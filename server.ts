@@ -50,7 +50,7 @@ import {installSearchArticleDrafts,approveSearchArticleRelease} from './server/s
 import {crawlSeoBatch,checkCrux} from './server/seoCrawl.ts';
 import {seoGrowthOverview,seoRevenueSnapshot,inspectSearchUrl} from './server/seoGrowthOverview.ts';
 import {drainIndexJobs} from './server/seoIndexQueue.ts';
-import {submitIndexNow,relatedArticleCandidates,getOrganicEditorArticle,readOrganicRevisionHistory} from './server/organicEngine.ts';
+import {submitIndexNow,relatedArticleCandidates,getOrganicEditorArticle,readOrganicRevisionHistory,loadOrganicRevisionDraft} from './server/organicEngine.ts';
 import {importArticleDraftBatch} from './server/articleDraftImport.ts';
 import {bridgeReady,editorialBridgeStatus,mirrorEditorialPage,drainEditorialInbox,reconcileEditorialPage,archiveEditorialPage,migrationReadiness} from './server/supabaseEditorialBridge.ts';
 import {activeEditorialReader,comparePublishedArticle} from './server/editorialRepository.ts';
@@ -3413,6 +3413,10 @@ export async function startServer() {
     try{const article=await getOrganicEditorArticle(db,req.query.slug);if(!article)return res.status(404).json({error:'Article not found.'});
       res.set('Cache-Control','private, no-store').json({article});}
     catch{res.status(503).json({error:'Article unavailable.'});}
+  });
+  app.get('/api/organic-revision-draft',requireDb,requireAdmin,async(req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await loadOrganicRevisionDraft(db,req.query.slug,req.query.revision));}
+    catch(e:any){res.status(400).json({error:e?.message||'Revision snapshot unavailable.'});}
   });
   app.get('/api/organic-revisions',requireDb,requireAdmin,async(req,res)=>{
     try{res.set('Cache-Control','private, no-store').json({revisions:await readOrganicRevisionHistory(db,req.query.slug),note:'Recorded revisions only; earlier history may be unavailable.'});}
