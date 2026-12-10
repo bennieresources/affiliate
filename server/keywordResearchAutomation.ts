@@ -48,15 +48,16 @@ export async function runKeywordResearch(db:any,actor:string,fetcher:typeof fetc
  const lease=db.collection('commercial_growth').doc('keyword-last-run');
  const claimed=await claimResearchRequest(db,lease,{actor,market,requested:queries.length},now,'keyword');
  if(!claimed)return {skipped:true,reason:'Weekly or monthly research budget limit reached, or owner opt-in missing.'};
+ let costRecorded=false;
  try{
   const response=await fetcher(endpoint,{method:'POST',headers:{Authorization:'Basic '+Buffer.from(process.env.DATAFORSEO_LOGIN+':'+process.env.DATAFORSEO_PASSWORD).toString('base64'),'Content-Type':'application/json'},body:JSON.stringify([{keywords:queries,location_code:marketCodes[market],language_code:'en',include_serp_info:false}]),signal:AbortSignal.timeout(15000),redirect:'error'});
   if(!response.ok)throw Error('Keyword provider HTTP '+response.status);
   const parsed=parseKeywordOverview(await response.json(),queries,market,now);
-  await recordResearchCost(db,now,parsed.costUsd);
+  await recordResearchCost(db,now,parsed.costUsd);costRecorded=true;
   if(parsed.rows.length)await importCommercialEvidence(db,{rows:parsed.rows},actor);
   const result={status:'complete',checkedAt:now.toISOString(),actor,market,requested:parsed.requested,returned:parsed.returned,costUsd:parsed.costUsd};
   await lease.set(result);return result;
- }catch(e){await recordResearchCost(db,now,null).catch(()=>{});const result={status:'failed',checkedAt:now.toISOString(),actor,market,error:'Provider request or evidence storage failed; no automatic retry to avoid duplicate charges.'};await lease.set(result);return result;}
+ }catch(e){if(!costRecorded)await recordResearchCost(db,now,null).catch(()=>{});const result={status:'failed',checkedAt:now.toISOString(),actor,market,error:'Provider request or evidence storage failed; no automatic retry to avoid duplicate charges.'};await lease.set(result);return result;}
 }
 
 const serpEndpoint='https://api.dataforseo.com/v3/serp/google/organic/live/advanced';
@@ -100,12 +101,13 @@ export async function runSerpResearch(db:any,actor:string,input:any={},fetcher:t
  const lease=db.collection('commercial_growth').doc('serp-last-run');
  const claimed=await claimResearchRequest(db,lease,{actor,market,mode,query},now,'serp');
  if(!claimed)return {skipped:true,reason:'Weekly or monthly research budget limit reached, or owner opt-in missing.'};
+ let costRecorded=false;
  try{
   const response=await fetcher(serpEndpoint,{method:'POST',headers:{Authorization:'Basic '+Buffer.from(process.env.DATAFORSEO_LOGIN+':'+process.env.DATAFORSEO_PASSWORD).toString('base64'),'Content-Type':'application/json'},body:JSON.stringify([{keyword:query,location_code:marketCodes[market],language_code:'en',device:'desktop',depth:10}]),signal:AbortSignal.timeout(15000),redirect:'error'});
   if(!response.ok)throw Error('SERP provider HTTP '+response.status);
   const parsed=parseSerpSignals(await response.json(),query,market,now);
-  await recordResearchCost(db,now,parsed.costUsd);
+  await recordResearchCost(db,now,parsed.costUsd);costRecorded=true;
   const result={status:'complete',checkedAt:now.toISOString(),actor,market,mode,query,...parsed};
   const batch=db.batch();batch.set(lease,result);batch.set(db.collection('commercial_serp_research').doc(now.toISOString().slice(0,10)),result);await batch.commit();return result;
- }catch(e){await recordResearchCost(db,now,null).catch(()=>{});const result={status:'failed',checkedAt:now.toISOString(),actor,market,mode,query,error:'Provider request or evidence storage failed; no automatic retry.'};await lease.set(result);return result;}
+ }catch(e){if(!costRecorded)await recordResearchCost(db,now,null).catch(()=>{});const result={status:'failed',checkedAt:now.toISOString(),actor,market,mode,query,error:'Provider request or evidence storage failed; no automatic retry.'};await lease.set(result);return result;}
 }
