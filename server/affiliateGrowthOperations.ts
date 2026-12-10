@@ -4,7 +4,7 @@ import {campaignPrograms} from './affiliateCampaignBlueprints.ts';
 import {getAffiliateProgramRuntimeStatus} from './affiliateEngine.ts';
 const origin='https://resources.bennietay.com';
 const norm=(v:unknown)=>String(v??'').trim().toLowerCase();
-const merchant=(v:any)=>{const s=norm(v?.programSlug||v?.toolSlug||v?.program||v?.affiliateProgram||v?.merchant).replace(/[^a-z0-9]/g,'');return s==='systeme'||s==='systemeio'?'systemeio':s==='gohighlevel'?'highlevel':s;};
+const merchant=(v:any)=>{const s=norm(v?.programSlug||v?.toolSlug||v?.program||v?.slug||v?.affiliateProgram||v?.merchant).replace(/[^a-z0-9]/g,'');return s==='systeme'||s==='systemeio'?'systemeio':s==='gohighlevel'?'highlevel':s;};
 const round=(v:number)=>Number(v.toFixed(2));
 export function publicPage(v:unknown):string|null{
  if(typeof v!=='string'||!v||v.startsWith('//'))return null;
