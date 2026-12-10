@@ -35,7 +35,7 @@ async function writeAudit(db: any, event: Record<string, any>) {
 }
 
 function getProgramKey(item: any): string {
-  return String(item?.program || item?.affiliateProgram || item?.toolSlug || item?.toolName || item?.merchant || 'unknown').toLowerCase();
+  return String(item?.programSlug || item?.program || item?.affiliateProgram || item?.toolSlug || item?.toolName || item?.merchant || 'unknown').toLowerCase();
 }
 
 function getPageKey(item: any): string {
@@ -673,7 +673,7 @@ async function processApprovedPublications(db: any, control: AffiliateOSControl,
   } catch {}
   const eligible = docs.filter((doc: any) => {
     const data = doc.data();
-    return Number(data.qualityScore || 0) >= 85 &&
+    return !!data.approvedBy && Number(data.qualityScore || 0) >= 85 &&
       scoreArticleQuality(data.article).passed &&
       data.article?.slug &&
       data.article?.title &&
