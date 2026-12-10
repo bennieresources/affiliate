@@ -1,7 +1,7 @@
 import {validateCandidate,type Candidate} from './commercialOpportunityModel.ts';
 export const campaignPrograms = {
   'systeme-io':'Systeme.io','highlevel':'HighLevel','hostinger':'Hostinger',
-  'shopify':'Shopify','printify':'Printify','make':'Make','mailerlite':'MailerLite',
+  'clickfunnels':'ClickFunnels','shopify':'Shopify','printify':'Printify','make':'Make','mailerlite':'MailerLite',
 } as const;
 export function buildCampaignCandidates(program:string):Candidate[]{
   if(!Object.prototype.hasOwnProperty.call(campaignPrograms,program)) throw new Error('Select a supported campaign; merchant onboarding must be completed for new programs.');
