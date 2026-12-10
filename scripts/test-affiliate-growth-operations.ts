@@ -1,3 +1,4 @@
+import {nextResearchBudget} from '../server/seoResearchBudget.ts';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {buildPageAttribution,buildMaintenanceFindings,buildScaleReadiness,publicPage} from '../server/affiliateGrowthOperations.ts';
@@ -37,3 +38,8 @@ const server=readFileSync(new URL('../server.ts',import.meta.url),'utf8');
 for(const path of ['growth-operations','scale-campaigns'])assert.ok(server.includes("'/api/affiliate-os/"+path+"', requireDb, requireAdmin"));
 assert.match(server,/programs\.length>3/);assert.match(server,/s\.slug===p&&s\.ready/);
 console.log('PASS P7-P10: cohort attribution, USD verification, duplicate protection, scale gates, maintenance, AI cost and editorial QA');
+
+assert.deepEqual(nextResearchBudget({calls:9,reservedMicros:9000000}),{calls:10,reservedMicros:10000000});
+assert.throws(()=>nextResearchBudget({calls:10,reservedMicros:10000000}),/exhausted/);
+assert.throws(()=>nextResearchBudget({paused:true}),/paused/);
+assert.throws(()=>nextResearchBudget({calls:-1}),/Invalid/);
