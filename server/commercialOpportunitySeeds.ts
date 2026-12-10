@@ -2,8 +2,8 @@ import {expansionPrograms} from '../src/data/affiliateExpansion.ts';
 import type {Candidate,Offer,KeywordEvidence} from './commercialOpportunityModel.ts';
 // Public provider pages were discovered 2026-11-27. Account eligibility/commission is not asserted.
 export const offerSeeds:Offer[]=[
- {slug:'clickfunnels',name:'ClickFunnels',url:'https://affiliates-app.clickfunnels.com/affiliate-agreement',category:'Sales funnels',observedAt:'2026-12-10',notes:'Discovery only. Affiliate tiers, approved promotional offers and advertising restrictions must be confirmed from the owner account before configuring referral links.'},
- ...expansionPrograms.filter(p=>p.slug!=='kit'&&p.slug!=='beehiiv').map(p=>({slug:p.slug,name:p.name,url:p.source,category:p.category,observedAt:'2026-11-28',notes:p.publicTerms+' Confirm actual agreement.'})),
+ {slug:'clickfunnels',name:'ClickFunnels',url:'https://affiliates-app.clickfunnels.com/affiliate-agreement',category:'Sales funnels',observedAt:'2026-12-10',notes:'Onboarding available; not approved by discovery alone. Affiliate tiers, approved promotional offers and advertising restrictions must be confirmed from the owner account before configuring referral links.'},
+ ...expansionPrograms.filter(p=>p.slug!=='kit'&&p.slug!=='beehiiv'&&p.slug!=='clickfunnels').map(p=>({slug:p.slug,name:p.name,url:p.source,category:p.category,observedAt:'2026-11-28',notes:p.publicTerms+' Confirm actual agreement.'})),
  {slug:'highlevel',name:'HighLevel',url:'https://affiliate.gohighlevel.com/',category:'CRM',observedAt:'2026-11-27',notes:'Public 40% recurring offer; actual campaign terms and customer attribution must be verified.'},
  {slug:'systeme',name:'Systeme.io',url:'https://systeme.io/affiliate-program',category:'Funnels and email',observedAt:'2026-11-27',notes:'Public lifetime recurring programme; advertised rates vary across official pages. Review actual account contract.'},
  {slug:'kit',name:'Kit',url:'https://kit.com/affiliate',category:'Email marketing',observedAt:'2026-11-27',notes:'Public 50% first 12 months and conditional ongoing commission; verify eligibility.'},
