@@ -1,5 +1,5 @@
 import {issueExtensionPair,redeemExtensionPair,authenticateExtension,listExtensionDevices,revokeExtensionDevice} from './server/resourceExtensionAuth.ts';
-import {saveExtensionCapture,listExtensionCaptures,assessExtensionCapture,registerCapturedCampaign,queueCapturedCandidate,reviewExtensionCapture,extensionMonitor} from './server/resourceExtension.ts';
+import {saveExtensionCapture,listExtensionCaptures,assessExtensionCapture,registerCapturedCampaign,queueCapturedCandidate,reviewExtensionCapture,extensionBriefTargets,attachExtensionObservation,extensionMonitor} from './server/resourceExtension.ts';
 import {getAffiliateGrowthOperations} from './server/affiliateGrowthOperations.ts';
 import {readAIUsageReport} from './server/affiliateAIBudget.ts';
 import {captureDailyProfit,getRevenueOperations,saveAllocations,getRevenueCampaigns,saveRevenueCampaign} from './server/revenueOperations.ts';
@@ -864,6 +864,8 @@ export async function startServer() {
   app.post('/api/resource-extension/admin/revoke',requireDb,requireAdmin,extensionAction(req=>revokeExtensionDevice(db,extensionOwner(req),req.body?.id)));
   app.get('/api/resource-extension/admin/captures',requireDb,requireAdmin,extensionAction(req=>listExtensionCaptures(db,extensionOwner(req).uid)));
   app.post('/api/resource-extension/admin/review',requireDb,requireAdmin,extensionAction(req=>reviewExtensionCapture(db,extensionOwner(req),req.body?.id,req.body)));
+  app.post('/api/resource-extension/admin/brief-targets',requireDb,requireAdmin,extensionAction(req=>extensionBriefTargets(db,extensionOwner(req),req.body?.id)));
+  app.post('/api/resource-extension/admin/attach',requireDb,requireAdmin,extensionAction(req=>attachExtensionObservation(db,extensionOwner(req),req.body)));
   app.post('/api/resource-extension/pair',requireDb,extensionAction(req=>redeemExtensionPair(db,req.body?.code,req.body?.label)));
   app.get('/api/resource-extension/captures',requireDb,requireExtension,extensionAction(req=>listExtensionCaptures(db,req.extensionSession.uid)));
   app.post('/api/resource-extension/capture',requireDb,requireExtension,extensionAction(req=>saveExtensionCapture(db,req.extensionSession,req.body)));
