@@ -1,3 +1,4 @@
+import {ResourceExtensionPanel} from './ResourceExtensionPanel';
 import { AffiliateGrowthOperationsPanel } from './AffiliateGrowthOperationsPanel';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Activity, AlertTriangle, Bot, CheckCircle2, DollarSign, PauseCircle, Play, Power, RefreshCw, ShieldAlert, SlidersHorizontal, Target, Zap } from 'lucide-react';
@@ -311,6 +312,7 @@ export const AffiliateOSControlCenter: React.FC = () => {
         </div>
       </div>
 
+      <ResourceExtensionPanel />
       <AffiliateGrowthOperationsPanel />
       <RevenueAutopilotPanel />
       <LeadDeliveryStatusPanel />
