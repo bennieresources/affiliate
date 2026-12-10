@@ -95,6 +95,7 @@ export interface AffiliateOSOpportunity {
 }
 
 export interface AffiliateOSOverview {
+  aiBudget?: { limits: {monthlyMicros:number; dailyMicros:number; monthlyCalls:number; dailyCalls:number; maxPromptBytes:number; maxOutputTokens:number; reservationMicros:number}; day:string; month:string; daily:{reservedMicros:number;calls:number}; monthly:{reservedMicros:number;calls:number}; currency:string; accounting:string } | null;
   control: AffiliateOSControl;
   features: AffiliateOSFeatureDefinition[];
   metrics: AffiliateOSMetrics;

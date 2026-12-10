@@ -1,3 +1,4 @@
+import { readAIBudget } from './affiliateAIBudget.ts';
 import { serverDataStore } from './dataStore.ts';
 import { getAffiliateProgramRuntimeStatus } from './affiliateEngine.ts';
 import { publishDueArticles, saveOrganicArticle } from './organicEngine.ts';
@@ -5,7 +6,7 @@ import { allGuides } from '../src/data/guidesData.ts';
 import type { AffiliateOSControl, AffiliateOSMetrics, AffiliateOSMode, AffiliateOSOpportunity, AffiliateOSStage } from '../src/types/affiliateOS.ts';
 import { reportableCommission, summarizeCommissionLedger } from './monetizationIntegrity.ts';
 import { affiliateOSFeatures, classifyContentType, defaultFeatureModes, defaultKillSwitches, dependencyViolations, isEnabled, modeRank, scoreOpportunity } from './affiliateOSRegistry.ts';
-import { buildConversionInsights, buildMerchantEconomics, buildQueryClusters, buildStaleOfferFindings, captureSearchSnapshot, createAutonomousExpansionCandidates, createExperimentCandidates, detectRankingDecay, loadAffiliateOSQueues, promoteValidatedProgrammaticCandidates, runContentQA } from './affiliateOSIntelligence.ts';
+import { buildConversionInsights, buildMerchantEconomics, buildQueryClusters, buildStaleOfferFindings, captureSearchSnapshot, createAutonomousExpansionCandidates, createExperimentCandidates, detectRankingDecay, loadAffiliateOSQueues, promoteValidatedProgrammaticCandidates, runContentQA, scoreArticleQuality } from './affiliateOSIntelligence.ts';
 
 const CONTROL_COLLECTION = 'affiliate_os';
 const CONTROL_DOC = 'control';
@@ -34,7 +35,7 @@ async function writeAudit(db: any, event: Record<string, any>) {
 }
 
 function getProgramKey(item: any): string {
-  return String(item?.program || item?.affiliateProgram || item?.toolSlug || item?.toolName || item?.merchant || 'unknown').toLowerCase();
+  return String(item?.programSlug || item?.program || item?.affiliateProgram || item?.toolSlug || item?.toolName || item?.merchant || 'unknown').toLowerCase();
 }
 
 function getPageKey(item: any): string {
@@ -347,7 +348,7 @@ async function buildRefreshQueue(db: any): Promise<any[]> {
       const data = doc.data();
       const updated = eventDate(data?.updatedAt || data?.publishedAt || data?.createdAt);
       const stale = updated ? updated.getTime() < staleCutoff : true;
-      if (!stale) continue;
+      if (data.status !== 'published' || !stale) continue;
       queue.push({
         id: 'refresh_' + doc.id,
         slug: data.slug || doc.id,
@@ -446,7 +447,9 @@ export async function getAffiliateOSOverview(db: any) {
       return snap.docs.map((doc: any) => ({ id: doc.id, ...doc.data() }));
     }, [] as any[], 6000),
   ]);
+  const aiBudget = await safe('AI budget ledger', () => readAIBudget(db), null, 3000);
   return {
+    aiBudget,
     control,
     features: affiliateOSFeatures,
     metrics,
@@ -670,7 +673,8 @@ async function processApprovedPublications(db: any, control: AffiliateOSControl,
   } catch {}
   const eligible = docs.filter((doc: any) => {
     const data = doc.data();
-    return Number(data.qualityScore || 0) >= 85 &&
+    return !!data.approvedBy && Number(data.qualityScore || 0) >= 85 &&
+      scoreArticleQuality(data.article).passed &&
       data.article?.slug &&
       data.article?.title &&
       data.article?.description &&
@@ -720,15 +724,21 @@ async function processApprovedRefreshes(db: any, control: AffiliateOSControl, dr
   let docs: any[] = [];
   try {
     const snap = await db.collection('affiliate_os_refresh_queue').where('status', '==', 'approved').limit(10).get();
-    docs = snap.docs.filter((doc: any) => !!doc.data()?.proposedArticle);
+    docs = snap.docs.filter((doc: any) => scoreArticleQuality(doc.data()?.proposedArticle).passed && !!doc.data()?.approvedBy);
   } catch {}
   let refreshed = 0;
   if (!dryRun) {
     for (const doc of docs) {
       const article = doc.data().proposedArticle;
-      await saveOrganicArticle(db, { ...article, revision: Number(article.revision || 0), status: 'published', reviewed: true });
-      await doc.ref.set({ status: 'done', refreshedAt: nowIso() }, { merge: true });
-      refreshed += 1;
+      try {
+        const current = await doc.ref.get();
+        if (current.data()?.status !== 'approved' || current.data()?.approvedAt !== doc.data()?.approvedAt) continue;
+        await saveOrganicArticle(db, { ...article, revision: Number(article.revision || 0), status: 'published', reviewed: true });
+        await doc.ref.set({ status: 'done', refreshedAt: nowIso() }, { merge: true });
+        refreshed += 1;
+      } catch (error:any) {
+        await doc.ref.set({status:'blocked',blockReason:String(error?.message||'Refresh failed').slice(0,200),updatedAt:nowIso()},{merge:true});
+      }
     }
   }
   return { eligible: docs.length, refreshed };
@@ -754,8 +764,9 @@ async function createProgrammaticCandidates(db: any, opportunities: AffiliateOSO
   let created = 0;
   if (!dryRun) {
     for (const candidate of candidates) {
-      await db.collection('affiliate_os_programmatic_candidates').doc(candidate.id).set({ ...candidate, updatedAt: nowIso() }, { merge: true });
-      created += 1;
+      const ref=db.collection('affiliate_os_programmatic_candidates').doc(candidate.id);
+      const added=await db.runTransaction(async(tx:any)=>{const old=await tx.get(ref);if(old.exists)return false;tx.create(ref,{...candidate,updatedAt:nowIso()});return true;});
+      if(added)created += 1;
     }
   }
   return { planned: candidates.length, created };
@@ -823,6 +834,7 @@ export async function runAffiliateOSCycle(db: any, options: { dryRun?: boolean; 
   const dryRun = options.dryRun !== false;
   const actor = options.actor || 'admin';
   const overview = await getAffiliateOSOverview(db);
+  if (overview.dataStatus !== 'live') return {dryRun,skipped:true,reason:'Incomplete Affiliate OS data; no writes or publication authorized.',generatedAt:nowIso()};
   if (overview.control.killSwitches.maintenanceMode) {
     return { dryRun, skipped: true, reason: 'maintenanceMode', generatedAt: nowIso() };
   }
@@ -867,14 +879,12 @@ export async function runAffiliateOSCycle(db: any, options: { dryRun?: boolean; 
   if (!dryRun && isEnabled(overview.control.features.rankingDecayDetection || 'off', 'observe')) {
     for (const item of overview.intelligence.rankingDecay.slice(0, 25)) {
       const id = 'rank_' + slugify(String(item.query || '') + '-' + String(item.page || ''));
-      await db.collection('affiliate_os_refresh_queue').doc(id).set({
-        id,
-        type: 'ranking_decay',
-        ...item,
-        status: 'queued',
-        reason: 'Search visibility declined between stored Search Console snapshots.',
-        updatedAt: nowIso(),
-      }, { merge: true });
+      const ref=db.collection('affiliate_os_refresh_queue').doc(id);
+      await db.runTransaction(async(tx:any)=>{
+        const previous=await tx.get(ref);
+        if(previous.exists)return;
+        tx.create(ref,{id,type:'ranking_decay',...item,status:'queued',reason:'Search visibility declined between stored Search Console snapshots.',updatedAt:nowIso()});
+      });
     }
   }
 
@@ -903,8 +913,6 @@ export async function runAffiliateOSCycle(db: any, options: { dryRun?: boolean; 
   if (!dryRun) {
     await db.collection('automation_runs').add({ type: 'affiliate_os_cycle', ...result, completedAt: nowIso() });
     await writeAudit(db, { type: 'cycle_executed', actor, result });
-  } else {
-    await writeAudit(db, { type: 'cycle_previewed', actor, result });
   }
   return result;
 }

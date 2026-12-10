@@ -32,12 +32,15 @@ assert.match(cron,/claimRun\(db,'organic-cron'/);
 assert.match(source,/'\/api\/commercial-growth\/payment-check',requireDb,requireAdmin/);
 console.log('PASS merchant status reconciliation, protected payment diagnostic and organic scheduler integration.');
 
-assert.equal(affiliatePortfolio.length,19);
-assert.equal(expansionPrograms.length,10);
+assert.equal(affiliatePortfolio.length,20);
+assert.equal(expansionPrograms.length,11);
 assert.ok(expandedReferralValid('make','https://www.make.com/en/register?pc=verifiedpartner'));
 assert.equal(expandedReferralValid('make','http://www.make.com/en/register?pc=verifiedpartner'),false);
 assert.equal(expandedReferralValid('make','https://evil.example/?ref=real'),false);
 assert.equal(expandedReferralValid('make','https://www.make.com/en/affiliate'),false);
 const fallback=await resolveOutboundClick('make',{}, {},null,null);
 assert.equal(fallback.isAffiliate,false);assert.equal(fallback.redirectUrl,'https://www.make.com/');
-console.log('PASS expansion: 19 merchant research portfolio, demand-gated content and safe referral fallback.');
+console.log('PASS expansion: 20 merchant research portfolio, demand-gated content and safe referral fallback.');
+
+assert.equal((await resolveOutboundClick('clickfunnels',{}, {},null,null)).isAffiliate,false);
+assert.equal(expandedReferralValid('clickfunnels','https://evil.example/?ref=real'),false);

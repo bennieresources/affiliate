@@ -17,7 +17,7 @@ export const affiliatePortfolio=[
  {slug:'hostinger',name:'Hostinger',model:'unknown',publicTerms:'Check whether the configured account is referral rewards or an affiliate agreement and whether cash payouts apply.',source:'https://www.hostinger.com/affiliates',path:'/hostinger'},
  {slug:'bluehost',name:'Bluehost',model:'unknown',publicTerms:'Confirm qualifying purchases and current contract.',source:'https://www.bluehost.com/affiliates',path:'/bluehost'},
  {slug:'namecheap',name:'Namecheap',model:'unknown',publicTerms:'Confirm commission eligibility and current agreement.',source:'https://www.namecheap.com/affiliates/',path:'/namecheap'}
-,...expansionPrograms.filter(p=>p.slug!=='kit'&&p.slug!=='beehiiv').map(p=>({slug:p.slug,name:p.name,model:'subscription_recurring' as const,publicTerms:p.publicTerms,source:p.source,path:'/decisions'}))
+,...expansionPrograms.filter(p=>p.slug!=='kit'&&p.slug!=='beehiiv').map(p=>({slug:p.slug,name:p.name,model:(p.slug==='clickfunnels'?'unknown':'subscription_recurring') as Model,publicTerms:p.publicTerms,source:p.source,path:'/decisions'}))
 ] as const;
 const normalize=(v:unknown)=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 export function normalizePortfolioSlug(value:unknown){const x=normalize(value);return x==='systemeio'?'systeme':x==='convertkit'?'kit':x==='gohighlevel'?'highlevel':x;}

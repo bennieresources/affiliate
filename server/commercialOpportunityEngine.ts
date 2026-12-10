@@ -1,3 +1,4 @@
+import { buildCampaignCandidates } from './affiliateCampaignBlueprints.ts';
 import {expansionProgram} from '../src/data/affiliateExpansion.ts';
 import crypto from 'node:crypto';
 import {checkoutReady} from './revenueAutopilot.ts';
@@ -72,4 +73,24 @@ export async function queueCommercialOpportunity(db:any,rawId:unknown,actor:stri
  if(release)officialSources.push({label:'Official software release',url:release.url});
  await db.collection('affiliate_os_content_queue').doc(result.id).set({researchPack:{commercialEvidence:fresh.slice(0,20),commercialScore:row.score,...(release?{releaseSource:release}:{}),...(officialSources.length?{officialSources}:{})}},{merge:true});
  return result;
+}
+
+/** Registers research hypotheses, never drafts or publishes content or calls a provider. */
+export async function registerAffiliateCampaign(db:any,program:unknown,actor:string){
+ if(typeof program!=='string')throw Error('Select a campaign.');
+ const candidates=buildCampaignCandidates(program);
+ const overview=await getCommercialOpportunityOverview(db);
+ if(overview.limits.coverageCapped||overview.limits.candidatesCapped)throw Error('Resolve coverage limits before registering a campaign.');
+ const fresh=candidates.filter(c=>!overview.rows.some(r=>r.slug===c.slug||key(r.query)===key(c.query)||topicalSimilarity(r.title+' '+r.query,c.title+' '+c.query)>=0.86));
+ const refs=fresh.map(c=>db.collection('commercial_candidates').doc(c.id));
+ const control=db.collection('affiliate_os').doc('control');
+ const created=await db.runTransaction(async(tx:any)=>{
+   const config=(await tx.get(control)).data();
+   if(config?.killSwitches?.maintenanceMode||config?.killSwitches?.contentGeneration)throw Error('Campaign registration is paused by operator.');
+   const previous=await Promise.all(refs.map(r=>tx.get(r)));
+   let count=0;
+   fresh.forEach((c,i)=>{if(!previous[i].exists){tx.create(refs[i],{...c,updatedBy:actor,updatedAt:new Date().toISOString(),researchNotes:'Campaign hypothesis only. Verify demand, competitors and merchant approval before queueing.'});count++;}});
+   return count;
+ });
+ return {program,created,skipped:candidates.length-created,aiCalls:0,externalRequests:0};
 }

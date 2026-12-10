@@ -1,3 +1,5 @@
+import {ResourceExtensionPanel} from './ResourceExtensionPanel';
+import { AffiliateGrowthOperationsPanel } from './AffiliateGrowthOperationsPanel';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Activity, AlertTriangle, Bot, CheckCircle2, DollarSign, PauseCircle, Play, Power, RefreshCw, ShieldAlert, SlidersHorizontal, Target, Zap } from 'lucide-react';
 import { affiliateOSService } from '../../services/affiliateOSService';
@@ -188,6 +190,17 @@ export const AffiliateOSControlCenter: React.FC = () => {
         </div>
       </div>
 
+      <section className="rounded-2xl border border-slate-700 bg-slate-950 p-5 text-slate-200">
+        <h2 className="text-lg font-bold">AI expenditure controls</h2>
+        {data.aiBudget ? <div className="mt-3 space-y-3">
+          {([['Daily',data.aiBudget.daily,data.aiBudget.limits.dailyMicros,data.aiBudget.limits.dailyCalls],['Monthly',data.aiBudget.monthly,data.aiBudget.limits.monthlyMicros,data.aiBudget.limits.monthlyCalls]] as const).map(([label,row,limit,calls])=><div key={label}>
+            <div className="flex flex-wrap justify-between text-sm"><span>{label} reserved: ${(row.reservedMicros/1e6).toFixed(2)} / ${(limit/1e6).toFixed(2)}</span><span>{row.calls} / {calls} requests</span></div>
+            <progress className="w-full mt-1" value={Math.max(row.reservedMicros/limit,row.calls/calls)} max={1}/>
+          </div>)}
+          <p className="text-xs text-slate-400">UTC periods. Conservative reservations include unsuccessful requests; not an invoice. AI stops when either request or spend ceiling is reached.</p>
+        </div> : <p role="alert" className="mt-2 text-sm text-amber-300">Budget ledger unavailable. Generation fails closed if the ledger cannot reserve funds.</p>}
+      </section>
+
       {(message || error) && (
         <div className={'p-4 rounded-2xl border text-xs break-words ' + (error ? 'bg-red-950/30 border-red-800 text-red-300' : 'bg-emerald-950/30 border-emerald-800 text-emerald-300')}>
           {error || message}
@@ -299,6 +312,8 @@ export const AffiliateOSControlCenter: React.FC = () => {
         </div>
       </div>
 
+      <ResourceExtensionPanel />
+      <AffiliateGrowthOperationsPanel />
       <RevenueAutopilotPanel />
       <LeadDeliveryStatusPanel />
 

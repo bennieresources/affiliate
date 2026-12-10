@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {editorialTopics,rankEditorialTopics,createManualEditorialPlan,
   getEditorialPlanningOverview,queueEditorialBriefs,setEditorialPlanningSettings} from '../server/editorialPlanning.ts';
-import {saveOrganicArticle,publishOrganicArticleNow} from '../server/organicEngine.ts';
+import {saveOrganicArticle,publishOrganicArticleNow,loadOrganicRevisionDraft} from '../server/organicEngine.ts';
 import {organicSeeds} from '../server/organicSeeds.ts';
 
 class Store {
@@ -90,9 +90,16 @@ assert.equal(store.records.has('organic_distribution/manually-reviewed-article')
 await assert.rejects(()=>publishOrganicArticleNow(db,{
   slug:saved.slug,revision:published.revision,reviewed:true},'admin'),/already published/i);
 
+const revisionPreview=await loadOrganicRevisionDraft(db,saved.slug,String(saved.revision));
+assert.equal(revisionPreview.restoredFrom,saved.revision);
+assert.equal(revisionPreview.article.revision,published.revision);
+assert.equal(revisionPreview.article.status,'published');
+assert.equal(store.records.get('organic_articles/'+saved.slug).revision,published.revision);
+await assert.rejects(()=>saveOrganicArticle(db,{...revisionPreview.article,reviewed:false}),/review/i);
+await assert.rejects(()=>loadOrganicRevisionDraft(db,saved.slug,String(published.revision)),/older/);
 const routes=fs.readFileSync(new URL('../server.ts',import.meta.url),'utf8');
 for(const route of ['/api/editorial-topics','/api/editorial-briefs','/api/editorial-manual-plan',
-  '/api/editorial-settings','/api/organic-preview','/api/organic-publish-now'])
+  '/api/editorial-settings','/api/organic-preview','/api/organic-publish-now','/api/organic-revision-draft'])
   assert.ok(routes.includes("'"+route+"',requireDb,requireAdmin"),'Admin guard missing: '+route);
 const ui=fs.readFileSync(new URL('../src/components/admin/OrganicTrafficPanel.tsx',import.meta.url),'utf8');
 assert.match(ui,/type="file"/);

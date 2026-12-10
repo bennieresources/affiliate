@@ -1,3 +1,7 @@
+import {issueExtensionPair,redeemExtensionPair,authenticateExtension,listExtensionDevices,revokeExtensionDevice} from './server/resourceExtensionAuth.ts';
+import {saveExtensionCapture,listExtensionCaptures,assessExtensionCapture,registerCapturedCampaign,queueCapturedCandidate,reviewExtensionCapture,extensionBriefTargets,attachExtensionObservation,extensionMonitor} from './server/resourceExtension.ts';
+import {getAffiliateGrowthOperations} from './server/affiliateGrowthOperations.ts';
+import {readAIUsageReport} from './server/affiliateAIBudget.ts';
 import {captureDailyProfit,getRevenueOperations,saveAllocations,getRevenueCampaigns,saveRevenueCampaign} from './server/revenueOperations.ts';
 import {getRevenueV3,saveRevenueGoal} from './server/revenueV3.ts';
 import {TOOLKIT_CLEAN_NAME,TOOLKIT_PDF_NAME,createToolkitCleanWorkbook,createToolkitManualPdf} from './server/revenueAutopilot.ts';
@@ -48,7 +52,7 @@ import {installSearchArticleDrafts,approveSearchArticleRelease} from './server/s
 import {crawlSeoBatch,checkCrux} from './server/seoCrawl.ts';
 import {seoGrowthOverview,seoRevenueSnapshot,inspectSearchUrl} from './server/seoGrowthOverview.ts';
 import {drainIndexJobs} from './server/seoIndexQueue.ts';
-import {submitIndexNow,relatedArticleCandidates,getOrganicEditorArticle,readOrganicRevisionHistory} from './server/organicEngine.ts';
+import {submitIndexNow,relatedArticleCandidates,getOrganicEditorArticle,readOrganicRevisionHistory,loadOrganicRevisionDraft} from './server/organicEngine.ts';
 import {importArticleDraftBatch} from './server/articleDraftImport.ts';
 import {bridgeReady,editorialBridgeStatus,mirrorEditorialPage,drainEditorialInbox,reconcileEditorialPage,archiveEditorialPage,migrationReadiness} from './server/supabaseEditorialBridge.ts';
 import {activeEditorialReader,comparePublishedArticle} from './server/editorialRepository.ts';
@@ -74,7 +78,7 @@ import {startFunnelExperiment,pauseFunnelExperiment,getActiveFunnel,recordFunnel
 import {reviewSerpSignal,registerReleaseCandidate} from './server/researchIntake.ts';
 import {getLaunchWatch,setLaunchWatch,runLaunchWatch} from './server/launchWatch.ts';
 import {getProfitability,saveProfitCosts} from './server/growthProfitability.ts';
-import { getCommercialOpportunityOverview, importCommercialEvidence, saveCommercialOffer, saveCommercialCandidate, queueCommercialOpportunity } from './server/commercialOpportunityEngine.ts';
+import { getCommercialOpportunityOverview, importCommercialEvidence, saveCommercialOffer, saveCommercialCandidate, queueCommercialOpportunity, registerAffiliateCampaign } from './server/commercialOpportunityEngine.ts';
 import { getEditorialPlanningOverview, queueEditorialBriefs, setEditorialPlanningSettings, createManualEditorialPlan } from './server/editorialPlanning.ts';
 import { getDigitalProduct, DIGITAL_PRODUCTS } from './src/data/digitalProducts.ts';
 import { getMiniProductFiles } from './server/miniProductAssets.ts';
@@ -836,6 +840,46 @@ export async function startServer() {
       return res.status(401).json({ error: 'Unauthorized: Authentication failed' });
     }
   };
+
+  // Scoped extension tokens never authorize any existing admin route.
+  const extensionOwner = (req:any)=>({uid:String(req.user?.uid||''),email:String(req.user?.email||'')});
+  const requireExtension = async(req:any,res:any,next:any)=>{
+    res.set('Cache-Control','private, no-store');
+    try {
+      const session=await authenticateExtension(db,req.headers.authorization);
+      const account=await getAuth().getUser(session.uid);
+      if(account.disabled||!account.email||account.email.toLowerCase()!==session.email.toLowerCase())throw Error('Account unavailable.');
+      const settings=await getAdminSettings(db);
+      const allowed=[process.env.ADMIN_EMAILS||'bennietayhanhau@gmail.com',settings?.adminEmails||''].join(',').split(',').map(e=>e.trim().toLowerCase());
+      if(!allowed.includes(account.email.toLowerCase()))throw Error('Administrator access removed.');
+      req.extensionSession=session;next();
+    }catch{res.status(401).json({error:'Extension authorization unavailable or expired. Pair again in Affiliate OS.'});}
+  };
+  const extensionAction=(fn:(req:any)=>Promise<any>)=>async(req:any,res:any)=>{
+    res.set('Cache-Control','private, no-store');
+    try{res.json(await fn(req));}catch(e:any){res.status(400).json({error:String(e?.message||'Extension action failed').slice(0,240)});}
+  };
+  app.post('/api/resource-extension/admin/pair',requireDb,requireAdmin,extensionAction(req=>issueExtensionPair(db,extensionOwner(req))));
+  app.get('/api/resource-extension/admin/devices',requireDb,requireAdmin,extensionAction(req=>listExtensionDevices(db,extensionOwner(req))));
+  app.post('/api/resource-extension/admin/revoke',requireDb,requireAdmin,extensionAction(req=>revokeExtensionDevice(db,extensionOwner(req),req.body?.id)));
+  app.get('/api/resource-extension/admin/captures',requireDb,requireAdmin,extensionAction(req=>listExtensionCaptures(db,extensionOwner(req).uid)));
+  app.post('/api/resource-extension/admin/review',requireDb,requireAdmin,extensionAction(req=>reviewExtensionCapture(db,extensionOwner(req),req.body?.id,req.body)));
+  app.post('/api/resource-extension/admin/brief-targets',requireDb,requireAdmin,extensionAction(req=>extensionBriefTargets(db,extensionOwner(req),req.body?.id)));
+  app.post('/api/resource-extension/admin/attach',requireDb,requireAdmin,extensionAction(req=>attachExtensionObservation(db,extensionOwner(req),req.body)));
+  app.post('/api/resource-extension/pair',requireDb,extensionAction(req=>redeemExtensionPair(db,req.body?.code,req.body?.label)));
+  app.get('/api/resource-extension/captures',requireDb,requireExtension,extensionAction(req=>listExtensionCaptures(db,req.extensionSession.uid)));
+  app.post('/api/resource-extension/capture',requireDb,requireExtension,extensionAction(req=>saveExtensionCapture(db,req.extensionSession,req.body)));
+  app.post('/api/resource-extension/assess',requireDb,requireExtension,extensionAction(req=>assessExtensionCapture(db,req.extensionSession,req.body?.id)));
+  app.post('/api/resource-extension/campaign',requireDb,requireExtension,extensionAction(req=>{
+    if(req.body?.confirmed!==true)throw Error('Confirm research campaign registration.');
+    return registerCapturedCampaign(db,req.extensionSession,req.body?.id);
+  }));
+  app.post('/api/resource-extension/queue',requireDb,requireExtension,extensionAction(req=>{
+    if(req.body?.confirmed!==true)throw Error('Confirm editorial brief registration.');
+    return queueCapturedCandidate(db,req.extensionSession,req.body?.id,req.body?.candidateId);
+  }));
+  app.get('/api/resource-extension/monitor',requireDb,requireExtension,extensionAction(req=>extensionMonitor(db,req.extensionSession)));
+  app.post('/api/resource-extension/disconnect',requireDb,requireExtension,extensionAction(req=>revokeExtensionDevice(db,req.extensionSession,req.extensionSession.deviceId)));
 
   // --- API Routes ---
   
@@ -1729,6 +1773,25 @@ export async function startServer() {
     } catch (error: any) {
       res.status(error?.message === 'Unknown merchant.' ? 404 : 500).json({ error: error?.message || 'Approval update failed' });
     }
+  });
+
+  app.get('/api/affiliate-os/growth-operations', requireDb, requireAdmin, async (_req:any,res:any)=>{
+    res.set('Cache-Control','private, no-store');
+    try{
+      const [operations,aiUsage]=await Promise.all([getAffiliateGrowthOperations(db),readAIUsageReport(db)]);
+      res.json({...operations,aiUsage});
+    }catch(e:any){res.status(503).json({error:'Growth operations data unavailable; no estimated metrics substituted.'});}
+  });
+  app.post('/api/affiliate-os/scale-campaigns', requireDb, requireAdmin, async (req:any,res:any)=>{
+    try{
+      const programs=req.body?.programs;
+      if(req.body?.confirmed!==true||!Array.isArray(programs)||programs.length<1||programs.length>3||new Set(programs).size!==programs.length||programs.some(p=>typeof p!=='string'))throw Error('Confirm 1–3 distinct evidence-ready campaigns.');
+      const overview=await getAffiliateGrowthOperations(db);
+      if(!programs.every(p=>overview.scale.some(s=>s.slug===p&&s.ready)))throw Error('One or more campaigns are not evidence-ready. Use the research builder for unproven offers.');
+      const results=[];
+      for(const p of programs){try{results.push(await registerAffiliateCampaign(db,p,req.user?.email||req.auth?.email||'admin'));}catch(e:any){results.push({program:p,error:e?.message||'Registration failed'});}}
+      res.json({results,paidRequests:0});
+    }catch(e:any){res.status(400).json({error:e?.message||'Campaign scaling blocked'});}
   });
 
   app.get('/api/affiliate-os/overview', requireDb, requireAdmin, async (req: any, res: any) => {
@@ -3166,6 +3229,9 @@ export async function startServer() {
   app.post('/api/commercial-opportunities/candidate',requireDb,requireAdmin,async(req:any,res)=>{
     try{res.status(201).json(await saveCommercialCandidate(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
   });
+  app.post('/api/commercial-opportunities/campaign',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.status(201).json(await registerAffiliateCampaign(db,req.body?.program,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
   app.post('/api/commercial-opportunities/queue',requireDb,requireAdmin,async(req:any,res)=>{
     try{res.status(201).json(await queueCommercialOpportunity(db,req.body?.id,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
   });
@@ -3389,6 +3455,10 @@ export async function startServer() {
     try{const article=await getOrganicEditorArticle(db,req.query.slug);if(!article)return res.status(404).json({error:'Article not found.'});
       res.set('Cache-Control','private, no-store').json({article});}
     catch{res.status(503).json({error:'Article unavailable.'});}
+  });
+  app.get('/api/organic-revision-draft',requireDb,requireAdmin,async(req,res)=>{
+    try{res.set('Cache-Control','private, no-store').json(await loadOrganicRevisionDraft(db,req.query.slug,req.query.revision));}
+    catch(e:any){res.status(400).json({error:e?.message||'Revision snapshot unavailable.'});}
   });
   app.get('/api/organic-revisions',requireDb,requireAdmin,async(req,res)=>{
     try{res.set('Cache-Control','private, no-store').json({revisions:await readOrganicRevisionHistory(db,req.query.slug),note:'Recorded revisions only; earlier history may be unavailable.'});}

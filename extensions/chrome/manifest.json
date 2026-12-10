@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Bennie Resource Intelligence",
+  "version": "0.1.0",
+  "description": "Private, user-initiated commercial research capture for Bennie Tay Resources.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://resources.bennietay.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Bennie Resource Intelligence"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src https://resources.bennietay.com;"
+  }
+}
