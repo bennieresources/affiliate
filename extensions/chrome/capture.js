@@ -31,5 +31,6 @@ export function extractPage(){
  const program=merchantMap.find(([d])=>is(d))?.[1]||'';
  const headings=Array.from(document.querySelectorAll('h2,h3')).filter(visible).slice(0,12).map(el=>clean(el.innerText)).filter(Boolean);
  const links=[...new Set(Array.from(document.querySelectorAll('a[href]')).filter(visible).slice(0,250).map(a=>publicUrl(a.href)).filter(u=>u&&new URL(u).hostname!==h))].slice(0,12);
- return {url:publicUrl(location.href),title:clean(title,180),description:clean(meta('og:description')||meta('description'),500),headings,links,metrics:Object.fromEntries(Object.entries(metrics).filter(([,v])=>v)),program,kind:platform==='etsy'?'digital-product':platform==='amazon'?'book':program||platform!=='website'?'offer':'source',platform};
+ const ctas=Array.from(document.querySelectorAll('a[href]')).filter(visible).slice(0,250).flatMap(a=>{const url=publicUrl(a.href),label=clean(a.innerText||a.getAttribute('aria-label'),120);if(!url||!label||new URL(url).hostname===h)return [];const placement=a.closest('header,nav')?'navigation':a.closest('footer')?'footer':a.closest('aside')?'sidebar':'content';return [{url,label,placement}];}).slice(0,12);
+ return {url:publicUrl(location.href),title:clean(title,180),description:clean(meta('og:description')||meta('description'),500),headings,links,ctas,metrics:Object.fromEntries(Object.entries(metrics).filter(([,v])=>v)),program,kind:platform==='etsy'?'digital-product':platform==='amazon'?'book':program||platform!=='website'?'offer':'source',platform};
 }
