@@ -7,8 +7,8 @@ const norm=(v:unknown)=>String(v??'').trim().toLowerCase();
 const merchant=(v:any)=>{const s=norm(v?.programSlug||v?.toolSlug||v?.program||v?.slug||v?.affiliateProgram||v?.merchant).replace(/[^a-z0-9]/g,'');return s==='systeme'||s==='systemeio'?'systemeio':s==='gohighlevel'?'highlevel':s;};
 const round=(v:number)=>Number(v.toFixed(2));
 export function publicPage(v:unknown):string|null{
- if(typeof v!=='string'||!v||v.startsWith('//'))return null;
- try{const u=new URL(v,origin);return u.origin===origin&&u.protocol==='https:'&&!/^\/(?:admin|api|go|r|download)(?:\/|$)/.test(u.pathname)?u.pathname.replace(/\/$/,'')||'/':null;}catch{return null;}
+ if(typeof v!=='string'||!v||v.startsWith('//')||(!v.startsWith('/')&&!v.startsWith('https://')))return null;
+ try{const u=new URL(v,origin);return u.origin===origin&&u.protocol==='https:'&&!u.username&&!u.password&&!/^\/(?:admin|api|go|r|download)(?:\/|$)/i.test(u.pathname)?u.pathname.replace(/\/$/,'')||'/':null;}catch{return null;}
 }
 const bots=/bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|monitor|uptime|curl|wget|python-requests|postmanruntime|go-http-client/i;
 const clickId=(r:any)=>String(r?.clickId||r?.id||r?.subid||'').trim();
@@ -39,7 +39,7 @@ export function buildPageAttribution(clicks:any[],commissions:any[],capped:boole
   const usd=approvedUsdAmount(c),id=String(c.clickId||c.subId||c.subid||'').trim(),click=byClick.get(id);
   // Cohort-based denominator: the click and the approved commission must both
   // fall inside the observation window. Merchant mismatch is never attributed.
-  if(!click||click.program!==merchant(c)||click.at<cutoff||click.at>time(c)){unattributedUsd+=usd;continue;}
+  if(!click||!Number.isFinite(click.at)||click.program!==merchant(c)||click.at<cutoff||click.at>time(c)){unattributedUsd+=usd;continue;}
   const r=rowFor(click);matched++;r.matchedClicks.add(id);r.matchedCommissionRows++;r.approvedUsd+=usd;if(norm(c.status)==='paid')r.paidUsd+=usd;
  }
  const result=[...rows.values()].map(({matchedClicks,...r})=>({...r,convertedClicks:matchedClicks.size,approvedUsd:round(r.approvedUsd),paidUsd:round(r.paidUsd),epc:!capped&&r.clicks?round(r.approvedUsd/r.clicks):null,matchedClickRate:!capped&&r.clicks?round(matchedClicks.size/r.clicks*100):null,experimentEligible:!capped&&r.clicks>=100})).sort((a,b)=>b.approvedUsd-a.approvedUsd||b.clicks-a.clicks);
@@ -68,14 +68,25 @@ export function buildScaleReadiness(programs:any[],attribution:ReturnType<typeof
   return {slug,name,approved,clicks,transactions,convertedClicks,revenue,ready,action:ready?'Review research expansion':approved?'Collect attributable evidence':'Verify merchant approval and link'};
  });
 }
+export async function readStoredCrawlFindings(db:any,now=new Date()){
+ const state=(await db.collection('seo_crawl').doc('current').get()).data();
+ if(!state?.runId)return {state:'not_available',checkedAt:null,broken:[],issues:[],capped:false};
+ const snap=await db.collection('seo_crawl_runs').doc(state.runId).collection('pages').limit(300).get();
+ const all=snap.docs.map((d:any)=>d.data());
+ const rows=all.filter((r:any)=>{const at=timestamp(r.checkedAt);return Number.isFinite(at)&&at<=now.getTime()&&at>=now.getTime()-30*86400000;});
+ const byPath=new Map<string,any>(rows.map((r:any)=>[r.path,r]));
+ const broken=rows.flatMap((r:any)=>(Array.isArray(r.links)?r.links:[]).filter((p:string)=>{const target=byPath.get(p);return target&&typeof target.status==='number'&&target.status>=400&&target.status<500&&target.status!==429;}).map((p:string)=>({from:r.path,to:p,status:byPath.get(p).status}))).slice(0,50);
+ const issues=rows.filter((r:any)=>Array.isArray(r.issues)&&r.issues.length).slice(0,50).map((r:any)=>({path:r.path,issues:r.issues,status:r.status}));
+ return {state:state.status||'unknown',checkedAt:state.updatedAt||state.startedAt||null,broken,issues,capped:snap.size>=300||state.status!=='complete'||rows.length!==all.length};
+}
 export async function getAffiliateGrowthOperations(db:any,now=new Date()){
- const [clicks,commissions,articles,programs]=await Promise.all([
+ const [clicks,commissions,articles,programs,crawl]=await Promise.all([
   db.collection('tracking_clicks').orderBy('serverTimestamp','desc').limit(2000).get(),
   fetchRecentCommissionSnapshot(db,1000),
   db.collection('organic_articles').where('status','==','published').limit(300).get(),
-  getAffiliateProgramRuntimeStatus(db)
+  getAffiliateProgramRuntimeStatus(db),readStoredCrawlFindings(db,now)
  ]);
  const attribution=buildPageAttribution(clicks.docs.map((d:any)=>({...d.data(),id:d.id})),commissions.docs.map((d:any)=>d.data()),clicks.size>=2000||commissions.capped,now);
  const maintenance=buildMaintenanceFindings(articles.docs.map((d:any)=>({...d.data(),slug:d.id})),programs,now);
- return {attribution,maintenance:{rows:maintenance.slice(0,50),count:maintenance.length,capped:articles.size>=300,scope:'Metadata review only; source availability and current prices are not remotely checked.'},scale:buildScaleReadiness(programs,attribution),generatedAt:now.toISOString(),paidRequests:0};
+ return {attribution,crawl,maintenance:{rows:maintenance.slice(0,50),count:maintenance.length,capped:articles.size>=300,scope:'Metadata review only; source availability and current prices are not remotely checked.'},scale:buildScaleReadiness(programs,attribution),generatedAt:now.toISOString(),paidRequests:0};
 }
