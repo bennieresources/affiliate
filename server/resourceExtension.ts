@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {campaignPrograms} from './affiliateCampaignBlueprints.ts';
-import {getCommercialOpportunityOverview,registerAffiliateCampaign,importCommercialEvidence} from './commercialOpportunityEngine.ts';
+import {getCommercialOpportunityOverview,registerAffiliateCampaign,importCommercialEvidence,queueCommercialOpportunity} from './commercialOpportunityEngine.ts';
 import {readAIBudget,readAIUsageReport} from './affiliateAIBudget.ts';
 import {readResearchBudget} from './seoResearchBudget.ts';
 import {getAffiliateGrowthOperations} from './affiliateGrowthOperations.ts';
@@ -74,6 +74,19 @@ export async function registerCapturedCampaign(db:any,session:Session,id:unknown
  await reserveExtensionAction(db,session,'action');
  const result=await registerAffiliateCampaign(db,row.program,session.email);
  return {...result,captureId:id};
+}
+/** Only an already evidence-ready, matching merchant candidate may enter editorial planning.
+ * No paid provider request, approval, or publication is triggered here. */
+export async function queueCapturedCandidate(db:any,session:Session,id:unknown,candidateId:unknown){
+ const {row}=await ownCapture(db,session.uid,id);
+ if(row.kind!=='offer'||!row.program||typeof candidateId!=='string')throw Error('Select a supported merchant candidate.');
+ const overview=await getCommercialOpportunityOverview(db);
+ if(overview.limits.coverageCapped||overview.limits.candidatesCapped||overview.limits.evidenceCapped)throw Error('Incomplete inventory; use admin review.');
+ const candidate=overview.rows.find(r=>r.id===candidateId&&r.program===row.program&&r.status==='ready_for_brief');
+ if(!candidate)throw Error('Candidate is not evidence-ready for this merchant.');
+ await reserveExtensionAction(db,session,'action');
+ const result=await queueCommercialOpportunity(db,candidate.id,session.email);
+ return {result,paidRequests:0};
 }
 export async function reviewExtensionCapture(db:any,owner:{uid:string;email:string},id:unknown,input:any){
  const {ref,row}=await ownCapture(db,owner.uid,id);
