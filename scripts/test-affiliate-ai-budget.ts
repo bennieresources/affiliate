@@ -11,7 +11,7 @@ class Store {
   chain = Promise.resolve();
   collection(name:string){return {doc:(id:string)=>{const key=name+'/'+id;return {key,get:async()=>({data:()=>this.rows.get(key)}),update:async(v:any)=>{if(!this.rows.has(key))throw Error('missing');this.rows.set(key,{...this.rows.get(key),...v});}}}}}
   runTransaction<T>(fn:(tx:any)=>Promise<T>):Promise<T>{
-    const run=this.chain.then(async()=>{const writes:any[]=[];const result=await fn({get:(r:any)=>r.get(),set:(r:any,v:any)=>writes.push([r.key,v]),create:(r:any,v:any)=>writes.push([r.key,v])});for(const [key,value] of writes)this.rows.set(key,value);return result;});
+    const run=this.chain.then(async()=>{const writes:any[]=[];const result=await fn({get:(r:any)=>r.get(),set:(r:any,v:any,opts:any)=>writes.push([r.key,opts?.merge?{...this.rows.get(r.key),...v}:v]),create:(r:any,v:any)=>writes.push([r.key,v])});for(const [key,value] of writes)this.rows.set(key,value);return result;});
     this.chain=run.then(()=>undefined,()=>undefined);return run;
   }
 }
@@ -27,3 +27,14 @@ assert.equal((await readAIBudget(db,now)).daily.reservedMicros,300000);
 assert.equal((await readAIBudget(db,new Date('2026-12-11T00:00:00Z'))).daily.calls,0);
 await assert.rejects(()=>reserveAIRequest(null,req,now),/unavailable/);
 console.log('PASS AI budget: concurrency, token/model restrictions, fail closed and no refund for failures');
+
+const leaseDb=new Store();
+leaseDb.rows.set('affiliate_os_content_queue/a',{status:'planned',updatedAt:null});
+const leaseReq={...req,queueState:{status:'planned',updatedAt:null}};
+const simultaneous=await Promise.allSettled([reserveAIRequest(leaseDb,leaseReq,now),reserveAIRequest(leaseDb,leaseReq,now)]);
+assert.equal(simultaneous.filter(r=>r.status==='fulfilled').length,1);
+assert.equal((await readAIBudget(leaseDb,now)).daily.calls,1);
+leaseDb.rows.set('affiliate_os_content_queue/a',{status:'dismissed',updatedAt:null});
+await assert.rejects(()=>reserveAIRequest(leaseDb,leaseReq,new Date(now.getTime()+200000)),/changed/);
+leaseDb.rows.set('affiliate_os/control',{killSwitches:{externalRequests:true}});
+await assert.rejects(()=>reserveAIRequest(leaseDb,req,now),/paused/);
