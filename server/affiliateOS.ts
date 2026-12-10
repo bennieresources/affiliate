@@ -1,3 +1,4 @@
+import { readAIBudget } from './affiliateAIBudget.ts';
 import { serverDataStore } from './dataStore.ts';
 import { getAffiliateProgramRuntimeStatus } from './affiliateEngine.ts';
 import { publishDueArticles, saveOrganicArticle } from './organicEngine.ts';
@@ -446,7 +447,9 @@ export async function getAffiliateOSOverview(db: any) {
       return snap.docs.map((doc: any) => ({ id: doc.id, ...doc.data() }));
     }, [] as any[], 6000),
   ]);
+  const aiBudget = await safe('AI budget ledger', () => readAIBudget(db), null, 3000);
   return {
+    aiBudget,
     control,
     features: affiliateOSFeatures,
     metrics,
