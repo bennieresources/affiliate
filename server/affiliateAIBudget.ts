@@ -32,15 +32,25 @@ export async function readAIBudget(db:any,now=new Date()){
   const [d,m]=await Promise.all([r.daily.get(),r.monthly.get()]);
   return {limits:AI_LIMITS,day:r.day,month:r.month,daily:counter(d.data()),monthly:counter(m.data()),currency:'USD',accounting:'conservative reservation; not invoice'};
 }
-export async function reserveAIRequest(db:any,input:{model:string;prompt:string;itemId:string;actor:string},now=new Date()){
+export async function reserveAIRequest(db:any,input:{model:string;prompt:string;itemId:string;actor:string;queueState?:{status:string;updatedAt:string|null}},now=new Date()){
   checkAIRequest(input.model,input.prompt);
   if(process.env.AFFILIATE_AI_DISABLED==='1') throw new Error('AI generation disabled by operator.');
   if(!db||typeof db.runTransaction!=='function') throw new Error('Persistent AI budget ledger unavailable; generation disabled.');
   const r=refs(db,now),id=randomUUID(),event=db.collection('ai_budget_requests').doc(id);
   await db.runTransaction(async(tx:any)=>{
-    const [d,m]=await Promise.all([tx.get(r.daily),tx.get(r.monthly)]);
+    const control=db.collection('affiliate_os').doc('control');
+    const queue=input.queueState?db.collection('affiliate_os_content_queue').doc(input.itemId):null;
+    const [d,m,config,work]=await Promise.all([tx.get(r.daily),tx.get(r.monthly),tx.get(control),queue?tx.get(queue):Promise.resolve(null)]);
+    const switches=config.data()?.killSwitches;
+    if(switches?.contentGeneration||switches?.externalRequests||switches?.maintenanceMode)throw Error('AI generation paused by operator.');
+    if(queue){
+      const row=work?.data();
+      if(!row||row.status!==input.queueState?.status||(row.updatedAt??null)!==input.queueState?.updatedAt)throw Error('Work item changed. Reload before generation.');
+      if(Number(row.aiLeaseUntil||0)>now.getTime())throw Error('AI generation already in progress for this work item.');
+    }
     const daily=nextCounter(d.data(),AI_LIMITS.dailyMicros,AI_LIMITS.dailyCalls);
     const monthly=nextCounter(m.data(),AI_LIMITS.monthlyMicros,AI_LIMITS.monthlyCalls);
+    if(queue)tx.set(queue,{aiReservationId:id,aiLeaseUntil:now.getTime()+180000},{merge:true});
     tx.set(r.daily,{...daily,updatedAt:now.toISOString()});
     tx.set(r.monthly,{...monthly,updatedAt:now.toISOString()});
     tx.create(event,{id,day:r.day,month:r.month,model:input.model,itemId:input.itemId,actor:input.actor,reservedMicros:AI_LIMITS.reservationMicros,status:'reserved',createdAt:now.toISOString()});
