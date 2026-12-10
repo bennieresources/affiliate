@@ -13,7 +13,7 @@ const amount = (item: any) => Number(item?.amount || item?.commission || item?.r
 const confirmed = (item: any) => ['approved', 'paid', 'confirmed', 'locked'].includes(normalize(item?.status));
 
 const programKey = (item: any) =>
-  normalize(item?.program || item?.affiliateProgram || item?.toolSlug || item?.toolName || item?.merchant || 'unknown');
+  normalize(item?.programSlug || item?.program || item?.affiliateProgram || item?.toolSlug || item?.toolName || item?.merchant || 'unknown');
 const primaryProgramKey = (item: any) => {
   const key = programKey(item).replace(/[^a-z0-9]/g, '');
   if (['systeme', 'systemeio', 'systemeiosaas'].includes(key)) return 'systeme-io';
@@ -413,6 +413,8 @@ export async function promoteValidatedProgrammaticCandidates(db: any, control: A
         approvalRequired: false,
         qualityScore: Number(data.qualityScore || 0),
         article: data.article,
+        approvedBy: data.approvedBy,
+        approvedAt: data.approvedAt || nowIso(),
         source: 'validated_programmatic_template',
         createdAt: nowIso(),
       });
