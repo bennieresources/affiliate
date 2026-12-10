@@ -34,5 +34,5 @@ assert.equal(manifest.manifest_version,3);assert.deepEqual(manifest.permissions,
 const popup=readFileSync(new URL('../extensions/chrome/popup.js',import.meta.url),'utf8');assert.doesNotMatch(popup,/\.innerHTML\s*=|eval\(/);assert.match(popup,/chrome\.scripting\.executeScript/);
 const server=readFileSync(new URL('../server.ts',import.meta.url),'utf8');
 for(const endpoint of ['captures','capture','assess','campaign','queue','monitor','disconnect'])assert.ok(server.includes("'/api/resource-extension/"+endpoint+"',requireDb,requireExtension"));
-for(const endpoint of ['pair','devices','revoke','captures','review'])assert.ok(server.includes("'/api/resource-extension/admin/"+endpoint+"',requireDb,requireAdmin"));
+for(const endpoint of ['pair','devices','revoke','captures','review','brief-targets','attach'])assert.ok(server.includes("'/api/resource-extension/admin/"+endpoint+"',requireDb,requireAdmin"));
 console.log('PASS private extension pairing, expiry, token scope, revocation, quota, URL/metric validation and minimal permissions');
