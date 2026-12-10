@@ -37,3 +37,7 @@ Never commit `.env.local`, Firebase service-account JSON, `.server_data_store.js
 - Reservations are atomic in Firestore and never refunded on ambiguous or failed calls. Provider usage metadata is retained per request. If the ledger fails, no provider call is sent. Set AFFILIATE_AI_DISABLED=1 or use existing kill switches to stop AI. These limits apply to this drafting entry point, not other projects sharing the API key or external keyword research.
 - DataForSEO remains separately opt-in with weekly caps plus a shared $10/month reservation ceiling ($1 per request, max 10 requests/month). Existing opt-ins must be reconfirmed; unknown charges or a charge above the reservation pause further requests for the UTC month. Set PAID_SEO_DISABLED=1 to stop requests. Provider invoice limits must be set independently. No additional subscriptions required by this change.
 - Run npm run test:ai-budget and npm run verify:release before merging. Test authenticated admin overview, campaign registration, quota rejection, editorial approval, and preview publishing on a non-production database. Do not spend live API credits just to test a release.
+
+## Private browser extension (P11–P20)
+
+See [extension setup, permissions and release checklist](extensions/chrome/README.md). The unpacked extension communicates only with the existing Resources API. Paid AI, keyword requests and publishing remain in the existing authenticated admin workflows and budgets. No separate subscription or embedded provider credential.
