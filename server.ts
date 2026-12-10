@@ -74,7 +74,7 @@ import {startFunnelExperiment,pauseFunnelExperiment,getActiveFunnel,recordFunnel
 import {reviewSerpSignal,registerReleaseCandidate} from './server/researchIntake.ts';
 import {getLaunchWatch,setLaunchWatch,runLaunchWatch} from './server/launchWatch.ts';
 import {getProfitability,saveProfitCosts} from './server/growthProfitability.ts';
-import { getCommercialOpportunityOverview, importCommercialEvidence, saveCommercialOffer, saveCommercialCandidate, queueCommercialOpportunity } from './server/commercialOpportunityEngine.ts';
+import { getCommercialOpportunityOverview, importCommercialEvidence, saveCommercialOffer, saveCommercialCandidate, queueCommercialOpportunity, registerAffiliateCampaign } from './server/commercialOpportunityEngine.ts';
 import { getEditorialPlanningOverview, queueEditorialBriefs, setEditorialPlanningSettings, createManualEditorialPlan } from './server/editorialPlanning.ts';
 import { getDigitalProduct, DIGITAL_PRODUCTS } from './src/data/digitalProducts.ts';
 import { getMiniProductFiles } from './server/miniProductAssets.ts';
@@ -3165,6 +3165,9 @@ export async function startServer() {
   });
   app.post('/api/commercial-opportunities/candidate',requireDb,requireAdmin,async(req:any,res)=>{
     try{res.status(201).json(await saveCommercialCandidate(db,req.body,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
+  });
+  app.post('/api/commercial-opportunities/campaign',requireDb,requireAdmin,async(req:any,res)=>{
+    try{res.status(201).json(await registerAffiliateCampaign(db,req.body?.program,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
   });
   app.post('/api/commercial-opportunities/queue',requireDb,requireAdmin,async(req:any,res)=>{
     try{res.status(201).json(await queueCommercialOpportunity(db,req.body?.id,req.user?.email||'admin'));}catch(e){res.status(400).json({error:(e as Error).message});}
