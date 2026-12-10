@@ -1,5 +1,6 @@
 // Public offer research, not account acceptance or keyword demand. UTC observation: 2026-11-28.
 export const expansionPrograms=[
+  {slug:'clickfunnels',name:'ClickFunnels',category:'Sales funnels',standardUrl:'https://www.clickfunnels.com/',source:'https://affiliates-app.clickfunnels.com/affiliate-agreement',publicTerms:'Commission model, tier, duration and eligible offers require verification against the owner account agreement.',pricingUrl:'https://www.clickfunnels.com/pricing',topicSlug:'clickfunnels-pricing',topicTitle:'ClickFunnels pricing: total cost and plan selection',query:'ClickFunnels pricing',brief:'Compare funnel costs, checkout requirements, email workflows, alternatives and merchant-approved promotional terms.'},
   {
     "slug": "mailerlite",
     "name": "MailerLite",
