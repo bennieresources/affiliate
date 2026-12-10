@@ -52,4 +52,5 @@ import {buildCampaignCandidates,campaignPrograms} from '../server/affiliateCampa
 for(const program of Object.keys(campaignPrograms)){
  const candidates=buildCampaignCandidates(program);assert.equal(candidates.length,5);assert.equal(new Set(candidates.map(c=>c.slug)).size,5);assert.ok(candidates.every(c=>scoreOpportunity(c,[],null,null).status==='research_required'));
 }
-assert.throws(()=>buildCampaignCandidates('clickfunnels'),/onboarding/);
+assert.equal(buildCampaignCandidates('clickfunnels').length,5);
+assert.throws(()=>buildCampaignCandidates('unknown-merchant'),/onboarding/);
