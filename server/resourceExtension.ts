@@ -34,10 +34,12 @@ export function validateExtensionCapture(input:any,now=new Date()){
  for(const key of metricLabels){const value=trim(input.metrics?.[key],300);if(value)metrics[key]=value;}
  const headings=Array.isArray(input.headings)?input.headings.slice(0,12).map((x:any)=>trim(x,160)).filter(Boolean):[];
  const links=Array.isArray(input.links)?[...new Set<string>(input.links.slice(0,12).flatMap((x:any)=>{try{return [cleanCaptureUrl(x)];}catch{return [];}}))]:[];
+ const ctas=Array.isArray(input.ctas)?input.ctas.slice(0,12).flatMap((v:any)=>{try{const url=cleanCaptureUrl(v.url),label=trim(v.label,120),placement=trim(v.placement,50);return label?[{url,label,placement}]:[];}catch{return [];}}):[];
  const market=trim(input.market,2).toUpperCase();if(market&&!['US','GB','CA','AU','MY','SG','WW'].includes(market))throw Error('Unsupported market.');
- return {url,title,kind,program,platform:classifyCapture(url),description:trim(input.description,500),headings,links,metrics,market,query:trim(input.query,150),notes:trim(input.notes,1500),observedAt:now.toISOString(),verification:'owner_observation_unverified' as const};
+ return {url,title,kind,program,platform:classifyCapture(url),description:trim(input.description,500),headings,links,ctas,metrics,market,query:trim(input.query,150),notes:trim(input.notes,1500),observedAt:now.toISOString(),verification:'owner_observation_unverified' as const};
 }
 export async function saveExtensionCapture(db:any,session:Session,input:any){
+ if(input?.confirmed!==true)throw Error('Review and confirm capture first.');
  const record=validateExtensionCapture(input);await reserveExtensionAction(db,session,'capture');
  const id=digest(session.uid+'|'+record.kind+'|'+record.url).slice(0,40),ref=db.collection('resource_extension_captures').doc(id);
  // Keep distinct observations and preserve manual review metadata. Re-capture does not overwrite a reviewed record.
@@ -95,10 +97,31 @@ export async function reviewExtensionCapture(db:any,owner:{uid:string;email:stri
  if(input.importCompetitor===true){
   if(row.kind!=='competitor'||!row.query||!row.market||notes.length<10)throw Error('Competitor import requires a focused query, market and original gap notes.');
   // No volume, KD, CPC or seller statistics are inferred from browser captures.
-  await importCommercialEvidence(db,{rows:[{query:row.query,market:row.market,source:'Owner browser observation',sourceUrl:row.url,observedAt:row.observedAt.slice(0,10),volume:null,difficulty:null,cpcUsd:null,competitors:[{url:row.url,gap:notes}],notes:'Manually reviewed observation; not independently verified keyword volume.'}]},owner.email);
+  await importCommercialEvidence(db,{rows:[{query:row.query,market:row.market,source:'Owner browser observation '+digest(row.url).slice(0,12),sourceUrl:row.url,observedAt:row.observedAt.slice(0,10),volume:null,difficulty:null,cpcUsd:null,competitors:[{url:row.url,gap:notes}],notes:'Manually reviewed observation; not independently verified keyword volume.'}]},owner.email);
  }
  await ref.set({reviewStatus:'reviewed',reviewedAt:new Date().toISOString(),reviewedBy:owner.email,reviewNotes:notes},{merge:true});
  return {reviewed:true};
+}
+export async function extensionBriefTargets(db:any,owner:{uid:string},id:unknown){
+ const {row}=await ownCapture(db,owner.uid,id);
+ if(!row.query)return {rows:[]};
+ const snap=await db.collection('affiliate_os_content_queue').where('brief.query','==',row.query).limit(30).get();
+ return {rows:snap.docs.flatMap((d:any)=>{const v=d.data();return ['planned','candidate','draft_generated'].includes(v.status)&&(!row.program||v.brief?.primaryProgram===row.program)?[{id:d.id,title:String(v.brief?.suggestedTitle||v.brief?.query||d.id),status:v.status}]:[];}),capped:snap.size>=30};
+}
+export async function attachExtensionObservation(db:any,owner:{uid:string;email:string},input:any){
+ if(input?.confirmed!==true||typeof input.briefId!=='string'||! /^[a-zA-Z0-9_-]{1,200}$/.test(input.briefId))throw Error('Confirm a valid editorial brief.');
+ const {ref}=await ownCapture(db,owner.uid,input.id),brief=db.collection('affiliate_os_content_queue').doc(input.briefId),control=db.collection('affiliate_os').doc('control');
+ return db.runTransaction(async(tx:any)=>{
+  const [c,b,config]=await Promise.all([tx.get(ref),tx.get(brief),tx.get(control)]),row=c.data(),target=b.data(),sw=config.data()?.killSwitches;
+  if(sw?.maintenanceMode||sw?.contentGeneration||sw?.automaticEdits)throw Error('Editorial changes paused.');
+  if(!row||row.ownerUid!==owner.uid||row.reviewStatus!=='reviewed'||!row.query||!target||target.brief?.query!==row.query||(row.program&&target.brief?.primaryProgram!==row.program)||!['planned','candidate','draft_generated'].includes(target.status)||Number(target.aiLeaseUntil||0)>Date.now())throw Error('Reviewed observation and matching open brief required.');
+  const old=Array.isArray(target.researchPack?.browserObservations)?target.researchPack.browserObservations:[];
+  if(old.some((o:any)=>o.id===row.id))return {attached:false,duplicate:true};
+  if(old.length>=8)throw Error('Brief browser-observation limit reached.');
+  const observation={id:row.id,url:row.url,title:row.title,kind:row.kind,observedAt:row.observedAt,metrics:row.metrics,notes:String(row.reviewNotes||row.notes||'').slice(0,800),verification:'owner-reviewed observation, not independently verified'};
+  tx.set(brief,{researchPack:{browserObservations:[...old,observation]},updatedAt:new Date().toISOString(),approvalRequired:true},{merge:true});
+  return {attached:true};
+ });
 }
 export async function extensionMonitor(db:any,session:Session){
  const [captures,overview,ai,usage,seo,growth]=await Promise.all([listExtensionCaptures(db,session.uid),getCommercialOpportunityOverview(db),readAIBudget(db),readAIUsageReport(db),readResearchBudget(db),getAffiliateGrowthOperations(db)]);
