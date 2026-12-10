@@ -47,7 +47,7 @@ export async function saveExtensionCapture(db:any,session:Session,input:any){
   const old=(await tx.get(ref)).data();
   if(old?.ownerUid!==undefined&&old.ownerUid!==session.uid)throw Error('Capture owner mismatch.');
   if(old?.reviewedAt)return {duplicate:true,reviewed:true};
-  tx.set(ref,{...record,id,ownerUid:session.uid,createdAt:old?.createdAt||record.observedAt,reviewStatus:'unreviewed'},{merge:true});
+  tx.set(ref,{...record,id,ownerUid:session.uid,createdAt:old?.createdAt||record.observedAt,reviewStatus:'unreviewed'});
   return {duplicate:!!old,reviewed:false};
  });
  return {id,...result,paidRequests:0};
