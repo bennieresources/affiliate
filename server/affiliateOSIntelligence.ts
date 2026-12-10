@@ -639,7 +639,7 @@ export async function generateAIDraftForQueueItem(db: any, id: string, control: 
   const snap = await ref.get();
   if (!snap.exists) throw new Error('Content work item not found.');
   const data = snap.data() || {};
-  if (!['planned','candidate','draft_generated'].includes(String(data.status)) || data.article && data.status!=='draft_generated') throw new Error('Only open editorial work may be drafted.');
+  if (!['planned','candidate','draft_generated'].includes(String(data.status)) || (data.article && data.status!=='draft_generated')) throw new Error('Only open editorial work may be drafted.');
   const brief = data.brief || {};
   const researchPack = data.researchPack || {};
   const query = String(brief.query || researchPack.query || '').trim();
@@ -761,6 +761,6 @@ export async function generateAIDraftForQueueItem(db: any, id: string, control: 
     article,
     qualityReport: qa,
     organicDraftSaved,
-    requiresVerification: /\[VERIFY:/i.test(article.body) || article.sources.length < 2,
+    requiresVerification: !qa.passed,
   };
 }
