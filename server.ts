@@ -1,3 +1,5 @@
+import {issueExtensionPair,redeemExtensionPair,authenticateExtension,listExtensionDevices,revokeExtensionDevice} from './server/resourceExtensionAuth.ts';
+import {saveExtensionCapture,listExtensionCaptures,assessExtensionCapture,registerCapturedCampaign,reviewExtensionCapture,extensionMonitor} from './server/resourceExtension.ts';
 import {getAffiliateGrowthOperations} from './server/affiliateGrowthOperations.ts';
 import {readAIUsageReport} from './server/affiliateAIBudget.ts';
 import {captureDailyProfit,getRevenueOperations,saveAllocations,getRevenueCampaigns,saveRevenueCampaign} from './server/revenueOperations.ts';
@@ -838,6 +840,40 @@ export async function startServer() {
       return res.status(401).json({ error: 'Unauthorized: Authentication failed' });
     }
   };
+
+  // Scoped extension tokens never authorize any existing admin route.
+  const extensionOwner = (req:any)=>({uid:String(req.user?.uid||''),email:String(req.user?.email||'')});
+  const requireExtension = async(req:any,res:any,next:any)=>{
+    res.set('Cache-Control','private, no-store');
+    try {
+      const session=await authenticateExtension(db,req.headers.authorization);
+      const account=await getAuth().getUser(session.uid);
+      if(account.disabled||!account.email||account.email.toLowerCase()!==session.email.toLowerCase())throw Error('Account unavailable.');
+      const settings=await getAdminSettings(db);
+      const allowed=[process.env.ADMIN_EMAILS||'bennietayhanhau@gmail.com',settings?.adminEmails||''].join(',').split(',').map(e=>e.trim().toLowerCase());
+      if(!allowed.includes(account.email.toLowerCase()))throw Error('Administrator access removed.');
+      req.extensionSession=session;next();
+    }catch{res.status(401).json({error:'Extension authorization unavailable or expired. Pair again in Affiliate OS.'});}
+  };
+  const extensionAction=(fn:(req:any)=>Promise<any>)=>async(req:any,res:any)=>{
+    res.set('Cache-Control','private, no-store');
+    try{res.json(await fn(req));}catch(e:any){res.status(400).json({error:String(e?.message||'Extension action failed').slice(0,240)});}
+  };
+  app.post('/api/resource-extension/admin/pair',requireDb,requireAdmin,extensionAction(req=>issueExtensionPair(db,extensionOwner(req))));
+  app.get('/api/resource-extension/admin/devices',requireDb,requireAdmin,extensionAction(req=>listExtensionDevices(db,extensionOwner(req))));
+  app.post('/api/resource-extension/admin/revoke',requireDb,requireAdmin,extensionAction(req=>revokeExtensionDevice(db,extensionOwner(req),req.body?.id)));
+  app.get('/api/resource-extension/admin/captures',requireDb,requireAdmin,extensionAction(req=>listExtensionCaptures(db,extensionOwner(req).uid)));
+  app.post('/api/resource-extension/admin/review',requireDb,requireAdmin,extensionAction(req=>reviewExtensionCapture(db,extensionOwner(req),req.body?.id,req.body)));
+  app.post('/api/resource-extension/pair',requireDb,extensionAction(req=>redeemExtensionPair(db,req.body?.code,req.body?.label)));
+  app.get('/api/resource-extension/captures',requireDb,requireExtension,extensionAction(req=>listExtensionCaptures(db,req.extensionSession.uid)));
+  app.post('/api/resource-extension/capture',requireDb,requireExtension,extensionAction(req=>saveExtensionCapture(db,req.extensionSession,req.body)));
+  app.post('/api/resource-extension/assess',requireDb,requireExtension,extensionAction(req=>assessExtensionCapture(db,req.extensionSession,req.body?.id)));
+  app.post('/api/resource-extension/campaign',requireDb,requireExtension,extensionAction(req=>{
+    if(req.body?.confirmed!==true)throw Error('Confirm research campaign registration.');
+    return registerCapturedCampaign(db,req.extensionSession,req.body?.id);
+  }));
+  app.get('/api/resource-extension/monitor',requireDb,requireExtension,extensionAction(req=>extensionMonitor(db,req.extensionSession)));
+  app.post('/api/resource-extension/disconnect',requireDb,requireExtension,extensionAction(req=>revokeExtensionDevice(db,req.extensionSession,req.extensionSession.deviceId)));
 
   // --- API Routes ---
   
