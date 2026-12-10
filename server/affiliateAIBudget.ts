@@ -47,6 +47,23 @@ export async function reserveAIRequest(db:any,input:{model:string;prompt:string;
   });
   return {id,reservedMicros:AI_LIMITS.reservationMicros};
 }
+// Estimated usage, not an invoice. Rates in microdollars/token, current
+// allowlisted standard text pricing. Missing metadata stays unknown.
+export function estimateAIUsage(model:string,usage:any):number|null{
+ const rate=model==='gemini-2.5-flash'?[0.30,2.50]:model==='gemini-2.5-flash-lite'?[0.10,0.40]:null;
+ const input=usage?.inputTokens,output=usage?.outputTokens,thinking=usage?.thinkingTokens??0;
+ if(!rate||![input,output,thinking].every(v=>Number.isSafeInteger(v)&&v>=0))return null;
+ return Math.ceil(input*rate[0]+(output+thinking)*rate[1]);
+}
+export async function readAIUsageReport(db:any,now=new Date()){
+ const month=now.toISOString().slice(0,7);
+ const snap=await db.collection('ai_budget_requests').where('month','==',month).limit(AI_LIMITS.monthlyCalls+1).get();
+ const rows=snap.docs.map((d:any)=>d.data());
+ let estimatedMicros=0,unknownRequests=0,completed=0,failed=0;
+ for(const row of rows){if(row.status==='completed')completed++;if(row.status==='failed')failed++;
+   const n=estimateAIUsage(row.model,row.usage);if(n===null)unknownRequests++;else estimatedMicros+=n;}
+ return {month,requests:rows.length,completed,failed,unknownRequests,estimatedMicros,capped:rows.length>AI_LIMITS.monthlyCalls,scope:'Known token charges only; excludes unknown requests and provider invoice adjustments.'};
+}
 export async function recordAIRequest(db:any,id:string,status:'completed'|'failed',usage:any=null){
   // Never release reservations, including ambiguous network failures. Provider
   // billing may arrive later. Usage is telemetry, not spend authorization.
