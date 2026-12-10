@@ -200,7 +200,7 @@ export function scoreArticleQuality(article: any) {
     { id: 'clean', weight: 5, passed: placeholderFree, detail: 'No placeholder language' },
   ];
   const score = checks.reduce((sum, check) => sum + (check.passed ? check.weight : 0), 0);
-  return { score, passed: score >= 85, words, headings, sources, checks };
+  return { score, passed: score >= 85 && placeholderFree && sources >= 2, words, headings, sources, checks };
 }
 
 export async function runContentQA(db: any, mode: AffiliateOSMode, dryRun: boolean) {
@@ -571,7 +571,7 @@ export async function updateAffiliateOSWorkItem(
 
   if (queue === 'programmatic') {
     const report = scoreArticleQuality(data.article);
-    if (report.score < 90) {
+    if (!report.passed || report.score < 90) {
       const error: any = new Error('Programmatic candidates require a QA score of at least 90.');
       error.qualityReport = report;
       throw error;
