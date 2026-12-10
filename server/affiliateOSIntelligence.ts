@@ -1,3 +1,4 @@
+import { AI_LIMITS, reserveAIRequest, recordAIRequest } from './affiliateAIBudget.ts';
 import {expansionSlugs} from '../src/data/affiliateExpansion.ts';
 import { serverDataStore } from './dataStore.ts';
 import { reportableCommission } from './monetizationIntegrity.ts';
@@ -669,27 +670,32 @@ export async function generateAIDraftForQueueItem(db: any, id: string, control: 
   ].join('\n');
 
   const model = String(process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
-  const response = await fetch(
-    'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(process.env.GEMINI_API_KEY!),
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.2,
-          responseMimeType: 'application/json',
-        },
-      }),
-    }
-  );
-
-  if (!response.ok) {
-    const detail = await response.text().catch(() => '');
-    throw new Error('AI draft request failed (' + response.status + '): ' + detail.slice(0, 300));
+  const reservation = await reserveAIRequest(db, { model, prompt, itemId: id, actor });
+  let payload: any;
+  try {
+    const response = await fetch(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY! },
+        signal: AbortSignal.timeout(60000),
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.2, responseMimeType: 'application/json',
+            maxOutputTokens: AI_LIMITS.maxOutputTokens,
+            thinkingConfig: { thinkingBudget: 0 },
+          },
+        }),
+      }
+    );
+    if (!response.ok) throw new Error('AI draft request failed (' + response.status + ')');
+    payload = await response.json();
+  } catch (error) {
+    await recordAIRequest(db, reservation.id, 'failed').catch(() => {});
+    throw error;
   }
-
-  const payload = await response.json();
+  await recordAIRequest(db, reservation.id, 'completed', payload.usageMetadata);
   const raw = extractGeminiText(payload);
   const parsed = safeJsonFromModel(raw);
   const requestedSlug=String(brief.slug||'').trim();
@@ -721,6 +727,7 @@ export async function generateAIDraftForQueueItem(db: any, id: string, control: 
       model,
       generatedAt: nowIso(),
       generatedBy: actor,
+      budgetRequestId: reservation.id,
       containsVerifyMarkers: /\[VERIFY:/i.test(article.body),
     },
     qualityScore: qa.score,
