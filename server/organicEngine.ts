@@ -96,6 +96,18 @@ export async function readOrganicRevisionHistory(db:Firestore,slug:unknown){
  const rows=await db.collection('organic_article_revisions').where('slug','==',slug).select('slug','revision','status','updatedAt','recordedAt').get();
  return rows.docs.map(d=>d.data()).sort((a,b)=>b.revision-a.revision).slice(0,50);
 }
+/** Load a prior snapshot into the editor only; saving still requires current
+ * revision, explicit review, validation and an immutable new history record. */
+export async function loadOrganicRevisionDraft(db:Firestore,slug:unknown,revision:unknown){
+ if(!validSlug(slug)||typeof revision!=='string'||!/^\d{1,9}$/.test(revision)||Number(revision)<1)throw Error('Choose a recorded revision.');
+ const [current,history]=await Promise.all([articlesRef(db).doc(slug).get(),db.collection('organic_article_revisions').doc(slug+'-'+revision).get()]);
+ const latest=current.data() as OrganicArticle|undefined,old=history.data()?.snapshot as OrganicArticle|undefined;
+ if(!latest||!old||old.slug!==slug||old.revision!==Number(revision))throw Error('Revision snapshot unavailable.');
+ if(old.revision>=latest.revision)throw Error('Choose a revision older than the current version.');
+ const article:OrganicArticle={...old,revision:latest.revision,status:latest.status==='published'?'published':'draft',publishAt:latest.publishAt,updatedAt:latest.updatedAt,coverImage:old.coverImage||''};
+ if(latest.publishedAt)article.publishedAt=latest.publishedAt;else delete article.publishedAt;
+ return {article,restoredFrom:old.revision,note:'Editor preview only. Nothing has been saved or published.'};
+}
 const revisionRef=(db:Firestore,a:OrganicArticle)=>db.collection('organic_article_revisions').doc(a.slug+'-'+a.revision);
 async function readRevisionBeforeWrite(tx:FirebaseFirestore.Transaction,db:Firestore,a:OrganicArticle|undefined){
  if(!a||!Number.isInteger(a.revision)||a.revision<1)return null;
