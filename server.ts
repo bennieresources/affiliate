@@ -1,3 +1,5 @@
+import {getAffiliateGrowthOperations} from './server/affiliateGrowthOperations.ts';
+import {readAIUsageReport} from './server/affiliateAIBudget.ts';
 import {captureDailyProfit,getRevenueOperations,saveAllocations,getRevenueCampaigns,saveRevenueCampaign} from './server/revenueOperations.ts';
 import {getRevenueV3,saveRevenueGoal} from './server/revenueV3.ts';
 import {TOOLKIT_CLEAN_NAME,TOOLKIT_PDF_NAME,createToolkitCleanWorkbook,createToolkitManualPdf} from './server/revenueAutopilot.ts';
@@ -1729,6 +1731,25 @@ export async function startServer() {
     } catch (error: any) {
       res.status(error?.message === 'Unknown merchant.' ? 404 : 500).json({ error: error?.message || 'Approval update failed' });
     }
+  });
+
+  app.get('/api/affiliate-os/growth-operations', requireDb, requireAdmin, async (_req:any,res:any)=>{
+    res.set('Cache-Control','private, no-store');
+    try{
+      const [operations,aiUsage]=await Promise.all([getAffiliateGrowthOperations(db),readAIUsageReport(db)]);
+      res.json({...operations,aiUsage});
+    }catch(e:any){res.status(503).json({error:'Growth operations data unavailable; no estimated metrics substituted.'});}
+  });
+  app.post('/api/affiliate-os/scale-campaigns', requireDb, requireAdmin, async (req:any,res:any)=>{
+    try{
+      const programs=req.body?.programs;
+      if(req.body?.confirmed!==true||!Array.isArray(programs)||programs.length<1||programs.length>3||new Set(programs).size!==programs.length||programs.some(p=>typeof p!=='string'))throw Error('Confirm 1–3 distinct evidence-ready campaigns.');
+      const overview=await getAffiliateGrowthOperations(db);
+      if(!programs.every(p=>overview.scale.some(s=>s.slug===p&&s.ready)))throw Error('One or more campaigns are not evidence-ready. Use the research builder for unproven offers.');
+      const results=[];
+      for(const p of programs){try{results.push(await registerAffiliateCampaign(db,p,req.user?.email||req.auth?.email||'admin'));}catch(e:any){results.push({program:p,error:e?.message||'Registration failed'});}}
+      res.json({results,paidRequests:0});
+    }catch(e:any){res.status(400).json({error:e?.message||'Campaign scaling blocked'});}
   });
 
   app.get('/api/affiliate-os/overview', requireDb, requireAdmin, async (req: any, res: any) => {
