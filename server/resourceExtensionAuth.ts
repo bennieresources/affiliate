@@ -51,8 +51,10 @@ export async function authenticateExtension(db:any,header:unknown,now=new Date()
 }
 export async function listExtensionDevices(db:any,owner:Owner){
  ensureOwner(owner);
- const snap=await db.collection('resource_extension_devices').where('ownerUid','==',owner.uid).limit(100).get();
- return snap.docs.map((d:any)=>{const r=d.data();return {id:d.id,label:r.label,createdAt:r.createdAt,expiresAt:r.expiresAt,revoked:r.revoked===true};});
+ const index=(await db.collection('resource_extension_owners').doc(hash(owner.uid)).get()).data();
+ const active=(Array.isArray(index?.devices)?index.devices:[]).filter((d:any)=>validId(d.id)).slice(0,EXTENSION_LIMITS.maxDevices);
+ const docs=await Promise.all(active.map((d:any)=>db.collection('resource_extension_devices').doc(d.id).get()));
+ return docs.flatMap((d:any)=>{const r=d.data();return r&&r.ownerUid===owner.uid?[{id:d.id,label:r.label,createdAt:r.createdAt,expiresAt:r.expiresAt,revoked:r.revoked===true}]:[];});
 }
 export async function revokeExtensionDevice(db:any,owner:Owner,id:unknown){
  ensureOwner(owner);if(!validId(id))throw Error('Invalid device.');
